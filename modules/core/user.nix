@@ -42,6 +42,7 @@ in {
       "vboxusers" #Virtual Box
       "dialout" #Serial Port Access
       "uucp" #Modem Access
+      "kvm" #KVM Access
     ];
     shell = pkgs.zsh;
     ignoreShellProgramCheck = true;

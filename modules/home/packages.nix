@@ -21,5 +21,6 @@ in {
       zed-editor
       #obsidian
       # code-cursor
+      t3code
     ]);
 }

@@ -47,6 +47,7 @@ in {
       defaultEditor = true;
     };
     kdeconnect.enable = true; # KDE Connect For Phone Integration
+    adb.enable = true; # Android Debug Bridge For Phone Integration
     firefox.enable = false; # Firefox is not installed by default
     hyprland = {
       enable = true; # set this so desktop file is created
@@ -141,5 +142,10 @@ in {
       nix-search-tv
       arduino-cli
       #virt-viewer
+      audacity
+      kdePackages.kdenlive
+      # google-chrome
+      android-studio
+      steam-run
     ];
 }
