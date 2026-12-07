@@ -47,7 +47,6 @@ in {
       defaultEditor = true;
     };
     kdeconnect.enable = true; # KDE Connect For Phone Integration
-    adb.enable = true; # Android Debug Bridge For Phone Integration
     firefox.enable = false; # Firefox is not installed by default
     hyprland = {
       enable = true; # set this so desktop file is created
@@ -145,6 +144,7 @@ in {
       audacity
       kdePackages.kdenlive
       # google-chrome
+      android-tools # Android Debug Bridge For Phone Integration
       android-studio
       steam-run
     ];
