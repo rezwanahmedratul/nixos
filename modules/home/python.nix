@@ -7,6 +7,7 @@
     python3Packages.flake8 # Linting tool
     python3Packages.mypy # Type checking
     python3Packages.requests # HTTP library for the Weather.py script
+    uv # Fast Python package and tool manager (for graphifyy, etc.)
   ];
 
   # Add pip configuration
@@ -30,6 +31,9 @@
     executable = true;
   };
 
-  # Set Python path in environment
-  home.sessionPath = ["${pkgs.python3}/bin"];
+  # Set Python and user local bin paths in environment
+  home.sessionPath = [
+    "${pkgs.python3}/bin"
+    "$HOME/.local/bin"
+  ];
 }

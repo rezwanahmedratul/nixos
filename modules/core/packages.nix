@@ -145,7 +145,5 @@ in {
       kdePackages.kdenlive
       # google-chrome
       android-tools # Android Debug Bridge For Phone Integration
-      android-studio
-      steam-run
     ];
 }
