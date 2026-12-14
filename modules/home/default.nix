@@ -1,5 +1,6 @@
 {osConfig, ...}: {
   imports = [
+    ./hyprland
     ./theme
   ];
 
