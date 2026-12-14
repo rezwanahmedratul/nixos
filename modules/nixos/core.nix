@@ -1,4 +1,8 @@
-{config, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   locale = config.nixos.locale.defaultLocale;
 in {
   nix.settings = {
@@ -7,6 +11,12 @@ in {
       "flakes"
     ];
     auto-optimise-store = true;
+  };
+
+  programs = {
+    dconf.enable = lib.mkDefault true;
+    zsh.enable = lib.mkDefault true;
+    kdeconnect.enable = lib.mkDefault true;
   };
 
   time.timeZone = config.nixos.locale.timeZone;
