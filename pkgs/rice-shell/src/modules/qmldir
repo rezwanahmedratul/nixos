@@ -2,3 +2,7 @@ module modules
 
 BackdropCanvas 1.0 BackdropCanvas.qml
 TopBar 1.0 TopBar.qml
+LauncherModal 1.0 LauncherModal.qml
+WallpaperPicker 1.0 WallpaperPicker.qml
+WindowOverview 1.0 WindowOverview.qml
+KeybindsModal 1.0 KeybindsModal.qml

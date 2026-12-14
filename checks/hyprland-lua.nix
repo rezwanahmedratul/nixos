@@ -301,12 +301,29 @@
 
     local has_selection_no_anim = false
     local has_shell_blur = false
+    local required_shell_namespaces = {
+      ["rice-launcher"] = false,
+      ["rice-wallpaper"] = false,
+      ["rice-overview"] = false,
+      ["rice-keybinds"] = false,
+    }
     for _, r in ipairs(state.layer_rules) do
       if r.no_anim == true then has_selection_no_anim = true end
-      if r.blur == true and r.ignore_alpha ~= nil then has_shell_blur = true end
+      if r.blur == true and r.ignore_alpha ~= nil then
+        has_shell_blur = true
+        local ns_pattern = r.match and r.match.namespace or ""
+        for ns, _ in pairs(required_shell_namespaces) do
+          if ns_pattern:find(ns, 1, true) then
+            required_shell_namespaces[ns] = true
+          end
+        end
+      end
     end
     assert(has_selection_no_anim, "Missing selection no_anim layer rule")
     assert(has_shell_blur, "Missing Desktop Shell blur + ignore_alpha layer rule")
+    for ns, ok in pairs(required_shell_namespaces) do
+      assert(ok, "Missing explicit blur + ignore_alpha layer rule for namespace: " .. ns)
+    end
   '';
 in
   pkgs.runCommand "hyprland-lua" {

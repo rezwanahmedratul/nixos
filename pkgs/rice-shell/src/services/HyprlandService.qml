@@ -64,4 +64,26 @@ QtObject {
       Hyprland.dispatch("workspace " + target)
     }
   }
+
+  function exitSession() {
+    if (Hyprland.usingLua) {
+      Hyprland.dispatch("hl.dsp.exit()")
+    } else {
+      Hyprland.dispatch("exit")
+    }
+  }
+
+  readonly property var focusedOutput: {
+    const screens = Quickshell.screens
+    if (!screens || screens.length === 0) return null
+    const monName = Hyprland.focusedMonitor ? String(Hyprland.focusedMonitor.name || "") : ""
+    if (monName) {
+      for (let i = 0; i < screens.length; i++) {
+        if (screens[i] && String(screens[i].name || "") === monName) {
+          return screens[i]
+        }
+      }
+    }
+    return screens[0]
+  }
 }
