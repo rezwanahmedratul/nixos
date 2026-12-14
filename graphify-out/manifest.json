@@ -1,0 +1,1670 @@
+{
+  "example/nixos-test/install-nixos.sh": {
+    "mtime": 1797094732.5477486,
+    "seen": 1797238117.847677,
+    "ast_hash": "dc89acac181486c889469473d6c87ddb",
+    "semantic_hash": "dc89acac181486c889469473d6c87ddb"
+  },
+  "example/nixos-test/modules/fix-emacs-iedit.sh": {
+    "mtime": 1797094732.5499856,
+    "seen": 1797238117.8476915,
+    "ast_hash": "e6f009292fe59cd15eda066fe5b58588",
+    "semantic_hash": "e6f009292fe59cd15eda066fe5b58588"
+  },
+  "example/nixos-test/modules/home/hyprland/lua/animations.lua": {
+    "mtime": 1797094732.556375,
+    "seen": 1797238117.8476982,
+    "ast_hash": "0b28785378a6c1a11a8dbd8bc0ecf7da",
+    "semantic_hash": "0b28785378a6c1a11a8dbd8bc0ecf7da"
+  },
+  "example/nixos-test/modules/home/hyprland/lua/env.lua": {
+    "mtime": 1797094732.5565886,
+    "seen": 1797238117.8477018,
+    "ast_hash": "9d875e7bfbd54d903e43c0319321c6e6",
+    "semantic_hash": "9d875e7bfbd54d903e43c0319321c6e6"
+  },
+  "example/nixos-test/modules/home/hyprland/lua/keybinds.lua": {
+    "mtime": 1797094732.5565886,
+    "seen": 1797238117.847705,
+    "ast_hash": "6d35c34a2164f6662bbaec7fe78b3f49",
+    "semantic_hash": "6d35c34a2164f6662bbaec7fe78b3f49"
+  },
+  "example/nixos-test/modules/home/hyprland/lua/monitors.lua": {
+    "mtime": 1797094732.5565886,
+    "seen": 1797238117.8477077,
+    "ast_hash": "df616d5f430c1b707d9ab38b71e27a0d",
+    "semantic_hash": "df616d5f430c1b707d9ab38b71e27a0d"
+  },
+  "example/nixos-test/modules/home/hyprland/lua/settings.lua": {
+    "mtime": 1797094732.5565886,
+    "seen": 1797238117.8477104,
+    "ast_hash": "ac4be2eb8f42bfed13f2e286a5243a8d",
+    "semantic_hash": "ac4be2eb8f42bfed13f2e286a5243a8d"
+  },
+  "example/nixos-test/modules/home/hyprland/lua/startup.lua": {
+    "mtime": 1797094732.5565886,
+    "seen": 1797238117.8477128,
+    "ast_hash": "d565a5d78374cb87ab453487f5eb931f",
+    "semantic_hash": "d565a5d78374cb87ab453487f5eb931f"
+  },
+  "example/nixos-test/modules/home/hyprland/lua/window_rules.lua": {
+    "mtime": 1797094732.5565886,
+    "seen": 1797238117.8477154,
+    "ast_hash": "ab79df09fd169af7dd79470ff3868bde",
+    "semantic_hash": "ab79df09fd169af7dd79470ff3868bde"
+  },
+  "example/nixos-test/modules/home/hyprland/nwg-dock-hyprland/colors.css": {
+    "mtime": 1797094732.5567484,
+    "seen": 1797238117.8477173,
+    "ast_hash": "4b19722802da7cc83c61e08bc872ef47",
+    "semantic_hash": "4b19722802da7cc83c61e08bc872ef47"
+  },
+  "example/nixos-test/modules/home/install-nixos.sh": {
+    "mtime": 1797094732.5567484,
+    "seen": 1797238117.84772,
+    "ast_hash": "aa13ce4240204f61117982897f2b19c6",
+    "semantic_hash": "aa13ce4240204f61117982897f2b19c6"
+  },
+  "example/nixos-test/modules/home/waybar/scripts/Weather.py": {
+    "mtime": 1797094732.5655284,
+    "seen": 1797238117.8477228,
+    "ast_hash": "b584f10d382e6997c4e2fbab569f1904",
+    "semantic_hash": "b584f10d382e6997c4e2fbab569f1904"
+  },
+  "example/nixos-test/modules/home/waybar/scripts/battery-level.sh": {
+    "mtime": 1797094732.5656679,
+    "seen": 1797238117.8477252,
+    "ast_hash": "9ed0df609fc6fff5d275340245031f37",
+    "semantic_hash": "9ed0df609fc6fff5d275340245031f37"
+  },
+  "example/nixos-test/modules/home/waybar/scripts/battery-state.sh": {
+    "mtime": 1797094732.5656679,
+    "seen": 1797238117.8477273,
+    "ast_hash": "beb077a81e01cef70d01ea8368d44b98",
+    "semantic_hash": "beb077a81e01cef70d01ea8368d44b98"
+  },
+  "example/nixos-test/modules/home/waybar/scripts/brightness-control.sh": {
+    "mtime": 1797094732.5656679,
+    "seen": 1797238117.8477297,
+    "ast_hash": "526a1186e86bb77b4601751cfb292eba",
+    "semantic_hash": "526a1186e86bb77b4601751cfb292eba"
+  },
+  "example/nixos-test/modules/home/waybar/scripts/cpu-temp.sh": {
+    "mtime": 1797094732.5656679,
+    "seen": 1797238117.847732,
+    "ast_hash": "126914eecedfaba2aeed512944c854e2",
+    "semantic_hash": "126914eecedfaba2aeed512944c854e2"
+  },
+  "example/nixos-test/modules/home/waybar/scripts/power-menu.sh": {
+    "mtime": 1797094732.5656679,
+    "seen": 1797238117.847734,
+    "ast_hash": "dc4d27596e3669e99ec001ee4d8c5c4b",
+    "semantic_hash": "dc4d27596e3669e99ec001ee4d8c5c4b"
+  },
+  "example/nixos-test/modules/home/waybar/scripts/volume-control.sh": {
+    "mtime": 1797094732.5657485,
+    "seen": 1797238117.8477364,
+    "ast_hash": "df38a87d609816bfb12617f48be37ad7",
+    "semantic_hash": "df38a87d609816bfb12617f48be37ad7"
+  },
+  "example/nixos-test/modules/home/waybar/scripts/wifi-status.sh": {
+    "mtime": 1797094732.5657485,
+    "seen": 1797238117.8477387,
+    "ast_hash": "97858e48d1970dafc5409ffb5470e0bb",
+    "semantic_hash": "97858e48d1970dafc5409ffb5470e0bb"
+  },
+  "example/nixos-test/modules/home/yazi/init.lua": {
+    "mtime": 1797094732.5681288,
+    "seen": 1797238117.847741,
+    "ast_hash": "9de9be12e2962df78c34a141df34010b",
+    "semantic_hash": "9de9be12e2962df78c34a141df34010b"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/compress.yazi/main.lua": {
+    "mtime": 1797094732.5685747,
+    "seen": 1797238117.8477435,
+    "ast_hash": "d70a62848f5fc6e6aa60844081829bf8",
+    "semantic_hash": "d70a62848f5fc6e6aa60844081829bf8"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/full-border.yazi/main.lua": {
+    "mtime": 1797094732.5687637,
+    "seen": 1797238117.847746,
+    "ast_hash": "1b7e8c94ad1d9c9997ee20a56ba2c737",
+    "semantic_hash": "1b7e8c94ad1d9c9997ee20a56ba2c737"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/git.yazi/main.lua": {
+    "mtime": 1797094732.568876,
+    "seen": 1797238117.8477485,
+    "ast_hash": "2816f75555a5f72d2b45a018682f0bd4",
+    "semantic_hash": "2816f75555a5f72d2b45a018682f0bd4"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/git.yazi/types.lua": {
+    "mtime": 1797094732.568876,
+    "seen": 1797238117.8477511,
+    "ast_hash": "e62e6004bc90da359b994c577a78600b",
+    "semantic_hash": "e62e6004bc90da359b994c577a78600b"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/smart-filter.yazi/main.lua": {
+    "mtime": 1797094732.5690558,
+    "seen": 1797238117.8477535,
+    "ast_hash": "fb51c62c9f253ae238489fe3fd12bb1b",
+    "semantic_hash": "fb51c62c9f253ae238489fe3fd12bb1b"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/yatline-githead.yazi/main.lua": {
+    "mtime": 1797094732.5692043,
+    "seen": 1797238117.8477557,
+    "ast_hash": "ad91aa096a541e07c01bffbf02b7548f",
+    "semantic_hash": "ad91aa096a541e07c01bffbf02b7548f"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/yatline.yazi/main.lua": {
+    "mtime": 1797094732.5693593,
+    "seen": 1797238117.847758,
+    "ast_hash": "04f839f72961a7a5283311b7f8da522c",
+    "semantic_hash": "04f839f72961a7a5283311b7f8da522c"
+  },
+  "example/nixos-test/modules/src/compare-zaneyos-config.sh": {
+    "mtime": 1797094732.570397,
+    "seen": 1797238117.8477607,
+    "ast_hash": "6319ff63a3f106b70a061b8d0ca2f305",
+    "semantic_hash": "6319ff63a3f106b70a061b8d0ca2f305"
+  },
+  "example/nixos-test/modules/src/noctalia-v5-finalize.sh": {
+    "mtime": 1797094732.570397,
+    "seen": 1797238117.8477633,
+    "ast_hash": "539da63afa882abf637acb7cd8eb476e",
+    "semantic_hash": "539da63afa882abf637acb7cd8eb476e"
+  },
+  "example/nixos-test/modules/src/noctalia-v5-prepare.sh": {
+    "mtime": 1797094732.570397,
+    "seen": 1797238117.8477654,
+    "ast_hash": "f6e47df70214604e300e26dd0682f911",
+    "semantic_hash": "f6e47df70214604e300e26dd0682f911"
+  },
+  "example/nixos-test/modules/src/revert-to-2.3.sh": {
+    "mtime": 1797094732.570397,
+    "seen": 1797238117.8477676,
+    "ast_hash": "0e02fe370dec1797c3b5072623636bb7",
+    "semantic_hash": "0e02fe370dec1797c3b5072623636bb7"
+  },
+  "example/nixos-test/modules/src/upgrade-2.3-to-2.4.sh": {
+    "mtime": 1797094732.5707483,
+    "seen": 1797238117.8477697,
+    "ast_hash": "9f4a19d269ccf18c198e765d0fc108d3",
+    "semantic_hash": "9f4a19d269ccf18c198e765d0fc108d3"
+  },
+  "example/omanix/.githooks/commit-msg": {
+    "mtime": 1797094607.6310842,
+    "seen": 1797238117.8477724,
+    "ast_hash": "42af1a42818bbf86323a50219739340e",
+    "semantic_hash": "42af1a42818bbf86323a50219739340e"
+  },
+  "example/omanix/.github/workflows/ci.yml": {
+    "mtime": 1797094607.6320326,
+    "seen": 1797238117.8477747,
+    "ast_hash": "29d644a2225d640d13261e4a55c7f86b",
+    "semantic_hash": "29d644a2225d640d13261e4a55c7f86b"
+  },
+  "example/omanix/.github/workflows/docs.yml": {
+    "mtime": 1797094607.6321054,
+    "seen": 1797238117.8477767,
+    "ast_hash": "825f80fa8ec17de48cfe1bf78fd8a166",
+    "semantic_hash": "825f80fa8ec17de48cfe1bf78fd8a166"
+  },
+  "example/omanix/.github/workflows/pr-title.yml": {
+    "mtime": 1797094607.6321054,
+    "seen": 1797238117.847779,
+    "ast_hash": "58e74e5986bc0e146f37b0d8e56a6fd1",
+    "semantic_hash": "58e74e5986bc0e146f37b0d8e56a6fd1"
+  },
+  "example/omanix/.github/workflows/release.yml": {
+    "mtime": 1797094607.6321054,
+    "seen": 1797238117.8477814,
+    "ast_hash": "ad957775dddb553f98cc7af692a7c3ab",
+    "semantic_hash": "ad957775dddb553f98cc7af692a7c3ab"
+  },
+  "example/omanix/.release-please-manifest.json": {
+    "mtime": 1797094607.6321054,
+    "seen": 1797238117.8477833,
+    "ast_hash": "1c4f2228c57df91aa3c95ea680175c42",
+    "semantic_hash": "1c4f2228c57df91aa3c95ea680175c42"
+  },
+  "example/omanix/docs/split-options.py": {
+    "mtime": 1797094607.8725226,
+    "seen": 1797238117.847786,
+    "ast_hash": "1f1834119b11654ba596201c71d71516",
+    "semantic_hash": "1f1834119b11654ba596201c71d71516"
+  },
+  "example/omanix/modules/nixos/omanix-toggle-sunshine.sh": {
+    "mtime": 1797094607.8762112,
+    "seen": 1797238117.8477886,
+    "ast_hash": "1ed34d905f556235cb849681f4b32715",
+    "semantic_hash": "1ed34d905f556235cb849681f4b32715"
+  },
+  "example/omanix/pkgs/omanix-agent-usage/src/omanix-agent-usage-claude": {
+    "mtime": 1797094607.8768406,
+    "seen": 1797238117.847791,
+    "ast_hash": "f1400784119995b05d50833630ebdf49",
+    "semantic_hash": "f1400784119995b05d50833630ebdf49"
+  },
+  "example/omanix/pkgs/omanix-agent-usage/src/omanix-agent-usage-codex": {
+    "mtime": 1797094607.8770318,
+    "seen": 1797238117.847793,
+    "ast_hash": "283444208ce8f6a24a192941912f55fc",
+    "semantic_hash": "283444208ce8f6a24a192941912f55fc"
+  },
+  "example/omanix/pkgs/omanix-agent-usage/src/omanix-agent-usage-fireworks": {
+    "mtime": 1797094607.8770318,
+    "seen": 1797238117.8477955,
+    "ast_hash": "a719f4c6ee9444e2a2fe9400dc747b05",
+    "semantic_hash": "a719f4c6ee9444e2a2fe9400dc747b05"
+  },
+  "example/omanix/pkgs/omanix-agent-usage/src/omanix-agent-usage-update": {
+    "mtime": 1797094607.8770318,
+    "seen": 1797238117.847799,
+    "ast_hash": "93b9ed4a3d8cc8ea0f08948317d90617",
+    "semantic_hash": "93b9ed4a3d8cc8ea0f08948317d90617"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-agent.sh": {
+    "mtime": 1797094607.8776987,
+    "seen": 1797238117.8478017,
+    "ast_hash": "b121d391c0d5f7c3746acfff73eb0ec9",
+    "semantic_hash": "b121d391c0d5f7c3746acfff73eb0ec9"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-audio-input-set-default.sh": {
+    "mtime": 1797094607.8777766,
+    "seen": 1797238117.8478038,
+    "ast_hash": "f465a98ef4964d63890fa4329390da1a",
+    "semantic_hash": "f465a98ef4964d63890fa4329390da1a"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-audio-output-set-default.sh": {
+    "mtime": 1797094607.8777766,
+    "seen": 1797238117.8478062,
+    "ast_hash": "6729be1e66db37e1980f8ce2fec856bb",
+    "semantic_hash": "6729be1e66db37e1980f8ce2fec856bb"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-audio-output-sink.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478086,
+    "ast_hash": "e3fd5542d06e4d92e20e893250fb8cae",
+    "semantic_hash": "e3fd5542d06e4d92e20e893250fb8cae"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-audio-output-volume.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478107,
+    "ast_hash": "83acaf891c0b7711968bcee6967c2137",
+    "semantic_hash": "83acaf891c0b7711968bcee6967c2137"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-audio-sink-availability.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478131,
+    "ast_hash": "de9106c6081443526bf42cf7fc4d7933",
+    "semantic_hash": "de9106c6081443526bf42cf7fc4d7933"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-audio-source-switch.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478155,
+    "ast_hash": "e8980a79aa00b3afac42aa38df8d0b69",
+    "semantic_hash": "e8980a79aa00b3afac42aa38df8d0b69"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-audio-tuning.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478177,
+    "ast_hash": "d7dc79c1c0bb4a57b11475dd58587ea9",
+    "semantic_hash": "d7dc79c1c0bb4a57b11475dd58587ea9"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-bar-text-color.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478203,
+    "ast_hash": "4a9ed807d78b8d45082bca88e23c76bd",
+    "semantic_hash": "4a9ed807d78b8d45082bca88e23c76bd"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-bar.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.847823,
+    "ast_hash": "440fa51899433d232ecfc0b09de5b2da",
+    "semantic_hash": "440fa51899433d232ecfc0b09de5b2da"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-battery-status.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.847825,
+    "ast_hash": "59da57b0daa166a04177c77f3ea0676e",
+    "semantic_hash": "59da57b0daa166a04177c77f3ea0676e"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-bluetooth-device.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478274,
+    "ast_hash": "77d96a78bc45200750ba26539fc33cac",
+    "semantic_hash": "77d96a78bc45200750ba26539fc33cac"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-bluetooth-power.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478298,
+    "ast_hash": "f321c76cfe27d6beba49947ec12b99dc",
+    "semantic_hash": "f321c76cfe27d6beba49947ec12b99dc"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-brightness-display.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478322,
+    "ast_hash": "7c192d1bd9c8d38bcb1c506e029fccca",
+    "semantic_hash": "7c192d1bd9c8d38bcb1c506e029fccca"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-brightness.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478346,
+    "ast_hash": "922f89de90c2f981cb4446545aa47d3d",
+    "semantic_hash": "922f89de90c2f981cb4446545aa47d3d"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-capture-qr.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478367,
+    "ast_hash": "86faf99f53f60ced02c7f6aec1cb84f3",
+    "semantic_hash": "86faf99f53f60ced02c7f6aec1cb84f3"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-capture-region.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478396,
+    "ast_hash": "46b8de51d4dac7076553f4625ef93ef2",
+    "semantic_hash": "46b8de51d4dac7076553f4625ef93ef2"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-capture-text.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.847842,
+    "ast_hash": "f42f4a03625f333523ec519906e47c7b",
+    "semantic_hash": "f42f4a03625f333523ec519906e47c7b"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-capture-webcam-list.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478444,
+    "ast_hash": "98580722c0396e46c0a2b9f2bd1e9dcd",
+    "semantic_hash": "98580722c0396e46c0a2b9f2bd1e9dcd"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-clipboard-open.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.847847,
+    "ast_hash": "560c58cb8405cfe76bf7875c58574fc4",
+    "semantic_hash": "560c58cb8405cfe76bf7875c58574fc4"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-clipboard-paste-file.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.847849,
+    "ast_hash": "50ef3df7788248617854ab69aac832bf",
+    "semantic_hash": "50ef3df7788248617854ab69aac832bf"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-clipboard-paste-text.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478515,
+    "ast_hash": "e6c870a4e9b4dbd4080649abd4cd8606",
+    "semantic_hash": "e6c870a4e9b4dbd4080649abd4cd8606"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-cmd-audio-switch.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478537,
+    "ast_hash": "14fce160916b578726de3e7eaea809a4",
+    "semantic_hash": "14fce160916b578726de3e7eaea809a4"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-cmd-logout.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478558,
+    "ast_hash": "9f98c91f3d67244096110c44bc90ad59",
+    "semantic_hash": "9f98c91f3d67244096110c44bc90ad59"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-cmd-reboot.sh": {
+    "mtime": 1797094607.8778424,
+    "seen": 1797238117.8478582,
+    "ast_hash": "6bca57bd59f38bdb811d86d6704780bb",
+    "semantic_hash": "6bca57bd59f38bdb811d86d6704780bb"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-cmd-screenrecord.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478603,
+    "ast_hash": "caf4ad257dd4841b95df4ceeb411daf0",
+    "semantic_hash": "caf4ad257dd4841b95df4ceeb411daf0"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-cmd-screenshot.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478627,
+    "ast_hash": "ba0a9fda2438d3d45a05c27a80879f10",
+    "semantic_hash": "ba0a9fda2438d3d45a05c27a80879f10"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-cmd-share.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.847865,
+    "ast_hash": "c6cfbd8e588116e64020f3e14cd49159",
+    "semantic_hash": "c6cfbd8e588116e64020f3e14cd49159"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-cmd-shutdown.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478677,
+    "ast_hash": "a211b034d5f9405a6d830eac17bbaaaf",
+    "semantic_hash": "a211b034d5f9405a6d830eac17bbaaaf"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-cmd-terminal-cwd.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478699,
+    "ast_hash": "98b02d60cb63357f0326329b70c2a7d5",
+    "semantic_hash": "98b02d60cb63357f0326329b70c2a7d5"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-default-agent.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478723,
+    "ast_hash": "4ab18dce4f336eb9d84b37cda3935504",
+    "semantic_hash": "4ab18dce4f336eb9d84b37cda3935504"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-display-text-size.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478746,
+    "ast_hash": "e7f4ddb055723826ef6e130322a5d316",
+    "semantic_hash": "e7f4ddb055723826ef6e130322a5d316"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-dns.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.847877,
+    "ast_hash": "0c22339ca32c20193a44e46681fdb28b",
+    "semantic_hash": "0c22339ca32c20193a44e46681fdb28b"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-file-select.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478794,
+    "ast_hash": "8ee7d168f05f9fc2a9c802c1006203b1",
+    "semantic_hash": "8ee7d168f05f9fc2a9c802c1006203b1"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-games-retro-cores.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.847882,
+    "ast_hash": "dacff720e1e59775518f2decab5252ac",
+    "semantic_hash": "dacff720e1e59775518f2decab5252ac"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-games-retro-install.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.847885,
+    "ast_hash": "0dacfecfc84655d953a0087c6dbbc9fa",
+    "semantic_hash": "0dacfecfc84655d953a0087c6dbbc9fa"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-gaming-battlenet.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478873,
+    "ast_hash": "cb03b3ffaacfb1d5e075c84ed1f840f1",
+    "semantic_hash": "cb03b3ffaacfb1d5e075c84ed1f840f1"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hw-clamshell.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478897,
+    "ast_hash": "05292c3fb2cd8cde746c18ddc78e2fec",
+    "semantic_hash": "05292c3fb2cd8cde746c18ddc78e2fec"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hw-display.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478923,
+    "ast_hash": "3898029d9e2a1621860a7d86d80187d4",
+    "semantic_hash": "3898029d9e2a1621860a7d86d80187d4"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hw-fingerprint.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478942,
+    "ast_hash": "4933f614facec1ce516ea871d23165cb",
+    "semantic_hash": "4933f614facec1ce516ea871d23165cb"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hw-intel-sof.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478968,
+    "ast_hash": "63232687a74b6e3cdaf4373cbdcb594a",
+    "semantic_hash": "63232687a74b6e3cdaf4373cbdcb594a"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hw-laptop-closed.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8478994,
+    "ast_hash": "0d9d8b04b426dff2e210877618a99e39",
+    "semantic_hash": "0d9d8b04b426dff2e210877618a99e39"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hw-laptop.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8479033,
+    "ast_hash": "c7abed3852b86c6a5c7c3d49ac237fd8",
+    "semantic_hash": "c7abed3852b86c6a5c7c3d49ac237fd8"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hw-nvidia.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8479056,
+    "ast_hash": "b3ef49f2a9dabf056a0937bff26d4c33",
+    "semantic_hash": "b3ef49f2a9dabf056a0937bff26d4c33"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hw-webcam.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.847908,
+    "ast_hash": "9efbf5fc63b33d64bc6db35062c13bd8",
+    "semantic_hash": "9efbf5fc63b33d64bc6db35062c13bd8"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hyprland-focus-app.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8479104,
+    "ast_hash": "f76382d3aeb451d34a4020b11cd02f89",
+    "semantic_hash": "f76382d3aeb451d34a4020b11cd02f89"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hyprland-monitor-scaling.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8479133,
+    "ast_hash": "81e9958623beb5b53461d39228213692",
+    "semantic_hash": "81e9958623beb5b53461d39228213692"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hyprland-session-lock-stranded.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8479154,
+    "ast_hash": "053a10875ce213c011594cad6e1ac424",
+    "semantic_hash": "053a10875ce213c011594cad6e1ac424"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hyprland-session-locked.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.847918,
+    "ast_hash": "f41f68985f6e139ef1ffe3c16e66367d",
+    "semantic_hash": "f41f68985f6e139ef1ffe3c16e66367d"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hyprland-window-close-all.sh": {
+    "mtime": 1797094607.8780837,
+    "seen": 1797238117.8479207,
+    "ast_hash": "f8b65a2c00065c33db227b9014b02c67",
+    "semantic_hash": "f8b65a2c00065c33db227b9014b02c67"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hyprland-window-pop.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479228,
+    "ast_hash": "1214d6b0aebb6a69109e689be43b7d0c",
+    "semantic_hash": "1214d6b0aebb6a69109e689be43b7d0c"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-hyprland-workspace-toggle-gaps.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.847925,
+    "ast_hash": "f8d0482643cd5cba484332e04c6dc057",
+    "semantic_hash": "f8d0482643cd5cba484332e04c6dc057"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-launch-or-focus-tui.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479273,
+    "ast_hash": "0c2bb4f8991da6b1ee2aaedace1f700a",
+    "semantic_hash": "0c2bb4f8991da6b1ee2aaedace1f700a"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-launch-or-focus.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479297,
+    "ast_hash": "361f1a52af172ca4c18224651838be1d",
+    "semantic_hash": "361f1a52af172ca4c18224651838be1d"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-launch-screensaver.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479319,
+    "ast_hash": "933a1fa79f29745d10b24f7e91c27bb8",
+    "semantic_hash": "933a1fa79f29745d10b24f7e91c27bb8"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-launch-tui.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479342,
+    "ast_hash": "92c99555dda75e7e07726716343b9b14",
+    "semantic_hash": "92c99555dda75e7e07726716343b9b14"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu-dmenu.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479366,
+    "ast_hash": "f6c96853d03aaae6edf317c8270046e9",
+    "semantic_hash": "f6c96853d03aaae6edf317c8270046e9"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu-emoji-insert.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479388,
+    "ast_hash": "0ee0cdab41c2f2fa732fbf0679e66453",
+    "semantic_hash": "0ee0cdab41c2f2fa732fbf0679e66453"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu-emoji.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479414,
+    "ast_hash": "3bab15fff81b5a89af010a736b698785",
+    "semantic_hash": "3bab15fff81b5a89af010a736b698785"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu-herdr-keybindings.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.847944,
+    "ast_hash": "79f581da6e46e8aa949f69fa7df8da2d",
+    "semantic_hash": "79f581da6e46e8aa949f69fa7df8da2d"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu-images.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479462,
+    "ast_hash": "e5aca89f8c7d97de2f10b36565b63390",
+    "semantic_hash": "e5aca89f8c7d97de2f10b36565b63390"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu-keybindings.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479488,
+    "ast_hash": "fd33e62ca84fa7c10c4f58d8b6985a0c",
+    "semantic_hash": "fd33e62ca84fa7c10c4f58d8b6985a0c"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu-plugin.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479512,
+    "ast_hash": "50887eeb412d36fb644c85d19eb229b3",
+    "semantic_hash": "50887eeb412d36fb644c85d19eb229b3"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu-style.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479533,
+    "ast_hash": "cee74d1a4315077e19fc013ac16235ac",
+    "semantic_hash": "cee74d1a4315077e19fc013ac16235ac"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-menu.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479557,
+    "ast_hash": "7399d97d0f2b3aa51e7a45ceac31cdb1",
+    "semantic_hash": "7399d97d0f2b3aa51e7a45ceac31cdb1"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-monitor-state.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.847958,
+    "ast_hash": "f71e2fa2c3ce506e2ab1a032b03af37b",
+    "semantic_hash": "f71e2fa2c3ce506e2ab1a032b03af37b"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-network-band.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479602,
+    "ast_hash": "b0fc9a88ed028ef54403f5393cac137c",
+    "semantic_hash": "b0fc9a88ed028ef54403f5393cac137c"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-network-password.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479626,
+    "ast_hash": "ba315c736db78612da4b90e861358622",
+    "semantic_hash": "ba315c736db78612da4b90e861358622"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-network-qr.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.847965,
+    "ast_hash": "810648da81083da69f0864f06f9a4139",
+    "semantic_hash": "810648da81083da69f0864f06f9a4139"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-network-speedtest.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479671,
+    "ast_hash": "f0801bdfaa435f57a6cb6738796148f5",
+    "semantic_hash": "f0801bdfaa435f57a6cb6738796148f5"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-network-status.sh": {
+    "mtime": 1797094607.8790836,
+    "seen": 1797238117.8479695,
+    "ast_hash": "7002599be48746adf7e04fc8ff95d926",
+    "semantic_hash": "7002599be48746adf7e04fc8ff95d926"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-notification-send.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.847972,
+    "ast_hash": "4a67a3b2028d0a475b3bf7f6ea5f9453",
+    "semantic_hash": "4a67a3b2028d0a475b3bf7f6ea5f9453"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-osd.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.847974,
+    "ast_hash": "b82350551ea348f59982f1aa5ebb0d67",
+    "semantic_hash": "b82350551ea348f59982f1aa5ebb0d67"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-plugin-catalog.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8479764,
+    "ast_hash": "591617af758128ed5aa0f6bd07e56b4c",
+    "semantic_hash": "591617af758128ed5aa0f6bd07e56b4c"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-plugin-disable.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.847979,
+    "ast_hash": "89ec2d6a44af3225e174f1685cdc1a01",
+    "semantic_hash": "89ec2d6a44af3225e174f1685cdc1a01"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-plugin-enable.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8479812,
+    "ast_hash": "b56cd84f6f2b646867d0bfd7c1e26233",
+    "semantic_hash": "b56cd84f6f2b646867d0bfd7c1e26233"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-plugin-list.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8479838,
+    "ast_hash": "8ab46f5dfc62ee99325782e48b926ed8",
+    "semantic_hash": "8ab46f5dfc62ee99325782e48b926ed8"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-plugin-validate.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8479862,
+    "ast_hash": "03669c10a4dd3271c579a9a1debcfe86",
+    "semantic_hash": "03669c10a4dd3271c579a9a1debcfe86"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-powerprofiles-list.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8479884,
+    "ast_hash": "718f3072e2c096e0d2bc151a5e88c0da",
+    "semantic_hash": "718f3072e2c096e0d2bc151a5e88c0da"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-powerprofiles-set.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.847991,
+    "ast_hash": "f3ab5f1eaa5176a46f5594607008bc3b",
+    "semantic_hash": "f3ab5f1eaa5176a46f5594607008bc3b"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-refresh-shell.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8479931,
+    "ast_hash": "37e9c2b61d73b93217911e1b1115a41b",
+    "semantic_hash": "37e9c2b61d73b93217911e1b1115a41b"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-restart-audio.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8479958,
+    "ast_hash": "6ec96207c8f8814a8c8f06f196a4dc82",
+    "semantic_hash": "6ec96207c8f8814a8c8f06f196a4dc82"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-restart-herdr.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.847998,
+    "ast_hash": "aa39fb9eddbb85f2b2101c781c5cd4d6",
+    "semantic_hash": "aa39fb9eddbb85f2b2101c781c5cd4d6"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-restart-shell.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8480003,
+    "ast_hash": "66c4e8216a44a72a9e50a06cc7858060",
+    "semantic_hash": "66c4e8216a44a72a9e50a06cc7858060"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-scale.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8480027,
+    "ast_hash": "afa40d9c89eac33f25572bc08f954a92",
+    "semantic_hash": "afa40d9c89eac33f25572bc08f954a92"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-screensaver.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.848005,
+    "ast_hash": "e5e4bb94fe961bf319db569f153d4f14",
+    "semantic_hash": "e5e4bb94fe961bf319db569f153d4f14"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-shell-config.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8480074,
+    "ast_hash": "de69376e797271d69249121819a94578",
+    "semantic_hash": "de69376e797271d69249121819a94578"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-shell.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.84801,
+    "ast_hash": "0b7785f018381a4d98cc7019c8e6309b",
+    "semantic_hash": "0b7785f018381a4d98cc7019c8e6309b"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-show-setup-help.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.848012,
+    "ast_hash": "317830f022a11a712ea9f90a888609f6",
+    "semantic_hash": "317830f022a11a712ea9f90a888609f6"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-show-style-help.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8480146,
+    "ast_hash": "12e35d942c3f0c7ed2adb4719e4f6fbe",
+    "semantic_hash": "12e35d942c3f0c7ed2adb4719e4f6fbe"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-smart-delete.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.848017,
+    "ast_hash": "ef43cadc5a60f0b6d0d75805238a5b96",
+    "semantic_hash": "ef43cadc5a60f0b6d0d75805238a5b96"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-system-lock.sh": {
+    "mtime": 1797094607.8800836,
+    "seen": 1797238117.8480191,
+    "ast_hash": "115bc83118bee45a865232bd370b27e6",
+    "semantic_hash": "115bc83118bee45a865232bd370b27e6"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-system-stats.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480215,
+    "ast_hash": "af083b3c85511c2073d328772f4ee611",
+    "semantic_hash": "af083b3c85511c2073d328772f4ee611"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-system-wake.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.848024,
+    "ast_hash": "4c3371c282b69bc69d640e3266904def",
+    "semantic_hash": "4c3371c282b69bc69d640e3266904def"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-tailscale-receive.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.848026,
+    "ast_hash": "588a4bffb1f0298d7320e27ac7debb51",
+    "semantic_hash": "588a4bffb1f0298d7320e27ac7debb51"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-tailscale-send.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480284,
+    "ast_hash": "fcf58a40edf4f0a446684586b8e635af",
+    "semantic_hash": "fcf58a40edf4f0a446684586b8e635af"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-bg-cache.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480306,
+    "ast_hash": "1e84924beaa7eb1a09c7b965d0630ad5",
+    "semantic_hash": "1e84924beaa7eb1a09c7b965d0630ad5"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-bg-current.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480327,
+    "ast_hash": "57d9a0b8aa08e1ac3f93166917bc6a97",
+    "semantic_hash": "57d9a0b8aa08e1ac3f93166917bc6a97"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-bg-next.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.848035,
+    "ast_hash": "054ac29be38ec16ab48a2727db889125",
+    "semantic_hash": "054ac29be38ec16ab48a2727db889125"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-bg-set.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480375,
+    "ast_hash": "35f609ae6fbca2c5870d8654b7b27ca5",
+    "semantic_hash": "35f609ae6fbca2c5870d8654b7b27ca5"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-bg-switcher.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480396,
+    "ast_hash": "0c440b44149c3aa5afe525b76ba5ef5f",
+    "semantic_hash": "0c440b44149c3aa5afe525b76ba5ef5f"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-color.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.848042,
+    "ast_hash": "880e33f2b3ff4f183b3580c10b368675",
+    "semantic_hash": "880e33f2b3ff4f183b3580c10b368675"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-osc.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480444,
+    "ast_hash": "131b99f79abcd2a3462d22095b764f0c",
+    "semantic_hash": "131b99f79abcd2a3462d22095b764f0c"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-set-claude.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480468,
+    "ast_hash": "4ca1773160ededa30d9fbb81f5a03ac6",
+    "semantic_hash": "4ca1773160ededa30d9fbb81f5a03ac6"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-set-herdr.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480492,
+    "ast_hash": "1df1e9cc1871a5c50766f1e2e76e5ee8",
+    "semantic_hash": "1df1e9cc1871a5c50766f1e2e76e5ee8"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-set-pi.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480515,
+    "ast_hash": "b705d89b15e6b13805b13c2c32461c01",
+    "semantic_hash": "b705d89b15e6b13805b13c2c32461c01"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-set-tmux.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480537,
+    "ast_hash": "85876a168181318a26a96af57a556502",
+    "semantic_hash": "85876a168181318a26a96af57a556502"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-theme-set.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.848066,
+    "ast_hash": "f36906ca87d20822c000589e256d0346",
+    "semantic_hash": "f36906ca87d20822c000589e256d0346"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-toggle-bar.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480692,
+    "ast_hash": "dfc3ce65e783a416d4bf42ef6b57b84f",
+    "semantic_hash": "dfc3ce65e783a416d4bf42ef6b57b84f"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-toggle-idle.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.848072,
+    "ast_hash": "ae0188b06af10541b8effabc3a844ae3",
+    "semantic_hash": "ae0188b06af10541b8effabc3a844ae3"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-transcode.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480742,
+    "ast_hash": "1dac8c876c2823299ef712a187ee1a9e",
+    "semantic_hash": "1dac8c876c2823299ef712a187ee1a9e"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-weather-location.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480763,
+    "ast_hash": "c93da18218fc3c7c2c5207a9e887e36e",
+    "semantic_hash": "c93da18218fc3c7c2c5207a9e887e36e"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-weather-status.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480792,
+    "ast_hash": "fb91c2db430480547f80e5ac305720d3",
+    "semantic_hash": "fb91c2db430480547f80e5ac305720d3"
+  },
+  "example/omanix/pkgs/omanix-scripts/src/omanix-workspace.sh": {
+    "mtime": 1797094607.8810835,
+    "seen": 1797238117.8480816,
+    "ast_hash": "16f5136638a593cbfdf8bded8d76b346",
+    "semantic_hash": "16f5136638a593cbfdf8bded8d76b346"
+  },
+  "example/omanix/pkgs/omanix-shell/plugins/omanix-workspaces-per-monitor/manifest.json": {
+    "mtime": 1797094607.883077,
+    "seen": 1797238117.8481228,
+    "ast_hash": "336f9fd29e4b607d87cf6188b0b2a426",
+    "semantic_hash": "336f9fd29e4b607d87cf6188b0b2a426"
+  },
+  "example/omanix/release-please-config.json": {
+    "mtime": 1797094607.8831997,
+    "seen": 1797238117.8481395,
+    "ast_hash": "36d7a96bc33825f513b60a31f5d33915",
+    "semantic_hash": "36d7a96bc33825f513b60a31f5d33915"
+  },
+  "example/omanix/scripts/vendor-omarchy.sh": {
+    "mtime": 1797094607.8831997,
+    "seen": 1797238117.8481433,
+    "ast_hash": "e73d06b392b2caf7718971a9bd3f9afa",
+    "semantic_hash": "e73d06b392b2caf7718971a9bd3f9afa"
+  },
+  "example/omanix/vendor/omanix-shell/Commons/BorderGeometry.js": {
+    "mtime": 1797094607.883579,
+    "seen": 1797238117.8481464,
+    "ast_hash": "811da4ee785cf5c76018266793655fb5",
+    "semantic_hash": "811da4ee785cf5c76018266793655fb5"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/agents/manifest.json": {
+    "mtime": 1797094607.8866723,
+    "seen": 1797238117.8481495,
+    "ast_hash": "97094fc675d0a89d90f2339a0a4dcac9",
+    "semantic_hash": "97094fc675d0a89d90f2339a0a4dcac9"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/background/manifest.json": {
+    "mtime": 1797094607.8868835,
+    "seen": 1797238117.8481524,
+    "ast_hash": "154931c3d0928a66a76572028175c7ee",
+    "semantic_hash": "154931c3d0928a66a76572028175c7ee"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/BarModel.js": {
+    "mtime": 1797094607.8870652,
+    "seen": 1797238117.8481548,
+    "ast_hash": "ba3e0fd02bbaf91a03b0a7bbc3eafda4",
+    "semantic_hash": "ba3e0fd02bbaf91a03b0a7bbc3eafda4"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/manifest.json": {
+    "mtime": 1797094607.88726,
+    "seen": 1797238117.8481576,
+    "ast_hash": "fd47a9cda7d37eefde3e150b531046ec",
+    "semantic_hash": "fd47a9cda7d37eefde3e150b531046ec"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/ActiveWindow.manifest.json": {
+    "mtime": 1797094607.88726,
+    "seen": 1797238117.8481607,
+    "ast_hash": "dd3e1e0f9f7d6a5cb9d48ac645d5205e",
+    "semantic_hash": "dd3e1e0f9f7d6a5cb9d48ac645d5205e"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/Indicators.manifest.json": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481634,
+    "ast_hash": "c43ce63c861dac384262c86da42a0c8f",
+    "semantic_hash": "c43ce63c861dac384262c86da42a0c8f"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/KeyboardLayout.manifest.json": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481662,
+    "ast_hash": "cd7fddd38882063977826a3358dd84b6",
+    "semantic_hash": "cd7fddd38882063977826a3358dd84b6"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/KeyboardLayoutModel.js": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481688,
+    "ast_hash": "f252ed5f60dc5108c79b4f967534766e",
+    "semantic_hash": "f252ed5f60dc5108c79b4f967534766e"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/Microphone.manifest.json": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481715,
+    "ast_hash": "05ebdf72e456750954d0cbc36bb53269",
+    "semantic_hash": "05ebdf72e456750954d0cbc36bb53269"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/Spacer.manifest.json": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481789,
+    "ast_hash": "533ea8333b71175b5c3cac359a8b4c42",
+    "semantic_hash": "533ea8333b71175b5c3cac359a8b4c42"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/SystemUpdate.manifest.json": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481817,
+    "ast_hash": "c46e5339774f5f6685378424a0c36529",
+    "semantic_hash": "c46e5339774f5f6685378424a0c36529"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/Tray.manifest.json": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481843,
+    "ast_hash": "26588a561013c9d5694930c273ddb4b6",
+    "semantic_hash": "26588a561013c9d5694930c273ddb4b6"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/TrayModel.js": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481867,
+    "ast_hash": "bdcc20a8eca974c3382969718606de96",
+    "semantic_hash": "bdcc20a8eca974c3382969718606de96"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/widgets/Workspaces.manifest.json": {
+    "mtime": 1797094607.887489,
+    "seen": 1797238117.8481889,
+    "ast_hash": "13f2f73bb4fa2699287fbd16943b8e30",
+    "semantic_hash": "13f2f73bb4fa2699287fbd16943b8e30"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/clipboard/ClipboardHistory.js": {
+    "mtime": 1797094607.8885984,
+    "seen": 1797238117.8481913,
+    "ast_hash": "9a55346641b7bcb66ce9f6bc51a55d4c",
+    "semantic_hash": "9a55346641b7bcb66ce9f6bc51a55d4c"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/clipboard/capture.sh": {
+    "mtime": 1797094607.8885984,
+    "seen": 1797238117.848194,
+    "ast_hash": "28d0a8c2348efef74cc5adf69051a712",
+    "semantic_hash": "28d0a8c2348efef74cc5adf69051a712"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/clipboard/manifest.json": {
+    "mtime": 1797094607.8885984,
+    "seen": 1797238117.8481963,
+    "ast_hash": "e754d8b5ace8275b73fbc23ee420edb6",
+    "semantic_hash": "e754d8b5ace8275b73fbc23ee420edb6"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/dev-gallery/manifest.json": {
+    "mtime": 1797094607.8890116,
+    "seen": 1797238117.848199,
+    "ast_hash": "019df3243b0684d610f04a7d1147d1ac",
+    "semantic_hash": "019df3243b0684d610f04a7d1147d1ac"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/emojis/EmojiSearch.js": {
+    "mtime": 1797094607.8890116,
+    "seen": 1797238117.8482013,
+    "ast_hash": "9cad08a98ba76824e300314c5b3cd125",
+    "semantic_hash": "9cad08a98ba76824e300314c5b3cd125"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/emojis/emojis.json": {
+    "mtime": 1797094607.8891041,
+    "seen": 1797238117.8482037,
+    "ast_hash": "bddd6cfc20a4391c972f1c532cd4accb",
+    "semantic_hash": "bddd6cfc20a4391c972f1c532cd4accb"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/emojis/manifest.json": {
+    "mtime": 1797094607.8891041,
+    "seen": 1797238117.8482063,
+    "ast_hash": "a33eb0480f573713463ec3dd9889aefe",
+    "semantic_hash": "a33eb0480f573713463ec3dd9889aefe"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/image-picker/ImagePickerModel.js": {
+    "mtime": 1797094607.8896666,
+    "seen": 1797238117.848209,
+    "ast_hash": "1fc0e577dd2bb24e5960cbeb3e04603e",
+    "semantic_hash": "1fc0e577dd2bb24e5960cbeb3e04603e"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/image-picker/list.sh": {
+    "mtime": 1797094607.8896666,
+    "seen": 1797238117.8482115,
+    "ast_hash": "7247fe156878c00cae20ea549cbc1724",
+    "semantic_hash": "7247fe156878c00cae20ea549cbc1724"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/image-picker/manifest.json": {
+    "mtime": 1797094607.8896666,
+    "seen": 1797238117.8482137,
+    "ast_hash": "0cca01823bf7f1456deca4d462fae4c9",
+    "semantic_hash": "0cca01823bf7f1456deca4d462fae4c9"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/lock/manifest.json": {
+    "mtime": 1797094607.8898873,
+    "seen": 1797238117.8482163,
+    "ast_hash": "03ab96c0c1c574d5736f053ee564e622",
+    "semantic_hash": "03ab96c0c1c574d5736f053ee564e622"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/menu/MenuModel.js": {
+    "mtime": 1797094607.890112,
+    "seen": 1797238117.8482187,
+    "ast_hash": "79d93d6f7155c2e8f6c12f6a12b53e1b",
+    "semantic_hash": "79d93d6f7155c2e8f6c12f6a12b53e1b"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/menu/manifest.json": {
+    "mtime": 1797094607.890112,
+    "seen": 1797238117.8482208,
+    "ast_hash": "6513fd843fa718092d8f4a98f7895a4f",
+    "semantic_hash": "6513fd843fa718092d8f4a98f7895a4f"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/notifications/NotificationLogic.js": {
+    "mtime": 1797094607.890112,
+    "seen": 1797238117.8482234,
+    "ast_hash": "2bd0db7a5a08a36fd5026cff91797583",
+    "semantic_hash": "2bd0db7a5a08a36fd5026cff91797583"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/notifications/manifest.json": {
+    "mtime": 1797094607.890446,
+    "seen": 1797238117.848226,
+    "ast_hash": "9b9ac39042e2aac6c0326c8a160450a8",
+    "semantic_hash": "9b9ac39042e2aac6c0326c8a160450a8"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/osd/OsdModel.js": {
+    "mtime": 1797094607.8908143,
+    "seen": 1797238117.8482285,
+    "ast_hash": "fba7b9def8cc3682469360ff7f8a09e4",
+    "semantic_hash": "fba7b9def8cc3682469360ff7f8a09e4"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/osd/manifest.json": {
+    "mtime": 1797094607.8908143,
+    "seen": 1797238117.8482308,
+    "ast_hash": "5ed3bf3ef58c43ef2dfe7f094133c5ed",
+    "semantic_hash": "5ed3bf3ef58c43ef2dfe7f094133c5ed"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/audio/Model.js": {
+    "mtime": 1797094607.8908997,
+    "seen": 1797238117.8482332,
+    "ast_hash": "453af40e155479b93002e35f80a8a3d8",
+    "semantic_hash": "453af40e155479b93002e35f80a8a3d8"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/audio/manifest.json": {
+    "mtime": 1797094607.8909702,
+    "seen": 1797238117.8482358,
+    "ast_hash": "b51d8d1c8e755c7ebf7a09d650a91820",
+    "semantic_hash": "b51d8d1c8e755c7ebf7a09d650a91820"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/bluetooth/Model.js": {
+    "mtime": 1797094607.8909702,
+    "seen": 1797238117.8482387,
+    "ast_hash": "d4d9b89e31775ad5c51ffd5af05c9846",
+    "semantic_hash": "d4d9b89e31775ad5c51ffd5af05c9846"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/bluetooth/manifest.json": {
+    "mtime": 1797094607.8912153,
+    "seen": 1797238117.848241,
+    "ast_hash": "4249bee77bba35d369a1294289fa96b2",
+    "semantic_hash": "4249bee77bba35d369a1294289fa96b2"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/clock/Model.js": {
+    "mtime": 1797094607.891469,
+    "seen": 1797238117.8482435,
+    "ast_hash": "2850a1d249325238bf9db0aaec9300e1",
+    "semantic_hash": "2850a1d249325238bf9db0aaec9300e1"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/clock/manifest.json": {
+    "mtime": 1797094607.891469,
+    "seen": 1797238117.848246,
+    "ast_hash": "623e599088e8a486e140267625345b5d",
+    "semantic_hash": "623e599088e8a486e140267625345b5d"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/disk-speedtest/manifest.json": {
+    "mtime": 1797094607.8918288,
+    "seen": 1797238117.8482482,
+    "ast_hash": "205445efd00d89c9fc2d568102c06835",
+    "semantic_hash": "205445efd00d89c9fc2d568102c06835"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/dropbox/Model.js": {
+    "mtime": 1797094607.8919437,
+    "seen": 1797238117.8482506,
+    "ast_hash": "63bae83713f68067c79ea9bff2d382b7",
+    "semantic_hash": "63bae83713f68067c79ea9bff2d382b7"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/dropbox/manifest.json": {
+    "mtime": 1797094607.8919437,
+    "seen": 1797238117.848253,
+    "ast_hash": "56595ab30ec30522db1945f6b73e6a1e",
+    "semantic_hash": "56595ab30ec30522db1945f6b73e6a1e"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/dropbox/status.py": {
+    "mtime": 1797094607.8919437,
+    "seen": 1797238117.8482554,
+    "ast_hash": "2d778582ad6b57e542a46e7d45bf5dd5",
+    "semantic_hash": "2d778582ad6b57e542a46e7d45bf5dd5"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/monitor/Model.js": {
+    "mtime": 1797094607.8919437,
+    "seen": 1797238117.848258,
+    "ast_hash": "185d2f7dd240db8a218cf5023988b810",
+    "semantic_hash": "185d2f7dd240db8a218cf5023988b810"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/monitor/manifest.json": {
+    "mtime": 1797094607.8923757,
+    "seen": 1797238117.8482604,
+    "ast_hash": "07c38b844ee38ce594e987d8f5c39718",
+    "semantic_hash": "07c38b844ee38ce594e987d8f5c39718"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/network/Model.js": {
+    "mtime": 1797094607.8923757,
+    "seen": 1797238117.8482625,
+    "ast_hash": "b22079b35c6041f1ee0f4118a3be4127",
+    "semantic_hash": "b22079b35c6041f1ee0f4118a3be4127"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/network/manifest.json": {
+    "mtime": 1797094607.8926437,
+    "seen": 1797238117.8482652,
+    "ast_hash": "f636673b82d1953304adac9497a37bfd",
+    "semantic_hash": "f636673b82d1953304adac9497a37bfd"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/power/Model.js": {
+    "mtime": 1797094607.8926437,
+    "seen": 1797238117.8482678,
+    "ast_hash": "7466051b28a6f4e7dedbff9077f141b5",
+    "semantic_hash": "7466051b28a6f4e7dedbff9077f141b5"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/power/manifest.json": {
+    "mtime": 1797094607.8931184,
+    "seen": 1797238117.8482702,
+    "ast_hash": "9c3a39d48c0c65b6b4b4405982b9c7ce",
+    "semantic_hash": "9c3a39d48c0c65b6b4b4405982b9c7ce"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/speedtest/manifest.json": {
+    "mtime": 1797094607.893285,
+    "seen": 1797238117.8482723,
+    "ast_hash": "f96f69f81b913994b63db4f708202a70",
+    "semantic_hash": "f96f69f81b913994b63db4f708202a70"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/tailscale/Model.js": {
+    "mtime": 1797094607.893285,
+    "seen": 1797238117.8482747,
+    "ast_hash": "f541860bc55dc4f36fdc94927fee0c24",
+    "semantic_hash": "f541860bc55dc4f36fdc94927fee0c24"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/tailscale/manifest.json": {
+    "mtime": 1797094607.8934004,
+    "seen": 1797238117.848277,
+    "ast_hash": "a55c2f20b8039331dd7708ba4649eca4",
+    "semantic_hash": "a55c2f20b8039331dd7708ba4649eca4"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/weather/Model.js": {
+    "mtime": 1797094607.8938744,
+    "seen": 1797238117.8482792,
+    "ast_hash": "0d34908262a2d782d54aecf2a4fbebb3",
+    "semantic_hash": "0d34908262a2d782d54aecf2a4fbebb3"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/weather/manifest.json": {
+    "mtime": 1797094607.8938744,
+    "seen": 1797238117.8482816,
+    "ast_hash": "b927df504f82bfa5bbf7f6a43f775884",
+    "semantic_hash": "b927df504f82bfa5bbf7f6a43f775884"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/wifiqr/Model.js": {
+    "mtime": 1797094607.8938744,
+    "seen": 1797238117.8482842,
+    "ast_hash": "86f3a6cbe931c4910f3c4fa194d5eba1",
+    "semantic_hash": "86f3a6cbe931c4910f3c4fa194d5eba1"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/wifiqr/manifest.json": {
+    "mtime": 1797094607.894235,
+    "seen": 1797238117.8482869,
+    "ast_hash": "9f4a582a320b0fa67c40425a6be66a0d",
+    "semantic_hash": "9f4a582a320b0fa67c40425a6be66a0d"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/polkit/PolkitModel.js": {
+    "mtime": 1797094607.8944793,
+    "seen": 1797238117.8482893,
+    "ast_hash": "ae0fcaf5b92f2c71e2faf25fd538dae6",
+    "semantic_hash": "ae0fcaf5b92f2c71e2faf25fd538dae6"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/polkit/manifest.json": {
+    "mtime": 1797094607.8944793,
+    "seen": 1797238117.8482919,
+    "ast_hash": "146bf26cb75bce64018c3caa54d5543d",
+    "semantic_hash": "146bf26cb75bce64018c3caa54d5543d"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/reminders/ReminderFlowModel.js": {
+    "mtime": 1797094607.8946238,
+    "seen": 1797238117.8482943,
+    "ast_hash": "773f728f28f68929600b9369ebf26ab6",
+    "semantic_hash": "773f728f28f68929600b9369ebf26ab6"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/reminders/manifest.json": {
+    "mtime": 1797094607.8946238,
+    "seen": 1797238117.8482964,
+    "ast_hash": "1bbadb01171d4b4929a8ddb05f8765e8",
+    "semantic_hash": "1bbadb01171d4b4929a8ddb05f8765e8"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/services/battery/BatteryModel.js": {
+    "mtime": 1797094607.894689,
+    "seen": 1797238117.848299,
+    "ast_hash": "91ca42b46b09b22127b7583c18ace724",
+    "semantic_hash": "91ca42b46b09b22127b7583c18ace724"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/services/battery/manifest.json": {
+    "mtime": 1797094607.8947356,
+    "seen": 1797238117.8483014,
+    "ast_hash": "2f5a0afc90294e8b17ae0a22ce4565c6",
+    "semantic_hash": "2f5a0afc90294e8b17ae0a22ce4565c6"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/services/idle/IdleModel.js": {
+    "mtime": 1797094607.8947356,
+    "seen": 1797238117.8483036,
+    "ast_hash": "093ec891b9b54e165f530e8dabb3cd9b",
+    "semantic_hash": "093ec891b9b54e165f530e8dabb3cd9b"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/services/idle/manifest.json": {
+    "mtime": 1797094607.8948681,
+    "seen": 1797238117.8483062,
+    "ast_hash": "1a4d816f4946e9d530a0eb16e623149e",
+    "semantic_hash": "1a4d816f4946e9d530a0eb16e623149e"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/services/media/MediaModel.js": {
+    "mtime": 1797094607.895081,
+    "seen": 1797238117.8483086,
+    "ast_hash": "029aaf996b2855640c668583a06e049e",
+    "semantic_hash": "029aaf996b2855640c668583a06e049e"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/services/media/manifest.json": {
+    "mtime": 1797094607.895081,
+    "seen": 1797238117.8483107,
+    "ast_hash": "0d9bc004fa6c6b86d757065768fa8b36",
+    "semantic_hash": "0d9bc004fa6c6b86d757065768fa8b36"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/services/nightlight/NightlightModel.js": {
+    "mtime": 1797094607.895081,
+    "seen": 1797238117.8483133,
+    "ast_hash": "c62e082c265ef7a98f4ae83d3e65b2b1",
+    "semantic_hash": "c62e082c265ef7a98f4ae83d3e65b2b1"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/services/nightlight/manifest.json": {
+    "mtime": 1797094607.895337,
+    "seen": 1797238117.8483157,
+    "ast_hash": "34086e0ae7e3397b23677135894a74eb",
+    "semantic_hash": "34086e0ae7e3397b23677135894a74eb"
+  },
+  "example/omanix/vendor/omanix-shell/services/AppSearch.js": {
+    "mtime": 1797094607.8955295,
+    "seen": 1797238117.8483179,
+    "ast_hash": "5cb8783778a0c0d3a86bf011d62e0d08",
+    "semantic_hash": "5cb8783778a0c0d3a86bf011d62e0d08"
+  },
+  "example/omanix/vendor/omanix-shell/services/AuthServiceStore.js": {
+    "mtime": 1797094607.8955295,
+    "seen": 1797238117.8483202,
+    "ast_hash": "62b0b89cf652aa8daaf2bd04726e54d5",
+    "semantic_hash": "62b0b89cf652aa8daaf2bd04726e54d5"
+  },
+  "example/omanix/vendor/omanix-shell/services/hidden-entries.sh": {
+    "mtime": 1797094607.8955295,
+    "seen": 1797238117.8483226,
+    "ast_hash": "35212a64b1652f5714c922e8fe0b3419",
+    "semantic_hash": "35212a64b1652f5714c922e8fe0b3419"
+  },
+  "example/nixos-test/.warp.md": {
+    "mtime": 1797094732.4947486,
+    "seen": 1797238117.848325,
+    "ast_hash": "9ba671e864a3f88b0db73a1868ef37dc",
+    "semantic_hash": "9ba671e864a3f88b0db73a1868ef37dc"
+  },
+  "example/nixos-test/AGENTS.md": {
+    "mtime": 1797094732.4947486,
+    "seen": 1797238117.8483272,
+    "ast_hash": "554042b82ccce73457f42a8127831594",
+    "semantic_hash": "554042b82ccce73457f42a8127831594"
+  },
+  "example/nixos-test/LICENSE.md": {
+    "mtime": 1797094732.4947486,
+    "seen": 1797238117.8483298,
+    "ast_hash": "d220df0ec22ffb06b6b880e5c3c94a64",
+    "semantic_hash": "d220df0ec22ffb06b6b880e5c3c94a64"
+  },
+  "example/nixos-test/README.md": {
+    "mtime": 1797094732.4947486,
+    "seen": 1797238117.848332,
+    "ast_hash": "76e9f1e68d4df533feb45146a2178ec5",
+    "semantic_hash": "76e9f1e68d4df533feb45146a2178ec5"
+  },
+  "example/nixos-test/WARP.md": {
+    "mtime": 1797094732.4957485,
+    "seen": 1797238117.8483343,
+    "ast_hash": "ca182901084d36c1fe9c96232a293b45",
+    "semantic_hash": "ca182901084d36c1fe9c96232a293b45"
+  },
+  "example/nixos-test/modules/home/overview/README.md": {
+    "mtime": 1797094732.5567484,
+    "seen": 1797238117.8483367,
+    "ast_hash": "74d887b84ff0417dbdb5bd66f9ac5812",
+    "semantic_hash": "74d887b84ff0417dbdb5bd66f9ac5812"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/compress.yazi/README.md": {
+    "mtime": 1797094732.5685747,
+    "seen": 1797238117.8483388,
+    "ast_hash": "c92b6b2d7a6b85bd573b5e1f8f87dcce",
+    "semantic_hash": "c92b6b2d7a6b85bd573b5e1f8f87dcce"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/full-border.yazi/README.md": {
+    "mtime": 1797094732.5687637,
+    "seen": 1797238117.8483415,
+    "ast_hash": "4c1d6fce1bb7958b96fd7714eb5871d0",
+    "semantic_hash": "4c1d6fce1bb7958b96fd7714eb5871d0"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/git.yazi/README.md": {
+    "mtime": 1797094732.568876,
+    "seen": 1797238117.8483438,
+    "ast_hash": "8ab7b8ddc9313f8110c62fd390f4bf08",
+    "semantic_hash": "8ab7b8ddc9313f8110c62fd390f4bf08"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/smart-filter.yazi/README.md": {
+    "mtime": 1797094732.5690558,
+    "seen": 1797238117.848346,
+    "ast_hash": "3b28415fef77c5b7e72fd495d25ffd06",
+    "semantic_hash": "3b28415fef77c5b7e72fd495d25ffd06"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/yatline-githead.yazi/README.md": {
+    "mtime": 1797094732.5692043,
+    "seen": 1797238117.8483484,
+    "ast_hash": "bd9dba8e019ab857a195897c4982864a",
+    "semantic_hash": "bd9dba8e019ab857a195897c4982864a"
+  },
+  "example/nixos-test/modules/home/yazi/plugins/yatline.yazi/README.md": {
+    "mtime": 1797094732.5693593,
+    "seen": 1797238117.8483508,
+    "ast_hash": "b59bfc548b4ed70fa97bf8cc70ade63e",
+    "semantic_hash": "b59bfc548b4ed70fa97bf8cc70ade63e"
+  },
+  "example/nixos-test/modules/src/UPGRADE-2.3-to-2.4.es.md": {
+    "mtime": 1797094732.569952,
+    "seen": 1797238117.848353,
+    "ast_hash": "83fa0c55c097c327acfc54425e2825d2",
+    "semantic_hash": "83fa0c55c097c327acfc54425e2825d2"
+  },
+  "example/nixos-test/modules/src/UPGRADE-2.3-to-2.4.md": {
+    "mtime": 1797094732.570397,
+    "seen": 1797238117.8483553,
+    "ast_hash": "78270fca6eb5636b4863e8d4d87cfdb0",
+    "semantic_hash": "78270fca6eb5636b4863e8d4d87cfdb0"
+  },
+  "example/nixos-test/modules/src/ZaneyOS-Upgrade.es.md": {
+    "mtime": 1797094732.570397,
+    "seen": 1797238117.848358,
+    "ast_hash": "4271a927722d70a8aed361850e0cb465",
+    "semantic_hash": "4271a927722d70a8aed361850e0cb465"
+  },
+  "example/nixos-test/modules/src/ZaneyOS-Upgrade.md": {
+    "mtime": 1797094732.570397,
+    "seen": 1797238117.8483603,
+    "ast_hash": "e3ca67860d8c64e9bdfb119bb73a68b4",
+    "semantic_hash": "e3ca67860d8c64e9bdfb119bb73a68b4"
+  },
+  "example/nixos-test/nixos-managing/SKILL.md": {
+    "mtime": 1797094732.5707483,
+    "seen": 1797238117.8483632,
+    "ast_hash": "7b8967bff1e4bae5d4787720c93ff07a",
+    "semantic_hash": "7b8967bff1e4bae5d4787720c93ff07a"
+  },
+  "example/nixos-test/nixos-managing/anti-patterns.md": {
+    "mtime": 1797094732.5710988,
+    "seen": 1797238117.8483658,
+    "ast_hash": "e229b8d41ae4f6b8d3dbd0f0d0355fd9",
+    "semantic_hash": "e229b8d41ae4f6b8d3dbd0f0d0355fd9"
+  },
+  "example/nixos-test/nixos-managing/configuration.md": {
+    "mtime": 1797094732.5710988,
+    "seen": 1797238117.8483682,
+    "ast_hash": "2b0a119782643b24f00778adb51fc412",
+    "semantic_hash": "2b0a119782643b24f00778adb51fc412"
+  },
+  "example/nixos-test/nixos-managing/image-building.md": {
+    "mtime": 1797094732.5710988,
+    "seen": 1797238117.8483708,
+    "ast_hash": "468bb86b168fd0a0a69a050b0742d58b",
+    "semantic_hash": "468bb86b168fd0a0a69a050b0742d58b"
+  },
+  "example/nixos-test/nixos-managing/impermanence.md": {
+    "mtime": 1797094732.5710988,
+    "seen": 1797238117.848373,
+    "ast_hash": "58a986b9b1b988b45bffa8a38a2e3499",
+    "semantic_hash": "58a986b9b1b988b45bffa8a38a2e3499"
+  },
+  "example/nixos-test/nixos-managing/installation.md": {
+    "mtime": 1797094732.5713823,
+    "seen": 1797238117.8483756,
+    "ast_hash": "e7d68415a3678a67880805472714acf3",
+    "semantic_hash": "e7d68415a3678a67880805472714acf3"
+  },
+  "example/nixos-test/nixos-managing/luks.md": {
+    "mtime": 1797094732.5713823,
+    "seen": 1797238117.848378,
+    "ast_hash": "ee9e7b4a6577f90c0bab2fe31e53019c",
+    "semantic_hash": "ee9e7b4a6577f90c0bab2fe31e53019c"
+  },
+  "example/nixos-test/nixos-managing/monitoring.md": {
+    "mtime": 1797094732.5713823,
+    "seen": 1797238117.8483803,
+    "ast_hash": "fe8c2b6a9c0b5242717bc27240c60d06",
+    "semantic_hash": "fe8c2b6a9c0b5242717bc27240c60d06"
+  },
+  "example/nixos-test/nixos-managing/vm-management.md": {
+    "mtime": 1797094732.5713823,
+    "seen": 1797238117.848383,
+    "ast_hash": "9bd1a003c9849ba4a4346298b8ab27e3",
+    "semantic_hash": "9bd1a003c9849ba4a4346298b8ab27e3"
+  },
+  "example/nixos-test/skills/system/run-workflow/SKILL.md": {
+    "mtime": 1797094732.5721126,
+    "seen": 1797238117.8483858,
+    "ast_hash": "5e34b725e1e38bbc8fcfb6217b441eb4",
+    "semantic_hash": "5e34b725e1e38bbc8fcfb6217b441eb4"
+  },
+  "example/nixos-test/zcli.md": {
+    "mtime": 1797094732.737748,
+    "seen": 1797238117.8483884,
+    "ast_hash": "d9533ce632ca8ef34a691cdb2915c8e7",
+    "semantic_hash": "d9533ce632ca8ef34a691cdb2915c8e7"
+  },
+  "example/omanix/.github/pull_request_template.md": {
+    "mtime": 1797094607.6310842,
+    "seen": 1797238117.8483906,
+    "ast_hash": "86c3f2d5353f786fffdee18f829e2837",
+    "semantic_hash": "86c3f2d5353f786fffdee18f829e2837"
+  },
+  "example/omanix/CONTRIBUTING.md": {
+    "mtime": 1797094607.6321054,
+    "seen": 1797238117.848393,
+    "ast_hash": "8c77cc592a42563f5c1db6b585c95554",
+    "semantic_hash": "8c77cc592a42563f5c1db6b585c95554"
+  },
+  "example/omanix/README.md": {
+    "mtime": 1797094607.6325123,
+    "seen": 1797238117.8483958,
+    "ast_hash": "80afca49a20ee05569ef96d3eefa72cb",
+    "semantic_hash": "80afca49a20ee05569ef96d3eefa72cb"
+  },
+  "example/omanix/assets/branding/icon.txt": {
+    "mtime": 1797094607.632558,
+    "seen": 1797238117.8483984,
+    "ast_hash": "d1472bfb13b154d79783a2087d86f0ea",
+    "semantic_hash": "d1472bfb13b154d79783a2087d86f0ea"
+  },
+  "example/omanix/assets/branding/logo.txt": {
+    "mtime": 1797094607.6326041,
+    "seen": 1797238117.8484006,
+    "ast_hash": "01eed3ee55ec3679b7b4696dfd30ba21",
+    "semantic_hash": "01eed3ee55ec3679b7b4696dfd30ba21"
+  },
+  "example/omanix/docs/configuration.md": {
+    "mtime": 1797094607.8670835,
+    "seen": 1797238117.8484032,
+    "ast_hash": "902683b3c02ddf04e9d44b693b3d77a7",
+    "semantic_hash": "902683b3c02ddf04e9d44b693b3d77a7"
+  },
+  "example/omanix/docs/getting-started.md": {
+    "mtime": 1797094607.8725226,
+    "seen": 1797238117.8484058,
+    "ast_hash": "209f4d75d2c06e9e5b07a0012f244796",
+    "semantic_hash": "209f4d75d2c06e9e5b07a0012f244796"
+  },
+  "example/omanix/docs/hyprland.md": {
+    "mtime": 1797094607.8725226,
+    "seen": 1797238117.8484082,
+    "ast_hash": "66d17227c5963cd7eaa56594ebbee588",
+    "semantic_hash": "66d17227c5963cd7eaa56594ebbee588"
+  },
+  "example/omanix/docs/idle.md": {
+    "mtime": 1797094607.8725226,
+    "seen": 1797238117.8484108,
+    "ast_hash": "38cd4a0f5b83e3e4d855b83652ae42fe",
+    "semantic_hash": "38cd4a0f5b83e3e4d855b83652ae42fe"
+  },
+  "example/omanix/docs/state-layout.md": {
+    "mtime": 1797094607.8725226,
+    "seen": 1797238117.8484135,
+    "ast_hash": "15f5a977d3a68e3a846cf6a03958c9a0",
+    "semantic_hash": "15f5a977d3a68e3a846cf6a03958c9a0"
+  },
+  "example/omanix/docs/style-override.md": {
+    "mtime": 1797094607.8725226,
+    "seen": 1797238117.848416,
+    "ast_hash": "8f1246251b855c5629bd0882326f1d0c",
+    "semantic_hash": "8f1246251b855c5629bd0882326f1d0c"
+  },
+  "example/omanix/docs/style-preview.md": {
+    "mtime": 1797094607.8725226,
+    "seen": 1797238117.8484182,
+    "ast_hash": "51b7bb45365aa194a7a091b8b389506c",
+    "semantic_hash": "51b7bb45365aa194a7a091b8b389506c"
+  },
+  "example/omanix/docs/style.md": {
+    "mtime": 1797094607.8725226,
+    "seen": 1797238117.8484209,
+    "ast_hash": "f3e8ef3ff7c2e40df1d7f14732e19373",
+    "semantic_hash": "f3e8ef3ff7c2e40df1d7f14732e19373"
+  },
+  "example/omanix/vendor/PROVENANCE.md": {
+    "mtime": 1797094607.8831997,
+    "seen": 1797238117.8484232,
+    "ast_hash": "fae5f7f03f189bbcaa4623445647f577",
+    "semantic_hash": "fae5f7f03f189bbcaa4623445647f577"
+  },
+  "example/omanix/vendor/README.md": {
+    "mtime": 1797094607.8834503,
+    "seen": 1797238117.8484254,
+    "ast_hash": "053b55509de4eb22552cd8db15e8b974",
+    "semantic_hash": "053b55509de4eb22552cd8db15e8b974"
+  },
+  "example/omanix/vendor/omanix-shell/README.md": {
+    "mtime": 1797094607.883579,
+    "seen": 1797238117.848428,
+    "ast_hash": "1dcd736ef93a22f7dc389861f6f99be7",
+    "semantic_hash": "1dcd736ef93a22f7dc389861f6f99be7"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/README.md": {
+    "mtime": 1797094607.8850837,
+    "seen": 1797238117.8484309,
+    "ast_hash": "11acd6687a0193bd9b77bdfbc0c3434e",
+    "semantic_hash": "11acd6687a0193bd9b77bdfbc0c3434e"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/agents/README.md": {
+    "mtime": 1797094607.886266,
+    "seen": 1797238117.8484333,
+    "ast_hash": "2053144f53bbc272e22821f4ea9d7316",
+    "semantic_hash": "2053144f53bbc272e22821f4ea9d7316"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/bar/README.md": {
+    "mtime": 1797094607.8870652,
+    "seen": 1797238117.8484354,
+    "ast_hash": "b8ffbdadc85ccc8526b41cda4c5910a6",
+    "semantic_hash": "b8ffbdadc85ccc8526b41cda4c5910a6"
+  },
+  "example/omanix/vendor/omanix-shell/plugins/panels/tailscale/README.md": {
+    "mtime": 1797094607.8934004,
+    "seen": 1797238117.8484378,
+    "ast_hash": "b766860695fb94e22af96d01e42bb7cd",
+    "semantic_hash": "b766860695fb94e22af96d01e42bb7cd"
+  }
+}
