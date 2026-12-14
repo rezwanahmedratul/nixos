@@ -1,4 +1,8 @@
-{pkgs, ...}: let
+{
+  lib,
+  pkgs,
+  ...
+}: let
   ocrRegion = pkgs.writeShellScriptBin "ocr-region" ''
     set -euo pipefail
     img="$(mktemp --suffix=.png)"
@@ -186,7 +190,8 @@ in {
       clang
       clippy
       cmake
-      gcc
+      # Both gcc-wrapper and clang-wrapper ship bin/cpp; prefer gcc in home-manager-path.
+      (lib.hiPrio gcc)
       gdb
       gnumake
       pkg-config
