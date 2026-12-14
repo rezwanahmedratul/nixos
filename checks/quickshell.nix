@@ -172,6 +172,20 @@ in
     test "$(qs_ipc idle toggleStayAwake)" = "true"
     qs_ipc media status | jq -e 'has("hasMedia") and has("playing")' >/dev/null
 
+    # Exercise WlSessionLock IPC & missing-PAM safety guard (offscreen without /etc/pam.d/rice-lock-password)
+    lock_target_count="$(grep -rnE 'target:[[:space:]]*"lock"' "${shellRoot}" | wc -l)"
+    test "$lock_target_count" -eq 1
+    qs_ipc lock status | jq -e '
+      has("locked") and has("secure")
+      and .locked == false
+      and .secure == false
+      and .passwordPam == false
+      and .fingerprint == false
+    ' >/dev/null
+    test "$(qs_ipc lock lock)" = "missing-pam"
+    qs_ipc lock status | jq -e '.locked == false and .secure == false and .lastEvent == "lock-denied: missing-pam"' >/dev/null
+    test "$(qs_ipc lock unlock)" = "ok"
+
     # Exercise live Theme Engine round-trip (toggleMode -> rice-theme -> FileView reload -> light palette)
     test "$(qs_ipc theme toggleMode)" = "light"
     light_status=""

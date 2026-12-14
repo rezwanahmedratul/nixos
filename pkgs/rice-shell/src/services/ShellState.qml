@@ -113,13 +113,6 @@ QtObject {
     function next(): string { root.wallpaperNextRequested(); return "ok" }
   }
 
-  readonly property IpcHandler _lockIpc: IpcHandler {
-    target: "lock"
-    function lock(): bool { root.lockActive = true; return true }
-    function unlock(): bool { root.lockActive = false; return false }
-    function status(): string { return JSON.stringify({ locked: root.lockActive }) }
-  }
-
   readonly property IpcHandler _idleIpc: IpcHandler {
     target: "idle"
     function toggleStayAwake(): bool { root.stayAwake = !root.stayAwake; return root.stayAwake }

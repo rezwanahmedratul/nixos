@@ -8,9 +8,11 @@
     ./fonts.nix
     ./hardware.nix
     ./hyprland.nix
+    ./idle.nix
     ./login.nix
     ./network.nix
     ./power.nix
+    ./security.nix
     ./services.nix
     ./shadowsocks.nix
     ./sops.nix
