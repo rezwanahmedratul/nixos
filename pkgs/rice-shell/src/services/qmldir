@@ -1,0 +1,8 @@
+module services
+
+singleton Theme 1.0 Theme.qml
+singleton ShellState 1.0 ShellState.qml
+singleton HyprlandService 1.0 HyprlandService.qml
+singleton MediaService 1.0 MediaService.qml
+singleton BatteryService 1.0 BatteryService.qml
+singleton SystemStatusService 1.0 SystemStatusService.qml

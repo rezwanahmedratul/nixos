@@ -49,6 +49,8 @@
     formatter.${system} = pkgs.alejandra;
 
     packages.${system} = {
+      quickshell = pkgsWithOverlay.quickshell;
+      rice-shell = pkgsWithOverlay.rice-shell;
       rice-theme = pkgsWithOverlay.rice-theme;
     };
 
@@ -237,6 +239,9 @@
       assert lib.assertMsg (builtins.any (p: builtins.elem "hyprland" (p.passthru.providedSessions or [])) vmCfg.services.displayManager.sessionPackages) "sessionPackages must provide hyprland";
       assert lib.assertMsg (hmUser.wayland.windowManager.hyprland.enable && hmUser.wayland.windowManager.hyprland.configType == "lua") "HM hyprland configType must be lua";
       assert lib.assertMsg ((hmUser.xdg.configFile."hypr/hyprland.lua".onChange or "") == "") "hypr/hyprland.lua onChange must not invoke hyprctl reload";
+      assert lib.assertMsg (hmUser.xdg.configFile ? "quickshell") "HM xdg.configFile.quickshell must be configured";
+      assert lib.assertMsg (builtins.any (p: lib.hasPrefix "quickshell" (p.pname or p.name or "")) hmUser.home.packages) "HM home.packages must include wrapped quickshell";
+      assert lib.assertMsg (builtins.any (p: lib.hasPrefix "rice-shell" (p.pname or p.name or "")) hmUser.home.packages) "HM home.packages must include rice-shell";
       assert lib.assertMsg (vmCfg.environment.sessionVariables.XDG_SESSION_TYPE or "" == "wayland") "XDG_SESSION_TYPE must be wayland";
       assert lib.assertMsg (vmCfg.environment.sessionVariables.XDG_CURRENT_DESKTOP or "" == "Hyprland") "XDG_CURRENT_DESKTOP must be Hyprland";
       assert lib.assertMsg (vmCfg.environment.sessionVariables.NIXOS_OZONE_WL or "" == "1") "NIXOS_OZONE_WL must be 1";
@@ -633,6 +638,11 @@
       hyprland-lua = import ./checks/hyprland-lua.nix {
         inherit lib pkgs pkgsWithOverlay vmCfg;
         physicalCfg = physicalTestSystem.config;
+        wallpaper = vmCfg.nixos.theme.wallpaper;
+      };
+
+      quickshell-qml = import ./checks/quickshell.nix {
+        inherit lib pkgs pkgsWithOverlay;
         wallpaper = vmCfg.nixos.theme.wallpaper;
       };
 

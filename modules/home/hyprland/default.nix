@@ -30,6 +30,10 @@
     if hasOs && osConfig.nixos ? terminal && osConfig.nixos.terminal ? default
     then osConfig.nixos.terminal.default
     else "alacritty";
+  wallpaperDir =
+    if hasOs && osConfig.nixos ? theme && osConfig.nixos.theme ? wallpaperDir
+    then toString osConfig.nixos.theme.wallpaperDir
+    else toString ../../../assets/wallpapers;
 
   riceHyprVars = {
     isVm = hardwareProfile == "vm";
@@ -43,6 +47,10 @@
     dbusUpdateBin = "${pkgs.dbus}/bin/dbus-update-activation-environment";
     wlPasteBin = "${pkgs.wl-clipboard}/bin/wl-paste";
     cliphistBin = "${pkgs.cliphist}/bin/cliphist";
+    quickshellBin = "${pkgs.quickshell}/bin/quickshell";
+    desktopShellPath = "${pkgs.rice-shell}/share/nixos-rice/shell";
+    riceThemeBin = "${pkgs.rice-theme}/bin/rice-theme";
+    wallpaperDir = wallpaperDir;
   };
 in {
   services.hyprpolkitagent.enable = true;
