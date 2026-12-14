@@ -314,6 +314,19 @@ PanelWindow {
           }
 
           IconButton {
+            id: notifButton
+            iconText: ShellState.dndEnabled ? "󰂛" : "󰂚"
+            labelText: NotificationService.historyCount > 0 ? String(NotificationService.historyCount) : ""
+            active: ShellState.notificationsOpen || ShellState.dndEnabled
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            horizontalPadding: 8
+            onClicked: function(button) {
+              if (button === Qt.RightButton) ShellState.dndEnabled = !ShellState.dndEnabled
+              else ShellState.toggleNotifications()
+            }
+          }
+
+          IconButton {
             id: ccButton
             iconText: Theme.isDarkMode ? "󰒓" : "󰃟"
             active: ShellState.controlCenterOpen

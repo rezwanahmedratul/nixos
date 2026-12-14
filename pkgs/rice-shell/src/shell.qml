@@ -16,7 +16,12 @@ ShellRoot {
     void HyprlandService.focusedWorkspaceId
     void MediaService.hasMedia
     void BatteryService.percentage
+    void PowerProfileService.enabled
+    void BrightnessService.available
+    void BluetoothService.enabled
+    void NotificationService.historyCount
     void SystemStatusService.volumePercent
+    void OsdService.active
     void LauncherService.ready
     void WallpaperService.ready
     void OverviewService.ready
@@ -43,6 +48,43 @@ ShellRoot {
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
         if (active) setSource("modules/TopBar.qml", { screen: modelData })
+      }
+    }
+  }
+
+  // Focused output (gated inside each surface via HyprlandService.isFocusedScreen)
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/ControlCenter.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/NotificationToasts.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/OsdOverlay.qml", { screen: modelData })
       }
     }
   }

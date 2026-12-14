@@ -6,6 +6,7 @@ local quickshell = cfg.quickshellBin or "quickshell"
 local desktop_shell = cfg.desktopShellPath or ""
 local rice_theme = cfg.riceThemeBin or "rice-theme"
 local wallpaper_dir = cfg.wallpaperDir or ""
+local power_backend = cfg.powerBackend or "none"
 
 local function shell_quote(value)
   return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
@@ -47,6 +48,8 @@ systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE 
 export RICE_THEME_BIN=]] .. shell_quote(rice_theme) .. [[
 
 export RICE_WALLPAPER_DIR=]] .. shell_quote(wallpaper_dir) .. [[
+
+export RICE_POWER_BACKEND=]] .. shell_quote(power_backend) .. [[
 
 if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml" ]; then
   ]] .. shell_quote(quickshell) .. [[ -n >/dev/null 2>&1 &

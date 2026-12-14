@@ -427,7 +427,8 @@
           assert lib.assertMsg (failed == []) "${name} failed assertions: ${lib.concatStringsSep "; " failed}";
           assert lib.assertMsg (cfg.services.power-profiles-daemon.enable == expected.ppd) "${name}: ppd mismatch";
           assert lib.assertMsg (cfg.services.tlp.enable == expected.tlp) "${name}: tlp mismatch";
-          assert lib.assertMsg (cfg.services.auto-cpufreq.enable == expected.autoCpufreq) "${name}: auto-cpufreq mismatch"; drv;
+          assert lib.assertMsg (cfg.services.auto-cpufreq.enable == expected.autoCpufreq) "${name}: auto-cpufreq mismatch";
+          assert lib.assertMsg ((cfg.home-manager.users.${cfg.nixos.user}.home.sessionVariables.RICE_POWER_BACKEND or "") == name) "${name}: RICE_POWER_BACKEND mismatch"; drv;
         drvs = [
           (assertClean "ppd" ppdCfg {
             ppd = true;

@@ -177,6 +177,7 @@
     assert(joined_exec:find("systemctl %-%-user import%-environment", 1), "startup hook must invoke systemctl --user import-environment")
     assert(joined_exec:find("cliphist", 1) and joined_exec:find("wl%-paste", 1), "startup hook must start wl-paste --watch cliphist store")
     assert(joined_exec:find("quickshell", 1), "startup hook must launch wrapped quickshell Desktop Shell")
+    assert(joined_exec:find("RICE_POWER_BACKEND", 1), "startup hook must export RICE_POWER_BACKEND")
     assert(joined_exec:find("WAYLAND_DISPLAY", 1) and joined_exec:find("nixos%-rice%-hypr%-start", 1), "startup hook must include socket readiness and session marker guard")
 
     -- Exercise any function-valued keybinds (e.g. ALT+TAB) to catch runtime Lua errors
@@ -269,6 +270,7 @@
       "SUPER+ESCAPE", "SUPER+V", "SUPER+E", "SUPER+TAB",
       "SUPER+C", "SUPER+M", "SHIFT+SUPER+N", "SHIFT+SUPER+W",
       "CTRL+SUPER+W", "CTRL+SUPER+I", "CTRL+SUPER+K",
+      "CAPS_LOCK",
       "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE",
       "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN",
       "XF86AUDIOPLAY", "XF86AUDIOPAUSE", "XF86AUDIONEXT", "XF86AUDIOPREV",
@@ -277,16 +279,29 @@
       assert(seen_binds[req], "Missing required keybinding: " .. req)
     end
 
-    -- Verify locked / repeating hardware keys
+    -- Verify locked / repeating hardware keys and OSD triggers
     local hardware_checks = {}
+    local bind_cmds = {}
     for _, b in ipairs(state.binds) do
-      hardware_checks[normalize_chord(b.keys)] = b.opts
+      local chord = normalize_chord(b.keys)
+      hardware_checks[chord] = b.opts
+      if type(b.action) == "table" and b.action.dispatcher == "hl.dsp.exec_cmd" then
+        bind_cmds[chord] = tostring(b.action.args[1] or "")
+      end
     end
     for _, k in ipairs({ "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN" }) do
       assert(hardware_checks[k].locked == true and hardware_checks[k].repeating == true, k .. " must be locked and repeating")
     end
     for _, k in ipairs({ "XF86AUDIOMUTE", "XF86AUDIOPLAY", "XF86AUDIOPAUSE", "XF86AUDIONEXT", "XF86AUDIOPREV" }) do
       assert(hardware_checks[k].locked == true, k .. " must be locked")
+    end
+    assert(hardware_checks["CAPS_LOCK"].locked == true and hardware_checks["CAPS_LOCK"].release == true and hardware_checks["CAPS_LOCK"].non_consuming == true, "CAPS_LOCK must be locked, release, and non_consuming")
+    assert(bind_cmds["CAPS_LOCK"]:find("osd showCapsLock", 1, true), "CAPS_LOCK must trigger osd showCapsLock")
+    for _, k in ipairs({ "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE" }) do
+      assert(bind_cmds[k]:find("osd showVolume", 1, true), k .. " must trigger osd showVolume")
+    end
+    for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN" }) do
+      assert(bind_cmds[k]:find("osd showBrightness", 1, true), k .. " must trigger osd showBrightness")
     end
 
     -- Verify window & layer rules
@@ -301,6 +316,9 @@
 
     local has_selection_no_anim = false
     local has_shell_blur = false
+    local has_cc_blur = false
+    local has_toasts_blur = false
+    local has_osd_blur = false
     local required_shell_namespaces = {
       ["rice-launcher"] = false,
       ["rice-wallpaper"] = false,
@@ -311,16 +329,22 @@
       if r.no_anim == true then has_selection_no_anim = true end
       if r.blur == true and r.ignore_alpha ~= nil then
         has_shell_blur = true
-        local ns_pattern = r.match and r.match.namespace or ""
-        for ns, _ in pairs(required_shell_namespaces) do
-          if ns_pattern:find(ns, 1, true) then
-            required_shell_namespaces[ns] = true
+        local ns = r.match and tostring(r.match.namespace or "") or ""
+        if ns:find("rice%-control%-center", 1) then has_cc_blur = true end
+        if ns:find("rice%-toasts", 1) then has_toasts_blur = true end
+        if ns:find("rice%-osd", 1) then has_osd_blur = true end
+        for req_ns, _ in pairs(required_shell_namespaces) do
+          if ns:find(req_ns, 1, true) then
+            required_shell_namespaces[req_ns] = true
           end
         end
       end
     end
     assert(has_selection_no_anim, "Missing selection no_anim layer rule")
     assert(has_shell_blur, "Missing Desktop Shell blur + ignore_alpha layer rule")
+    assert(has_cc_blur, "Missing rice-control-center blur + ignore_alpha layer rule")
+    assert(has_toasts_blur, "Missing rice-toasts blur + ignore_alpha layer rule")
+    assert(has_osd_blur, "Missing rice-osd blur + ignore_alpha layer rule")
     for ns, ok in pairs(required_shell_namespaces) do
       assert(ok, "Missing explicit blur + ignore_alpha layer rule for namespace: " .. ns)
     end

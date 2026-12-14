@@ -138,7 +138,28 @@ hl.layer_rule({
 
 hl.layer_rule({
   name = "desktop-shell-blur",
-  match = { namespace = "^(quickshell|rice-.*)$" },
+  match = { namespace = "^(quickshell|nixos-rice-bar|rice-.*)$" },
+  blur = true,
+  ignore_alpha = 0.5,
+})
+
+hl.layer_rule({
+  name = "control-center-blur",
+  match = { namespace = "^(rice-control-center)$" },
+  blur = true,
+  ignore_alpha = 0.5,
+})
+
+hl.layer_rule({
+  name = "toasts-blur",
+  match = { namespace = "^(rice-toasts)$" },
+  blur = true,
+  ignore_alpha = 0.5,
+})
+
+hl.layer_rule({
+  name = "osd-blur",
+  match = { namespace = "^(rice-osd)$" },
   blur = true,
   ignore_alpha = 0.5,
 })
