@@ -2,6 +2,13 @@
   imports = [
     ./hyprland
     ./theme
+    ./terminals
+    ./editors/nixvim.nix
+    ./shell/zsh.nix
+    ./toolkits
+    ./browsers
+    ./packages.nix
+    ./xdg.nix
   ];
 
   home = {
