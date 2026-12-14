@@ -233,6 +233,46 @@
       };
     };
 
+    security = {
+      fingerprint.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to enable fprintd and split fingerprint PAM unlock for this Host.";
+      };
+    };
+
+    idle = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable hypridle idle timeouts (dim, lock, DPMS off, suspend) for this Host.";
+      };
+
+      dimTimeout = lib.mkOption {
+        type = lib.types.int;
+        default = 150;
+        description = "Idle timeout in seconds before dimming the display backlight.";
+      };
+
+      lockTimeout = lib.mkOption {
+        type = lib.types.int;
+        default = 300;
+        description = "Idle timeout in seconds before locking the Desktop Shell session.";
+      };
+
+      dpmsTimeout = lib.mkOption {
+        type = lib.types.int;
+        default = 330;
+        description = "Idle timeout in seconds before turning displays off via DPMS.";
+      };
+
+      suspendTimeout = lib.mkOption {
+        type = lib.types.int;
+        default = 900;
+        description = "Idle timeout in seconds before suspending the Host.";
+      };
+    };
+
     power = {
       backend = lib.mkOption {
         type = lib.types.enum [

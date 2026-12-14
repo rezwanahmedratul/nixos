@@ -4,6 +4,7 @@
     ./apps.nix
     ./desktop-shell
     ./hyprland
+    ./idle
     ./theme
     ./terminals
     ./editors/nixvim.nix

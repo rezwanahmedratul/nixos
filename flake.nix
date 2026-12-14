@@ -369,7 +369,25 @@
       assert lib.assertMsg (!vmCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must disable fprintAuth";
       assert lib.assertMsg (!fprintSddmCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must disable fprintAuth even when fprintd is enabled";
       assert lib.assertMsg (!fprintSddmCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must disable fprintAuth even when fprintd is enabled";
-      assert lib.assertMsg (!(builtins.tryEval badRuntimeSddmSystem.config.system.build.toplevel.drvPath).success) "runtime $HOME sddmWallpaper must fail evaluation assertion"; true;
+      assert lib.assertMsg (!(builtins.tryEval badRuntimeSddmSystem.config.system.build.toplevel.drvPath).success) "runtime $HOME sddmWallpaper must fail evaluation assertion";
+      # Issue #23: Split PAM WlSessionLock, hypridle timers, and lock-before-sleep inhibitor (vm assertions)
+      assert lib.assertMsg (!vmCfg.nixos.security.fingerprint.enable) "vm nixos.security.fingerprint.enable must default to false";
+      assert lib.assertMsg (!vmCfg.services.fprintd.enable) "vm services.fprintd.enable must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.idle.enable) "vm nixos.idle.enable must default to false";
+      assert lib.assertMsg (vmCfg.security.pam.services ? rice-lock-password) "rice-lock-password PAM service must be declared on vm";
+      assert lib.assertMsg (!vmCfg.security.pam.services.rice-lock-password.fprintAuth) "rice-lock-password must disable fprintAuth";
+      assert lib.assertMsg (!(vmCfg.security.pam.services ? rice-lock-fingerprint)) "rice-lock-fingerprint PAM service must be absent on vm";
+      assert lib.assertMsg (!vmCfg.security.pam.services.login.fprintAuth) "login PAM must disable fprintAuth";
+      assert lib.assertMsg (!vmCfg.security.pam.services.sudo.fprintAuth) "sudo PAM must disable fprintAuth when fingerprint is disabled";
+      assert lib.assertMsg (!vmCfg.security.pam.services.polkit-1.fprintAuth) "polkit-1 PAM must disable fprintAuth when fingerprint is disabled";
+      assert lib.assertMsg ((vmCfg.services.logind.settings.Login.InhibitDelayMaxSec or 0) == 15) "logind InhibitDelayMaxSec must be 15";
+      assert lib.assertMsg ((vmCfg.services.logind.settings.Login.HandleLidSwitch or "") == "suspend") "logind HandleLidSwitch must be suspend";
+      assert lib.assertMsg ((vmCfg.services.logind.settings.Login.HandleLidSwitchExternalPower or "") == "suspend") "logind HandleLidSwitchExternalPower must be suspend";
+      assert lib.assertMsg ((vmCfg.services.logind.settings.Login.HandleLidSwitchDocked or "") == "ignore") "logind HandleLidSwitchDocked must be ignore";
+      assert lib.assertMsg ((vmCfg.services.logind.settings.Login.HandlePowerKey or "") == "ignore") "logind HandlePowerKey must be ignore";
+      assert lib.assertMsg (!hmUser.services.hypridle.enable) "hypridle must be disabled on vm";
+      assert lib.assertMsg (hmUser.systemd.user.services ? lock-before-sleep) "lock-before-sleep user service must be present on vm";
+      assert lib.assertMsg (builtins.elem "graphical-session.target" (hmUser.systemd.user.services.lock-before-sleep.Install.WantedBy or [])) "lock-before-sleep must be WantedBy graphical-session.target"; true;
     in {
       formatting =
         pkgs.runCommand "formatting" {
@@ -892,6 +910,81 @@
       login = import ./checks/login.nix {
         inherit lib pkgs vmCfg physicalCfg sddmOverrideCfg;
       };
+
+      eval-idle-security = let
+        fpCfg =
+          (riceLib.mkHost {
+            inherit inputs self system;
+            host = null;
+            extraModules = [
+              ./hosts/vm/hardware.nix
+              {
+                nixos = {
+                  host = "firefly";
+                  user = "ratul";
+                  hardware.profile = "intel";
+                  security.fingerprint.enable = true;
+                };
+              }
+            ];
+          })
+          .config;
+        fpFailed = map (a: a.message) (lib.filter (a: !a.assertion) fpCfg.assertions);
+        fpDrv = builtins.unsafeDiscardStringContext fpCfg.system.build.toplevel.drvPath;
+        hmFp = fpCfg.home-manager.users.${fpCfg.nixos.user};
+        hypridleConf = hmFp.xdg.configFile."hypr/hypridle.conf".text;
+        lockBeforeSleepExec = hmUser.systemd.user.services.lock-before-sleep.Service.ExecStart;
+        listeners = hmFp.services.hypridle.settings.listener;
+        hasTimeout = t: builtins.any (l: (l.timeout or 0) == t) listeners;
+      in
+        assert lib.assertMsg (fpFailed == []) "eval-idle-security failed assertions: ${lib.concatStringsSep "; " fpFailed}";
+        assert lib.assertMsg fpCfg.nixos.security.fingerprint.enable "physical fpCfg must enable nixos.security.fingerprint";
+        assert lib.assertMsg fpCfg.services.fprintd.enable "physical fpCfg must enable services.fprintd";
+        assert lib.assertMsg fpCfg.nixos.idle.enable "physical host must default nixos.idle.enable = true";
+        assert lib.assertMsg (fpCfg.nixos.idle.dimTimeout == 150) "default dimTimeout must be 150";
+        assert lib.assertMsg (fpCfg.nixos.idle.lockTimeout == 300) "default lockTimeout must be 300";
+        assert lib.assertMsg (fpCfg.nixos.idle.dpmsTimeout == 330) "default dpmsTimeout must be 330";
+        assert lib.assertMsg (fpCfg.nixos.idle.suspendTimeout == 900) "default suspendTimeout must be 900";
+        assert lib.assertMsg (fpCfg.security.pam.services ? rice-lock-password) "rice-lock-password must be declared on physical host";
+        assert lib.assertMsg (!fpCfg.security.pam.services.rice-lock-password.fprintAuth) "rice-lock-password must disable fprintAuth";
+        assert lib.assertMsg (fpCfg.security.pam.services ? rice-lock-fingerprint) "rice-lock-fingerprint must be declared when fingerprint.enable = true";
+        assert lib.assertMsg (!fpCfg.security.pam.services.rice-lock-fingerprint.unixAuth) "rice-lock-fingerprint must disable unixAuth";
+        assert lib.assertMsg fpCfg.security.pam.services.rice-lock-fingerprint.fprintAuth "rice-lock-fingerprint must enable fprintAuth";
+        assert lib.assertMsg (!fpCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must remain password-only when fingerprint.enable = true";
+        assert lib.assertMsg (!fpCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must remain password-only when fingerprint.enable = true";
+        assert lib.assertMsg (!fpCfg.security.pam.services.login.fprintAuth) "login PAM must remain password-only when fingerprint.enable = true";
+        assert lib.assertMsg (!fprintSddmCfg.security.pam.services.login.fprintAuth) "login PAM must remain password-only even if services.fprintd.enable is forced";
+        assert lib.assertMsg fpCfg.security.pam.services.sudo.fprintAuth "sudo PAM must enable fprintAuth when fingerprint.enable = true";
+        assert lib.assertMsg fpCfg.security.pam.services."polkit-1".fprintAuth "polkit-1 PAM must enable fprintAuth when fingerprint.enable = true";
+        assert lib.assertMsg hmFp.services.hypridle.enable "hypridle must be active on physical host";
+        assert lib.assertMsg (!hmFp.services.hypridle.settings.general.ignore_dbus_inhibit) "hypridle ignore_dbus_inhibit must be false";
+        assert lib.assertMsg ((hmFp.services.hypridle.settings.general.before_sleep_cmd or "X") == "") "hypridle before_sleep_cmd must be empty";
+        assert lib.assertMsg (hasTimeout 150 && hasTimeout 300 && hasTimeout 330 && hasTimeout 900) "hypridle listeners must configure 150/300/330/900s timeouts";
+        assert lib.assertMsg (hmFp.systemd.user.services ? lock-before-sleep) "lock-before-sleep must be present on physical host";
+          pkgs.runCommand "eval-idle-security" {
+            nativeBuildInputs = [pkgs.gnugrep];
+          } ''
+            set -euo pipefail
+            printf '%s\n' ${lib.escapeShellArg fpDrv} > $out
+            hypridle_conf=${pkgs.writeText "hypridle.conf" hypridleConf}
+            grep -q 'qs ipc call lock lock' "$hypridle_conf"
+            grep -q 'hyprctl dispatch dpms on' "$hypridle_conf"
+            grep -q 'hyprctl dispatch dpms off' "$hypridle_conf"
+            grep -q '/sys/class/backlight' "$hypridle_conf"
+            grep -q 'systemctl suspend' "$hypridle_conf"
+
+            lbs_bin=${lib.escapeShellArg lockBeforeSleepExec}
+            test -x "$lbs_bin"
+            grep -q 'systemd-inhibit' "$lbs_bin"
+            grep -q 'mode=delay' "$lbs_bin"
+            watch_dir="$(tr ":='" "\n" < "$lbs_bin" | grep -E '^/nix/store/[^/]+-rice-lock-before-sleep-watch/bin$' | head -n1)"
+            watch_bin="$watch_dir/rice-lock-before-sleep-watch"
+            test -x "$watch_bin"
+            grep -q 'PrepareForSleep' "$watch_bin"
+            grep -q 'qs ipc call lock lock' "$watch_bin"
+            grep -q 'qs ipc call lock status' "$watch_bin"
+            grep -q '\.secure' "$watch_bin"
+          '';
     };
   };
 }

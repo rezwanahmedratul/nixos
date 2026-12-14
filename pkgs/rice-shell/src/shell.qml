@@ -12,6 +12,7 @@ ShellRoot {
     // FileView watchers) even when zero Wayland outputs are attached.
     void Theme.mode
     void ShellState.controlCenterOpen
+    void LockService.locked
     void HyprlandService.focusedWorkspaceId
     void MediaService.hasMedia
     void BatteryService.percentage

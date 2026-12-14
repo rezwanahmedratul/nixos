@@ -180,6 +180,20 @@ in
         qs_ipc idle status | jq -e '.stayAwake == false' >/dev/null
         qs_ipc media status | jq -e 'has("hasMedia") and has("playing")' >/dev/null
 
+        # Exercise WlSessionLock IPC & missing-PAM safety guard (offscreen without /etc/pam.d/rice-lock-password)
+        lock_target_count="$(grep -rnE 'target:[[:space:]]*"lock"' "${shellRoot}" | wc -l)"
+        test "$lock_target_count" -eq 1
+        qs_ipc lock status | jq -e '
+          has("locked") and has("secure")
+          and .locked == false
+          and .secure == false
+          and .passwordPam == false
+          and .fingerprint == false
+        ' >/dev/null
+        test "$(qs_ipc lock lock)" = "missing-pam"
+        qs_ipc lock status | jq -e '.locked == false and .secure == false and .lastEvent == "lock-denied: missing-pam"' >/dev/null
+        test "$(qs_ipc lock unlock)" = "ok"
+
         # Exercise NotificationService (history, toast creation, DND toast suppression, dismiss/clear)
         qs_ipc notifications status | jq -e '.historyCount == 0 and .toastCount == 0 and .dnd == false' >/dev/null
         nid1="$(qs_ipc notifications push "Test Title" "Hello body" "test-app")"
