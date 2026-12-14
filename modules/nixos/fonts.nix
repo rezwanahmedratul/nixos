@@ -1,0 +1,38 @@
+{pkgs, ...}: {
+  fonts = {
+    packages = with pkgs; [
+      dejavu_fonts
+      fira-code
+      font-awesome
+      inter
+      jetbrains-mono
+      liberation_ttf
+      maple-mono.NF
+      material-icons
+      nerd-fonts.fira-mono
+      nerd-fonts.jetbrains-mono
+      nerd-fonts.ubuntu
+      noto-fonts
+      noto-fonts-cjk-sans
+      noto-fonts-color-emoji
+      redhat-official-fonts
+    ];
+
+    fontconfig = {
+      enable = true;
+      cache32Bit = true;
+      defaultFonts = {
+        sansSerif = [
+          "RedHatDisplay"
+          "Noto Sans"
+        ];
+        serif = ["Noto Serif"];
+        monospace = [
+          "JetBrainsMono Nerd Font"
+          "Noto Sans Mono"
+        ];
+        emoji = ["Noto Color Emoji"];
+      };
+    };
+  };
+}

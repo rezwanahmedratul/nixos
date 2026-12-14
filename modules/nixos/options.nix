@@ -144,6 +144,50 @@
       };
     };
 
+    login = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable declarative SilentSDDM Wayland login manager.";
+      };
+
+      theme = lib.mkOption {
+        type = lib.types.str;
+        default = "catppuccin-mocha";
+        description = "SilentSDDM theme name.";
+      };
+
+      scale = lib.mkOption {
+        type = lib.types.number;
+        default = 1.0;
+        description = "Overall SilentSDDM UI scale multiplier.";
+      };
+
+      blur = lib.mkOption {
+        type = lib.types.int;
+        default = 15;
+        description = "SilentSDDM login background blur radius (0 disables blur).";
+      };
+
+      brightness = lib.mkOption {
+        type = lib.types.number;
+        default = -0.15;
+        description = "SilentSDDM login background brightness adjustment (-1.0 to 1.0).";
+      };
+
+      enableAnimations = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable SilentSDDM animations.";
+      };
+
+      profileIcons = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.either lib.types.path lib.types.str);
+        default = {};
+        description = "Mapping of user names to Declarative Layer avatar image paths.";
+      };
+    };
+
     theme = {
       wallpaper = lib.mkOption {
         type = lib.types.either lib.types.path lib.types.str;
@@ -186,6 +230,36 @@
         type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
         default = null;
         description = "Optional Declarative Layer SilentSDDM background override; defaults to nixos.theme.wallpaper when null.";
+      };
+    };
+
+    terminal = {
+      default = lib.mkOption {
+        type = lib.types.enum [
+          "alacritty"
+          "kitty"
+          "ghostty"
+        ];
+        default = "alacritty";
+        description = "Default terminal emulator for this Host.";
+      };
+
+      alacritty.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable the Alacritty terminal emulator.";
+      };
+
+      kitty.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to enable the Kitty terminal emulator.";
+      };
+
+      ghostty.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to enable the Ghostty terminal emulator.";
       };
     };
   };
