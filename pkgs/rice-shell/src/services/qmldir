@@ -12,3 +12,6 @@ singleton BluetoothService 1.0 BluetoothService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton SystemStatusService 1.0 SystemStatusService.qml
 singleton OsdService 1.0 OsdService.qml
+singleton LauncherService 1.0 LauncherService.qml
+singleton WallpaperService 1.0 WallpaperService.qml
+singleton OverviewService 1.0 OverviewService.qml

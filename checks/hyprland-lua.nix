@@ -319,6 +319,12 @@
     local has_cc_blur = false
     local has_toasts_blur = false
     local has_osd_blur = false
+    local required_shell_namespaces = {
+      ["rice-launcher"] = false,
+      ["rice-wallpaper"] = false,
+      ["rice-overview"] = false,
+      ["rice-keybinds"] = false,
+    }
     for _, r in ipairs(state.layer_rules) do
       if r.no_anim == true then has_selection_no_anim = true end
       if r.blur == true and r.ignore_alpha ~= nil then
@@ -327,6 +333,11 @@
         if ns:find("rice%-control%-center", 1) then has_cc_blur = true end
         if ns:find("rice%-toasts", 1) then has_toasts_blur = true end
         if ns:find("rice%-osd", 1) then has_osd_blur = true end
+        for req_ns, _ in pairs(required_shell_namespaces) do
+          if ns:find(req_ns, 1, true) then
+            required_shell_namespaces[req_ns] = true
+          end
+        end
       end
     end
     assert(has_selection_no_anim, "Missing selection no_anim layer rule")
@@ -334,6 +345,9 @@
     assert(has_cc_blur, "Missing rice-control-center blur + ignore_alpha layer rule")
     assert(has_toasts_blur, "Missing rice-toasts blur + ignore_alpha layer rule")
     assert(has_osd_blur, "Missing rice-osd blur + ignore_alpha layer rule")
+    for ns, ok in pairs(required_shell_namespaces) do
+      assert(ok, "Missing explicit blur + ignore_alpha layer rule for namespace: " .. ns)
+    end
   '';
 in
   pkgs.runCommand "hyprland-lua" {

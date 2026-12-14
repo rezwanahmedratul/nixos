@@ -48,7 +48,7 @@ QtObject {
     return focusedWorkspaceId
   }
 
-  function focusedScreen() {
+  readonly property var focusedOutput: {
     const screens = Quickshell.screens
     if (!screens || screens.length === 0) return null
     const mon = Hyprland.focusedMonitor
@@ -56,7 +56,7 @@ QtObject {
       for (let i = 0; i < screens.length; i++) {
         const s = screens[i]
         if (!s) continue
-        if ((mon.name && s.name && s.name === mon.name) || (Hyprland.monitorFor && Hyprland.monitorFor(s) === mon)) {
+        if ((mon.name && s.name && String(s.name) === String(mon.name)) || (Hyprland.monitorFor && Hyprland.monitorFor(s) === mon)) {
           return s
         }
       }
@@ -64,10 +64,12 @@ QtObject {
     return screens[0]
   }
 
+  function focusedScreen() {
+    return focusedOutput
+  }
+
   function isFocusedScreen(screen) {
-    if (!screen) return false
-    const focused = focusedScreen()
-    return focused !== null && focused === screen
+    return !!screen && focusedOutput !== null && focusedOutput === screen
   }
 
   function focusWorkspace(id) {
@@ -84,6 +86,14 @@ QtObject {
       Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + target + "\" })")
     } else {
       Hyprland.dispatch("workspace " + target)
+    }
+  }
+
+  function exitSession() {
+    if (Hyprland.usingLua) {
+      Hyprland.dispatch("hl.dsp.exit()")
+    } else {
+      Hyprland.dispatch("exit")
     }
   }
 }

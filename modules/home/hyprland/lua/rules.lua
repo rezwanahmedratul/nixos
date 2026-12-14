@@ -164,6 +164,15 @@ hl.layer_rule({
   ignore_alpha = 0.5,
 })
 
+for _, ns in ipairs({ "rice-launcher", "rice-wallpaper", "rice-overview", "rice-keybinds" }) do
+  hl.layer_rule({
+    name = ns .. "-blur",
+    match = { namespace = "^(" .. ns .. ")$" },
+    blur = true,
+    ignore_alpha = 0.5,
+  })
+end
+
 hl.layer_rule({
   name = "notifications-blur",
   match = { namespace = "^(notifications)$" },

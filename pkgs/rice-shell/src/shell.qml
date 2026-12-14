@@ -22,8 +22,12 @@ ShellRoot {
     void NotificationService.historyCount
     void SystemStatusService.volumePercent
     void OsdService.active
+    void LauncherService.ready
+    void WallpaperService.ready
+    void OverviewService.ready
   }
 
+  // All active outputs: Wallpaper backdrop & Top Bar
   Variants {
     model: Quickshell.screens
 
@@ -48,6 +52,7 @@ ShellRoot {
     }
   }
 
+  // Focused output (gated inside each surface via HyprlandService.isFocusedScreen)
   Variants {
     model: Quickshell.screens
 
@@ -82,5 +87,26 @@ ShellRoot {
         if (active) setSource("modules/OsdOverlay.qml", { screen: modelData })
       }
     }
+  }
+
+  // Focused output: Launcher, Wallpaper Picker, Window Overview, Keybinds Cheatsheet
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/LauncherModal.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/WallpaperPicker.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/WindowOverview.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/KeybindsModal.qml"
   }
 }
