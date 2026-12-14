@@ -2,3 +2,6 @@ module modules
 
 BackdropCanvas 1.0 BackdropCanvas.qml
 TopBar 1.0 TopBar.qml
+ControlCenter 1.0 ControlCenter.qml
+NotificationToasts 1.0 NotificationToasts.qml
+OsdOverlay 1.0 OsdOverlay.qml

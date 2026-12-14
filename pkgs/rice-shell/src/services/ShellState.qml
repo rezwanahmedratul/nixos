@@ -16,6 +16,9 @@ QtObject {
   property bool stayAwake: false
   property bool keybindsOpen: false
 
+  property bool _pendingHypridleSync: false
+  property bool _pendingHypridleAwake: false
+
   signal wallpaperNextRequested()
 
   function closeTransientPopups(exceptName) {
@@ -74,19 +77,44 @@ QtObject {
     return next
   }
 
+  function setStayAwake(enabled) {
+    const next = !!enabled
+    if (stayAwake === next) return stayAwake
+    stayAwake = next
+    _syncHypridleService(next)
+    return stayAwake
+  }
+
+  function toggleStayAwake() {
+    return setStayAwake(!stayAwake)
+  }
+
+  function _syncHypridleService(awake) {
+    if (_hypridleProc.running) {
+      _pendingHypridleSync = true
+      _pendingHypridleAwake = !!awake
+      return
+    }
+    const action = awake ? "stop" : "start"
+    _hypridleProc.command = ["sh", "-c", "systemctl --user " + action + " hypridle.service >/dev/null 2>&1 || true"]
+    _hypridleProc.running = true
+  }
+
+  readonly property Process _hypridleProc: Process {
+    onExited: {
+      if (root._pendingHypridleSync) {
+        const next = root._pendingHypridleAwake
+        root._pendingHypridleSync = false
+        root._syncHypridleService(next)
+      }
+    }
+  }
+
   readonly property IpcHandler _controlCenterIpc: IpcHandler {
     target: "controlCenter"
     function toggle(): bool { return root.toggleControlCenter() }
     function open(): bool { root.closeTransientPopups("controlCenter"); root.controlCenterOpen = true; return true }
     function close(): bool { root.controlCenterOpen = false; return false }
-  }
-
-  readonly property IpcHandler _notificationsIpc: IpcHandler {
-    target: "notifications"
-    function toggle(): bool { return root.toggleNotifications() }
-    function toggleDnd(): bool { root.dndEnabled = !root.dndEnabled; return root.dndEnabled }
-    function open(): bool { root.closeTransientPopups("notifications"); root.notificationsOpen = true; return true }
-    function close(): bool { root.notificationsOpen = false; return false }
   }
 
   readonly property IpcHandler _launcherIpc: IpcHandler {
@@ -122,7 +150,8 @@ QtObject {
 
   readonly property IpcHandler _idleIpc: IpcHandler {
     target: "idle"
-    function toggleStayAwake(): bool { root.stayAwake = !root.stayAwake; return root.stayAwake }
+    function toggleStayAwake(): bool { return root.toggleStayAwake() }
+    function setStayAwake(enabled: bool): bool { return root.setStayAwake(enabled) }
     function status(): string { return JSON.stringify({ stayAwake: root.stayAwake }) }
   }
 

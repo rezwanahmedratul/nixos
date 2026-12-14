@@ -15,7 +15,12 @@ ShellRoot {
     void HyprlandService.focusedWorkspaceId
     void MediaService.hasMedia
     void BatteryService.percentage
+    void PowerProfileService.enabled
+    void BrightnessService.available
+    void BluetoothService.enabled
+    void NotificationService.historyCount
     void SystemStatusService.volumePercent
+    void OsdService.active
   }
 
   Variants {
@@ -38,6 +43,42 @@ ShellRoot {
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
         if (active) setSource("modules/TopBar.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/ControlCenter.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/NotificationToasts.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/OsdOverlay.qml", { screen: modelData })
       }
     }
   }

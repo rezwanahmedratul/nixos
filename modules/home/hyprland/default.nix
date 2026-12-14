@@ -34,6 +34,10 @@
     if hasOs && osConfig.nixos ? theme && osConfig.nixos.theme ? wallpaperDir
     then toString osConfig.nixos.theme.wallpaperDir
     else toString ../../../assets/wallpapers;
+  powerBackend =
+    if hasOs && osConfig.nixos ? power && osConfig.nixos.power ? backend
+    then osConfig.nixos.power.backend
+    else "none";
 
   riceHyprVars = {
     isVm = hardwareProfile == "vm";
@@ -51,6 +55,7 @@
     desktopShellPath = "${pkgs.rice-shell}/share/nixos-rice/shell";
     riceThemeBin = "${pkgs.rice-theme}/bin/rice-theme";
     wallpaperDir = wallpaperDir;
+    powerBackend = powerBackend;
   };
 in {
   services.hyprpolkitagent.enable = true;
