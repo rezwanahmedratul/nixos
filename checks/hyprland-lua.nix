@@ -176,6 +176,7 @@
     assert(joined_exec:find("dbus%-update%-activation%-environment", 1), "startup hook must invoke dbus-update-activation-environment")
     assert(joined_exec:find("systemctl %-%-user import%-environment", 1), "startup hook must invoke systemctl --user import-environment")
     assert(joined_exec:find("cliphist", 1) and joined_exec:find("wl%-paste", 1), "startup hook must start wl-paste --watch cliphist store")
+    assert(joined_exec:find("quickshell", 1), "startup hook must launch wrapped quickshell Desktop Shell")
     assert(joined_exec:find("WAYLAND_DISPLAY", 1) and joined_exec:find("nixos%-rice%-hypr%-start", 1), "startup hook must include socket readiness and session marker guard")
 
     -- Exercise any function-valued keybinds (e.g. ALT+TAB) to catch runtime Lua errors

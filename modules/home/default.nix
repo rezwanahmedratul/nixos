@@ -1,5 +1,6 @@
 {osConfig, ...}: {
   imports = [
+    ./desktop-shell
     ./hyprland
     ./theme
   ];

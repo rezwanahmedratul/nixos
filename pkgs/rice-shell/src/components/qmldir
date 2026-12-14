@@ -1,0 +1,6 @@
+module components
+
+singleton Style 1.0 Style.qml
+PillSurface 1.0 PillSurface.qml
+IconButton 1.0 IconButton.qml
+StatusChip 1.0 StatusChip.qml
