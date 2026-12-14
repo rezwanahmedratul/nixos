@@ -1,0 +1,10 @@
+# Split lockscreen PAM, hypridle timers, and lock-before-sleep inhibitor
+
+We will pair **Desktop Shell** `WlSessionLock` authentication using split NixOS PAM services (`rice-lock-password` with `fprintAuth = false` and `rice-lock-fingerprint` with `unixAuth = false; fprintAuth = true`, gated on per-**Host** `nixos.security.fingerprint.enable`) with `hypridle` for idle timeouts, a `systemd-inhibit --what=sleep --mode=delay` user service (`InhibitDelayMaxSec = 15`) watching `PrepareForSleep(true)` to guarantee `WlSessionLock` reaches `secure` before every sleep, and suspend-only `logind` defaults (`HandleLidSwitch = "suspend"`, `HandleLidSwitchExternalPower = "suspend"`, `HandleLidSwitchDocked = "ignore"`, `HandlePowerKey = "ignore"`). Physical **Hosts** like `firefly` default to `2.5m` dim / `5m` lock / `5.5m` DPMS-off / `15m` suspend (disabled by default on `vm`), `WlSessionLock` enforces a `30s` locked-screen DPMS-off blank plus missing-PAM and stranded-lock guards, and the Control Center "Stay Awake" toggle starts/stops `hypridle.service` without disarming `lock-before-sleep`.
+
+## Considered Options
+
+- **Combined `pam_fprintd` + `pam_unix` PAM stack (`example/nixos-test`)**: Rejected for `WlSessionLock` because a single PAM stack blocks password entry while `pam_fprintd` waits on the sensor, whereas split PAM services let password submission and continuous fingerprint polling run concurrently.
+- **Quickshell `IdleMonitor` + `ttfx` screensaver without `hypridle` (`example/omanix`)**: Rejected because `example/omanix` omits screen dimming, idle DPMS-off, and auto-suspend, and would require re-implementing D-Bus idle-inhibitor tracking inside QML.
+- **`hypridle` `before_sleep_cmd` without a `logind` delay inhibitor**: Rejected because `logind` does not wait for `WlSessionLock` to bind outputs and reach `secure` before suspending, causing unlocked desktop flashes on resume.
+- **Hibernation / `suspend-then-hibernate` or `HandlePowerKey = "poweroff"`**: Rejected for v1 to avoid swap-size/resume kernel fragility across GPU **Profiles** and accidental short-press power-offs on laptops.
