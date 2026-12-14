@@ -4,6 +4,8 @@
   pkgsWithOverlay,
   vmCfg,
   physicalCfg,
+  nvidiaCfg,
+  hybridCfg,
   wallpaper,
 }: let
   renderHyprConfigTree = name: hmCfg: let
@@ -30,9 +32,13 @@
 
   vmHm = vmCfg.home-manager.users.${vmCfg.nixos.user};
   physicalHm = physicalCfg.home-manager.users.${physicalCfg.nixos.user};
+  nvidiaHm = nvidiaCfg.home-manager.users.${nvidiaCfg.nixos.user};
+  hybridHm = hybridCfg.home-manager.users.${hybridCfg.nixos.user};
 
   vmHyprTree = renderHyprConfigTree "vm" vmHm;
   physicalHyprTree = renderHyprConfigTree "physical" physicalHm;
+  nvidiaHyprTree = renderHyprConfigTree "nvidia" nvidiaHm;
+  hybridHyprTree = renderHyprConfigTree "hybrid" hybridHm;
 
   luaHarness = pkgs.writeText "hyprland-lua-harness.lua" ''
     local config_dir = assert(arg[1], "missing config dir")
@@ -227,6 +233,10 @@
         end
       end
       assert(found_mon, "physical must configure eDP-1, 1920x1200@60, 0x0, 1.20")
+    elseif expect_profile == "nvidia" then
+      assert(state.config.cursor and state.config.cursor.no_hardware_cursors == 1, "nvidia must set cursor.no_hardware_cursors = 1")
+    elseif expect_profile == "hybrid" then
+      assert(state.config.cursor and state.config.cursor.no_hardware_cursors == 2, "hybrid must set cursor.no_hardware_cursors = 2")
     end
 
     -- Verify zero duplicate keybindings (normalized modifier set + key)
@@ -360,16 +370,22 @@ in
 
     test -f ${vmHyprTree}/hypr/hyprland.lua
     test -f ${physicalHyprTree}/hypr/hyprland.lua
+    test -f ${nvidiaHyprTree}/hypr/hyprland.lua
+    test -f ${hybridHyprTree}/hypr/hyprland.lua
 
     # 1. Syntax-check every generated Lua file with luac -p
     find ${vmHyprTree}/hypr -name '*.lua' -exec luac -p {} +
     find ${physicalHyprTree}/hypr -name '*.lua' -exec luac -p {} +
+    find ${nvidiaHyprTree}/hypr -name '*.lua' -exec luac -p {} +
+    find ${hybridHyprTree}/hypr -name '*.lua' -exec luac -p {} +
 
     # 2. Stub load test when generated/hyprland-colors.lua is ABSENT (fallback colors)
     export XDG_STATE_HOME="$TMPDIR/state-absent"
     mkdir -p "$XDG_STATE_HOME"
     lua ${luaHarness} ${vmHyprTree} vm absent
     lua ${luaHarness} ${physicalHyprTree} physical absent
+    lua ${luaHarness} ${nvidiaHyprTree} nvidia absent
+    lua ${luaHarness} ${hybridHyprTree} hybrid absent
 
     # 3. Stub load test when generated/hyprland-colors.lua is PRESENT (via rice-theme)
     export XDG_STATE_HOME="$TMPDIR/state-present"
@@ -378,6 +394,8 @@ in
     luac -p "$XDG_STATE_HOME/nixos-rice/generated/hyprland-colors.lua"
     lua ${luaHarness} ${vmHyprTree} vm present
     lua ${luaHarness} ${physicalHyprTree} physical present
+    lua ${luaHarness} ${nvidiaHyprTree} nvidia present
+    lua ${luaHarness} ${hybridHyprTree} hybrid present
 
     touch $out
   ''

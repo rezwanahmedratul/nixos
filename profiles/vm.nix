@@ -4,6 +4,7 @@
       profile = "vm";
       vm.guestServices.enable = lib.mkDefault true;
       smartd.enable = lib.mkDefault false;
+      gpu.noHardwareCursors = lib.mkDefault 1;
     };
 
     hyprland = {

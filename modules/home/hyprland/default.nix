@@ -26,6 +26,10 @@
     && osConfig.nixos ? hardware
     && osConfig.nixos.hardware ? vm
     && (osConfig.nixos.hardware.vm.softwareRender or false);
+  noHardwareCursors =
+    if hasOs && osConfig.nixos ? hardware && osConfig.nixos.hardware ? gpu
+    then osConfig.nixos.hardware.gpu.noHardwareCursors or null
+    else null;
   defaultTerminal =
     if hasOs && osConfig.nixos ? terminal && osConfig.nixos.terminal ? default
     then osConfig.nixos.terminal.default
@@ -42,6 +46,7 @@
   riceHyprVars = {
     isVm = hardwareProfile == "vm";
     softwareRender = hardwareProfile == "vm" && softwareRender;
+    noHardwareCursors = noHardwareCursors;
     monitors = hyprCfg.monitors;
     blurEnable = hyprCfg.blur.enable;
     shadowEnable = hyprCfg.shadow.enable;

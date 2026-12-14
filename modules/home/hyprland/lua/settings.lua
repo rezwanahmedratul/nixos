@@ -142,7 +142,7 @@ if cfg.isVm then
       skip_non_kms_dmabuf_formats = false,
     },
     cursor = {
-      no_hardware_cursors = 1,
+      no_hardware_cursors = cfg.noHardwareCursors ~= nil and cfg.noHardwareCursors or 1,
       enable_hyprcursor = false,
       hide_on_key_press = true,
     },
@@ -151,10 +151,14 @@ if cfg.isVm then
     },
   })
 else
+  local cursor_cfg = {
+    hide_on_key_press = true,
+    sync_gsettings_theme = true,
+  }
+  if cfg.noHardwareCursors ~= nil then
+    cursor_cfg.no_hardware_cursors = cfg.noHardwareCursors
+  end
   hl.config({
-    cursor = {
-      hide_on_key_press = true,
-      sync_gsettings_theme = true,
-    },
+    cursor = cursor_cfg,
   })
 end
