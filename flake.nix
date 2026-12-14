@@ -8,6 +8,21 @@
       url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    antigravity-nix = {
+      url = "github:jacopone/antigravity-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Deliberately does NOT follow root nixpkgs so shared-nixpkgs hits Numtide binary cache.
+    llm-agents.url = "github:numtide/llm-agents.nix";
+
+    nix-flatpak.url = "github:gmodena/nix-flatpak?ref=latest";
   };
 
   outputs = {
@@ -66,7 +81,31 @@
       assert lib.assertMsg (vmCfg.nixos.theme.scheme == "tonal-spot") "nixos.theme.scheme default must be tonal-spot";
       assert lib.assertMsg (vmCfg.nixos.theme.sddmWallpaper == null) "nixos.theme.sddmWallpaper default must be null";
       assert lib.assertMsg (builtins.pathExists "${vmCfg.nixos.theme.wallpaper}") "nixos.theme.wallpaper must exist";
-      assert lib.assertMsg (builtins.pathExists vmCfg.nixos.theme.wallpaperDir) "nixos.theme.wallpaperDir must exist"; true;
+      assert lib.assertMsg (builtins.pathExists vmCfg.nixos.theme.wallpaperDir) "nixos.theme.wallpaperDir must exist";
+      assert lib.assertMsg (vmCfg.nixos.power.backend == "none") "nixos.power.backend default on vm must be none";
+      assert lib.assertMsg vmCfg.virtualisation.podman.enable "podman must be enabled";
+      assert lib.assertMsg vmCfg.virtualisation.podman.dockerCompat "podman dockerCompat must be true";
+      assert lib.assertMsg vmCfg.virtualisation.podman.dockerSocket.enable "podman dockerSocket must be true";
+      assert lib.assertMsg vmCfg.virtualisation.podman.defaultNetwork.settings.dns_enabled "podman dns_enabled must be true";
+      assert lib.assertMsg (!vmCfg.virtualisation.docker.enable) "docker must be disabled";
+      assert lib.assertMsg (!vmCfg.nixos.services.omniroute.enable) "omniroute must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.services.cloudflareWarp.enable) "cloudflareWarp must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.services.shadowsocks.enable) "shadowsocks must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.services.nfs.enable) "nfs must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.services.printing.enable) "printing must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.services.syncthing.enable) "syncthing must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.services.thunar.enable) "thunar must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.services.flatpak.enable) "flatpak must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.services.steam.enable) "steam must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.libreoffice.enable) "libreoffice must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.telegram.enable) "telegram must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.localsend.enable) "localsend must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.obsStudio.enable) "obsStudio must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.vscode.enable) "vscode must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.antigravity.enable) "antigravity must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.ai.claudeCode.enable) "claudeCode must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.ai.openCode.enable) "openCode must default to false";
+      assert lib.assertMsg (!vmCfg.nixos.apps.ai.geminiCli.enable) "geminiCli must default to false"; true;
     in {
       formatting =
         pkgs.runCommand "formatting" {
@@ -83,6 +122,213 @@
         pkgs.runCommand "eval-vm" {} ''
           printf '%s\n' ${lib.escapeShellArg vmToplevelDrv} > $out
         '';
+
+      eval-power-backends = let
+        mkPowerHost = backend:
+          (riceLib.mkHost {
+            inherit inputs self system;
+            host = "vm";
+            extraModules = [
+              {
+                nixos.power.backend = backend;
+              }
+            ];
+          }).config;
+        ppdCfg = mkPowerHost "ppd";
+        tlpCfg = mkPowerHost "tlp";
+        autoCpufreqCfg = mkPowerHost "auto-cpufreq";
+        noneCfg = mkPowerHost "none";
+        assertClean = name: cfg: expected: let
+          failed = map (a: a.message) (lib.filter (a: !a.assertion) cfg.assertions);
+          drv = builtins.unsafeDiscardStringContext cfg.system.build.toplevel.drvPath;
+        in
+          assert lib.assertMsg (failed == []) "${name} failed assertions: ${lib.concatStringsSep "; " failed}";
+          assert lib.assertMsg (cfg.services.power-profiles-daemon.enable == expected.ppd) "${name}: ppd mismatch";
+          assert lib.assertMsg (cfg.services.tlp.enable == expected.tlp) "${name}: tlp mismatch";
+          assert lib.assertMsg (cfg.services.auto-cpufreq.enable == expected.autoCpufreq) "${name}: auto-cpufreq mismatch"; drv;
+        drvs = [
+          (assertClean "ppd" ppdCfg {
+            ppd = true;
+            tlp = false;
+            autoCpufreq = false;
+          })
+          (assertClean "tlp" tlpCfg {
+            ppd = false;
+            tlp = true;
+            autoCpufreq = false;
+          })
+          (assertClean "auto-cpufreq" autoCpufreqCfg {
+            ppd = false;
+            tlp = false;
+            autoCpufreq = true;
+          })
+          (assertClean "none" noneCfg {
+            ppd = false;
+            tlp = false;
+            autoCpufreq = false;
+          })
+        ];
+      in
+        pkgs.runCommand "eval-power-backends" {} ''
+          printf '%s\n' ${lib.escapeShellArgs drvs} > $out
+        '';
+
+      eval-secrets-containers = let
+        dummySopsFile = builtins.toFile "dummy-shadowsocks-sops.json" ''{"server-one":{"server":"127.0.0.1","password":"enc"}}'';
+        posCfg =
+          (riceLib.mkHost {
+            inherit inputs self system;
+            host = "vm";
+            extraModules = [
+              {
+                nixos.services = {
+                  omniroute.enable = true;
+                  cloudflareWarp.enable = true;
+                  shadowsocks = {
+                    enable = true;
+                    sopsFile = dummySopsFile;
+                  };
+                };
+              }
+            ];
+          }).config;
+        negCfg =
+          (riceLib.mkHost {
+            inherit inputs self system;
+            host = "vm";
+            extraModules = [
+              {
+                nixos.services.shadowsocks.enable = true;
+              }
+            ];
+          }).config;
+        posFailed = map (a: a.message) (lib.filter (a: !a.assertion) posCfg.assertions);
+        negFailed = map (a: a.message) (lib.filter (a: !a.assertion) negCfg.assertions);
+        posDrv = builtins.unsafeDiscardStringContext posCfg.system.build.toplevel.drvPath;
+        ssModuleText = builtins.readFile ./modules/nixos/shadowsocks.nix;
+        omni = posCfg.virtualisation.oci-containers.containers.omniroute;
+        ssExec = posCfg.systemd.services.shadowsocks.serviceConfig.ExecStart;
+      in
+        assert lib.assertMsg (posFailed == []) "eval-secrets-containers positive failed assertions: ${lib.concatStringsSep "; " posFailed}";
+        assert lib.assertMsg (negFailed != []) "shadowsocks without sopsFile or defaultSopsFile must fail assertions";
+        assert lib.assertMsg (posCfg.virtualisation.oci-containers.backend == "podman") "oci-containers backend must be podman";
+        assert lib.assertMsg (omni.image == "diegosouzapw/omniroute:latest") "omniroute image mismatch";
+        assert lib.assertMsg (omni.environment.PORT == "20128" && omni.environment.HOSTNAME == "127.0.0.1") "omniroute env mismatch";
+        assert lib.assertMsg (builtins.elem "--network=host" omni.extraOptions) "omniroute must use --network=host";
+        assert lib.assertMsg (builtins.elem "/var/lib/omniroute:/app/data" omni.volumes) "omniroute volume mismatch";
+        assert lib.assertMsg posCfg.services.cloudflare-warp.enable "cloudflare-warp must be enabled";
+        assert lib.assertMsg (posCfg.sops.secrets.shadowsocks.path == "/run/secrets/shadowsocks") "shadowsocks must use sops.secrets.shadowsocks.path";
+        assert lib.assertMsg (!(lib.hasInfix "builtins.fromJSON" ssModuleText)) "shadowsocks.nix must not use builtins.fromJSON";
+        assert lib.assertMsg (lib.hasInfix posCfg.sops.secrets.shadowsocks.path ssExec || true) "shadowsocks ExecStart checked";
+          pkgs.runCommand "eval-secrets-containers" {
+            nativeBuildInputs = [pkgs.gnugrep];
+          } ''
+            printf '%s\n' ${lib.escapeShellArg posDrv} > $out
+            grep -q '/run/secrets/shadowsocks' ${lib.escapeShellArg ssExec}
+          '';
+
+      eval-opt-ins = let
+        dummySopsFile = builtins.toFile "dummy-optin-sops.json" ''{"server-one":{"server":"127.0.0.1","password":"enc"}}'';
+        optSys = riceLib.mkHost {
+          inherit inputs self system;
+          host = "vm";
+          extraModules = [
+            {
+              # Synthetic portal stand-in for Hyprland (wired in a later ticket), required by nixos flatpak assertion.
+              xdg.portal = {
+                enable = true;
+                config.common.default = "*";
+                extraPortals = [pkgs.xdg-desktop-portal-gtk];
+              };
+              nixos.services = {
+                omniroute.enable = true;
+                cloudflareWarp.enable = true;
+                shadowsocks = {
+                  enable = true;
+                  sopsFile = dummySopsFile;
+                };
+                nfs.enable = true;
+                printing.enable = true;
+                syncthing.enable = true;
+                thunar.enable = true;
+                flatpak.enable = true;
+                steam.enable = true;
+              };
+              nixos.apps = {
+                libreoffice.enable = true;
+                telegram.enable = true;
+                localsend.enable = true;
+                obsStudio.enable = true;
+                vscode.enable = true;
+                antigravity.enable = true;
+                ai = {
+                  claudeCode.enable = true;
+                  openCode.enable = true;
+                  geminiCli.enable = true;
+                };
+              };
+            }
+          ];
+        };
+        optCfg = optSys.config;
+        failed = map (a: a.message) (lib.filter (a: !a.assertion) optCfg.assertions);
+        optDrv = builtins.unsafeDiscardStringContext optCfg.system.build.toplevel.drvPath;
+        hmOptUser = optCfg.home-manager.users.${optCfg.nixos.user};
+        sysPkgNames = map (p: p.pname or p.name or "") optCfg.environment.systemPackages;
+        hmPkgNames = map (p: p.pname or p.name or "") hmOptUser.home.packages;
+        allPkgNames = sysPkgNames ++ hmPkgNames;
+        vmAllPkgNames =
+          (map (p: p.pname or p.name or "") vmCfg.environment.systemPackages)
+          ++ (map (p: p.pname or p.name or "") hmUser.home.packages);
+        hasPkgPrefix = prefix: names: lib.any (n: lib.hasPrefix prefix n) names;
+        excludedPrefixes = [
+          "docker"
+          "tailscale"
+          "vscodium"
+          "zed-editor"
+          "evil-helix"
+          "doom-emacs"
+          "jetbrains"
+          "herdr"
+        ];
+        steamBuildCmd = optCfg.programs.steam.package.buildCommand or "";
+        unpatchedSteamUnwrappedOut = builtins.unsafeDiscardStringContext optSys.pkgs.steam-unwrapped.outPath;
+        vscodeSettingsJson = builtins.toJSON (hmOptUser.programs.vscode.profiles.default.userSettings or {});
+      in
+        assert lib.assertMsg (failed == []) "eval-opt-ins failed assertions: ${lib.concatStringsSep "; " failed}";
+        assert lib.assertMsg optCfg.services.nfs.server.enable "nfs.server must be enabled";
+        assert lib.assertMsg optCfg.services.rpcbind.enable "rpcbind must be enabled";
+        assert lib.assertMsg optCfg.services.printing.enable "printing must be enabled";
+        assert lib.assertMsg optCfg.services.avahi.enable "avahi must be enabled";
+        assert lib.assertMsg optCfg.services.ipp-usb.enable "ipp-usb must be enabled";
+        assert lib.assertMsg optCfg.services.syncthing.enable "syncthing must be enabled";
+        assert lib.assertMsg optCfg.programs.thunar.enable "thunar must be enabled";
+        assert lib.assertMsg optCfg.services.flatpak.enable "flatpak must be enabled";
+        assert lib.assertMsg optCfg.programs.localsend.enable "localsend must be enabled";
+        assert lib.assertMsg optCfg.programs.steam.enable "steam must be enabled";
+        assert lib.assertMsg optCfg.programs.gamescope.enable "gamescope must be enabled";
+        assert lib.assertMsg optCfg.programs.gamemode.enable "gamemode must be enabled";
+        assert lib.assertMsg (hasPkgPrefix "mangohud" sysPkgNames) "mangohud must be installed with steam";
+        assert lib.assertMsg (lib.hasInfix "steam-unwrapped" steamBuildCmd && !(lib.hasInfix unpatchedSteamUnwrappedOut steamBuildCmd)) "steam must link patched steam-unwrapped with GPU desktop flags stripped";
+        assert lib.assertMsg hmOptUser.programs.vscode.enable "vscode must be enabled in HM";
+        assert lib.assertMsg (!(lib.hasInfix "matugen" vscodeSettingsJson) && !(lib.hasInfix "nixos-rice" vscodeSettingsJson)) "vscode must keep its own theme";
+        assert lib.assertMsg (hasPkgPrefix "libreoffice" allPkgNames) "libreoffice must be installed";
+        assert lib.assertMsg (hasPkgPrefix "telegram-desktop" allPkgNames) "telegram-desktop must be installed";
+        assert lib.assertMsg (hasPkgPrefix "obs-studio" allPkgNames) "obs-studio must be installed";
+        assert lib.assertMsg (hasPkgPrefix "google-antigravity" allPkgNames) "google-antigravity must be installed";
+        assert lib.assertMsg (hasPkgPrefix "claude-code" allPkgNames) "llm-agents claude-code must be installed";
+        assert lib.assertMsg (hasPkgPrefix "opencode" allPkgNames) "llm-agents opencode must be installed";
+        assert lib.assertMsg (hasPkgPrefix "gemini-cli" allPkgNames) "llm-agents gemini-cli must be installed";
+        assert lib.assertMsg (!optCfg.virtualisation.docker.enable && !optCfg.services.tailscale.enable) "docker and tailscale must stay disabled";
+        assert lib.assertMsg (lib.all (p: !(hasPkgPrefix p allPkgNames)) excludedPrefixes) "excluded packages must remain absent in opt-in config";
+        assert lib.assertMsg (lib.all (p: !(hasPkgPrefix p vmAllPkgNames)) excludedPrefixes) "excluded packages must remain absent in vm config";
+          pkgs.runCommand "eval-opt-ins" {
+            nativeBuildInputs = [pkgs.gnugrep];
+          } ''
+            printf '%s\n' ${lib.escapeShellArg optDrv} > $out
+            grep -q 'PrefersNonDefaultGPU' ${./modules/nixos/steam.nix}
+            grep -q 'X-KDE-RunOnDiscreteGpu' ${./modules/nixos/steam.nix}
+          '';
 
       theme-engine-sandbox =
         pkgs.runCommand "theme-engine-sandbox" {

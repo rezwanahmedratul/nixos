@@ -156,5 +156,68 @@
         description = "Optional Declarative Layer SilentSDDM background override; defaults to nixos.theme.wallpaper when null.";
       };
     };
+
+    power = {
+      backend = lib.mkOption {
+        type = lib.types.enum [
+          "ppd"
+          "tlp"
+          "auto-cpufreq"
+          "none"
+        ];
+        default = "none";
+        description = "Power management backend service for this Host (ppd, tlp, auto-cpufreq, or none).";
+      };
+    };
+
+    services = {
+      omniroute.enable = lib.mkEnableOption "OmniRoute OCI container under podman";
+
+      cloudflareWarp.enable = lib.mkEnableOption "Cloudflare WARP client service";
+
+      shadowsocks = {
+        enable = lib.mkEnableOption "Shadowsocks client via sops-nix";
+
+        sopsFile = lib.mkOption {
+          type = lib.types.nullOr lib.types.path;
+          default = null;
+          description = "Optional path to a sops-encrypted Shadowsocks JSON/YAML secret file; falls back to sops.defaultSopsFile when null.";
+        };
+      };
+
+      nfs.enable = lib.mkEnableOption "NFS server and rpcbind";
+
+      printing.enable = lib.mkEnableOption "CUPS printing, Avahi mDNS, and IPP-over-USB";
+
+      syncthing.enable = lib.mkEnableOption "Syncthing continuous file synchronization";
+
+      thunar.enable = lib.mkEnableOption "Thunar file manager and archive/volume plugins";
+
+      flatpak.enable = lib.mkEnableOption "Flatpak support via nix-flatpak";
+
+      steam.enable = lib.mkEnableOption "Steam with gamescope, gamemode, mangohud, and Hyprland GPU flag stripping";
+    };
+
+    apps = {
+      libreoffice.enable = lib.mkEnableOption "LibreOffice office suite";
+
+      telegram.enable = lib.mkEnableOption "Telegram Desktop";
+
+      localsend.enable = lib.mkEnableOption "LocalSend local network file sharing";
+
+      obsStudio.enable = lib.mkEnableOption "OBS Studio";
+
+      vscode.enable = lib.mkEnableOption "Visual Studio Code (keeps own editor theme)";
+
+      antigravity.enable = lib.mkEnableOption "Google Antigravity IDE via antigravity-nix (keeps own editor theme)";
+
+      ai = {
+        claudeCode.enable = lib.mkEnableOption "Claude Code CLI via llm-agents";
+
+        openCode.enable = lib.mkEnableOption "OpenCode CLI via llm-agents";
+
+        geminiCli.enable = lib.mkEnableOption "Gemini CLI via llm-agents";
+      };
+    };
   };
 }

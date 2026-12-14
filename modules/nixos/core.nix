@@ -1,12 +1,35 @@
-{config, ...}: let
+{
+  config,
+  inputs,
+  lib,
+  ...
+}: let
   locale = config.nixos.locale.defaultLocale;
 in {
+  nixpkgs = {
+    config.allowUnfree = lib.mkDefault true;
+    overlays = [
+      inputs.antigravity-nix.overlays.default
+      inputs.llm-agents.overlays.shared-nixpkgs
+    ];
+  };
+
   nix.settings = {
     experimental-features = [
       "nix-command"
       "flakes"
     ];
     auto-optimise-store = true;
+    extra-substituters = [
+      "https://cache.numtide.com"
+      "https://hyprland.cachix.org"
+      "https://nix-community.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+      "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
+      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+    ];
   };
 
   time.timeZone = config.nixos.locale.timeZone;

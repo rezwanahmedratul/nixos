@@ -1,5 +1,7 @@
 {osConfig, ...}: {
   imports = [
+    ./ai.nix
+    ./apps.nix
     ./theme
   ];
 
