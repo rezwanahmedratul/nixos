@@ -156,5 +156,35 @@
         description = "Optional Declarative Layer SilentSDDM background override; defaults to nixos.theme.wallpaper when null.";
       };
     };
+
+    terminal = {
+      default = lib.mkOption {
+        type = lib.types.enum [
+          "alacritty"
+          "kitty"
+          "ghostty"
+        ];
+        default = "alacritty";
+        description = "Default terminal emulator for this Host.";
+      };
+
+      alacritty.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable the Alacritty terminal emulator.";
+      };
+
+      kitty.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to enable the Kitty terminal emulator.";
+      };
+
+      ghostty.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to enable the Ghostty terminal emulator.";
+      };
+    };
   };
 }
