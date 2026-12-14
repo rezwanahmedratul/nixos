@@ -1,4 +1,8 @@
 {osConfig, ...}: {
+  imports = [
+    ./theme
+  ];
+
   home = {
     username = osConfig.nixos.user;
     homeDirectory = "/home/${osConfig.nixos.user}";

@@ -111,5 +111,50 @@
         };
       };
     };
+
+    theme = {
+      wallpaper = lib.mkOption {
+        type = lib.types.either lib.types.path lib.types.str;
+        default = "${../../assets/wallpapers}/tree.png";
+        description = "Initial Declarative Layer seed wallpaper path for the Runtime Layer.";
+      };
+
+      mode = lib.mkOption {
+        type = lib.types.enum [
+          "dark"
+          "light"
+        ];
+        default = "dark";
+        description = "Initial color polarity mode seeded into the Runtime Layer.";
+      };
+
+      scheme = lib.mkOption {
+        type = lib.types.enum [
+          "tonal-spot"
+          "vibrant"
+          "expressive"
+          "fidelity"
+          "content"
+          "neutral"
+          "monochrome"
+          "rainbow"
+          "fruit-salad"
+        ];
+        default = "tonal-spot";
+        description = "Initial matugen scheme type seeded into the Runtime Layer.";
+      };
+
+      wallpaperDir = lib.mkOption {
+        type = lib.types.either lib.types.path lib.types.str;
+        default = ../../assets/wallpapers;
+        description = "Directory of wallpapers available to the Desktop Shell wallpaper picker.";
+      };
+
+      sddmWallpaper = lib.mkOption {
+        type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
+        default = null;
+        description = "Optional Declarative Layer SilentSDDM background override; defaults to nixos.theme.wallpaper when null.";
+      };
+    };
   };
 }
