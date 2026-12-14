@@ -2,7 +2,16 @@
   imports = [
     ./ai.nix
     ./apps.nix
+    ./desktop-shell
+    ./hyprland
     ./theme
+    ./terminals
+    ./editors/nixvim.nix
+    ./shell/zsh.nix
+    ./toolkits
+    ./browsers
+    ./packages.nix
+    ./xdg.nix
   ];
 
   home = {

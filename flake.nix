@@ -23,6 +23,24 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
 
     nix-flatpak.url = "github:gmodena/nix-flatpak?ref=latest";
+
+    silentSDDM = {
+      url = "github:uiriansan/SilentSDDM";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nixvim = {
+      url = "github:nix-community/nixvim";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    zen-browser = {
+      url = "github:0xc000022070/zen-browser-flake/beta";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        home-manager.follows = "home-manager";
+      };
+    };
   };
 
   outputs = {
@@ -47,6 +65,8 @@
     formatter.${system} = pkgs.alejandra;
 
     packages.${system} = {
+      quickshell = pkgsWithOverlay.quickshell;
+      rice-shell = pkgsWithOverlay.rice-shell;
       rice-theme = pkgsWithOverlay.rice-theme;
     };
 
@@ -61,6 +81,147 @@
       vmCfg = self.nixosConfigurations.vm.config;
       vmToplevelDrv = builtins.unsafeDiscardStringContext vmCfg.system.build.toplevel.drvPath;
       hmUser = vmCfg.home-manager.users.${vmCfg.nixos.user};
+      vmAllTerminalsCfg =
+        (self.nixosConfigurations.vm.extendModules {
+          modules = [
+            {
+              nixos.terminal = {
+                kitty.enable = true;
+                ghostty.enable = true;
+              };
+            }
+          ];
+        })
+        .config;
+      hmAllTerminals = vmAllTerminalsCfg.home-manager.users.${vmAllTerminalsCfg.nixos.user};
+
+      aliceCfg =
+        (self.nixosConfigurations.vm.extendModules {
+          modules = [
+            {
+              nixos = {
+                user = lib.mkForce "alice";
+                terminal = {
+                  kitty.enable = true;
+                  ghostty.enable = true;
+                };
+              };
+            }
+          ];
+        })
+        .config;
+      hmAlice = aliceCfg.home-manager.users.alice;
+
+      allPackages = hmUser.home.packages ++ vmCfg.environment.systemPackages;
+      allPkgNames = map (p: p.pname or p.name or "") allPackages;
+      hasPkgPrefix = prefix: lib.any (n: n == prefix || lib.hasPrefix "${prefix}-" n) allPkgNames;
+
+      requiredPkgs = [
+        "nh"
+        "yazi"
+        "btop"
+        "bat"
+        "eza"
+        "fzf"
+        "zoxide"
+        "ripgrep"
+        "lazygit"
+        "gh"
+        "mpv"
+        "okular"
+        "nautilus"
+        "qimgv"
+        "file-roller"
+        "gnome-calculator"
+        "pavucontrol"
+        "brightnessctl"
+        "hyprpicker"
+        "ocr-region"
+        "gpu-screen-recorder"
+        "kdeconnect"
+        "android-tools"
+        "typst"
+        "gcc"
+        "clang"
+        "cmake"
+        "pkg-config"
+        "rustc"
+        "cargo"
+        "python3"
+      ];
+
+      forbiddenPkgs = [
+        "starship"
+        "nvf"
+        "wezterm"
+        "waybar"
+        "swaync"
+        "rofi"
+        "wlogout"
+        "pywalfox"
+      ];
+
+      physicalTestSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = null;
+        extraModules = [
+          ./hosts/vm/hardware.nix
+          ({lib, ...}: {
+            nixos = {
+              host = "firefly";
+              user = "ratul";
+              hardware.profile = "intel";
+              hyprland = {
+                monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
+                blur.enable = true;
+                shadow.enable = true;
+                animations.enable = true;
+                touchpad.enable = true;
+              };
+            };
+          })
+        ];
+      };
+      vmSoftwareRenderSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          ({lib, ...}: {
+            nixos.hardware.vm.softwareRender = lib.mkForce true;
+          })
+        ];
+      };
+      sddmOverrideSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          ({lib, ...}: {
+            nixos.theme.sddmWallpaper = lib.mkForce ./assets/wallpapers/moon.png;
+          })
+        ];
+      };
+      badRuntimeSddmSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          ({lib, ...}: {
+            nixos.theme.sddmWallpaper = lib.mkForce "/home/ratul/.local/state/nixos-rice/current-wallpaper";
+          })
+        ];
+      };
+      fprintSddmSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          {
+            services.fprintd.enable = true;
+          }
+        ];
+      };
+      swRenderCfg = vmSoftwareRenderSystem.config;
+      physicalCfg = physicalTestSystem.config;
+      sddmOverrideCfg = sddmOverrideSystem.config;
+      fprintSddmCfg = fprintSddmSystem.config;
       checksPass = assert lib.assertMsg (vmCfg.nixos.host == "vm") "vm host name must be vm";
       assert lib.assertMsg (vmCfg.nixos.user == "ratul") "vm user must be ratul";
       assert lib.assertMsg (vmCfg.nixos.hardware.profile == "vm") "vm hardware profile must be vm";
@@ -82,6 +243,7 @@
       assert lib.assertMsg (vmCfg.nixos.theme.sddmWallpaper == null) "nixos.theme.sddmWallpaper default must be null";
       assert lib.assertMsg (builtins.pathExists "${vmCfg.nixos.theme.wallpaper}") "nixos.theme.wallpaper must exist";
       assert lib.assertMsg (builtins.pathExists vmCfg.nixos.theme.wallpaperDir) "nixos.theme.wallpaperDir must exist";
+      # Issue #18: Power backends, containers, sops-nix, AI tools, and opt-ins
       assert lib.assertMsg (vmCfg.nixos.power.backend == "none") "nixos.power.backend default on vm must be none";
       assert lib.assertMsg vmCfg.virtualisation.podman.enable "podman must be enabled";
       assert lib.assertMsg vmCfg.virtualisation.podman.dockerCompat "podman dockerCompat must be true";
@@ -105,7 +267,109 @@
       assert lib.assertMsg (!vmCfg.nixos.apps.antigravity.enable) "antigravity must default to false";
       assert lib.assertMsg (!vmCfg.nixos.apps.ai.claudeCode.enable) "claudeCode must default to false";
       assert lib.assertMsg (!vmCfg.nixos.apps.ai.openCode.enable) "openCode must default to false";
-      assert lib.assertMsg (!vmCfg.nixos.apps.ai.geminiCli.enable) "geminiCli must default to false"; true;
+      assert lib.assertMsg (!vmCfg.nixos.apps.ai.geminiCli.enable) "geminiCli must default to false";
+      # Issue #16: Hyprland Lua core
+      assert lib.assertMsg vmCfg.programs.hyprland.enable "programs.hyprland.enable must be true";
+      assert lib.assertMsg (!vmCfg.programs.hyprland.withUWSM) "programs.hyprland.withUWSM must be false";
+      assert lib.assertMsg vmCfg.programs.hyprland.xwayland.enable "programs.hyprland.xwayland.enable must be true";
+      assert lib.assertMsg vmCfg.xdg.portal.enable "xdg.portal.enable must be true";
+      assert lib.assertMsg (builtins.any (p: lib.hasPrefix "xdg-desktop-portal-hyprland" (p.pname or p.name or "")) vmCfg.xdg.portal.extraPortals) "xdg.portal.extraPortals must include xdg-desktop-portal-hyprland";
+      assert lib.assertMsg vmCfg.security.polkit.enable "security.polkit.enable must be true";
+      assert lib.assertMsg hmUser.services.hyprpolkitagent.enable "HM services.hyprpolkitagent.enable must be true";
+      assert lib.assertMsg (builtins.elem "graphical-session.target" hmUser.systemd.user.services.hyprpolkitagent.Unit.PartOf) "hyprpolkitagent must bind to graphical-session.target";
+      assert lib.assertMsg (builtins.any (p: builtins.elem "hyprland" (p.passthru.providedSessions or [])) vmCfg.services.displayManager.sessionPackages) "sessionPackages must provide hyprland";
+      assert lib.assertMsg (hmUser.wayland.windowManager.hyprland.enable && hmUser.wayland.windowManager.hyprland.configType == "lua") "HM hyprland configType must be lua";
+      assert lib.assertMsg ((hmUser.xdg.configFile."hypr/hyprland.lua".onChange or "") == "") "hypr/hyprland.lua onChange must not invoke hyprctl reload";
+      assert lib.assertMsg (hmUser.xdg.configFile ? "quickshell") "HM xdg.configFile.quickshell must be configured";
+      assert lib.assertMsg (builtins.any (p: lib.hasPrefix "quickshell" (p.pname or p.name or "")) hmUser.home.packages) "HM home.packages must include wrapped quickshell";
+      assert lib.assertMsg (builtins.any (p: lib.hasPrefix "rice-shell" (p.pname or p.name or "")) hmUser.home.packages) "HM home.packages must include rice-shell";
+      assert lib.assertMsg (vmCfg.environment.sessionVariables.XDG_SESSION_TYPE or "" == "wayland") "XDG_SESSION_TYPE must be wayland";
+      assert lib.assertMsg (vmCfg.environment.sessionVariables.XDG_CURRENT_DESKTOP or "" == "Hyprland") "XDG_CURRENT_DESKTOP must be Hyprland";
+      assert lib.assertMsg (vmCfg.environment.sessionVariables.NIXOS_OZONE_WL or "" == "1") "NIXOS_OZONE_WL must be 1";
+      assert lib.assertMsg (!vmCfg.nixos.hardware.vm.softwareRender) "nixos.hardware.vm.softwareRender default must be false";
+      assert lib.assertMsg ((swRenderCfg.environment.sessionVariables.WLR_RENDERER_ALLOW_SOFTWARE or "") == "1") "softwareRender must set WLR_RENDERER_ALLOW_SOFTWARE=1";
+      assert lib.assertMsg ((swRenderCfg.environment.sessionVariables.LIBGL_ALWAYS_SOFTWARE or "") == "1") "softwareRender must set LIBGL_ALWAYS_SOFTWARE=1";
+      assert lib.assertMsg (vmCfg.nixos.hyprland.monitors == ["Virtual-1, 1920x1080@60, auto, 1"]) "vm default monitor must be Virtual-1";
+      assert lib.assertMsg (!vmCfg.nixos.hyprland.blur.enable) "vm blur must be disabled by default";
+      assert lib.assertMsg (!vmCfg.nixos.hyprland.shadow.enable) "vm shadow must be disabled by default";
+      # Issue #17: Terminal defaults, opt-ins, and Runtime Layer wiring
+      assert lib.assertMsg (vmCfg.nixos.terminal.default == "alacritty") "nixos.terminal.default must default to alacritty";
+      assert lib.assertMsg hmUser.programs.alacritty.enable "alacritty must be enabled by default";
+      assert lib.assertMsg (!hmUser.programs.kitty.enable) "kitty must be opt-in (false by default)";
+      assert lib.assertMsg (!hmUser.programs.ghostty.enable) "ghostty must be opt-in (false by default)";
+      assert lib.assertMsg (lib.any (p: lib.hasInfix "nixos-rice/generated/alacritty.toml" p && !(lib.hasPrefix "/nix/store" p)) hmUser.programs.alacritty.settings.general.import) "alacritty must import generated/alacritty.toml from Runtime Layer";
+      assert lib.assertMsg hmAllTerminals.programs.kitty.enable "opt-in kitty must enable programs.kitty";
+      assert lib.assertMsg (hmAllTerminals.programs.kitty.settings.allow_remote_control == "socket-only") "kitty must set allow_remote_control = socket-only";
+      assert lib.assertMsg (lib.hasInfix "nixos-rice/generated/kitty.conf" hmAllTerminals.programs.kitty.extraConfig) "kitty must include generated/kitty.conf";
+      assert lib.assertMsg hmAllTerminals.programs.ghostty.enable "opt-in ghostty must enable programs.ghostty";
+      assert lib.assertMsg (lib.any (p: lib.hasPrefix "?" p && lib.hasInfix "nixos-rice/generated/ghostty" p) (lib.toList hmAllTerminals.programs.ghostty.settings."config-file")) "ghostty must reference optional ?.../generated/ghostty";
+      assert lib.assertMsg hmUser.programs.tmux.enable "tmux must be enabled";
+      assert lib.assertMsg (lib.hasInfix "nixos-rice/generated/tmux-colors.conf" hmUser.programs.tmux.extraConfig) "tmux must source generated/tmux-colors.conf";
+      # Nixvim
+      assert lib.assertMsg hmUser.programs.nixvim.enable "nixvim must be enabled";
+      assert lib.assertMsg hmUser.programs.nixvim.nixpkgs.useGlobalPackages "nixvim must use global packages";
+      assert lib.assertMsg (lib.hasInfix "nixos-rice/generated/nixvim-colors.lua" hmUser.programs.nixvim.extraConfigLua) "nixvim must load generated/nixvim-colors.lua";
+      assert lib.assertMsg (lib.hasInfix "SIGUSR1" hmUser.programs.nixvim.extraConfigLua) "nixvim must handle SIGUSR1 live reload";
+      assert lib.assertMsg (lib.hasInfix "pcall(dofile" hmUser.programs.nixvim.extraConfigLua) "nixvim must guard dofile with pcall";
+      # Zsh + powerlevel10k
+      assert lib.assertMsg hmUser.programs.zsh.enable "zsh must be enabled";
+      assert lib.assertMsg hmUser.programs.zsh.oh-my-zsh.enable "oh-my-zsh must be enabled";
+      assert lib.assertMsg (lib.any (p: p.name == "powerlevel10k") hmUser.programs.zsh.plugins) "powerlevel10k plugin must be configured";
+      assert lib.assertMsg (lib.hasInfix "osc-colors.sh" hmUser.programs.zsh.initContent) "zsh must replay generated/osc-colors.sh";
+      # Toolkits: GTK3, GTK4, Qt6
+      assert lib.assertMsg hmUser.gtk.enable "gtk must be enabled";
+      assert lib.assertMsg (hmUser.gtk.theme.name == "adw-gtk3-dark") "gtk theme must default to adw-gtk3-dark";
+      assert lib.assertMsg (lib.hasInfix "nixos-rice/generated/gtk3-colors.css" hmUser.gtk.gtk3.extraCss) "gtk3 must @import generated/gtk3-colors.css";
+      assert lib.assertMsg (lib.hasInfix "nixos-rice/generated/gtk4-colors.css" hmUser.gtk.gtk4.extraCss) "gtk4 must @import generated/gtk4-colors.css";
+      assert lib.assertMsg (hmUser.dconf.settings."org/gnome/desktop/interface".color-scheme == "prefer-dark") "dconf color-scheme must default to prefer-dark";
+      assert lib.assertMsg hmUser.qt.enable "qt must be enabled";
+      assert lib.assertMsg (hmUser.qt.platformTheme.name == "qt6ct") "qt platformTheme must be qt6ct";
+      assert lib.assertMsg (lib.hasInfix "nixos-rice/generated/qt6ct-colors.conf" hmUser.qt.qt6ctSettings.Appearance.color_scheme_path) "qt6ct must point to generated/qt6ct-colors.conf";
+      # Browsers
+      assert lib.assertMsg hmUser.programs.zen-browser.enable "zen-browser must be enabled";
+      assert lib.assertMsg (hmUser.programs.zen-browser.profiles.default.settings."toolkit.legacyUserProfileCustomizations.stylesheets" == true) "zen-browser must enable legacy stylesheets";
+      assert lib.assertMsg (lib.hasInfix "nixos-rice/generated/zen-colors.css" hmUser.programs.zen-browser.profiles.default.userChrome) "zen-browser userChrome must @import generated/zen-colors.css";
+      assert lib.assertMsg (lib.hasInfix "nixos-rice/generated/zen-colors.css" hmUser.programs.zen-browser.profiles.default.userContent) "zen-browser userContent must @import generated/zen-colors.css";
+      assert lib.assertMsg hmUser.programs.chromium.enable "chromium must be enabled";
+      # Required CLI & desktop packages
+      assert lib.assertMsg (lib.all hasPkgPrefix requiredPkgs) "all required CLI/desktop packages must be present (missing: ${lib.concatStringsSep ", " (lib.filter (p: !(hasPkgPrefix p)) requiredPkgs)})";
+      # Excluded legacy items must remain absent
+      assert lib.assertMsg (!hmUser.programs.starship.enable) "starship must remain disabled";
+      assert lib.assertMsg (!hmUser.programs.wezterm.enable) "wezterm must remain disabled";
+      assert lib.assertMsg (!(hmUser.home.sessionVariables ? PIP_USER)) "global PIP_USER must remain absent";
+      assert lib.assertMsg (!(vmCfg.environment.variables ? PIP_USER)) "system PIP_USER must remain absent";
+      assert lib.assertMsg (lib.all (p: !(hasPkgPrefix p)) forbiddenPkgs) "forbidden legacy packages must remain absent (found: ${lib.concatStringsSep ", " (lib.filter hasPkgPrefix forbiddenPkgs)})";
+      # Ensure no hardcoded /home/ratul leaks into Runtime Layer paths when nixos.user changes
+      assert lib.assertMsg (lib.any (p: lib.hasPrefix "/home/alice/.local/state/nixos-rice/generated/" p) hmAlice.programs.alacritty.settings.general.import) "alacritty path must derive from nixos.user";
+      assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos-rice/generated/kitty.conf" hmAlice.programs.kitty.extraConfig) "kitty path must derive from nixos.user";
+      assert lib.assertMsg (lib.any (p: p == "?/home/alice/.local/state/nixos-rice/generated/ghostty") (lib.toList hmAlice.programs.ghostty.settings."config-file")) "ghostty path must derive from nixos.user";
+      assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos-rice/generated/gtk3-colors.css" hmAlice.gtk.gtk3.extraCss) "gtk3 path must derive from nixos.user";
+      assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos-rice/generated/qt6ct-colors.conf" hmAlice.qt.qt6ctSettings.Appearance.color_scheme_path) "qt6ct path must derive from nixos.user";
+      assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos-rice/generated/zen-colors.css" hmAlice.programs.zen-browser.profiles.default.userChrome) "zen path must derive from nixos.user";
+      # Issue #20: SilentSDDM Wayland login
+      assert lib.assertMsg vmCfg.nixos.login.enable "vm nixos.login.enable must be true";
+      assert lib.assertMsg (vmCfg.nixos.login.theme == "catppuccin-mocha") "vm nixos.login.theme must be catppuccin-mocha";
+      assert lib.assertMsg (vmCfg.nixos.login.scale == 1.0) "vm nixos.login.scale must be 1.0";
+      assert lib.assertMsg (vmCfg.nixos.login.blur == 0) "vm nixos.login.blur must be 0";
+      assert lib.assertMsg (vmCfg.nixos.login.brightness == -0.15) "vm nixos.login.brightness must be -0.15";
+      assert lib.assertMsg (!vmCfg.nixos.login.enableAnimations) "vm nixos.login.enableAnimations must be false";
+      assert lib.assertMsg (vmCfg.nixos.login.profileIcons == {}) "vm nixos.login.profileIcons must be {}";
+      assert lib.assertMsg (physicalCfg.nixos.login.blur == 15) "physical nixos.login.blur must be 15";
+      assert lib.assertMsg (physicalCfg.nixos.login.brightness == -0.15) "physical nixos.login.brightness must be -0.15";
+      assert lib.assertMsg physicalCfg.nixos.login.enableAnimations "physical nixos.login.enableAnimations must be true";
+      assert lib.assertMsg (physicalCfg.nixos.login.scale == 1.0) "physical nixos.login.scale must be 1.0";
+      assert lib.assertMsg vmCfg.programs.silentSDDM.enable "SilentSDDM must be enabled";
+      assert lib.assertMsg vmCfg.programs.silentSDDM.wayland.enable "SilentSDDM wayland.enable must be true";
+      assert lib.assertMsg (vmCfg.programs.silentSDDM.theme == "catppuccin-mocha") "SilentSDDM theme must be catppuccin-mocha";
+      assert lib.assertMsg vmCfg.services.displayManager.sddm.enable "sddm must be enabled";
+      assert lib.assertMsg vmCfg.services.displayManager.sddm.wayland.enable "sddm.wayland.enable must be true";
+      assert lib.assertMsg (vmCfg.services.displayManager.defaultSession == "hyprland") "defaultSession must be hyprland";
+      assert lib.assertMsg ((vmCfg.services.displayManager.sddm.settings.General.InputMethod or "") == "qtvirtualkeyboard") "sddm InputMethod must be qtvirtualkeyboard";
+      assert lib.assertMsg (!vmCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must disable fprintAuth";
+      assert lib.assertMsg (!vmCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must disable fprintAuth";
+      assert lib.assertMsg (!fprintSddmCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must disable fprintAuth even when fprintd is enabled";
+      assert lib.assertMsg (!fprintSddmCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must disable fprintAuth even when fprintd is enabled";
+      assert lib.assertMsg (!(builtins.tryEval badRuntimeSddmSystem.config.system.build.toplevel.drvPath).success) "runtime $HOME sddmWallpaper must fail evaluation assertion"; true;
     in {
       formatting =
         pkgs.runCommand "formatting" {
@@ -234,12 +498,6 @@
           host = "vm";
           extraModules = [
             {
-              # Synthetic portal stand-in for Hyprland (wired in a later ticket), required by nixos flatpak assertion.
-              xdg.portal = {
-                enable = true;
-                config.common.default = "*";
-                extraPortals = [pkgs.xdg-desktop-portal-gtk];
-              };
               nixos.services = {
                 omniroute.enable = true;
                 cloudflareWarp.enable = true;
@@ -478,6 +736,161 @@
 
           touch $out
         '';
+
+      runtime-wiring =
+        pkgs.runCommand "runtime-wiring" {
+          nativeBuildInputs = [
+            pkgsWithOverlay.rice-theme
+            pkgs.lua
+            pkgs.python3
+            pkgs.gnugrep
+          ];
+        } ''
+          set -euo pipefail
+
+          # 1. Validate generated HM config files point to Runtime Layer targets (never /nix/store palettes)
+          alacritty_toml=${lib.escapeShellArg "${hmUser.xdg.configFile."alacritty/alacritty.toml".source}"}
+          python3 -c '
+            import sys, tomllib
+            d = tomllib.load(open(sys.argv[1], "rb"))
+            imports = d["general"]["import"]
+            assert any(p.endswith("/nixos-rice/generated/alacritty.toml") and not p.startswith("/nix/store") for p in imports), imports
+          ' "$alacritty_toml"
+
+          kitty_conf=${pkgs.writeText "kitty.conf" hmAllTerminals.xdg.configFile."kitty/kitty.conf".text}
+          grep -qE '^allow_remote_control socket-only$' "$kitty_conf"
+          grep -qE '^include /home/ratul/\.local/state/nixos-rice/generated/kitty\.conf$' "$kitty_conf"
+
+          ghostty_cfg=${lib.escapeShellArg "${hmAllTerminals.xdg.configFile."ghostty/config".source}"}
+          grep -qE '^config-file = \?/home/ratul/\.local/state/nixos-rice/generated/ghostty$' "$ghostty_cfg"
+
+          tmux_conf=${pkgs.writeText "tmux.conf" hmUser.xdg.configFile."tmux/tmux.conf".text}
+          grep -qF 'source-file -q "/home/ratul/.local/state/nixos-rice/generated/tmux-colors.conf"' "$tmux_conf"
+
+          gtk3_css=${pkgs.writeText "gtk3.css" hmUser.xdg.configFile."gtk-3.0/gtk.css".text}
+          grep -qF '@import url("file:///home/ratul/.local/state/nixos-rice/generated/gtk3-colors.css");' "$gtk3_css"
+
+          gtk4_css=${pkgs.writeText "gtk4.css" hmUser.xdg.configFile."gtk-4.0/gtk.css".text}
+          grep -qF '@import url("file:///home/ratul/.local/state/nixos-rice/generated/gtk4-colors.css");' "$gtk4_css"
+
+          qt6ct_conf=${lib.escapeShellArg "${hmUser.xdg.configFile."qt6ct/qt6ct.conf".source}"}
+          python3 -c '
+            import configparser, sys
+            cp = configparser.ConfigParser()
+            cp.read(sys.argv[1])
+            assert cp["Appearance"]["custom_palette"] == "true"
+            assert cp["Appearance"]["color_scheme_path"] == "/home/ratul/.local/state/nixos-rice/generated/qt6ct-colors.conf"
+          ' "$qt6ct_conf"
+
+          zen_chrome=${pkgs.writeText "userChrome.css" hmUser.home.file."${hmUser.xdg.configHome}/zen/default/chrome/userChrome.css".text}
+          zen_content=${pkgs.writeText "userContent.css" hmUser.home.file."${hmUser.xdg.configHome}/zen/default/chrome/userContent.css".text}
+          grep -qF '@import url("file:///home/ratul/.local/state/nixos-rice/generated/zen-colors.css");' "$zen_chrome"
+          grep -qF '@import url("file:///home/ratul/.local/state/nixos-rice/generated/zen-colors.css");' "$zen_content"
+
+          # 2. Validate nixvim Lua syntax, missing-file fallback, and SIGUSR1 live reload against matugen output
+          nixvim_lua=${pkgs.writeText "nixvim-extra.lua" hmUser.programs.nixvim.extraConfigLua}
+          luac -p "$nixvim_lua"
+
+          export HOME="$TMPDIR/home"
+          export XDG_STATE_HOME="$TMPDIR/state"
+          mkdir -p "$HOME" "$XDG_STATE_HOME"
+
+          lua - "$nixvim_lua" "$XDG_STATE_HOME" ${lib.escapeShellArg "${pkgsWithOverlay.rice-theme}/bin/rice-theme"} ${lib.escapeShellArg "${./assets/wallpapers/tree.png}"} <<'EOF'
+            local nixvim_lua, state_home, rice_theme, wp = arg[1], arg[2], arg[3], arg[4]
+            local sigusr1_cb = nil
+            local hl_calls = {}
+            local notify_bg = nil
+
+            local function make_stub_module()
+              local t = {}
+              setmetatable(t, {
+                __index = function(self, k)
+                  local child = make_stub_module()
+                  rawset(self, k, child)
+                  return child
+                end,
+                __call = function() return t end,
+              })
+              return t
+            end
+
+            package.preload["notify"] = function()
+              return {
+                setup = function(opts)
+                  if opts and opts.background_colour ~= nil then
+                    notify_bg = opts.background_colour
+                  end
+                end,
+              }
+            end
+
+            table.insert(package.searchers, function(modname)
+              return function()
+                return make_stub_module()
+              end
+            end)
+
+            _G.vim = {
+              g = {},
+              o = {},
+              tbl_extend = function(_, a, _) return a end,
+              diagnostic = { config = function() end },
+              keymap = { set = function() end },
+              lsp = {
+                buf = {},
+                handlers = {},
+                protocol = { make_client_capabilities = function() return {} end },
+                config = function() end,
+                enable = function() end,
+              },
+              schedule = function(fn) fn() end,
+              api = {
+                nvim_create_augroup = function() return 1 end,
+                nvim_set_hl = function(_, group, spec)
+                  hl_calls[group] = spec
+                end,
+                nvim_create_autocmd = function(event, opts)
+                  if event == "Signal" and opts and opts.pattern == "SIGUSR1" then
+                    sigusr1_cb = opts.callback
+                  end
+                end,
+                nvim_exec_autocmds = function() end,
+              },
+            }
+
+            -- Case A: nixvim-colors.lua missing -> must not error and must fall back safely
+            assert(loadfile(nixvim_lua))()
+            assert(_G.vim.o.background == "dark", "expected safe dark fallback when generated file missing")
+            assert(notify_bg == "#000000", "expected fallback notify background")
+            assert(type(sigusr1_cb) == "function", "expected SIGUSR1 autocmd callback")
+
+            -- Case B: generate light palette via rice-theme and trigger SIGUSR1 live reload
+            local rc = os.execute(string.format("%q %q light tonal-spot >/dev/null", rice_theme, wp))
+            assert(rc == true or rc == 0, "rice-theme failed")
+            hl_calls = {}
+            sigusr1_cb()
+            assert(_G.vim.o.background == "light", "expected light background after SIGUSR1 reload")
+            assert(hl_calls["Normal"] and type(hl_calls["Normal"].bg) == "string", "expected Normal highlight group set")
+            assert(notify_bg and notify_bg ~= "#000000", "expected notify background updated from palette")
+          EOF
+
+          touch $out
+        '';
+
+      hyprland-lua = import ./checks/hyprland-lua.nix {
+        inherit lib pkgs pkgsWithOverlay vmCfg;
+        physicalCfg = physicalTestSystem.config;
+        wallpaper = vmCfg.nixos.theme.wallpaper;
+      };
+
+      quickshell-qml = import ./checks/quickshell.nix {
+        inherit lib pkgs pkgsWithOverlay;
+        wallpaper = vmCfg.nixos.theme.wallpaper;
+      };
+
+      login = import ./checks/login.nix {
+        inherit lib pkgs vmCfg physicalCfg sddmOverrideCfg;
+      };
     };
   };
 }

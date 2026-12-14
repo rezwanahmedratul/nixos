@@ -32,6 +32,12 @@ in {
     ];
   };
 
+  programs = {
+    dconf.enable = lib.mkDefault true;
+    zsh.enable = lib.mkDefault true;
+    kdeconnect.enable = lib.mkDefault true;
+  };
+
   time.timeZone = config.nixos.locale.timeZone;
 
   i18n = {

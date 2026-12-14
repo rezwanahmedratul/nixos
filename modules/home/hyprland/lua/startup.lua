@@ -1,0 +1,62 @@
+local cfg = RICE_HYPR or {}
+local dbus_update = cfg.dbusUpdateBin or "dbus-update-activation-environment"
+local wl_paste = cfg.wlPasteBin or "wl-paste"
+local cliphist = cfg.cliphistBin or "cliphist"
+local quickshell = cfg.quickshellBin or "quickshell"
+local desktop_shell = cfg.desktopShellPath or ""
+local rice_theme = cfg.riceThemeBin or "rice-theme"
+local wallpaper_dir = cfg.wallpaperDir or ""
+
+local function shell_quote(value)
+  return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
+end
+
+local function on_hyprland_start()
+  local session = (os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or "default"):gsub("[^%w_.-]", "_")
+  local script = [[
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR="$runtime"
+marker="$runtime/nixos-rice-hypr-start-]] .. session .. [[.done"
+[ -e "$marker" ] && exit 0
+
+for _ in $(seq 1 200); do
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "$runtime/$WAYLAND_DISPLAY" ]; then
+    break
+  fi
+  for sock in "$runtime"/wayland-[0-9]*; do
+    [ -S "$sock" ] || continue
+    export WAYLAND_DISPLAY="$(basename "$sock")"
+    break 2
+  done
+  sleep 0.05
+done
+
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  hypr_sock="$runtime/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock"
+  for _ in $(seq 1 200); do
+    [ -S "$hypr_sock" ] && break
+    sleep 0.05
+  done
+fi
+
+touch "$marker"
+]] .. shell_quote(dbus_update) .. [[ --systemd --all >/dev/null 2>&1 || true
+systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP NIXOS_OZONE_WL ELECTRON_OZONE_PLATFORM_HINT QT_QPA_PLATFORM GDK_BACKEND >/dev/null 2>&1 || true
+]] .. shell_quote(wl_paste) .. [[ --type text --watch ]] .. shell_quote(cliphist) .. [[ store >/dev/null 2>&1 &
+]] .. shell_quote(wl_paste) .. [[ --type image --watch ]] .. shell_quote(cliphist) .. [[ store >/dev/null 2>&1 &
+export RICE_THEME_BIN=]] .. shell_quote(rice_theme) .. [[
+
+export RICE_WALLPAPER_DIR=]] .. shell_quote(wallpaper_dir) .. [[
+
+if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml" ]; then
+  ]] .. shell_quote(quickshell) .. [[ -n >/dev/null 2>&1 &
+elif [ -n ]] .. shell_quote(desktop_shell) .. [[ ] && [ -f ]] .. shell_quote(desktop_shell .. "/shell.qml") .. [[ ]; then
+  ]] .. shell_quote(quickshell) .. [[ -n -p ]] .. shell_quote(desktop_shell .. "/shell.qml") .. [[ >/dev/null 2>&1 &
+fi
+]]
+  hl.exec_cmd("sh -lc " .. shell_quote(script))
+end
+
+if hl and hl.on then
+  hl.on("hyprland.start", on_hyprland_start)
+end

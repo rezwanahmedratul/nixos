@@ -1,0 +1,4 @@
+module modules
+
+BackdropCanvas 1.0 BackdropCanvas.qml
+TopBar 1.0 TopBar.qml

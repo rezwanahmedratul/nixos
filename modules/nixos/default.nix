@@ -5,7 +5,10 @@
     ./apps.nix
     ./boot.nix
     ./containers.nix
+    ./fonts.nix
     ./hardware.nix
+    ./hyprland.nix
+    ./login.nix
     ./network.nix
     ./power.nix
     ./services.nix

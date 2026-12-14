@@ -10,4 +10,7 @@
     stateJson = "state.json";
     currentWallpaper = "current-wallpaper";
   };
+
+  # Absolute Runtime Layer path derived from a Home Manager xdg.stateHome value.
+  generatedPath = stateHome: file: "${stateHome}/nixos-rice/generated/${file}";
 }
