@@ -8,6 +8,11 @@
       url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    silentSDDM = {
+      url = "github:uiriansan/SilentSDDM";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
@@ -48,17 +53,20 @@
       hmUser = vmCfg.home-manager.users.${vmCfg.nixos.user};
       physicalTestSystem = riceLib.mkHost {
         inherit inputs self system;
-        host = "vm";
+        host = null;
         extraModules = [
+          ./hosts/vm/hardware.nix
           ({lib, ...}: {
             nixos = {
-              hardware.profile = lib.mkForce "intel";
+              host = "firefly";
+              user = "ratul";
+              hardware.profile = "intel";
               hyprland = {
-                monitors = lib.mkForce ["eDP-1, 1920x1200@60, 0x0, 1.20"];
-                blur.enable = lib.mkForce true;
-                shadow.enable = lib.mkForce true;
-                animations.enable = lib.mkForce true;
-                touchpad.enable = lib.mkForce true;
+                monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
+                blur.enable = true;
+                shadow.enable = true;
+                animations.enable = true;
+                touchpad.enable = true;
               };
             };
           })
@@ -73,7 +81,37 @@
           })
         ];
       };
+      sddmOverrideSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          ({lib, ...}: {
+            nixos.theme.sddmWallpaper = lib.mkForce ./assets/wallpapers/moon.png;
+          })
+        ];
+      };
+      badRuntimeSddmSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          ({lib, ...}: {
+            nixos.theme.sddmWallpaper = lib.mkForce "/home/ratul/.local/state/nixos-rice/current-wallpaper";
+          })
+        ];
+      };
+      fprintSddmSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          {
+            services.fprintd.enable = true;
+          }
+        ];
+      };
       swRenderCfg = vmSoftwareRenderSystem.config;
+      physicalCfg = physicalTestSystem.config;
+      sddmOverrideCfg = sddmOverrideSystem.config;
+      fprintSddmCfg = fprintSddmSystem.config;
       checksPass = assert lib.assertMsg (vmCfg.nixos.host == "vm") "vm host name must be vm";
       assert lib.assertMsg (vmCfg.nixos.user == "ratul") "vm user must be ratul";
       assert lib.assertMsg (vmCfg.nixos.hardware.profile == "vm") "vm hardware profile must be vm";
@@ -114,7 +152,30 @@
       assert lib.assertMsg ((swRenderCfg.environment.sessionVariables.LIBGL_ALWAYS_SOFTWARE or "") == "1") "softwareRender must set LIBGL_ALWAYS_SOFTWARE=1";
       assert lib.assertMsg (vmCfg.nixos.hyprland.monitors == ["Virtual-1, 1920x1080@60, auto, 1"]) "vm default monitor must be Virtual-1";
       assert lib.assertMsg (!vmCfg.nixos.hyprland.blur.enable) "vm blur must be disabled by default";
-      assert lib.assertMsg (!vmCfg.nixos.hyprland.shadow.enable) "vm shadow must be disabled by default"; true;
+      assert lib.assertMsg (!vmCfg.nixos.hyprland.shadow.enable) "vm shadow must be disabled by default";
+      assert lib.assertMsg vmCfg.nixos.login.enable "vm nixos.login.enable must be true";
+      assert lib.assertMsg (vmCfg.nixos.login.theme == "catppuccin-mocha") "vm nixos.login.theme must be catppuccin-mocha";
+      assert lib.assertMsg (vmCfg.nixos.login.scale == 1.0) "vm nixos.login.scale must be 1.0";
+      assert lib.assertMsg (vmCfg.nixos.login.blur == 0) "vm nixos.login.blur must be 0";
+      assert lib.assertMsg (vmCfg.nixos.login.brightness == -0.15) "vm nixos.login.brightness must be -0.15";
+      assert lib.assertMsg (!vmCfg.nixos.login.enableAnimations) "vm nixos.login.enableAnimations must be false";
+      assert lib.assertMsg (vmCfg.nixos.login.profileIcons == {}) "vm nixos.login.profileIcons must be {}";
+      assert lib.assertMsg (physicalCfg.nixos.login.blur == 15) "physical nixos.login.blur must be 15";
+      assert lib.assertMsg (physicalCfg.nixos.login.brightness == -0.15) "physical nixos.login.brightness must be -0.15";
+      assert lib.assertMsg physicalCfg.nixos.login.enableAnimations "physical nixos.login.enableAnimations must be true";
+      assert lib.assertMsg (physicalCfg.nixos.login.scale == 1.0) "physical nixos.login.scale must be 1.0";
+      assert lib.assertMsg vmCfg.programs.silentSDDM.enable "SilentSDDM must be enabled";
+      assert lib.assertMsg vmCfg.programs.silentSDDM.wayland.enable "SilentSDDM wayland.enable must be true";
+      assert lib.assertMsg (vmCfg.programs.silentSDDM.theme == "catppuccin-mocha") "SilentSDDM theme must be catppuccin-mocha";
+      assert lib.assertMsg vmCfg.services.displayManager.sddm.enable "sddm must be enabled";
+      assert lib.assertMsg vmCfg.services.displayManager.sddm.wayland.enable "sddm.wayland.enable must be true";
+      assert lib.assertMsg (vmCfg.services.displayManager.defaultSession == "hyprland") "defaultSession must be hyprland";
+      assert lib.assertMsg ((vmCfg.services.displayManager.sddm.settings.General.InputMethod or "") == "qtvirtualkeyboard") "sddm InputMethod must be qtvirtualkeyboard";
+      assert lib.assertMsg (!vmCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must disable fprintAuth";
+      assert lib.assertMsg (!vmCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must disable fprintAuth";
+      assert lib.assertMsg (!fprintSddmCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must disable fprintAuth even when fprintd is enabled";
+      assert lib.assertMsg (!fprintSddmCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must disable fprintAuth even when fprintd is enabled";
+      assert lib.assertMsg (!(builtins.tryEval badRuntimeSddmSystem.config.system.build.toplevel.drvPath).success) "runtime $HOME sddmWallpaper must fail evaluation assertion"; true;
     in {
       formatting =
         pkgs.runCommand "formatting" {
@@ -285,6 +346,10 @@
         inherit lib pkgs pkgsWithOverlay vmCfg;
         physicalCfg = physicalTestSystem.config;
         wallpaper = vmCfg.nixos.theme.wallpaper;
+      };
+
+      login = import ./checks/login.nix {
+        inherit lib pkgs vmCfg physicalCfg sddmOverrideCfg;
       };
     };
   };
