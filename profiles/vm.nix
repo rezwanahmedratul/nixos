@@ -12,5 +12,10 @@
       shadow.enable = lib.mkDefault false;
       touchpad.enable = lib.mkDefault false;
     };
+
+    login = {
+      blur = lib.mkDefault 0;
+      enableAnimations = lib.mkDefault false;
+    };
   };
 }
