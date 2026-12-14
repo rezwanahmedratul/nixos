@@ -40,6 +40,12 @@ in
     test -d "${shellRoot}/services"
     test -d "${shellRoot}/modules"
     test -d "${shellRoot}/components"
+    for svc in Theme ShellState HyprlandService MediaService BatteryService SystemStatusService LauncherService WallpaperService OverviewService; do
+      test -f "${shellRoot}/services/$svc.qml"
+    done
+    for mod in BackdropCanvas TopBar LauncherModal WallpaperPicker WindowOverview KeybindsModal; do
+      test -f "${shellRoot}/modules/$mod.qml"
+    done
     test ! -e "${shellRoot}/services/PluginRegistry.qml"
 
     if grep -rnE 'PluginRegistry|OMANIX_PATH|colors\.toml' "${shellRoot}"; then
@@ -83,7 +89,12 @@ in
     fi
 
     # 4. Seed Runtime Layer state via rice-theme and test offscreen ShellRoot load + IPC
-    ${pkgsWithOverlay.rice-theme}/bin/rice-theme ${lib.escapeShellArg "${wallpaper}"} dark tonal-spot
+    WALLPAPER_DIR="$TMPDIR/wallpapers"
+    mkdir -p "$WALLPAPER_DIR"
+    cp ${lib.escapeShellArg "${wallpaper}"} "$WALLPAPER_DIR/01-alpha.png"
+    cp ${lib.escapeShellArg "${wallpaper}"} "$WALLPAPER_DIR/02-beta.png"
+
+    ${pkgsWithOverlay.rice-theme}/bin/rice-theme "$WALLPAPER_DIR/01-alpha.png" dark tonal-spot
     COLORS_JSON="$XDG_STATE_HOME/nixos-rice/generated/colors.json"
     test -s "$COLORS_JSON"
 
@@ -97,6 +108,7 @@ in
       XDG_STATE_HOME="$XDG_STATE_HOME" \
       XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
       RICE_THEME_BIN="${pkgsWithOverlay.rice-theme}/bin/rice-theme" \
+      RICE_WALLPAPER_DIR="$WALLPAPER_DIR" \
       QT_QPA_PLATFORM=offscreen \
       "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_LOG" 2>&1 &
     qs_pid=$!
@@ -166,9 +178,16 @@ in
     test "$(qs_ipc notifications toggle)" = "true"
     test "$(qs_ipc notifications toggleDnd)" = "true"
     test "$(qs_ipc launcher toggle)" = "true"
+    test "$(qs_ipc launcher power)" = "true"
+    test "$(qs_ipc launcher clipboard)" = "true"
+    test "$(qs_ipc launcher emoji)" = "true"
+    test "$(qs_ipc launcher close)" = "false"
     test "$(qs_ipc overview toggle)" = "true"
+    test "$(qs_ipc overview close)" = "false"
     test "$(qs_ipc wallpaper toggle)" = "true"
+    test "$(qs_ipc wallpaper close)" = "false"
     test "$(qs_ipc keybinds toggle)" = "true"
+    test "$(qs_ipc keybinds close)" = "false"
     test "$(qs_ipc idle toggleStayAwake)" = "true"
     qs_ipc media status | jq -e 'has("hasMedia") and has("playing")' >/dev/null
 
@@ -204,6 +223,21 @@ in
       and .reloadCount >= 2
       and (.surface | ascii_downcase) == ($surf | ascii_downcase)
     ' >/dev/null
+
+    # Exercise wallpaper next cycling via WallpaperService -> Theme.requestTheme
+    test "$(qs_ipc wallpaper next)" = "ok"
+    next_status=""
+    expected_next_wp="$(readlink -f "$WALLPAPER_DIR/02-beta.png")"
+    for _ in $(seq 1 60); do
+      next_status="$(qs_ipc theme status 2>/dev/null || true)"
+      if printf '%s\n' "$next_status" | jq -e --arg wp "$expected_next_wp" '.reloadCount >= 3 and .activeWallpaper == $wp and .runningTheme == false' >/dev/null 2>&1; then
+        break
+      fi
+      sleep 0.1
+    done
+    printf '%s\n' "$next_status" | jq -e --arg wp "$expected_next_wp" '
+      .activeWallpaper == $wp and .reloadCount >= 3
+    ' >/dev/null || { echo "FAIL next_status=$next_status expected_next_wp=$expected_next_wp" >&2; exit 1; }
 
     # Ensure zero QML runtime errors or criticals in log (ignore expected sandbox missing daemons)
     if grep -vE 'quickshell\.service\.pipewire\.loop|quickshell\.network: Network will not work' "$QS_LOG" \

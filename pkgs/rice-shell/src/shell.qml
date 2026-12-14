@@ -17,8 +17,12 @@ ShellRoot {
     void MediaService.hasMedia
     void BatteryService.percentage
     void SystemStatusService.volumePercent
+    void LauncherService.ready
+    void WallpaperService.ready
+    void OverviewService.ready
   }
 
+  // All active outputs: Wallpaper backdrop & Top Bar
   Variants {
     model: Quickshell.screens
 
@@ -41,5 +45,26 @@ ShellRoot {
         if (active) setSource("modules/TopBar.qml", { screen: modelData })
       }
     }
+  }
+
+  // Focused output: Launcher, Wallpaper Picker, Window Overview, Keybinds Cheatsheet
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/LauncherModal.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/WallpaperPicker.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/WindowOverview.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/KeybindsModal.qml"
   }
 }
