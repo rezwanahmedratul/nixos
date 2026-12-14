@@ -1,7 +1,16 @@
 {lib, ...}: {
-  nixos.hardware = {
-    profile = "vm";
-    vm.guestServices.enable = lib.mkDefault true;
-    smartd.enable = lib.mkDefault false;
+  nixos = {
+    hardware = {
+      profile = "vm";
+      vm.guestServices.enable = lib.mkDefault true;
+      smartd.enable = lib.mkDefault false;
+    };
+
+    hyprland = {
+      monitors = lib.mkDefault ["Virtual-1, 1920x1080@60, auto, 1"];
+      blur.enable = lib.mkDefault false;
+      shadow.enable = lib.mkDefault false;
+      touchpad.enable = lib.mkDefault false;
+    };
   };
 }

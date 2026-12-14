@@ -5,6 +5,7 @@
     ./boot.nix
     ./fonts.nix
     ./hardware.nix
+    ./hyprland.nix
     ./network.nix
     ./users.nix
     ./home-manager.nix

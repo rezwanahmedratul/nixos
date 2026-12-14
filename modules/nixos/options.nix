@@ -112,6 +112,38 @@
       };
     };
 
+    hyprland = {
+      monitors = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [", preferred, auto, 1"];
+        description = "Hyprland monitor definitions ('output, mode, position, scale').";
+      };
+
+      blur.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Hyprland window and layer blur.";
+      };
+
+      shadow.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Hyprland window drop shadows.";
+      };
+
+      animations.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Hyprland animations.";
+      };
+
+      touchpad.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Hyprland touchpad settings and gestures.";
+      };
+    };
+
     theme = {
       wallpaper = lib.mkOption {
         type = lib.types.either lib.types.path lib.types.str;

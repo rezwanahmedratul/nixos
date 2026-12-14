@@ -1,5 +1,6 @@
 {osConfig, ...}: {
   imports = [
+    ./hyprland
     ./theme
     ./terminals
     ./editors/nixvim.nix

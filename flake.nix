@@ -139,6 +139,34 @@
         "pywalfox"
       ];
 
+      physicalTestSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          ({lib, ...}: {
+            nixos = {
+              hardware.profile = lib.mkForce "intel";
+              hyprland = {
+                monitors = lib.mkForce ["eDP-1, 1920x1200@60, 0x0, 1.20"];
+                blur.enable = lib.mkForce true;
+                shadow.enable = lib.mkForce true;
+                animations.enable = lib.mkForce true;
+                touchpad.enable = lib.mkForce true;
+              };
+            };
+          })
+        ];
+      };
+      vmSoftwareRenderSystem = riceLib.mkHost {
+        inherit inputs self system;
+        host = "vm";
+        extraModules = [
+          ({lib, ...}: {
+            nixos.hardware.vm.softwareRender = lib.mkForce true;
+          })
+        ];
+      };
+      swRenderCfg = vmSoftwareRenderSystem.config;
       checksPass = assert lib.assertMsg (vmCfg.nixos.host == "vm") "vm host name must be vm";
       assert lib.assertMsg (vmCfg.nixos.user == "ratul") "vm user must be ratul";
       assert lib.assertMsg (vmCfg.nixos.hardware.profile == "vm") "vm hardware profile must be vm";
@@ -160,6 +188,27 @@
       assert lib.assertMsg (vmCfg.nixos.theme.sddmWallpaper == null) "nixos.theme.sddmWallpaper default must be null";
       assert lib.assertMsg (builtins.pathExists "${vmCfg.nixos.theme.wallpaper}") "nixos.theme.wallpaper must exist";
       assert lib.assertMsg (builtins.pathExists vmCfg.nixos.theme.wallpaperDir) "nixos.theme.wallpaperDir must exist";
+      # Issue #16: Hyprland Lua core
+      assert lib.assertMsg vmCfg.programs.hyprland.enable "programs.hyprland.enable must be true";
+      assert lib.assertMsg (!vmCfg.programs.hyprland.withUWSM) "programs.hyprland.withUWSM must be false";
+      assert lib.assertMsg vmCfg.programs.hyprland.xwayland.enable "programs.hyprland.xwayland.enable must be true";
+      assert lib.assertMsg vmCfg.xdg.portal.enable "xdg.portal.enable must be true";
+      assert lib.assertMsg (builtins.any (p: lib.hasPrefix "xdg-desktop-portal-hyprland" (p.pname or p.name or "")) vmCfg.xdg.portal.extraPortals) "xdg.portal.extraPortals must include xdg-desktop-portal-hyprland";
+      assert lib.assertMsg vmCfg.security.polkit.enable "security.polkit.enable must be true";
+      assert lib.assertMsg hmUser.services.hyprpolkitagent.enable "HM services.hyprpolkitagent.enable must be true";
+      assert lib.assertMsg (builtins.elem "graphical-session.target" hmUser.systemd.user.services.hyprpolkitagent.Unit.PartOf) "hyprpolkitagent must bind to graphical-session.target";
+      assert lib.assertMsg (builtins.any (p: builtins.elem "hyprland" (p.passthru.providedSessions or [])) vmCfg.services.displayManager.sessionPackages) "sessionPackages must provide hyprland";
+      assert lib.assertMsg (hmUser.wayland.windowManager.hyprland.enable && hmUser.wayland.windowManager.hyprland.configType == "lua") "HM hyprland configType must be lua";
+      assert lib.assertMsg ((hmUser.xdg.configFile."hypr/hyprland.lua".onChange or "") == "") "hypr/hyprland.lua onChange must not invoke hyprctl reload";
+      assert lib.assertMsg (vmCfg.environment.sessionVariables.XDG_SESSION_TYPE or "" == "wayland") "XDG_SESSION_TYPE must be wayland";
+      assert lib.assertMsg (vmCfg.environment.sessionVariables.XDG_CURRENT_DESKTOP or "" == "Hyprland") "XDG_CURRENT_DESKTOP must be Hyprland";
+      assert lib.assertMsg (vmCfg.environment.sessionVariables.NIXOS_OZONE_WL or "" == "1") "NIXOS_OZONE_WL must be 1";
+      assert lib.assertMsg (!vmCfg.nixos.hardware.vm.softwareRender) "nixos.hardware.vm.softwareRender default must be false";
+      assert lib.assertMsg ((swRenderCfg.environment.sessionVariables.WLR_RENDERER_ALLOW_SOFTWARE or "") == "1") "softwareRender must set WLR_RENDERER_ALLOW_SOFTWARE=1";
+      assert lib.assertMsg ((swRenderCfg.environment.sessionVariables.LIBGL_ALWAYS_SOFTWARE or "") == "1") "softwareRender must set LIBGL_ALWAYS_SOFTWARE=1";
+      assert lib.assertMsg (vmCfg.nixos.hyprland.monitors == ["Virtual-1, 1920x1080@60, auto, 1"]) "vm default monitor must be Virtual-1";
+      assert lib.assertMsg (!vmCfg.nixos.hyprland.blur.enable) "vm blur must be disabled by default";
+      assert lib.assertMsg (!vmCfg.nixos.hyprland.shadow.enable) "vm shadow must be disabled by default";
       # Issue #17: Terminal defaults, opt-ins, and Runtime Layer wiring
       assert lib.assertMsg (vmCfg.nixos.terminal.default == "alacritty") "nixos.terminal.default must default to alacritty";
       assert lib.assertMsg hmUser.programs.alacritty.enable "alacritty must be enabled by default";
@@ -519,6 +568,12 @@
 
           touch $out
         '';
+
+      hyprland-lua = import ./checks/hyprland-lua.nix {
+        inherit lib pkgs pkgsWithOverlay vmCfg;
+        physicalCfg = physicalTestSystem.config;
+        wallpaper = vmCfg.nixos.theme.wallpaper;
+      };
     };
   };
 }
