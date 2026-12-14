@@ -68,6 +68,10 @@
       quickshell = pkgsWithOverlay.quickshell;
       rice-shell = pkgsWithOverlay.rice-shell;
       rice-theme = pkgsWithOverlay.rice-theme;
+      vm-test = import ./checks/vm-test.nix {
+        inherit inputs lib self;
+        pkgs = pkgsWithOverlay;
+      };
     };
 
     nixosConfigurations = {
