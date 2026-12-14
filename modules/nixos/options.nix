@@ -97,6 +97,101 @@
         description = "Whether to enable S.M.A.R.T. disk monitoring.";
       };
 
+      intel = {
+        enable = lib.mkEnableOption "Intel GPU drivers and VA-API/QuickSync media acceleration";
+      };
+
+      amd = {
+        enable = lib.mkEnableOption "AMD GPU (amdgpu) drivers and VA-API acceleration";
+        rocm.enable = lib.mkEnableOption "ROCm HIP runtime and /opt/rocm/hip tmpfiles symlink";
+      };
+
+      nvidia = {
+        enable = lib.mkEnableOption "NVIDIA proprietary/open GPU drivers";
+
+        open = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Whether to use the open-source NVIDIA kernel module.";
+        };
+
+        packageBranch = lib.mkOption {
+          type = lib.types.enum [
+            "stable"
+            "production"
+            "beta"
+          ];
+          default = "stable";
+          description = "NVIDIA driver package branch in boot.kernelPackages.nvidiaPackages.";
+        };
+
+        powerManagement = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Whether to enable NVIDIA systemd power management.";
+          };
+
+          finegrained = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Whether to enable runtime D3 fine-grained power management (PRIME offload).";
+          };
+        };
+
+        prime = {
+          enable = lib.mkEnableOption "NVIDIA Optimus PRIME hybrid GPU support";
+
+          mode = lib.mkOption {
+            type = lib.types.enum [
+              "offload"
+              "sync"
+              "reverseSync"
+            ];
+            default = "offload";
+            description = "NVIDIA PRIME mode (offload, sync, or reverseSync).";
+          };
+
+          enableOffloadCmd = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Whether to provide the nvidia-offload helper command in offload/reverseSync modes.";
+          };
+
+          intelBusId = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "PCI bus ID of the Intel iGPU (e.g. PCI:0:2:0) for PRIME.";
+          };
+
+          amdgpuBusId = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "PCI bus ID of the AMD iGPU (e.g. PCI:5:0:0) for PRIME.";
+          };
+
+          nvidiaBusId = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "PCI bus ID of the NVIDIA dGPU (e.g. PCI:1:0:0) for PRIME.";
+          };
+        };
+      };
+
+      gpu = {
+        drmDevices = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "Ordered DRM device paths for Hyprland/Aquamarine AQ_DRM_DEVICES (colon-joined when non-empty).";
+        };
+
+        noHardwareCursors = lib.mkOption {
+          type = lib.types.nullOr lib.types.int;
+          default = null;
+          description = "Optional Hyprland cursor.no_hardware_cursors override (0, 1, or 2).";
+        };
+      };
+
       vm = {
         guestServices.enable = lib.mkOption {
           type = lib.types.bool;

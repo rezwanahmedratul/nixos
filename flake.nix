@@ -71,6 +71,11 @@
     };
 
     nixosConfigurations = {
+      firefly = riceLib.mkHost {
+        inherit inputs self system;
+        host = "firefly";
+      };
+
       vm = riceLib.mkHost {
         inherit inputs self system;
         host = "vm";
@@ -161,27 +166,6 @@
         "pywalfox"
       ];
 
-      physicalTestSystem = riceLib.mkHost {
-        inherit inputs self system;
-        host = null;
-        extraModules = [
-          ./hosts/vm/hardware.nix
-          ({lib, ...}: {
-            nixos = {
-              host = "firefly";
-              user = "ratul";
-              hardware.profile = "intel";
-              hyprland = {
-                monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
-                blur.enable = true;
-                shadow.enable = true;
-                animations.enable = true;
-                touchpad.enable = true;
-              };
-            };
-          })
-        ];
-      };
       vmSoftwareRenderSystem = riceLib.mkHost {
         inherit inputs self system;
         host = "vm";
@@ -219,7 +203,7 @@
         ];
       };
       swRenderCfg = vmSoftwareRenderSystem.config;
-      physicalCfg = physicalTestSystem.config;
+      physicalCfg = self.nixosConfigurations.firefly.config;
       sddmOverrideCfg = sddmOverrideSystem.config;
       fprintSddmCfg = fprintSddmSystem.config;
       checksPass = assert lib.assertMsg (vmCfg.nixos.host == "vm") "vm host name must be vm";
@@ -897,8 +881,41 @@
         '';
 
       hyprland-lua = import ./checks/hyprland-lua.nix {
-        inherit lib pkgs pkgsWithOverlay vmCfg;
-        physicalCfg = physicalTestSystem.config;
+        inherit lib pkgs pkgsWithOverlay vmCfg physicalCfg;
+        nvidiaCfg =
+          (riceLib.mkHost {
+            inherit inputs self system;
+            host = null;
+            extraModules = [
+              ./hosts/vm/hardware.nix
+              ./profiles/nvidia.nix
+              {
+                nixos = {
+                  host = "synth-nvidia";
+                  user = "ratul";
+                };
+              }
+            ];
+          }).config;
+        hybridCfg =
+          (riceLib.mkHost {
+            inherit inputs self system;
+            host = null;
+            extraModules = [
+              ./hosts/vm/hardware.nix
+              ./profiles/nvidia-laptop.nix
+              {
+                nixos = {
+                  host = "synth-hybrid";
+                  user = "ratul";
+                  hardware.nvidia.prime = {
+                    intelBusId = "PCI:0:2:0";
+                    nvidiaBusId = "PCI:1:0:0";
+                  };
+                };
+              }
+            ];
+          }).config;
         wallpaper = vmCfg.nixos.theme.wallpaper;
       };
 
@@ -984,6 +1001,217 @@
             grep -q 'qs ipc call lock lock' "$watch_bin"
             grep -q 'qs ipc call lock status' "$watch_bin"
             grep -q '\.secure' "$watch_bin"
+          '';
+
+      eval-firefly = let
+        fireflyCfg = self.nixosConfigurations.firefly.config;
+        fireflyFailed = map (a: a.message) (lib.filter (a: !a.assertion) fireflyCfg.assertions);
+        fireflyDrv = builtins.unsafeDiscardStringContext fireflyCfg.system.build.toplevel.drvPath;
+        hmFirefly = fireflyCfg.home-manager.users.${fireflyCfg.nixos.user};
+        gfxPkgNames = map (p: p.pname or p.name or "") fireflyCfg.hardware.graphics.extraPackages;
+        hasGfxPkg = prefix: lib.any (n: n == prefix || lib.hasPrefix "${prefix}-" n) gfxPkgNames;
+        idleListeners = hmFirefly.services.hypridle.settings.listener;
+        hasIdleTimeout = t: builtins.any (l: (l.timeout or 0) == t) idleListeners;
+      in
+        assert lib.assertMsg (fireflyFailed == []) "firefly failed assertions: ${lib.concatStringsSep "; " fireflyFailed}";
+        assert lib.assertMsg (fireflyCfg.nixos.host == "firefly") "firefly host mismatch";
+        assert lib.assertMsg (fireflyCfg.nixos.user == "ratul") "firefly user mismatch";
+        assert lib.assertMsg (fireflyCfg.nixos.hardware.profile == "intel") "firefly profile must be intel";
+        assert lib.assertMsg fireflyCfg.nixos.hardware.intel.enable "firefly must enable intel hardware";
+        assert lib.assertMsg (fireflyCfg.networking.hostId == "5ab03f50") "firefly hostId must be 5ab03f50";
+        assert lib.assertMsg fireflyCfg.hardware.cpu.intel.updateMicrocode "firefly must enable Intel microcode";
+        assert lib.assertMsg (builtins.elem "kvm-intel" fireflyCfg.boot.kernelModules) "firefly must include kvm-intel";
+        assert lib.assertMsg (fireflyCfg.fileSystems."/".fsType == "btrfs") "firefly / must be btrfs";
+        assert lib.assertMsg (builtins.elem "subvol=home" fireflyCfg.fileSystems."/home".options) "firefly /home must mount subvol=home";
+        assert lib.assertMsg (builtins.elem "subvol=nix" fireflyCfg.fileSystems."/nix".options) "firefly /nix must mount subvol=nix";
+        assert lib.assertMsg (fireflyCfg.swapDevices != []) "firefly must configure swapDevices";
+        assert lib.assertMsg (hasGfxPkg "intel-media-driver") "intel profile must install intel-media-driver";
+        assert lib.assertMsg (hasGfxPkg "vpl-gpu-rt") "intel profile must install vpl-gpu-rt";
+        assert lib.assertMsg (hasGfxPkg "intel-vaapi-driver") "intel profile must install intel-vaapi-driver";
+        assert lib.assertMsg (!(hasGfxPkg "libva-vdpau-driver")) "intel profile must omit legacy libva-vdpau-driver";
+        assert lib.assertMsg (!(hasGfxPkg "libvdpau-va-gl")) "intel profile must omit legacy libvdpau-va-gl";
+        assert lib.assertMsg ((fireflyCfg.environment.sessionVariables.LIBVA_DRIVER_NAME or "") == "iHD") "intel profile must set LIBVA_DRIVER_NAME=iHD";
+        assert lib.assertMsg fireflyCfg.services.power-profiles-daemon.enable "firefly must enable ppd";
+        assert lib.assertMsg hmFirefly.programs.alacritty.enable "firefly must enable alacritty";
+        assert lib.assertMsg fireflyCfg.services.fprintd.enable "firefly must enable fprintd";
+        assert lib.assertMsg (fireflyCfg.nixos.login.blur == 15 && fireflyCfg.nixos.login.brightness == -0.15 && fireflyCfg.nixos.login.enableAnimations) "firefly SilentSDDM settings mismatch";
+        assert lib.assertMsg (fireflyCfg.nixos.hyprland.monitors == ["eDP-1, 1920x1200@60, 0x0, 1.20"]) "firefly monitor mismatch";
+        assert lib.assertMsg (fireflyCfg.nixos.hyprland.blur.enable && fireflyCfg.nixos.hyprland.shadow.enable && fireflyCfg.nixos.hyprland.animations.enable && fireflyCfg.nixos.hyprland.touchpad.enable) "firefly Hyprland effects and touchpad must be enabled";
+        assert lib.assertMsg (hmFirefly.services.hypridle.enable && hasIdleTimeout 150 && hasIdleTimeout 300 && hasIdleTimeout 330 && hasIdleTimeout 900) "firefly hypridle timers mismatch";
+          pkgs.runCommand "eval-firefly" {} ''
+            printf '%s\n' ${lib.escapeShellArg fireflyDrv} > $out
+          '';
+
+      eval-profiles = let
+        mkProfileCfg = profilePath: extra:
+          (riceLib.mkHost {
+            inherit inputs self system;
+            host = null;
+            extraModules =
+              [
+                ./hosts/vm/hardware.nix
+                profilePath
+                {
+                  nixos = {
+                    host = "synth";
+                    user = "ratul";
+                  };
+                }
+              ]
+              ++ extra;
+          }).config;
+
+        evalClean = name: cfg: let
+          failed = map (a: a.message) (lib.filter (a: !a.assertion) cfg.assertions);
+          drv = builtins.unsafeDiscardStringContext cfg.system.build.toplevel.drvPath;
+        in
+          assert lib.assertMsg (failed == []) "${name} failed assertions: ${lib.concatStringsSep "; " failed}"; drv;
+
+        intelCfg = mkProfileCfg ./profiles/intel.nix [];
+        amdCfg = mkProfileCfg ./profiles/amd.nix [];
+        amdRocmCfg = mkProfileCfg ./profiles/amd.nix [
+          {nixos.hardware.amd.rocm.enable = true;}
+        ];
+        nvidiaCfg = mkProfileCfg ./profiles/nvidia.nix [];
+        nvidiaOverrideCfg = mkProfileCfg ./profiles/nvidia.nix [
+          {
+            nixos.hardware.nvidia = {
+              open = false;
+              packageBranch = "beta";
+            };
+          }
+        ];
+        nvidiaLaptopCfg = mkProfileCfg ./profiles/nvidia-laptop.nix [
+          {
+            nixos.hardware.nvidia.prime = {
+              intelBusId = "PCI:0:2:0";
+              nvidiaBusId = "PCI:1:0:0";
+            };
+          }
+        ];
+        amdNvidiaHybridCfg = mkProfileCfg ./profiles/amd-nvidia-hybrid.nix [
+          {
+            nixos.hardware = {
+              nvidia.prime = {
+                amdgpuBusId = "PCI:5:0:0";
+                nvidiaBusId = "PCI:1:0:0";
+              };
+              gpu.drmDevices = [
+                "/dev/dri/card1"
+                "/dev/dri/card0"
+              ];
+            };
+          }
+        ];
+        primeSyncCfg = mkProfileCfg ./profiles/nvidia-laptop.nix [
+          {
+            nixos.hardware.nvidia.prime = {
+              mode = "sync";
+              intelBusId = "PCI:0:2:0";
+              nvidiaBusId = "PCI:1:0:0";
+            };
+          }
+        ];
+        primeReverseSyncCfg = mkProfileCfg ./profiles/amd-nvidia-hybrid.nix [
+          {
+            nixos.hardware.nvidia.prime = {
+              mode = "reverseSync";
+              amdgpuBusId = "PCI:5:0:0";
+              nvidiaBusId = "PCI:1:0:0";
+            };
+          }
+        ];
+        vmSynthCfg = mkProfileCfg ./profiles/vm.nix [];
+
+        badNvidiaLaptopNullCfg = mkProfileCfg ./profiles/nvidia-laptop.nix [];
+        badNvidiaLaptopPartialCfg = mkProfileCfg ./profiles/nvidia-laptop.nix [
+          {nixos.hardware.nvidia.prime.intelBusId = "PCI:0:2:0";}
+        ];
+        badAmdHybridNullCfg = mkProfileCfg ./profiles/amd-nvidia-hybrid.nix [];
+
+        failedMessages = cfg: map (a: a.message) (lib.filter (a: !a.assertion) cfg.assertions);
+        assertFailsCleanly = name: cfg:
+          assert lib.assertMsg (failedMessages cfg != []) "${name}: expected non-empty failed assertions";
+          assert lib.assertMsg (!(builtins.tryEval cfg.system.build.toplevel.drvPath).success) "${name}: expected toplevel.drvPath evaluation to fail assertions"; true;
+
+        intelDrv = evalClean "intel" intelCfg;
+        amdDrv = evalClean "amd" amdCfg;
+        amdRocmDrv = evalClean "amd-rocm" amdRocmCfg;
+        nvidiaDrv = evalClean "nvidia" nvidiaCfg;
+        nvidiaOverrideDrv = evalClean "nvidia-override" nvidiaOverrideCfg;
+        nvidiaLaptopDrv = evalClean "nvidia-laptop" nvidiaLaptopCfg;
+        amdNvidiaHybridDrv = evalClean "amd-nvidia-hybrid" amdNvidiaHybridCfg;
+        primeSyncDrv = evalClean "prime-sync" primeSyncCfg;
+        primeReverseSyncDrv = evalClean "prime-reverse-sync" primeReverseSyncCfg;
+        vmSynthDrv = evalClean "vm-synth" vmSynthCfg;
+      in
+        assert lib.assertMsg (intelCfg.nixos.hardware.profile == "intel") "intel profile mismatch";
+        assert lib.assertMsg (amdCfg.nixos.hardware.profile == "amd") "amd profile mismatch";
+        assert lib.assertMsg amdCfg.nixos.hardware.amd.enable "amd hardware must be enabled";
+        assert lib.assertMsg (!amdCfg.nixos.hardware.amd.rocm.enable) "amd rocm must default to false";
+        assert lib.assertMsg (amdCfg.services.xserver.videoDrivers == ["amdgpu"]) "amd videoDrivers must be [amdgpu]";
+        assert lib.assertMsg ((amdCfg.environment.sessionVariables.LIBVA_DRIVER_NAME or "") == "radeonsi") "amd must set LIBVA_DRIVER_NAME=radeonsi";
+        assert lib.assertMsg (!(lib.any (r: lib.hasInfix "/opt/rocm/hip" r) amdCfg.systemd.tmpfiles.rules)) "amd without rocm must not create /opt/rocm/hip";
+        assert lib.assertMsg (lib.any (r: lib.hasInfix "/opt/rocm/hip" r && lib.hasInfix "clr" r) amdRocmCfg.systemd.tmpfiles.rules) "amd with rocm must create /opt/rocm/hip tmpfiles symlink to rocmPackages.clr";
+        assert lib.assertMsg (nvidiaCfg.nixos.hardware.profile == "nvidia") "nvidia profile mismatch";
+        assert lib.assertMsg nvidiaCfg.nixos.hardware.nvidia.enable "nvidia hardware must be enabled";
+        assert lib.assertMsg nvidiaCfg.nixos.hardware.nvidia.open "nvidia open must default to true";
+        assert lib.assertMsg (nvidiaCfg.nixos.hardware.nvidia.packageBranch == "stable") "nvidia packageBranch must default to stable";
+        assert lib.assertMsg nvidiaCfg.nixos.hardware.nvidia.powerManagement.enable "nvidia powerManagement.enable must default to true";
+        assert lib.assertMsg (!nvidiaCfg.nixos.hardware.nvidia.powerManagement.finegrained) "nvidia finegrained must default to false";
+        assert lib.assertMsg (nvidiaCfg.services.xserver.videoDrivers == ["nvidia"]) "nvidia videoDrivers must be [nvidia]";
+        assert lib.assertMsg (nvidiaCfg.hardware.nvidia.open == true && nvidiaCfg.hardware.nvidia.modesetting.enable && nvidiaCfg.hardware.nvidia.powerManagement.enable && nvidiaCfg.hardware.nvidia.nvidiaSettings) "nvidia hardware.nvidia defaults mismatch";
+        assert lib.assertMsg ((nvidiaCfg.environment.sessionVariables.LIBVA_DRIVER_NAME or "") == "nvidia") "nvidia must set LIBVA_DRIVER_NAME=nvidia";
+        assert lib.assertMsg ((nvidiaCfg.environment.sessionVariables.GBM_BACKEND or "") == "nvidia-drm") "nvidia must set GBM_BACKEND=nvidia-drm";
+        assert lib.assertMsg ((nvidiaCfg.environment.sessionVariables.__GLX_VENDOR_LIBRARY_NAME or "") == "nvidia") "nvidia must set __GLX_VENDOR_LIBRARY_NAME=nvidia";
+        assert lib.assertMsg ((nvidiaCfg.environment.sessionVariables.NVD_BACKEND or "") == "direct") "nvidia must set NVD_BACKEND=direct";
+        assert lib.assertMsg (nvidiaCfg.nixos.hardware.gpu.noHardwareCursors == 1) "nvidia noHardwareCursors must be 1";
+        assert lib.assertMsg (nvidiaOverrideCfg.hardware.nvidia.open == false) "nvidia open override must apply";
+        assert lib.assertMsg (nvidiaOverrideCfg.hardware.nvidia.package == nvidiaOverrideCfg.boot.kernelPackages.nvidiaPackages.beta) "nvidia packageBranch override must select beta package";
+        # nvidia-laptop
+        assert lib.assertMsg (nvidiaLaptopCfg.nixos.hardware.profile == "nvidia-laptop") "nvidia-laptop profile mismatch";
+        assert lib.assertMsg (nvidiaLaptopCfg.services.xserver.videoDrivers == ["nvidia"]) "nvidia-laptop videoDrivers must be [nvidia]";
+        assert lib.assertMsg (nvidiaLaptopCfg.hardware.nvidia.open == true && nvidiaLaptopCfg.hardware.nvidia.powerManagement.enable && nvidiaLaptopCfg.hardware.nvidia.powerManagement.finegrained) "nvidia-laptop power/open defaults mismatch";
+        assert lib.assertMsg (nvidiaLaptopCfg.hardware.nvidia.prime.offload.enable && nvidiaLaptopCfg.hardware.nvidia.prime.offload.enableOffloadCmd) "nvidia-laptop PRIME offload mismatch";
+        assert lib.assertMsg (nvidiaLaptopCfg.hardware.nvidia.prime.intelBusId == "PCI:0:2:0" && nvidiaLaptopCfg.hardware.nvidia.prime.nvidiaBusId == "PCI:1:0:0") "nvidia-laptop PRIME bus IDs mismatch";
+        assert lib.assertMsg ((nvidiaLaptopCfg.environment.sessionVariables.LIBVA_DRIVER_NAME or "") == "iHD") "nvidia-laptop must set LIBVA_DRIVER_NAME=iHD";
+        assert lib.assertMsg (!(nvidiaLaptopCfg.environment.sessionVariables ? GBM_BACKEND)) "nvidia-laptop must omit global GBM_BACKEND";
+        assert lib.assertMsg (!(nvidiaLaptopCfg.environment.sessionVariables ? __GLX_VENDOR_LIBRARY_NAME)) "nvidia-laptop must omit global __GLX_VENDOR_LIBRARY_NAME";
+        assert lib.assertMsg (!(nvidiaLaptopCfg.environment.sessionVariables ? NVD_BACKEND)) "nvidia-laptop must omit global NVD_BACKEND";
+        assert lib.assertMsg (!(nvidiaLaptopCfg.environment.sessionVariables ? AQ_DRM_DEVICES)) "nvidia-laptop must omit AQ_DRM_DEVICES when drmDevices is empty";
+        assert lib.assertMsg (nvidiaLaptopCfg.nixos.hardware.gpu.noHardwareCursors == 2) "nvidia-laptop noHardwareCursors must be 2";
+        # amd-nvidia-hybrid
+        assert lib.assertMsg (amdNvidiaHybridCfg.nixos.hardware.profile == "amd-nvidia-hybrid") "amd-nvidia-hybrid profile mismatch";
+        assert lib.assertMsg (amdNvidiaHybridCfg.services.xserver.videoDrivers == ["nvidia"]) "amd-nvidia-hybrid videoDrivers must be [nvidia]";
+        assert lib.assertMsg (amdNvidiaHybridCfg.hardware.nvidia.open == true && amdNvidiaHybridCfg.hardware.nvidia.powerManagement.enable && amdNvidiaHybridCfg.hardware.nvidia.powerManagement.finegrained) "amd-nvidia-hybrid power/open defaults mismatch";
+        assert lib.assertMsg (amdNvidiaHybridCfg.hardware.nvidia.prime.offload.enable && amdNvidiaHybridCfg.hardware.nvidia.prime.offload.enableOffloadCmd) "amd-nvidia-hybrid PRIME offload mismatch";
+        assert lib.assertMsg (amdNvidiaHybridCfg.hardware.nvidia.prime.amdgpuBusId == "PCI:5:0:0" && amdNvidiaHybridCfg.hardware.nvidia.prime.nvidiaBusId == "PCI:1:0:0") "amd-nvidia-hybrid PRIME bus IDs mismatch";
+        assert lib.assertMsg ((amdNvidiaHybridCfg.environment.sessionVariables.LIBVA_DRIVER_NAME or "") == "radeonsi") "amd-nvidia-hybrid must set LIBVA_DRIVER_NAME=radeonsi";
+        assert lib.assertMsg (!(amdNvidiaHybridCfg.environment.sessionVariables ? GBM_BACKEND)) "amd-nvidia-hybrid must omit global GBM_BACKEND";
+        assert lib.assertMsg (!(amdNvidiaHybridCfg.environment.sessionVariables ? __GLX_VENDOR_LIBRARY_NAME)) "amd-nvidia-hybrid must omit global __GLX_VENDOR_LIBRARY_NAME";
+        assert lib.assertMsg (!(amdNvidiaHybridCfg.environment.sessionVariables ? NVD_BACKEND)) "amd-nvidia-hybrid must omit global NVD_BACKEND";
+        assert lib.assertMsg ((amdNvidiaHybridCfg.environment.sessionVariables.AQ_DRM_DEVICES or "") == "/dev/dri/card1:/dev/dri/card0") "amd-nvidia-hybrid must join drmDevices into AQ_DRM_DEVICES";
+        assert lib.assertMsg (amdNvidiaHybridCfg.nixos.hardware.gpu.noHardwareCursors == 2) "amd-nvidia-hybrid noHardwareCursors must be 2";
+        # PRIME sync and reverseSync modes
+        assert lib.assertMsg (primeSyncCfg.hardware.nvidia.prime.sync.enable && !primeSyncCfg.hardware.nvidia.prime.offload.enable && !primeSyncCfg.hardware.nvidia.powerManagement.finegrained) "prime.mode=sync mismatch";
+        assert lib.assertMsg (!(primeSyncCfg.environment.sessionVariables ? GBM_BACKEND) && !(primeSyncCfg.environment.sessionVariables ? __GLX_VENDOR_LIBRARY_NAME)) "prime.mode=sync must still omit global GBM_BACKEND and __GLX_VENDOR_LIBRARY_NAME";
+        assert lib.assertMsg (primeReverseSyncCfg.hardware.nvidia.prime.reverseSync.enable && primeReverseSyncCfg.hardware.nvidia.prime.offload.enableOffloadCmd && !primeReverseSyncCfg.hardware.nvidia.prime.sync.enable) "prime.mode=reverseSync mismatch";
+        # Negative PRIME null bus ID assertions
+        assert assertFailsCleanly "nvidia-laptop-null-bus" badNvidiaLaptopNullCfg;
+        assert assertFailsCleanly "nvidia-laptop-partial-bus" badNvidiaLaptopPartialCfg;
+        assert assertFailsCleanly "amd-nvidia-hybrid-null-bus" badAmdHybridNullCfg;
+          pkgs.runCommand "eval-profiles" {} ''
+            printf '%s\n' \
+              ${lib.escapeShellArg intelDrv} \
+              ${lib.escapeShellArg amdDrv} \
+              ${lib.escapeShellArg amdRocmDrv} \
+              ${lib.escapeShellArg nvidiaDrv} \
+              ${lib.escapeShellArg nvidiaOverrideDrv} \
+              ${lib.escapeShellArg nvidiaLaptopDrv} \
+              ${lib.escapeShellArg amdNvidiaHybridDrv} \
+              ${lib.escapeShellArg primeSyncDrv} \
+              ${lib.escapeShellArg primeReverseSyncDrv} \
+              ${lib.escapeShellArg vmSynthDrv} > $out
           '';
     };
   };
