@@ -1,0 +1,115 @@
+{lib, ...}: {
+  options.nixos = {
+    host = lib.mkOption {
+      type = lib.types.str;
+      description = "Host name for this NixOS system.";
+    };
+
+    user = lib.mkOption {
+      type = lib.types.str;
+      description = "Primary normal user account name for this Host.";
+    };
+
+    stateVersion = lib.mkOption {
+      type = lib.types.str;
+      default = "25.11";
+      description = "NixOS system.stateVersion for this Host.";
+    };
+
+    home = {
+      stateVersion = lib.mkOption {
+        type = lib.types.str;
+        default = "25.11";
+        description = "Home Manager home.stateVersion for the primary user.";
+      };
+    };
+
+    locale = {
+      timeZone = lib.mkOption {
+        type = lib.types.str;
+        default = "Asia/Dhaka";
+        description = "System time zone.";
+      };
+
+      defaultLocale = lib.mkOption {
+        type = lib.types.str;
+        default = "en_US.UTF-8";
+        description = "Default system locale.";
+      };
+
+      keyMap = lib.mkOption {
+        type = lib.types.str;
+        default = "us";
+        description = "Virtual console keyboard layout.";
+      };
+    };
+
+    boot = {
+      plymouth.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to enable Plymouth boot splash.";
+      };
+
+      systemdBoot.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable systemd-boot.";
+      };
+
+      efiCanTouchVariables = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether the bootloader may modify EFI NVRAM variables.";
+      };
+    };
+
+    network = {
+      hostId = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Optional 8-hex-character networking.hostId.";
+      };
+
+      networkmanager.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable NetworkManager.";
+      };
+    };
+
+    hardware = {
+      profile = lib.mkOption {
+        type = lib.types.enum [
+          "intel"
+          "amd"
+          "nvidia"
+          "nvidia-laptop"
+          "amd-nvidia-hybrid"
+          "vm"
+        ];
+        description = "Active GPU and platform hardware Profile.";
+      };
+
+      smartd.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable S.M.A.R.T. disk monitoring.";
+      };
+
+      vm = {
+        guestServices.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to enable QEMU and SPICE guest services.";
+        };
+
+        softwareRender = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether to allow software rendering in VM environments.";
+        };
+      };
+    };
+  };
+}
