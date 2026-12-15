@@ -74,6 +74,15 @@ QtObject {
     }
   }
 
+  function parseActions(actionsJson) {
+    try {
+      const parsed = JSON.parse(actionsJson || "[]")
+      return Array.isArray(parsed) ? parsed : []
+    } catch (e) {
+      return []
+    }
+  }
+
   function _actionsJsonFor(notif) {
     if (!notif || !notif.actions) return "[]"
     const list = []

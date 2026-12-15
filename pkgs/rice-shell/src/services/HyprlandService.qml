@@ -72,28 +72,21 @@ QtObject {
     return !!screen && focusedOutput !== null && focusedOutput === screen
   }
 
+  function dispatchCmd(luaCall, rawCmd) {
+    Hyprland.dispatch(Hyprland.usingLua ? luaCall : rawCmd)
+  }
+
   function focusWorkspace(id) {
-    if (Hyprland.usingLua) {
-      Hyprland.dispatch("hl.dsp.focus({ workspace = " + Number(id) + " })")
-    } else {
-      Hyprland.dispatch("workspace " + Number(id))
-    }
+    const ws = Number(id)
+    dispatchCmd("hl.dsp.focus({ workspace = " + ws + " })", "workspace " + ws)
   }
 
   function cycleWorkspace(delta) {
     const target = delta > 0 ? "e+1" : "e-1"
-    if (Hyprland.usingLua) {
-      Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + target + "\" })")
-    } else {
-      Hyprland.dispatch("workspace " + target)
-    }
+    dispatchCmd("hl.dsp.focus({ workspace = \"" + target + "\" })", "workspace " + target)
   }
 
   function exitSession() {
-    if (Hyprland.usingLua) {
-      Hyprland.dispatch("hl.dsp.exit()")
-    } else {
-      Hyprland.dispatch("exit")
-    }
+    dispatchCmd("hl.dsp.exit()", "exit")
   }
 }

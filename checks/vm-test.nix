@@ -100,20 +100,7 @@ pkgs.testers.runNixOSTest {
     wp_target = vm.succeed(f"readlink -f {wp_link}").strip()
     assert wp_target.endswith("/tree.png"), f"current-wallpaper must point to tree.png: {wp_target}"
 
-    generated_targets = [
-      "colors.json",
-      "hyprland-colors.lua",
-      "alacritty.toml",
-      "kitty.conf",
-      "ghostty",
-      "osc-colors.sh",
-      "tmux-colors.conf",
-      "nixvim-colors.lua",
-      "gtk3-colors.css",
-      "gtk4-colors.css",
-      "qt6ct-colors.conf",
-      "zen-colors.css",
-    ]
+    generated_targets = ${builtins.toJSON self.lib.state.generatedTargets}
     for target in generated_targets:
       p = f"{state_dir}/generated/{target}"
       vm.succeed(f"test -f {p} && test ! -L {p} && test -w {p} && test -s {p}")

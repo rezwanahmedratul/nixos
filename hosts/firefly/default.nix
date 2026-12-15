@@ -27,5 +27,10 @@
       brightness = -0.15;
       enableAnimations = true;
     };
+
+    apps = {
+      antigravity.enable = true;
+      ai.geminiCli.enable = true;
+    };
   };
 }
