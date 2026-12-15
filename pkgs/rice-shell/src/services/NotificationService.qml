@@ -1,0 +1,306 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Notifications
+
+QtObject {
+  id: root
+
+  readonly property int maxHistory: 50
+  readonly property int maxToasts: 4
+
+  property int _nextInternalId: 1
+  property var _liveRefs: ({})
+  property var _actionsById: ({})
+
+  readonly property ListModel historyModel: ListModel {}
+  readonly property ListModel toastsModel: ListModel {}
+
+  readonly property int historyCount: historyModel.count
+  readonly property int toastCount: toastsModel.count
+
+  function _formatTime(ts) {
+    const d = new Date(ts)
+    const hh = String(d.getHours()).padStart(2, "0")
+    const mm = String(d.getMinutes()).padStart(2, "0")
+    return hh + ":" + mm
+  }
+
+  function _urgencyValue(u) {
+    if (u === NotificationUrgency.Low) return 0
+    if (u === NotificationUrgency.Critical) return 2
+    return 1
+  }
+
+  function _timeoutFor(urgencyVal, requestedMs) {
+    if (urgencyVal === 2) return 0
+    const ms = Number(requestedMs || 0)
+    if (isFinite(ms) && ms > 0) return Math.max(2500, Math.min(15000, Math.round(ms)))
+    return urgencyVal === 0 ? 4000 : 5500
+  }
+
+  function _isTransient(notif) {
+    if (!notif) return false
+    if (notif.transient) return true
+    try {
+      if (notif.hints && notif.hints["transient"]) return true
+    } catch (e) {}
+    return false
+  }
+
+  function _removeByIdFromModel(model, notifId) {
+    for (let i = model.count - 1; i >= 0; i--) {
+      const row = model.get(i)
+      if (row && row.notifId === notifId) {
+        model.remove(i)
+      }
+    }
+  }
+
+  function _trimHistory() {
+    while (historyModel.count > maxHistory) {
+      const last = historyModel.get(historyModel.count - 1)
+      if (last) {
+        delete _actionsById[last.notifId]
+      }
+      historyModel.remove(historyModel.count - 1)
+    }
+  }
+
+  function _trimToasts() {
+    while (toastsModel.count > maxToasts) {
+      toastsModel.remove(toastsModel.count - 1)
+    }
+  }
+
+  function parseActions(actionsJson) {
+    try {
+      const parsed = JSON.parse(actionsJson || "[]")
+      return Array.isArray(parsed) ? parsed : []
+    } catch (e) {
+      return []
+    }
+  }
+
+  function _actionsJsonFor(notif) {
+    if (!notif || !notif.actions) return "[]"
+    const list = []
+    for (let i = 0; i < notif.actions.length; i++) {
+      const a = notif.actions[i]
+      if (!a) continue
+      list.push({ identifier: String(a.identifier || ""), text: String(a.text || a.identifier || "Open") })
+    }
+    return JSON.stringify(list)
+  }
+
+  function handleNotification(notif) {
+    if (!notif) return
+    notif.tracked = true
+
+    const id = _nextInternalId
+    _nextInternalId += 1
+    _liveRefs[id] = notif
+
+    const actionsArr = []
+    if (notif.actions) {
+      for (let i = 0; i < notif.actions.length; i++) {
+        if (notif.actions[i]) actionsArr.push(notif.actions[i])
+      }
+    }
+    _actionsById[id] = actionsArr
+
+    notif.closed.connect(function() {
+      if (root._liveRefs[id] === notif) {
+        delete root._liveRefs[id]
+      }
+      root._removeByIdFromModel(root.toastsModel, id)
+    })
+
+    const urg = _urgencyValue(notif.urgency)
+    const transient = _isTransient(notif)
+    const now = Date.now()
+
+    const entry = {
+      notifId: id,
+      appName: String(notif.appName || "System"),
+      appIcon: String(notif.appIcon || ""),
+      summary: String(notif.summary || ""),
+      body: String(notif.body || ""),
+      image: String(notif.image || ""),
+      urgency: urg,
+      timeoutMs: _timeoutFor(urg, notif.expireTimeout),
+      timestamp: now,
+      timeLabel: _formatTime(now),
+      actionsJson: _actionsJsonFor(notif)
+    }
+
+    if (!transient) {
+      historyModel.insert(0, entry)
+      _trimHistory()
+    }
+
+    if (ShellState.dndEnabled) {
+      if (transient) {
+        delete _liveRefs[id]
+        delete _actionsById[id]
+        notif.tracked = false
+      }
+      return
+    }
+
+    toastsModel.insert(0, entry)
+    _trimToasts()
+  }
+
+  function pushSynthetic(summaryText, bodyText, appNameText) {
+    const id = _nextInternalId
+    _nextInternalId += 1
+    const now = Date.now()
+    const entry = {
+      notifId: id,
+      appName: String(appNameText || "Desktop Shell"),
+      appIcon: "",
+      summary: String(summaryText || ""),
+      body: String(bodyText || ""),
+      image: "",
+      urgency: 1,
+      timeoutMs: 5500,
+      timestamp: now,
+      timeLabel: _formatTime(now),
+      actionsJson: "[]"
+    }
+
+    historyModel.insert(0, entry)
+    _trimHistory()
+
+    if (!ShellState.dndEnabled) {
+      toastsModel.insert(0, entry)
+      _trimToasts()
+    }
+    return id
+  }
+
+  function dismissToast(notifId) {
+    _removeByIdFromModel(toastsModel, notifId)
+    const live = _liveRefs[notifId]
+    if (live) {
+      delete _liveRefs[notifId]
+      try { live.dismiss() } catch (e) {}
+    }
+  }
+
+  function expireToast(notifId) {
+    _removeByIdFromModel(toastsModel, notifId)
+    const live = _liveRefs[notifId]
+    if (live) {
+      delete _liveRefs[notifId]
+      try { live.expire() } catch (e) {}
+    }
+  }
+
+  function dismissHistoryItem(notifId) {
+    _removeByIdFromModel(historyModel, notifId)
+    delete _actionsById[notifId]
+    dismissToast(notifId)
+  }
+
+  function invokeAction(notifId, identifier) {
+    const actions = _actionsById[notifId]
+    if (actions) {
+      for (let i = 0; i < actions.length; i++) {
+        const a = actions[i]
+        if (a && (!identifier || String(a.identifier) === String(identifier))) {
+          try { a.invoke() } catch (e) {}
+          break
+        }
+      }
+    }
+    dismissToast(notifId)
+  }
+
+  function invokeDefaultOrDismiss(notifId) {
+    const actions = _actionsById[notifId]
+    if (actions && actions.length > 0) {
+      invokeAction(notifId, actions[0].identifier)
+    } else {
+      dismissToast(notifId)
+    }
+  }
+
+  function dismissAllToasts() {
+    while (toastsModel.count > 0) {
+      const row = toastsModel.get(0)
+      if (!row) {
+        toastsModel.remove(0)
+        continue
+      }
+      const id = row.notifId
+      toastsModel.remove(0)
+      const live = _liveRefs[id]
+      if (live) {
+        delete _liveRefs[id]
+        try { live.dismiss() } catch (e) {}
+      }
+    }
+  }
+
+  function clearHistory() {
+    historyModel.clear()
+    _actionsById = ({})
+  }
+
+  function statusJson() {
+    return JSON.stringify({
+      dnd: ShellState.dndEnabled,
+      open: ShellState.notificationsOpen,
+      historyCount: historyModel.count,
+      toastCount: toastsModel.count
+    })
+  }
+
+  readonly property NotificationServer _server: NotificationServer {
+    keepOnReload: false
+    imageSupported: true
+    actionsSupported: true
+    bodyMarkupSupported: true
+    bodyHyperlinksSupported: true
+    persistenceSupported: false
+    onNotification: function(notification) {
+      root.handleNotification(notification)
+    }
+  }
+
+  readonly property IpcHandler _ipc: IpcHandler {
+    target: "notifications"
+
+    function toggle(): bool { return ShellState.toggleNotifications() }
+    function open(): bool {
+      ShellState.closeTransientPopups("notifications")
+      ShellState.notificationsOpen = true
+      return true
+    }
+    function close(): bool {
+      ShellState.notificationsOpen = false
+      return false
+    }
+    function toggleDnd(): bool {
+      ShellState.dndEnabled = !ShellState.dndEnabled
+      return ShellState.dndEnabled
+    }
+    function dismissAll(): string {
+      root.dismissAllToasts()
+      return "ok"
+    }
+    function clear(): string {
+      root.clearHistory()
+      return "ok"
+    }
+    function push(summary: string, body: string, appName: string): int {
+      return root.pushSynthetic(summary, body, appName)
+    }
+    function status(): string {
+      return root.statusJson()
+    }
+  }
+}

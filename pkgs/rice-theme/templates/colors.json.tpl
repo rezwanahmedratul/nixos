@@ -1,0 +1,53 @@
+{
+  "mode": "{{mode}}",
+  "colors": {
+    "sourceColor": "{{colors.source_color.default.hex}}",
+    "surface": "{{colors.surface.default.hex}}",
+    "surfaceDim": "{{colors.surface_dim.default.hex}}",
+    "surfaceBright": "{{colors.surface_bright.default.hex}}",
+    "surfaceContainerLowest": "{{colors.surface_container_lowest.default.hex}}",
+    "surfaceContainerLow": "{{colors.surface_container_low.default.hex}}",
+    "surfaceContainer": "{{colors.surface_container.default.hex}}",
+    "surfaceContainerHigh": "{{colors.surface_container_high.default.hex}}",
+    "surfaceContainerHighest": "{{colors.surface_container_highest.default.hex}}",
+    "fgSurface": "{{colors.on_surface.default.hex}}",
+    "fgSurfaceVariant": "{{colors.on_surface_variant.default.hex}}",
+    "primary": "{{colors.primary.default.hex}}",
+    "fgPrimary": "{{colors.on_primary.default.hex}}",
+    "primaryContainer": "{{colors.primary_container.default.hex}}",
+    "fgPrimaryContainer": "{{colors.on_primary_container.default.hex}}",
+    "secondary": "{{colors.secondary.default.hex}}",
+    "fgSecondary": "{{colors.on_secondary.default.hex}}",
+    "secondaryContainer": "{{colors.secondary_container.default.hex}}",
+    "fgSecondaryContainer": "{{colors.on_secondary_container.default.hex}}",
+    "tertiary": "{{colors.tertiary.default.hex}}",
+    "fgTertiary": "{{colors.on_tertiary.default.hex}}",
+    "tertiaryContainer": "{{colors.tertiary_container.default.hex}}",
+    "fgTertiaryContainer": "{{colors.on_tertiary_container.default.hex}}",
+    "outline": "{{colors.outline.default.hex}}",
+    "outlineVariant": "{{colors.outline_variant.default.hex}}",
+    "error": "{{colors.error.default.hex}}",
+    "fgError": "{{colors.on_error.default.hex}}",
+    "errorContainer": "{{colors.error_container.default.hex}}",
+    "fgErrorContainer": "{{colors.on_error_container.default.hex}}",
+    "inverseSurface": "{{colors.inverse_surface.default.hex}}",
+    "inverseFgSurface": "{{colors.inverse_on_surface.default.hex}}",
+    "inversePrimary": "{{colors.inverse_primary.default.hex}}",
+    "scrim": "{{colors.scrim.default.hex}}",
+    "shadow": "{{colors.shadow.default.hex}}"
+  },
+  "dark": {
+    "surface": "{{colors.surface.dark.hex}}",
+    "primary": "{{colors.primary.dark.hex}}",
+    "secondary": "{{colors.secondary.dark.hex}}",
+    "tertiary": "{{colors.tertiary.dark.hex}}",
+    "fgSurface": "{{colors.on_surface.dark.hex}}"
+  },
+  "light": {
+    "surface": "{{colors.surface.light.hex}}",
+    "primary": "{{colors.primary.light.hex}}",
+    "secondary": "{{colors.secondary.light.hex}}",
+    "tertiary": "{{colors.tertiary.light.hex}}",
+    "fgSurface": "{{colors.on_surface.light.hex}}"
+  }
+}

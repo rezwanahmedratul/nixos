@@ -1,0 +1,17 @@
+module services
+
+singleton Theme 1.0 Theme.qml
+singleton ShellState 1.0 ShellState.qml
+singleton LockService 1.0 LockService.qml
+singleton HyprlandService 1.0 HyprlandService.qml
+singleton MediaService 1.0 MediaService.qml
+singleton BatteryService 1.0 BatteryService.qml
+singleton PowerProfileService 1.0 PowerProfileService.qml
+singleton BrightnessService 1.0 BrightnessService.qml
+singleton BluetoothService 1.0 BluetoothService.qml
+singleton NotificationService 1.0 NotificationService.qml
+singleton SystemStatusService 1.0 SystemStatusService.qml
+singleton OsdService 1.0 OsdService.qml
+singleton LauncherService 1.0 LauncherService.qml
+singleton WallpaperService 1.0 WallpaperService.qml
+singleton OverviewService 1.0 OverviewService.qml
