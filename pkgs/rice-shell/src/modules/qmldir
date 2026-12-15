@@ -6,7 +6,7 @@ TopBar 1.0 TopBar.qml
 ControlCenter 1.0 controlcenter/ControlCenter.qml
 NotificationToasts 1.0 NotificationToasts.qml
 OsdOverlay 1.0 OsdOverlay.qml
-LauncherModal 1.0 LauncherModal.qml
-WallpaperPicker 1.0 WallpaperPicker.qml
-WindowOverview 1.0 WindowOverview.qml
+LauncherModal 1.0 launcher/LauncherModal.qml
+WallpaperPicker 1.0 wallpaper/WallpaperPicker.qml
+WindowOverview 1.0 overview/WindowOverview.qml
 KeybindsModal 1.0 KeybindsModal.qml

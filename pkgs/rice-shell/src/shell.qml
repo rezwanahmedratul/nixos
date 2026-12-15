@@ -92,17 +92,17 @@ ShellRoot {
   // Focused output: Launcher, Wallpaper Picker, Window Overview, Keybinds Cheatsheet
   Loader {
     active: Quickshell.screens.length > 0
-    source: "modules/LauncherModal.qml"
+    source: "modules/launcher/LauncherModal.qml"
   }
 
   Loader {
     active: Quickshell.screens.length > 0
-    source: "modules/WallpaperPicker.qml"
+    source: "modules/wallpaper/WallpaperPicker.qml"
   }
 
   Loader {
     active: Quickshell.screens.length > 0
-    source: "modules/WindowOverview.qml"
+    source: "modules/overview/WindowOverview.qml"
   }
 
   Loader {

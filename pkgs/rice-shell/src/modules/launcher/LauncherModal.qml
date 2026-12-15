@@ -4,8 +4,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
-import "../components"
-import "../services"
+import "../../components"
+import "../../services"
 
 PanelWindow {
   id: root
@@ -407,167 +407,26 @@ PanelWindow {
           spacing: 4
           model: ShellState.launcherMode !== "emoji" ? root.results : []
 
-          delegate: Rectangle {
-            id: rowItem
-            required property var modelData
-            required property int index
-
-            readonly property bool selected: index === root.selectedIndex
-            readonly property bool hovered: rowMouse.containsMouse
-
+          delegate: ResultRow {
             width: resultList.width
-            height: 52
-            radius: Style.chipRadius
-            color: selected
-              ? Theme.primaryContainer
-              : (hovered ? Theme.surfaceContainerHigh : "transparent")
-
-            RowLayout {
-              anchors.fill: parent
-              anchors.leftMargin: 12
-              anchors.rightMargin: 12
-              spacing: Style.spacingMd
-
-              // Leading icon
-              Rectangle {
-                Layout.preferredWidth: 34
-                Layout.preferredHeight: 34
-                radius: 10
-                color: rowItem.selected
-                  ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
-                  : Theme.surfaceContainerHighest
-
-                Image {
-                  anchors.centerIn: parent
-                  width: 22
-                  height: 22
-                  fillMode: Image.PreserveAspectFit
-                  sourceSize.width: 44
-                  sourceSize.height: 44
-                  visible: ShellState.launcherMode === "apps" && String(rowItem.modelData.iconSource || "") !== ""
-                  source: ShellState.launcherMode === "apps" ? String(rowItem.modelData.iconSource || "") : ""
-                }
-
-                Text {
-                  anchors.centerIn: parent
-                  visible: ShellState.launcherMode !== "apps" || String(rowItem.modelData.iconSource || "") === ""
-                  text: {
-                    if (ShellState.launcherMode === "power") return String(rowItem.modelData.icon || "󰐥")
-                    if (ShellState.launcherMode === "clipboard") return rowItem.modelData.isBinary ? "󰋩" : "󰅌"
-                    return "󰀻"
-                  }
-                  textFormat: Text.PlainText
-                  color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.primary
-                  font.family: Style.monoFamily
-                  font.pixelSize: 17
-                }
-              }
-
-              // Text column
-              Column {
-                Layout.fillWidth: true
-                spacing: 2
-
-                Text {
-                  width: parent.width
-                  text: {
-                    if (ShellState.launcherMode === "clipboard") return String(rowItem.modelData.preview || "")
-                    return String(rowItem.modelData.name || "")
-                  }
-                  textFormat: Text.PlainText
-                  elide: Text.ElideRight
-                  color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurface
-                  font.family: Style.fontFamily
-                  font.pixelSize: 13
-                  font.weight: Font.DemiBold
-                }
-
-                Text {
-                  width: parent.width
-                  visible: text !== ""
-                  text: {
-                    if (ShellState.launcherMode === "clipboard") return "Entry #" + String(rowItem.modelData.id || "")
-                    return String(rowItem.modelData.subtitle || "")
-                  }
-                  textFormat: Text.PlainText
-                  elide: Text.ElideRight
-                  color: rowItem.selected
-                    ? Qt.rgba(Theme.fgPrimaryContainer.r, Theme.fgPrimaryContainer.g, Theme.fgPrimaryContainer.b, 0.78)
-                    : Theme.fgSurfaceVariant
-                  font.family: Style.fontFamily
-                  font.pixelSize: 11
-                }
-              }
-
-              // Clipboard item delete button
-              IconButton {
-                visible: ShellState.launcherMode === "clipboard" && (rowItem.hovered || rowItem.selected)
-                iconText: "󰅖"
-                horizontalPadding: 6
-                onClicked: LauncherService.deleteClipboardItem(rowItem.modelData)
-              }
-            }
-
-            MouseArea {
-              id: rowMouse
-              anchors.fill: parent
-              anchors.rightMargin: ShellState.launcherMode === "clipboard" ? 36 : 0
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onEntered: root.selectedIndex = rowItem.index
-              onClicked: root.activateItem(rowItem.index)
-            }
+            selectedIndex: root.selectedIndex
+            launcherMode: ShellState.launcherMode
+            onHoveredIndex: function(idx) { root.selectedIndex = idx }
+            onActivated: function(idx) { root.activateItem(idx) }
+            onDeleteClipboardRequested: function(item) { LauncherService.deleteClipboardItem(item) }
           }
         }
 
         // Emoji grid view
-        GridView {
+        EmojiGrid {
           id: emojiGrid
           anchors.fill: parent
           visible: ShellState.launcherMode === "emoji" && root.results.length > 0
-          clip: true
-          cellWidth: Math.floor(width / root.emojiColumns)
-          cellHeight: cellWidth
+          selectedIndex: root.selectedIndex
+          emojiColumns: root.emojiColumns
           model: ShellState.launcherMode === "emoji" ? root.results : []
-
-          delegate: Item {
-            id: emojiCell
-            required property var modelData
-            required property int index
-
-            readonly property bool selected: index === root.selectedIndex
-            readonly property bool hovered: emojiMouse.containsMouse
-
-            width: emojiGrid.cellWidth
-            height: emojiGrid.cellHeight
-
-            Rectangle {
-              anchors.fill: parent
-              anchors.margins: 3
-              radius: Style.chipRadius
-              color: emojiCell.selected
-                ? Theme.primaryContainer
-                : (emojiCell.hovered ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
-              border.width: emojiCell.selected ? 2 : 1
-              border.color: emojiCell.selected ? Theme.primary : "transparent"
-
-              Text {
-                anchors.centerIn: parent
-                text: String(emojiCell.modelData.e || "")
-                textFormat: Text.PlainText
-                font.pixelSize: 28
-              }
-            }
-
-            MouseArea {
-              id: emojiMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onEntered: root.selectedIndex = emojiCell.index
-              onClicked: root.activateItem(emojiCell.index)
-            }
-          }
+          onHoveredIndex: function(idx) { root.selectedIndex = idx }
+          onActivated: function(idx) { root.activateItem(idx) }
         }
       }
 
