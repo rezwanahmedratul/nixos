@@ -43,7 +43,7 @@ in
         for svc in Theme ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService; do
           test -f "${shellRoot}/services/$svc.qml"
         done
-        for mod in BackdropCanvas LockView TopBar ControlCenter NotificationToasts OsdOverlay LauncherModal WallpaperPicker WindowOverview KeybindsModal; do
+        for mod in BackdropCanvas LockView TopBar controlcenter/ControlCenter NotificationToasts OsdOverlay LauncherModal WallpaperPicker WindowOverview KeybindsModal; do
           test -f "${shellRoot}/modules/$mod.qml"
         done
         test ! -e "${shellRoot}/services/PluginRegistry.qml"
@@ -75,6 +75,7 @@ in
             -I "${shellRoot}" \
             -I "${shellRoot}/services" \
             -I "${shellRoot}/modules" \
+            -I "${shellRoot}/modules/controlcenter" \
             -I "${shellRoot}/components" \
             -I "${pkgs.quickshell}/lib/qt-6/qml" \
             -I "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml" \

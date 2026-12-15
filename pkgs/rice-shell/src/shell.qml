@@ -60,7 +60,7 @@ ShellRoot {
       required property var modelData
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
-        if (active) setSource("modules/ControlCenter.qml", { screen: modelData })
+        if (active) setSource("modules/controlcenter/ControlCenter.qml", { screen: modelData })
       }
     }
   }
