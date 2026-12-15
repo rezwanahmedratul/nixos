@@ -27,15 +27,6 @@ PanelWindow {
     item: toastColumn
   }
 
-  function parseActions(actionsJson) {
-    try {
-      const parsed = JSON.parse(actionsJson || "[]")
-      return Array.isArray(parsed) ? parsed : []
-    } catch (e) {
-      return []
-    }
-  }
-
   Column {
     id: toastColumn
     anchors.top: parent.top
@@ -175,7 +166,7 @@ PanelWindow {
           }
 
           Row {
-            readonly property var parsedActions: toastWindow.parseActions(toastCard.actionsJson)
+            readonly property var parsedActions: NotificationService.parseActions(toastCard.actionsJson)
             visible: parsedActions.length > 0
             spacing: Style.spacingXs
 

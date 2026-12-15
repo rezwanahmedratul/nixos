@@ -34,20 +34,7 @@
 
     ${pkgs.coreutils}/bin/mkdir -p "$STATE_DIR" "$GENERATED_DIR"
 
-    TARGETS=(
-      colors.json
-      hyprland-colors.lua
-      alacritty.toml
-      kitty.conf
-      ghostty
-      osc-colors.sh
-      tmux-colors.conf
-      nixvim-colors.lua
-      gtk3-colors.css
-      gtk4-colors.css
-      qt6ct-colors.conf
-      zen-colors.css
-    )
+    TARGETS=(${lib.concatStringsSep " " (map lib.escapeShellArg stateCfg.generatedTargets)})
 
     if [ ! -f "$STATE_JSON" ] || [ -L "$STATE_JSON" ]; then
       ${pkgs.coreutils}/bin/rm -f "$STATE_JSON"

@@ -108,11 +108,10 @@ QtObject {
     if (!action || !action.id) return false
     ShellState.closeTransientPopups("")
     if (action.id === "lock") {
-      ShellState.lockActive = true
-      return true
+      return LockService.beginLock()
     }
     if (action.id === "suspend") {
-      ShellState.lockActive = true
+      // Trigger logind sleep directly; lock-before-sleep inhibits until LockService is secure.
       Quickshell.execDetached(["systemctl", "suspend"])
       return true
     }

@@ -213,6 +213,60 @@ in
         qs_ipc lock status | jq -e '.locked == false and .secure == false and .lastEvent == "lock-denied: missing-pam"' >/dev/null
         test "$(qs_ipc lock unlock)" = "ok"
 
+        # Verify only LockService mutates ShellState.lockActive and LauncherService delegates lock to LockService.beginLock()
+        non_lock_mutators="$(grep -rnE 'ShellState\.lockActive[[:space:]]*=' "${shellRoot}" | grep -v '/LockService\.qml:' || true)"
+        if [ -n "$non_lock_mutators" ]; then
+          echo "FAIL: ShellState.lockActive must only be written by LockService.qml:" >&2
+          printf '%s\n' "$non_lock_mutators" >&2
+          exit 1
+        fi
+        grep -q 'LockService\.beginLock()' "${shellRoot}/services/LauncherService.qml"
+
+        LAUNCHER_TEST_LOG="$TMPDIR/launcher-lock-test.log"
+        cat > "$TMPDIR/launcher-lock-test.qml" <<EOF
+    import QtQuick
+    import Quickshell
+    import "file://${shellRoot}/services" as Services
+
+    ShellRoot {
+      Component.onCompleted: {
+        const res = Services.LauncherService.executePowerAction({ id: "lock" })
+        console.log("LAUNCHER_LOCK_RESULT=" + JSON.stringify({
+          res: res,
+          lastEvent: Services.LockService.lastEvent,
+          lockActive: Services.ShellState.lockActive
+        }))
+      }
+    }
+    EOF
+        env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
+          HOME="$HOME" \
+          XDG_STATE_HOME="$XDG_STATE_HOME" \
+          XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+          QT_QPA_PLATFORM=offscreen \
+          "${quickshellPkg}/bin/quickshell" --no-color -p "$TMPDIR/launcher-lock-test.qml" >"$LAUNCHER_TEST_LOG" 2>&1 &
+        lt_pid=$!
+        launcher_lock_json=""
+        for _ in $(seq 1 50); do
+          launcher_lock_json="$(grep 'LAUNCHER_LOCK_RESULT=' "$LAUNCHER_TEST_LOG" 2>/dev/null | sed 's/.*LAUNCHER_LOCK_RESULT=//' | head -n1 || true)"
+          if [ -n "$launcher_lock_json" ] || ! kill -0 "$lt_pid" 2>/dev/null; then
+            break
+          fi
+          sleep 0.1
+        done
+        kill "$lt_pid" 2>/dev/null || true
+        wait "$lt_pid" 2>/dev/null || true
+        if [ -z "$launcher_lock_json" ]; then
+          echo "FAIL: LAUNCHER_LOCK_RESULT missing from launcher-lock-test.log:" >&2
+          cat "$LAUNCHER_TEST_LOG" >&2
+          exit 1
+        fi
+        printf '%s\n' "$launcher_lock_json" | jq -e '
+          .res == false
+          and .lastEvent == "lock-denied: missing-pam"
+          and .lockActive == false
+        ' >/dev/null || { echo "FAIL launcher_lock_json=$launcher_lock_json" >&2; cat "$LAUNCHER_TEST_LOG" >&2; exit 1; }
+
         # Exercise NotificationService (history, toast creation, DND toast suppression, dismiss/clear)
         qs_ipc notifications status | jq -e '.historyCount == 0 and .toastCount == 0 and .dnd == false' >/dev/null
         nid1="$(qs_ipc notifications push "Test Title" "Hello body" "test-app")"

@@ -12,6 +12,7 @@ QtObject {
   property string launcherMode: "apps" // "apps" | "power" | "clipboard" | "emoji"
   property bool overviewOpen: false
   property bool wallpaperOpen: false
+  // Synced by LockService.syncShellState(); call LockService.beginLock() instead of mutating directly.
   property bool lockActive: false
   property bool stayAwake: false
   property bool keybindsOpen: false

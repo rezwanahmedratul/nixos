@@ -171,20 +171,7 @@ write_target() {
   fi
 }
 
-TARGETS=(
-  colors.json
-  hyprland-colors.lua
-  alacritty.toml
-  kitty.conf
-  ghostty
-  osc-colors.sh
-  tmux-colors.conf
-  nixvim-colors.lua
-  gtk3-colors.css
-  gtk4-colors.css
-  qt6ct-colors.conf
-  zen-colors.css
-)
+TARGETS=(@generatedTargets@)
 
 for target in "${TARGETS[@]}"; do
   write_target "$stage_dir/$target" "$GENERATED_DIR/$target"

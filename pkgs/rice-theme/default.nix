@@ -8,6 +8,8 @@
   util-linux,
   procps,
   bash,
+  gnugrep,
+  generatedTargets ? (import ../../lib/state.nix {inherit lib;}).generatedTargets,
 }:
 stdenv.mkDerivation {
   pname = "rice-theme";
@@ -64,11 +66,11 @@ stdenv.mkDerivation {
     output_path = "/nixvim-colors.lua"
 
     [templates.gtk3_colors]
-    input_path = "$shareDir/templates/gtk3-colors.css.tpl"
+    input_path = "$shareDir/templates/gtk-colors.css.tpl"
     output_path = "/gtk3-colors.css"
 
     [templates.gtk4_colors]
-    input_path = "$shareDir/templates/gtk4-colors.css.tpl"
+    input_path = "$shareDir/templates/gtk-colors.css.tpl"
     output_path = "/gtk4-colors.css"
 
     [templates.qt6ct_colors]
@@ -80,8 +82,16 @@ stdenv.mkDerivation {
     output_path = "/zen-colors.css"
     EOF
 
+    for target in ${lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets)}; do
+      ${gnugrep}/bin/grep -qF "output_path = \"/$target\"" "$shareDir/config.toml" || {
+        echo "rice-theme: generatedTarget '$target' missing from config.toml" >&2
+        exit 1
+      }
+    done
+
     substitute rice-theme.sh "$out/bin/rice-theme" \
-      --replace-fail "@shareDir@" "$shareDir"
+      --replace-fail "@shareDir@" "$shareDir" \
+      --replace-fail "@generatedTargets@" ${lib.escapeShellArg (lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets))}
     chmod 0755 "$out/bin/rice-theme"
 
     wrapProgram "$out/bin/rice-theme" \

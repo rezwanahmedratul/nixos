@@ -43,15 +43,6 @@ PanelWindow {
     }
   }
 
-  function parseActions(actionsJson) {
-    try {
-      const parsed = JSON.parse(actionsJson || "[]")
-      return Array.isArray(parsed) ? parsed : []
-    } catch (e) {
-      return []
-    }
-  }
-
   MouseArea {
     anchors.fill: parent
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -835,7 +826,7 @@ PanelWindow {
                     }
 
                     Row {
-                      readonly property var parsedActions: ccWindow.parseActions(histCard.actionsJson)
+                      readonly property var parsedActions: NotificationService.parseActions(histCard.actionsJson)
                       visible: parsedActions.length > 0
                       spacing: Style.spacingXs
 

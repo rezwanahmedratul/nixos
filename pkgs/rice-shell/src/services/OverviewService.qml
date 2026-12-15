@@ -61,32 +61,23 @@ QtObject {
     const addr = String(address || "").trim()
     if (!addr) return
     ShellState.overviewOpen = false
-    if (Hyprland.usingLua) {
-      Hyprland.dispatch("hl.dsp.exec_raw(\"focuswindow address:" + addr + "\")")
-    } else {
-      Hyprland.dispatch("focuswindow address:" + addr)
-    }
+    HyprlandService.dispatchCmd("hl.dsp.exec_raw(\"focuswindow address:" + addr + "\")", "focuswindow address:" + addr)
   }
 
   function closeWindow(address) {
     const addr = String(address || "").trim()
     if (!addr) return
-    if (Hyprland.usingLua) {
-      Hyprland.dispatch("hl.dsp.exec_raw(\"closewindow address:" + addr + "\")")
-    } else {
-      Hyprland.dispatch("closewindow address:" + addr)
-    }
+    HyprlandService.dispatchCmd("hl.dsp.exec_raw(\"closewindow address:" + addr + "\")", "closewindow address:" + addr)
   }
 
   function moveWindowToWorkspace(address, wsId) {
     const addr = String(address || "").trim()
     if (!addr) return
     const targetWs = Number(wsId)
-    if (Hyprland.usingLua) {
-      Hyprland.dispatch("hl.dsp.exec_raw(\"movetoworkspacesilent " + targetWs + ",address:" + addr + "\")")
-    } else {
-      Hyprland.dispatch("movetoworkspacesilent " + targetWs + ",address:" + addr)
-    }
+    HyprlandService.dispatchCmd(
+      "hl.dsp.exec_raw(\"movetoworkspacesilent " + targetWs + ",address:" + addr + "\")",
+      "movetoworkspacesilent " + targetWs + ",address:" + addr
+    )
   }
 
   Component.onCompleted: refreshAll()

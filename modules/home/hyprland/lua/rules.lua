@@ -136,35 +136,20 @@ hl.layer_rule({
   no_anim = true,
 })
 
-hl.layer_rule({
-  name = "desktop-shell-blur",
-  match = { namespace = "^(quickshell|nixos-rice-bar|rice-.*)$" },
-  blur = true,
-  ignore_alpha = 0.5,
-})
+local rice_blur_layers = {
+  "quickshell",
+  "nixos-rice-bar",
+  "rice-control-center",
+  "rice-toasts",
+  "rice-osd",
+  "rice-launcher",
+  "rice-wallpaper",
+  "rice-overview",
+  "rice-keybinds",
+  "notifications",
+}
 
-hl.layer_rule({
-  name = "control-center-blur",
-  match = { namespace = "^(rice-control-center)$" },
-  blur = true,
-  ignore_alpha = 0.5,
-})
-
-hl.layer_rule({
-  name = "toasts-blur",
-  match = { namespace = "^(rice-toasts)$" },
-  blur = true,
-  ignore_alpha = 0.5,
-})
-
-hl.layer_rule({
-  name = "osd-blur",
-  match = { namespace = "^(rice-osd)$" },
-  blur = true,
-  ignore_alpha = 0.5,
-})
-
-for _, ns in ipairs({ "rice-launcher", "rice-wallpaper", "rice-overview", "rice-keybinds" }) do
+for _, ns in ipairs(rice_blur_layers) do
   hl.layer_rule({
     name = ns .. "-blur",
     match = { namespace = "^(" .. ns .. ")$" },
@@ -172,10 +157,3 @@ for _, ns in ipairs({ "rice-launcher", "rice-wallpaper", "rice-overview", "rice-
     ignore_alpha = 0.5,
   })
 end
-
-hl.layer_rule({
-  name = "notifications-blur",
-  match = { namespace = "^(notifications)$" },
-  blur = true,
-  ignore_alpha = 0.5,
-})

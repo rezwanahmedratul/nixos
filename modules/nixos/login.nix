@@ -88,6 +88,8 @@ in {
         "LoginScreen.MenuArea.Layout" = {
           display = true;
         };
+        # SilentSDDM uses MenuArea.Keyboard for the qtvirtualkeyboard toggle button
+        # (LoginScreen.VirtualKeyboard only styles the popup; MenuArea.VirtualKeyboard does not exist).
         "LoginScreen.MenuArea.Keyboard" = {
           display = true;
         };

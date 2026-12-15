@@ -313,6 +313,7 @@
     for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN" }) do
       assert(bind_cmds[k]:find("osd showBrightness", 1, true), k .. " must trigger osd showBrightness")
     end
+    assert(bind_cmds["CTRL+SUPER+R"] == "rice-record", "CTRL+SUPER+R must invoke rice-record wrapper, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
 
     -- Verify window & layer rules
     local has_idle_inhibit = false
