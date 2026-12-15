@@ -1,12 +1,11 @@
 {
   config,
   lib,
-  osConfig,
   pkgs,
   self,
   ...
 }: let
-  mode = osConfig.nixos.theme.mode;
+  mode = config.rice.host.theme.mode;
   gtk3Colors = self.lib.state.generatedPath config.xdg.stateHome "gtk3-colors.css";
   gtk4Colors = self.lib.state.generatedPath config.xdg.stateHome "gtk4-colors.css";
 in {

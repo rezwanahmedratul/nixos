@@ -1,4 +1,4 @@
-{osConfig, ...}: {
+{config, ...}: {
   imports = [
     ./alacritty.nix
     ./kitty.nix
@@ -6,5 +6,5 @@
     ./tmux.nix
   ];
 
-  home.sessionVariables.TERMINAL = osConfig.nixos.terminal.default;
+  home.sessionVariables.TERMINAL = config.rice.host.terminal.default;
 }

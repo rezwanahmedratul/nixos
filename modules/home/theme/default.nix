@@ -1,24 +1,15 @@
 {
+  config,
   lib,
   pkgs,
   self,
-  osConfig ? null,
   ...
 }: let
   stateCfg = self.lib.state;
-  hasOsTheme = osConfig != null && osConfig ? nixos && osConfig.nixos ? theme;
-  defaultWallpaper =
-    if hasOsTheme
-    then toString osConfig.nixos.theme.wallpaper
-    else "${../../assets/wallpapers}/tree.png";
-  defaultMode =
-    if hasOsTheme
-    then osConfig.nixos.theme.mode
-    else "dark";
-  defaultScheme =
-    if hasOsTheme
-    then osConfig.nixos.theme.scheme
-    else "tonal-spot";
+  themeCfg = config.rice.host.theme;
+  defaultWallpaper = themeCfg.wallpaper;
+  defaultMode = themeCfg.mode;
+  defaultScheme = themeCfg.scheme;
 
   seedScript = pkgs.writeShellScript "nixos-rice-theme-seed" ''
     set -euo pipefail

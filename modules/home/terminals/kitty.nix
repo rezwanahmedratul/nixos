@@ -1,10 +1,9 @@
 {
   config,
-  osConfig,
   self,
   ...
 }: let
-  termCfg = osConfig.nixos.terminal;
+  termCfg = config.rice.host.terminal;
   enabled = termCfg.kitty.enable || termCfg.default == "kitty";
   kittyColors = self.lib.state.generatedPath config.xdg.stateHome "kitty.conf";
 in {

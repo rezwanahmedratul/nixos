@@ -2,46 +2,17 @@
   config,
   lib,
   pkgs,
-  osConfig ? null,
   ...
 }: let
   toLua = lib.generators.toLua {};
-  hasOs = osConfig != null && osConfig ? nixos;
-  hyprCfg =
-    if hasOs && osConfig.nixos ? hyprland
-    then osConfig.nixos.hyprland
-    else {
-      monitors = [", preferred, auto, 1"];
-      blur.enable = true;
-      shadow.enable = true;
-      animations.enable = true;
-      touchpad.enable = true;
-    };
-  hardwareProfile =
-    if hasOs && osConfig.nixos ? hardware && osConfig.nixos.hardware ? profile
-    then osConfig.nixos.hardware.profile
-    else "vm";
-  softwareRender =
-    hasOs
-    && osConfig.nixos ? hardware
-    && osConfig.nixos.hardware ? vm
-    && (osConfig.nixos.hardware.vm.softwareRender or false);
-  noHardwareCursors =
-    if hasOs && osConfig.nixos ? hardware && osConfig.nixos.hardware ? gpu
-    then osConfig.nixos.hardware.gpu.noHardwareCursors or null
-    else null;
-  defaultTerminal =
-    if hasOs && osConfig.nixos ? terminal && osConfig.nixos.terminal ? default
-    then osConfig.nixos.terminal.default
-    else "alacritty";
-  wallpaperDir =
-    if hasOs && osConfig.nixos ? theme && osConfig.nixos.theme ? wallpaperDir
-    then toString osConfig.nixos.theme.wallpaperDir
-    else toString ../../../assets/wallpapers;
-  powerBackend =
-    if hasOs && osConfig.nixos ? power && osConfig.nixos.power ? backend
-    then osConfig.nixos.power.backend
-    else "none";
+  hostCtx = config.rice.host;
+  hyprCfg = hostCtx.hyprland;
+  hardwareProfile = hostCtx.hardware.profile;
+  softwareRender = hostCtx.hardware.vm.softwareRender;
+  noHardwareCursors = hostCtx.hardware.gpu.noHardwareCursors;
+  defaultTerminal = hostCtx.terminal.default;
+  wallpaperDir = hostCtx.theme.wallpaperDir;
+  powerBackend = hostCtx.power.backend;
 
   riceHyprVars = {
     isVm = hardwareProfile == "vm";
@@ -52,6 +23,8 @@
     shadowEnable = hyprCfg.shadow.enable;
     animationsEnable = hyprCfg.animations.enable;
     touchpadEnable = hyprCfg.touchpad.enable;
+    keyboardLayout = hyprCfg.keyboardLayout;
+    keyboardVariant = hyprCfg.keyboardVariant;
     terminal = defaultTerminal;
     dbusUpdateBin = "${pkgs.dbus}/bin/dbus-update-activation-environment";
     wlPasteBin = "${pkgs.wl-clipboard}/bin/wl-paste";

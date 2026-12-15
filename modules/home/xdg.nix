@@ -1,10 +1,10 @@
 {
+  config,
   lib,
-  osConfig,
   pkgs,
   ...
 }: let
-  defaultTerm = osConfig.nixos.terminal.default;
+  defaultTerm = config.rice.host.terminal.default;
   termExe = lib.getExe pkgs.${defaultTerm};
 in {
   xdg = {

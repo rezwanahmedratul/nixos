@@ -1,21 +1,10 @@
 {
-  lib,
+  config,
   pkgs,
-  osConfig ? null,
   ...
 }: let
-  hasOsIdle = osConfig != null && osConfig ? nixos && osConfig.nixos ? idle;
-  idleEnabled = osConfig.nixos.idle.enable or false;
-  idleCfg =
-    if hasOsIdle
-    then osConfig.nixos.idle
-    else {
-      enable = false;
-      dimTimeout = 150;
-      lockTimeout = 300;
-      dpmsTimeout = 330;
-      suspendTimeout = 900;
-    };
+  idleCfg = config.rice.host.idle;
+  idleEnabled = idleCfg.enable;
 
   lockWatcher = pkgs.writeShellApplication {
     name = "rice-lock-before-sleep-watch";

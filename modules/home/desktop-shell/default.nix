@@ -1,17 +1,11 @@
 {
-  osConfig ? null,
+  config,
   pkgs,
   ...
 }: let
-  hasOsTheme = osConfig != null && osConfig ? nixos && osConfig.nixos ? theme;
-  wallpaperDir =
-    if hasOsTheme
-    then toString osConfig.nixos.theme.wallpaperDir
-    else toString ../../../assets/wallpapers;
-  powerBackend =
-    if osConfig != null && osConfig ? nixos && osConfig.nixos ? power && osConfig.nixos.power ? backend
-    then osConfig.nixos.power.backend
-    else "none";
+  hostCtx = config.rice.host;
+  wallpaperDir = hostCtx.theme.wallpaperDir;
+  powerBackend = hostCtx.power.backend;
   shellPath = "${pkgs.rice-shell}/share/nixos-rice/shell";
 in {
   home.packages = [

@@ -1,10 +1,9 @@
 {
   config,
-  osConfig,
   self,
   ...
 }: let
-  termCfg = osConfig.nixos.terminal;
+  termCfg = config.rice.host.terminal;
   enabled = termCfg.ghostty.enable || termCfg.default == "ghostty";
   ghosttyColors = self.lib.state.generatedPath config.xdg.stateHome "ghostty";
 in {

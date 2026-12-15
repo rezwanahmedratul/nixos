@@ -1,5 +1,6 @@
-{osConfig, ...}: {
+{config, ...}: {
   imports = [
+    ./host-context.nix
     ./ai.nix
     ./apps.nix
     ./desktop-shell
@@ -16,8 +17,8 @@
   ];
 
   home = {
-    username = osConfig.nixos.user;
-    homeDirectory = "/home/${osConfig.nixos.user}";
-    stateVersion = osConfig.nixos.home.stateVersion;
+    username = config.rice.host.user;
+    homeDirectory = "/home/${config.rice.host.user}";
+    stateVersion = config.rice.host.home.stateVersion;
   };
 }
