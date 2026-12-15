@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "internal/ThemePalette.js" as ThemePalette
 
 QtObject {
   id: root
@@ -151,12 +152,6 @@ QtObject {
     themeProc.running = true
   }
 
-  function _pickColor(c, key, fallback) {
-    if (!c) return fallback
-    const v = c[key]
-    return typeof v === "string" && v.length > 0 ? v : fallback
-  }
-
   function _parseStateJson(rawText) {
     const text = String(rawText || "").trim()
     if (!text) return
@@ -189,63 +184,22 @@ QtObject {
       return
     }
 
-    const c = data.colors
-    const nextMode = (data.mode === "light" || data.mode === "dark") ? data.mode : mode
     const nextScheme = data.scheme ? normalizeScheme(data.scheme) : scheme
-    const nextWp = data.wallpaper ? String(data.wallpaper) : (pendingWallpaper || activeWallpaper)
-
-    const palette = {
-      mode: nextMode,
-      scheme: nextScheme,
-      wallpaper: nextWp,
-      sourceColor: _pickColor(c, "sourceColor", sourceColor),
-      surface: _pickColor(c, "surface", surface),
-      surfaceDim: _pickColor(c, "surfaceDim", surfaceDim),
-      surfaceBright: _pickColor(c, "surfaceBright", surfaceBright),
-      surfaceContainerLowest: _pickColor(c, "surfaceContainerLowest", surfaceContainerLowest),
-      surfaceContainerLow: _pickColor(c, "surfaceContainerLow", surfaceContainerLow),
-      surfaceContainer: _pickColor(c, "surfaceContainer", surfaceContainer),
-      surfaceContainerHigh: _pickColor(c, "surfaceContainerHigh", surfaceContainerHigh),
-      surfaceContainerHighest: _pickColor(c, "surfaceContainerHighest", surfaceContainerHighest),
-      fgSurface: _pickColor(c, "fgSurface", fgSurface),
-      fgSurfaceVariant: _pickColor(c, "fgSurfaceVariant", fgSurfaceVariant),
-      primary: _pickColor(c, "primary", primary),
-      fgPrimary: _pickColor(c, "fgPrimary", fgPrimary),
-      primaryContainer: _pickColor(c, "primaryContainer", primaryContainer),
-      fgPrimaryContainer: _pickColor(c, "fgPrimaryContainer", fgPrimaryContainer),
-      secondary: _pickColor(c, "secondary", secondary),
-      fgSecondary: _pickColor(c, "fgSecondary", fgSecondary),
-      secondaryContainer: _pickColor(c, "secondaryContainer", secondaryContainer),
-      fgSecondaryContainer: _pickColor(c, "fgSecondaryContainer", fgSecondaryContainer),
-      tertiary: _pickColor(c, "tertiary", tertiary),
-      fgTertiary: _pickColor(c, "fgTertiary", fgTertiary),
-      tertiaryContainer: _pickColor(c, "tertiaryContainer", tertiaryContainer),
-      fgTertiaryContainer: _pickColor(c, "fgTertiaryContainer", fgTertiaryContainer),
-      outline: _pickColor(c, "outline", outline),
-      outlineVariant: _pickColor(c, "outlineVariant", outlineVariant),
-      error: _pickColor(c, "error", error),
-      fgError: _pickColor(c, "fgError", fgError),
-      errorContainer: _pickColor(c, "errorContainer", errorContainer),
-      fgErrorContainer: _pickColor(c, "fgErrorContainer", fgErrorContainer),
-      inverseSurface: _pickColor(c, "inverseSurface", inverseSurface),
-      inverseFgSurface: _pickColor(c, "inverseFgSurface", inverseFgSurface),
-      inversePrimary: _pickColor(c, "inversePrimary", inversePrimary),
-      scrim: _pickColor(c, "scrim", scrim),
-      shadow: _pickColor(c, "shadow", shadow),
-      altSurface: _pickColor(c, "altSurface", altSurface),
-      altPrimary: _pickColor(c, "altPrimary", altPrimary),
-      altSecondary: _pickColor(c, "altSecondary", altSecondary),
-      altTertiary: _pickColor(c, "altTertiary", altTertiary),
-      altFgSurface: _pickColor(c, "altFgSurface", altFgSurface)
-    }
+    const palette = ThemePalette.buildPalette(
+      data,
+      root,
+      mode,
+      nextScheme,
+      pendingWallpaper || activeWallpaper
+    )
 
     reloadCount += 1
     _pendingPalette = palette
 
     // External rice-theme runs also trigger wallpaper transitions via FileView.
-    if (nextWp && nextWp !== activeWallpaper && nextWp !== pendingWallpaper) {
-      pendingWallpaper = nextWp
-      wallpaperRequested(nextWp, !activeWallpaper)
+    if (palette.wallpaper && palette.wallpaper !== activeWallpaper && palette.wallpaper !== pendingWallpaper) {
+      pendingWallpaper = palette.wallpaper
+      wallpaperRequested(palette.wallpaper, !activeWallpaper)
     }
 
     if (syncMode === "immediate" || activeBackdrops === 0 || !activeWallpaper) {
@@ -260,47 +214,7 @@ QtObject {
     const p = _pendingPalette
     _pendingPalette = null
 
-    mode = p.mode
-    scheme = p.scheme
-    sourceColor = p.sourceColor
-    surface = p.surface
-    surfaceDim = p.surfaceDim
-    surfaceBright = p.surfaceBright
-    surfaceContainerLowest = p.surfaceContainerLowest
-    surfaceContainerLow = p.surfaceContainerLow
-    surfaceContainer = p.surfaceContainer
-    surfaceContainerHigh = p.surfaceContainerHigh
-    surfaceContainerHighest = p.surfaceContainerHighest
-    fgSurface = p.fgSurface
-    fgSurfaceVariant = p.fgSurfaceVariant
-    primary = p.primary
-    fgPrimary = p.fgPrimary
-    primaryContainer = p.primaryContainer
-    fgPrimaryContainer = p.fgPrimaryContainer
-    secondary = p.secondary
-    fgSecondary = p.fgSecondary
-    secondaryContainer = p.secondaryContainer
-    fgSecondaryContainer = p.fgSecondaryContainer
-    tertiary = p.tertiary
-    fgTertiary = p.fgTertiary
-    tertiaryContainer = p.tertiaryContainer
-    fgTertiaryContainer = p.fgTertiaryContainer
-    outline = p.outline
-    outlineVariant = p.outlineVariant
-    error = p.error
-    fgError = p.fgError
-    errorContainer = p.errorContainer
-    fgErrorContainer = p.fgErrorContainer
-    inverseSurface = p.inverseSurface
-    inverseFgSurface = p.inverseFgSurface
-    inversePrimary = p.inversePrimary
-    scrim = p.scrim
-    shadow = p.shadow
-    altSurface = p.altSurface
-    altPrimary = p.altPrimary
-    altSecondary = p.altSecondary
-    altTertiary = p.altTertiary
-    altFgSurface = p.altFgSurface
+    ThemePalette.applyPalette(root, p)
 
     if (p.wallpaper) activeWallpaper = p.wallpaper
     else if (pendingWallpaper) activeWallpaper = pendingWallpaper

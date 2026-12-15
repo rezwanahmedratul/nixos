@@ -51,6 +51,8 @@ in
           test -d "${shellRoot}/modules/$subdir"
           test -n "$(find "${shellRoot}/modules/$subdir" -maxdepth 1 -name '*.qml' -print -quit)"
         done
+        test -f "${shellRoot}/services/internal/ThemePalette.js"
+        test -f "${shellRoot}/services/internal/LockSystemBridge.qml"
         test ! -e "${shellRoot}/services/PluginRegistry.qml"
 
         if grep -rnE 'PluginRegistry|OMANIX_PATH|colors\.toml' "${shellRoot}"; then
@@ -79,6 +81,7 @@ in
             --uncreatable-type disable \
             -I "${shellRoot}" \
             -I "${shellRoot}/services" \
+            -I "${shellRoot}/services/internal" \
             -I "${shellRoot}/modules" \
             -I "${shellRoot}/modules/controlcenter" \
             -I "${shellRoot}/modules/launcher" \

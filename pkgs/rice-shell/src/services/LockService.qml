@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
 import Quickshell.Wayland
+import "internal"
 
 QtObject {
   id: root
@@ -16,8 +17,8 @@ QtObject {
   property bool pendingSessionLock: false
   property bool authenticatingPassword: false
   property bool fingerprintAuthenticating: false
-  property bool passwordPamConfigured: false
-  property bool fingerprintConfigured: false
+  readonly property bool passwordPamConfigured: _bridge.passwordPamConfigured
+  readonly property bool fingerprintConfigured: _bridge.fingerprintConfigured
   property string enteredPassword: ""
   property string pendingPassword: ""
   property string failureMessage: ""
@@ -26,11 +27,6 @@ QtObject {
   property int backgroundVersion: 0
   property string lastEvent: "init"
   property string lastEventAt: ""
-  property bool strandedLock: false
-  property bool strandedLockResolved: false
-  property double blankTimerArmedAt: 0
-  readonly property int strandedLockRetryBudget: 20
-  property int strandedLockRetryRemaining: 20
 
   readonly property bool locked: lockRequested || _sessionLock.locked || _sessionLock.secure
   readonly property bool secure: _sessionLock.secure
@@ -80,11 +76,15 @@ QtObject {
       }
       return
     }
-    if (!_readlinkProc.running) _readlinkProc.running = true
+    _bridge.refreshBackground()
   }
 
   function refreshFingerprintStatus() {
-    if (!_fingerprintCheckProc.running) _fingerprintCheckProc.running = true
+    _bridge.refreshFingerprintStatus()
+  }
+
+  function runWake() {
+    _bridge.runWake()
   }
 
   function queueSessionLock() {
@@ -113,25 +113,6 @@ QtObject {
     syncShellState()
   }
 
-  function checkStrandedLock() {
-    if (strandedLockResolved || _strandedLockCheckProc.running) return
-
-    if (currentlyLocked()) {
-      strandedLockResolved = true
-      return
-    }
-
-    _strandedLockCheckProc.running = true
-  }
-
-  function recoverStrandedLock() {
-    if (!strandedLock || currentlyLocked() || !passwordPamConfigured) return
-
-    strandedLock = false
-    logEvent("lock-stranded: recovering")
-    beginLock()
-  }
-
   function resetAuthenticationState() {
     enteredPassword = ""
     pendingPassword = ""
@@ -144,24 +125,6 @@ QtObject {
     if (_fingerprintPam.active) _fingerprintPam.abort()
   }
 
-  function rearmStrandedLockRetry() {
-    if (!strandedLockResolved) strandedLockRetryRemaining = strandedLockRetryBudget
-  }
-
-  function armBlankTimer() {
-    blankTimerArmedAt = Date.now()
-    _idleBlankTimer.restart()
-  }
-
-  function runWake() {
-    if (!_wakeProcess.running) _wakeProcess.running = true
-    if (lockRequested) armBlankTimer()
-  }
-
-  function runBlank() {
-    if (!_blankProcess.running) _blankProcess.running = true
-  }
-
   function beginLock() {
     if (!passwordPamConfigured) {
       logEvent("lock-denied: missing-pam")
@@ -172,7 +135,7 @@ QtObject {
     resetAuthenticationState()
     lockRequested = true
     syncShellState()
-    armBlankTimer()
+    _bridge.armBlankTimer()
     logEvent("lock-requested")
     queueSessionLock()
 
@@ -192,18 +155,18 @@ QtObject {
     _sessionLockStabilizeTimer.stop()
     _pendingSessionLockTimer.stop()
     resetAuthenticationState()
-    _idleBlankTimer.stop()
+    _bridge.stopBlankTimer()
     _sessionLock.locked = false
     syncShellState()
     logEvent("unlocked")
-    runWake()
+    _bridge.runWake()
   }
 
   function submitPassword(value) {
     const password = String(value || "")
     if (!lockRequested || authenticatingPassword || password.length === 0) return
 
-    runWake()
+    _bridge.runWake()
     pendingPassword = password
     failureMessage = ""
     authenticatingPassword = true
@@ -229,7 +192,7 @@ QtObject {
     pendingPassword = ""
     failedAttempts += 1
     failureMessage = "Authentication failed (" + failedAttempts + ")"
-    runWake()
+    _bridge.runWake()
   }
 
   function startFingerprint() {
@@ -255,24 +218,45 @@ QtObject {
 
   onAuthenticatingPasswordChanged: {
     if (!lockRequested) return
-    if (authenticatingPassword) _idleBlankTimer.stop()
-    else armBlankTimer()
+    if (authenticatingPassword) _bridge.stopBlankTimer()
+    else _bridge.armBlankTimer()
   }
 
   onPasswordPamConfiguredChanged: {
-    if (!passwordPamConfigured) return
-
-    strandedLock = false
-    strandedLockResolved = false
-    rearmStrandedLockRetry()
-    checkStrandedLock()
+    if (passwordPamConfigured) _bridge.resetStrandedLockTracking()
   }
 
   Component.onCompleted: {
     refreshBackground()
     refreshFingerprintStatus()
-    checkStrandedLock()
+    _bridge.checkStrandedLock()
     syncShellState()
+  }
+
+  readonly property LockSystemBridge _bridge: LockSystemBridge {
+    currentWallpaperLink: root.currentWallpaperLink
+    lockRequested: root.lockRequested
+    authenticatingPassword: root.authenticatingPassword
+    currentlyLocked: root.currentlyLocked()
+
+    onWallpaperResolved: function(nextPath) {
+      if (nextPath !== root.backgroundPath) {
+        root.backgroundPath = nextPath
+        root.backgroundVersion += 1
+      }
+    }
+
+    onFingerprintStatusUpdated: function(configured) {
+      if (root.lockRequested && configured) root.startFingerprint()
+      else if (!configured && root._fingerprintPam.active) root._fingerprintPam.abort()
+    }
+
+    onStrandedLockDetected: {
+      if (!root.currentlyLocked() && root.passwordPamConfigured) {
+        root.logEvent("lock-stranded: recovering")
+        root.beginLock()
+      }
+    }
   }
 
   readonly property WlSessionLock _sessionLock: WlSessionLock {
@@ -306,9 +290,9 @@ QtObject {
         root._sessionLockStabilizeTimer.stop()
         root._pendingSessionLockTimer.stop()
         root.resetAuthenticationState()
-        root._idleBlankTimer.stop()
+        root._bridge.stopBlankTimer()
         root.syncShellState()
-        root.runWake()
+        root._bridge.runWake()
       }
     }
 
@@ -363,88 +347,6 @@ QtObject {
     onTriggered: root.startFingerprint()
   }
 
-  readonly property Process _readlinkProc: Process {
-    command: ["readlink", "-f", root.currentWallpaperLink]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        const next = String(text || "").trim()
-        if (next && next !== root.backgroundPath) {
-          root.backgroundPath = next
-          root.backgroundVersion += 1
-        }
-      }
-    }
-  }
-
-  readonly property Process _fingerprintCheckProc: Process {
-    command: [
-      "sh",
-      "-c",
-      "if [ -f /etc/pam.d/rice-lock-fingerprint ] && command -v fprintd-list >/dev/null 2>&1 && fprintd-list \"$USER\" 2>/dev/null | grep -qi finger; then echo yes; else echo no; fi"
-    ]
-    stdout: StdioCollector {
-      id: fingerprintCheckStdout
-      waitForEnd: true
-    }
-    onExited: {
-      root.fingerprintConfigured = String(fingerprintCheckStdout.text || "").trim() === "yes"
-      if (root.lockRequested && root.fingerprintConfigured) root.startFingerprint()
-      else if (!root.fingerprintConfigured && root._fingerprintPam.active) root._fingerprintPam.abort()
-    }
-  }
-
-  readonly property Process _strandedLockCheckProc: Process {
-    command: [
-      "sh",
-      "-c",
-      "monitors=$(hyprctl -j monitors 2>/dev/null) || exit 2; " +
-      "state=$(printf '%s\\n' \"$monitors\" | jq '" +
-      "def blockers: .solitaryBlockedBy // []; " +
-      "def readable: blockers | index(\"WORKSPACE\") | not; " +
-      "if any(.[]; blockers | index(\"LOCK\")) then 0 " +
-      "elif any(.[]; readable) then 1 " +
-      "else 2 end' 2>/dev/null) || exit 2; " +
-      "case \"$state\" in 0) ;; 1) exit 1 ;; *) exit 2 ;; esac; " +
-      "if pgrep -u \"$(id -u)\" -x '\\.?(quickshell|qs|hyprlock)(-wr.*)?' 2>/dev/null | grep -qvxF \"$PPID\"; then exit 2; fi; " +
-      "exit 0"
-    ]
-    onExited: function(exitCode) {
-      if (exitCode === 2) return
-
-      root.strandedLockResolved = true
-      root.strandedLock = exitCode === 0 && !root.currentlyLocked()
-      root.recoverStrandedLock()
-    }
-  }
-
-  readonly property Process _wakeProcess: Process {
-    command: [
-      "sh",
-      "-c",
-      "hyprctl monitors -j 2>/dev/null | jq -e '[.[] | select(.disabled == false)] | length > 0 and all(.dpmsStatus)' >/dev/null 2>&1 && exit 0; " +
-      "hyprctl dispatch dpms on >/dev/null 2>&1 || true"
-    ]
-  }
-
-  readonly property Process _blankProcess: Process {
-    command: ["sh", "-c", "hyprctl dispatch dpms off >/dev/null 2>&1 || true"]
-  }
-
-  readonly property Timer _idleBlankTimer: Timer {
-    interval: 30000
-    repeat: false
-    onTriggered: {
-      if (Date.now() - root.blankTimerArmedAt > interval + 2000) {
-        root.armBlankTimer()
-        return
-      }
-      if (root.lockRequested && !root.authenticatingPassword) {
-        root.runBlank()
-      }
-    }
-  }
-
   readonly property Timer _sessionLockStabilizeTimer: Timer {
     interval: 500
     repeat: false
@@ -457,23 +359,12 @@ QtObject {
     onTriggered: root.requestSessionLock()
   }
 
-  readonly property Timer _strandedLockRetryTimer: Timer {
-    interval: 500
-    repeat: true
-    running: !root.strandedLockResolved && root.strandedLockRetryRemaining > 0
-
-    onTriggered: {
-      root.strandedLockRetryRemaining -= 1
-      root.checkStrandedLock()
-    }
-  }
-
   readonly property Connections _screenConnections: Connections {
     target: Quickshell
     function onScreensChanged() {
       root.requestSessionLock()
-      root.rearmStrandedLockRetry()
-      root.checkStrandedLock()
+      root._bridge.rearmStrandedLockRetry()
+      root._bridge.checkStrandedLock()
     }
   }
 
@@ -482,16 +373,6 @@ QtObject {
     function onPaletteCommitted() {
       root.refreshBackground()
     }
-  }
-
-  readonly property FileView _pamPasswordFile: FileView {
-    path: "/etc/pam.d/rice-lock-password"
-    preload: true
-    watchChanges: true
-    printErrors: false
-    onLoaded: root.passwordPamConfigured = true
-    onLoadFailed: root.passwordPamConfigured = false
-    onFileChanged: reload()
   }
 
   readonly property IpcHandler _lockIpc: IpcHandler {
