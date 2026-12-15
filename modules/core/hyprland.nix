@@ -1,0 +1,119 @@
+{
+  config,
+  lib,
+  ...
+}: let
+  isVm = config.nixos.hardware.profile == "vm";
+  softwareRender = isVm && config.nixos.hardware.vm.softwareRender;
+in {
+  options.nixos = {
+    hyprland = {
+      monitors = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [", preferred, auto, 1"];
+        description = "Hyprland monitor definitions ('output, mode, position, scale').";
+      };
+
+      blur.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Hyprland window and layer blur.";
+      };
+
+      shadow.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Hyprland window drop shadows.";
+      };
+
+      animations.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Hyprland animations.";
+      };
+
+      touchpad.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Hyprland touchpad settings and gestures.";
+      };
+    };
+
+    idle = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable hypridle idle timeouts (dim, lock, DPMS off, suspend) for this Host.";
+      };
+
+      dimTimeout = lib.mkOption {
+        type = lib.types.int;
+        default = 150;
+        description = "Idle timeout in seconds before dimming the display backlight.";
+      };
+
+      lockTimeout = lib.mkOption {
+        type = lib.types.int;
+        default = 300;
+        description = "Idle timeout in seconds before locking the Desktop Shell session.";
+      };
+
+      dpmsTimeout = lib.mkOption {
+        type = lib.types.int;
+        default = 330;
+        description = "Idle timeout in seconds before turning displays off via DPMS.";
+      };
+
+      suspendTimeout = lib.mkOption {
+        type = lib.types.int;
+        default = 900;
+        description = "Idle timeout in seconds before suspending the Host.";
+      };
+    };
+  };
+
+  config = {
+    programs.hyprland = {
+      enable = true;
+      withUWSM = false;
+      xwayland.enable = true;
+    };
+
+    security.polkit.enable = true;
+
+    # Hyprland NixOS module owns xdg.portal exclusively (xdg-desktop-portal-hyprland
+    # via programs.hyprland.portalPackage + gtk fallback via wayland-session.nix).
+    xdg.portal = {
+      enable = true;
+      configPackages = lib.mkDefault [config.programs.hyprland.package];
+    };
+
+    environment.sessionVariables =
+      {
+        NIXOS_OZONE_WL = "1";
+        ELECTRON_OZONE_PLATFORM_HINT = "wayland";
+        QT_QPA_PLATFORM = "wayland;xcb";
+        QT_WAYLAND_DISABLE_WINDOWDECORATION = "1";
+        GDK_BACKEND = "wayland,x11,*";
+        CLUTTER_BACKEND = "wayland";
+        MOZ_ENABLE_WAYLAND = "1";
+        XDG_SESSION_TYPE = "wayland";
+        XDG_CURRENT_DESKTOP = "Hyprland";
+        XDG_SESSION_DESKTOP = "Hyprland";
+      }
+      // lib.optionalAttrs softwareRender {
+        WLR_RENDERER_ALLOW_SOFTWARE = "1";
+        LIBGL_ALWAYS_SOFTWARE = "1";
+      };
+
+    # Widen logind's inhibitor delay window to 15s so the lock-before-sleep user
+    # service can lock WlSessionLock and verify `secure == true` before suspend.
+    services.logind.settings.Login = {
+      InhibitDelayMaxSec = 15;
+      HandleLidSwitch = "suspend";
+      HandleLidSwitchExternalPower = "suspend";
+      HandleLidSwitchDocked = "ignore";
+      HandlePowerKey = "ignore";
+    };
+  };
+}

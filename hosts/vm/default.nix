@@ -1,6 +1,6 @@
 {...}: {
   imports = [
-    ../../profiles/vm.nix
+    ../../profiles/vm
     ./hardware.nix
   ];
 

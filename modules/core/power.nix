@@ -5,7 +5,20 @@
 }: let
   backend = config.nixos.power.backend;
 in {
-  services = {
+  options.nixos.power = {
+    backend = lib.mkOption {
+      type = lib.types.enum [
+        "ppd"
+        "tlp"
+        "auto-cpufreq"
+        "none"
+      ];
+      default = "none";
+      description = "Power management backend service for this Host (ppd, tlp, auto-cpufreq, or none).";
+    };
+  };
+
+  config.services = {
     power-profiles-daemon.enable = backend == "ppd";
 
     tlp = {

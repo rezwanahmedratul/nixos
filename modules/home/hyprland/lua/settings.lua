@@ -107,7 +107,8 @@ hl.config({
   },
 
   input = {
-    kb_layout = "us",
+    kb_layout = cfg.keyboardLayout or "us",
+    kb_variant = cfg.keyboardVariant or "",
     kb_options = "",
     numlock_by_default = false,
     repeat_delay = 300,

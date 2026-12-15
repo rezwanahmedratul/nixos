@@ -11,6 +11,18 @@ in {
     inputs.nix-flatpak.nixosModules.nix-flatpak
   ];
 
+  options.nixos.services = {
+    nfs.enable = lib.mkEnableOption "NFS server and rpcbind";
+
+    printing.enable = lib.mkEnableOption "CUPS printing, Avahi mDNS, and IPP-over-USB";
+
+    syncthing.enable = lib.mkEnableOption "Syncthing continuous file synchronization";
+
+    thunar.enable = lib.mkEnableOption "Thunar file manager and archive/volume plugins";
+
+    flatpak.enable = lib.mkEnableOption "Flatpak support via nix-flatpak";
+  };
+
   config = lib.mkMerge [
     (lib.mkIf cfg.nfs.enable {
       services = {
@@ -59,6 +71,10 @@ in {
         enable = true;
         update.onActivation = true;
       };
+    })
+
+    (lib.mkIf config.nixos.apps.localsend.enable {
+      programs.localsend.enable = true;
     })
   ];
 }

@@ -1,6 +1,6 @@
 {...}: {
   imports = [
-    ../../profiles/intel.nix
+    ../../profiles/intel
     ./hardware.nix
   ];
 
@@ -8,6 +8,7 @@
     host = "firefly";
     user = "ratul";
 
+    locale.timeZone = "Asia/Dhaka";
     network.hostId = "5ab03f50";
     power.backend = "ppd";
     terminal.default = "alacritty";

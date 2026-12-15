@@ -12,7 +12,7 @@ inputs.nixpkgs.lib.nixosSystem {
   };
   modules =
     [
-      ../modules/nixos
+      ../modules/core
       inputs.home-manager.nixosModules.home-manager
       {
         nixpkgs.overlays = [self.overlays.default];

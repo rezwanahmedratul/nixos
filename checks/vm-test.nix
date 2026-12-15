@@ -16,7 +16,7 @@ pkgs.testers.runNixOSTest {
 
   nodes.vm = {lib, ...}: {
     imports = [
-      ../modules/nixos
+      ../modules/core
       inputs.home-manager.nixosModules.home-manager
       ../hosts/vm
       {

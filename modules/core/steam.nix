@@ -25,6 +25,8 @@
     steam-unwrapped = steamUnwrappedPatched;
   };
 in {
+  options.nixos.services.steam.enable = lib.mkEnableOption "Steam with gamescope, gamemode, mangohud, and Hyprland GPU flag stripping";
+
   config = lib.mkIf cfg.enable {
     hardware.steam-hardware.enable = true;
 

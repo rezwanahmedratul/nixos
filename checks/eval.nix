@@ -377,7 +377,7 @@ in {
     posFailed = map (a: a.message) (lib.filter (a: !a.assertion) posCfg.assertions);
     negFailed = map (a: a.message) (lib.filter (a: !a.assertion) negCfg.assertions);
     posDrv = builtins.unsafeDiscardStringContext posCfg.system.build.toplevel.drvPath;
-    ssModuleText = builtins.readFile ../modules/nixos/shadowsocks.nix;
+    ssModuleText = builtins.readFile ../modules/core/shadowsocks.nix;
     omni = posCfg.virtualisation.oci-containers.containers.omniroute;
     ssExec = posCfg.systemd.services.shadowsocks.serviceConfig.ExecStart;
   in
@@ -492,8 +492,8 @@ in {
         nativeBuildInputs = [pkgs.gnugrep];
       } ''
         printf '%s\n' ${lib.escapeShellArg optDrv} > $out
-        grep -q 'PrefersNonDefaultGPU' ${../modules/nixos/steam.nix}
-        grep -q 'X-KDE-RunOnDiscreteGpu' ${../modules/nixos/steam.nix}
+        grep -q 'PrefersNonDefaultGPU' ${../modules/core/steam.nix}
+        grep -q 'X-KDE-RunOnDiscreteGpu' ${../modules/core/steam.nix}
       '';
 
   eval-idle-security = let
@@ -640,13 +640,13 @@ in {
     in
       assert lib.assertMsg (failed == []) "${name} failed assertions: ${lib.concatStringsSep "; " failed}"; drv;
 
-    intelCfg = mkProfileCfg ../profiles/intel.nix [];
-    amdCfg = mkProfileCfg ../profiles/amd.nix [];
-    amdRocmCfg = mkProfileCfg ../profiles/amd.nix [
+    intelCfg = mkProfileCfg ../profiles/intel [];
+    amdCfg = mkProfileCfg ../profiles/amd [];
+    amdRocmCfg = mkProfileCfg ../profiles/amd [
       {nixos.hardware.amd.rocm.enable = true;}
     ];
-    nvidiaCfg = mkProfileCfg ../profiles/nvidia.nix [];
-    nvidiaOverrideCfg = mkProfileCfg ../profiles/nvidia.nix [
+    nvidiaCfg = mkProfileCfg ../profiles/nvidia [];
+    nvidiaOverrideCfg = mkProfileCfg ../profiles/nvidia [
       {
         nixos.hardware.nvidia = {
           open = false;
@@ -654,7 +654,7 @@ in {
         };
       }
     ];
-    nvidiaLaptopCfg = mkProfileCfg ../profiles/nvidia-laptop.nix [
+    nvidiaLaptopCfg = mkProfileCfg ../profiles/nvidia-laptop [
       {
         nixos.hardware.nvidia.prime = {
           intelBusId = "PCI:0:2:0";
@@ -662,7 +662,7 @@ in {
         };
       }
     ];
-    amdNvidiaHybridCfg = mkProfileCfg ../profiles/amd-nvidia-hybrid.nix [
+    amdNvidiaHybridCfg = mkProfileCfg ../profiles/amd-nvidia-hybrid [
       {
         nixos.hardware = {
           nvidia.prime = {
@@ -676,7 +676,7 @@ in {
         };
       }
     ];
-    primeSyncCfg = mkProfileCfg ../profiles/nvidia-laptop.nix [
+    primeSyncCfg = mkProfileCfg ../profiles/nvidia-laptop [
       {
         nixos.hardware.nvidia.prime = {
           mode = "sync";
@@ -685,7 +685,7 @@ in {
         };
       }
     ];
-    primeReverseSyncCfg = mkProfileCfg ../profiles/amd-nvidia-hybrid.nix [
+    primeReverseSyncCfg = mkProfileCfg ../profiles/amd-nvidia-hybrid [
       {
         nixos.hardware.nvidia.prime = {
           mode = "reverseSync";
@@ -694,13 +694,13 @@ in {
         };
       }
     ];
-    vmSynthCfg = mkProfileCfg ../profiles/vm.nix [];
+    vmSynthCfg = mkProfileCfg ../profiles/vm [];
 
-    badNvidiaLaptopNullCfg = mkProfileCfg ../profiles/nvidia-laptop.nix [];
-    badNvidiaLaptopPartialCfg = mkProfileCfg ../profiles/nvidia-laptop.nix [
+    badNvidiaLaptopNullCfg = mkProfileCfg ../profiles/nvidia-laptop [];
+    badNvidiaLaptopPartialCfg = mkProfileCfg ../profiles/nvidia-laptop [
       {nixos.hardware.nvidia.prime.intelBusId = "PCI:0:2:0";}
     ];
-    badAmdHybridNullCfg = mkProfileCfg ../profiles/amd-nvidia-hybrid.nix [];
+    badAmdHybridNullCfg = mkProfileCfg ../profiles/amd-nvidia-hybrid [];
 
     failedMessages = cfg: map (a: a.message) (lib.filter (a: !a.assertion) cfg.assertions);
     assertFailsCleanly = name: cfg:

@@ -73,6 +73,16 @@
     wait -n "''${pids[@]}"
   '';
 in {
+  options.nixos.services.shadowsocks = {
+    enable = lib.mkEnableOption "Shadowsocks client via sops-nix";
+
+    sopsFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "Optional path to a sops-encrypted Shadowsocks JSON/YAML secret file; falls back to sops.defaultSopsFile when null.";
+    };
+  };
+
   config = lib.mkIf cfg.enable {
     assertions = [
       {

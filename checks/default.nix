@@ -54,7 +54,7 @@ in
           host = null;
           extraModules = [
             ../hosts/vm/hardware.nix
-            ../profiles/nvidia.nix
+            ../profiles/nvidia
             {
               nixos = {
                 host = "synth-nvidia";
@@ -69,7 +69,7 @@ in
           host = null;
           extraModules = [
             ../hosts/vm/hardware.nix
-            ../profiles/nvidia-laptop.nix
+            ../profiles/nvidia-laptop
             {
               nixos = {
                 host = "synth-hybrid";
