@@ -7,22 +7,13 @@
   self,
   system,
 }: let
-  vmCfg = self.nixosConfigurations.vm.config;
-  physicalCfg = self.nixosConfigurations.firefly.config;
+  checkLib = import ./lib.nix {
+    inherit inputs lib riceLib self system;
+  };
+  inherit (checkLib) vmCfg physicalCfg nvidiaCfg hybridCfg sddmOverrideCfg;
 
-  sddmOverrideCfg =
-    (riceLib.mkHost {
-      inherit inputs self system;
-      host = "vm";
-      extraModules = [
-        {
-          nixos.theme.sddmWallpaper = lib.mkForce ../assets/wallpapers/moon.png;
-        }
-      ];
-    }).config;
-
-  evalChecks = import ./eval.nix {
-    inherit inputs lib pkgs riceLib self system vmCfg physicalCfg;
+  evalChecks = import ./eval {
+    inherit lib pkgs self checkLib;
   };
 in
   evalChecks
@@ -47,41 +38,7 @@ in
     };
 
     hyprland-lua = import ./hyprland-lua.nix {
-      inherit lib pkgs pkgsWithOverlay vmCfg physicalCfg;
-      nvidiaCfg =
-        (riceLib.mkHost {
-          inherit inputs self system;
-          host = null;
-          extraModules = [
-            ../hosts/vm/hardware.nix
-            ../profiles/nvidia
-            {
-              nixos = {
-                host = "synth-nvidia";
-                user = "ratul";
-              };
-            }
-          ];
-        }).config;
-      hybridCfg =
-        (riceLib.mkHost {
-          inherit inputs self system;
-          host = null;
-          extraModules = [
-            ../hosts/vm/hardware.nix
-            ../profiles/nvidia-laptop
-            {
-              nixos = {
-                host = "synth-hybrid";
-                user = "ratul";
-                hardware.nvidia.prime = {
-                  intelBusId = "PCI:0:2:0";
-                  nvidiaBusId = "PCI:1:0:0";
-                };
-              };
-            }
-          ];
-        }).config;
+      inherit lib pkgs pkgsWithOverlay vmCfg physicalCfg nvidiaCfg hybridCfg;
       wallpaper = vmCfg.nixos.theme.wallpaper;
     };
 
