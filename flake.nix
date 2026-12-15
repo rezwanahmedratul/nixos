@@ -56,6 +56,15 @@
       overlays = [self.overlays.default];
     };
     riceLib = import ./lib {inherit lib;};
+
+    hostEntries = builtins.readDir ./hosts;
+    discoveredHosts = builtins.filter (
+      name:
+        hostEntries.${name}
+        == "directory"
+        && name != "default"
+        && builtins.pathExists (./hosts + "/${name}/default.nix")
+    ) (builtins.attrNames hostEntries);
   in {
     lib = riceLib;
 
@@ -73,17 +82,13 @@
       };
     };
 
-    nixosConfigurations = {
-      firefly = riceLib.mkHost {
-        inherit inputs self system;
-        host = "firefly";
-      };
-
-      vm = riceLib.mkHost {
-        inherit inputs self system;
-        host = "vm";
-      };
-    };
+    nixosConfigurations = builtins.listToAttrs (map (host: {
+        name = host;
+        value = riceLib.mkHost {
+          inherit inputs self system host;
+        };
+      })
+      discoveredHosts);
 
     checks.${system} = import ./checks {
       inherit inputs lib pkgs pkgsWithOverlay riceLib self system;
