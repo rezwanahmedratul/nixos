@@ -1,18 +1,20 @@
 {config, ...}: {
   imports = [
     ./host-context.nix
-    ./ai.nix
-    ./apps.nix
+    ./apps
+    ./cli
+    ./scripts
+    ./media.nix
+    ./toolchains.nix
     ./desktop-shell
     ./hyprland
     ./idle
     ./theme
     ./terminals
-    ./editors/nixvim.nix
+    ./editors/nixvim
     ./shell/zsh.nix
     ./toolkits
     ./browsers
-    ./packages.nix
     ./xdg.nix
   ];
 

@@ -1,6 +1,7 @@
 {...}: {
   imports = [
     ./zen.nix
-    ./chromium.nix
   ];
+
+  programs.chromium.enable = true;
 }

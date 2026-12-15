@@ -1,0 +1,28 @@
+{...}: {
+  programs = {
+    lazygit = {
+      enable = true;
+      settings = {
+        disableStartupPopups = true;
+        notARepository = "skip";
+        promptToReturnFromSubprocess = false;
+        update.method = "never";
+        gui = {
+          showListFooter = false;
+          showRandomTip = false;
+          showCommandLog = false;
+          showBottomLine = false;
+          nerdFontsVersion = "3";
+        };
+      };
+    };
+
+    gh = {
+      enable = true;
+      settings = {
+        git_protocol = "https";
+        prompt = "enabled";
+      };
+    };
+  };
+}
