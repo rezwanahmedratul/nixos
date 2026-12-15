@@ -8,6 +8,6 @@
   };
   rice-shell = final.callPackage ./rice-shell {};
   rice-theme = final.callPackage ./rice-theme {
-    generatedTargets = (import ../lib/state.nix {inherit (final) lib;}).generatedTargets;
+    stateLib = import ../lib/state.nix {inherit (final) lib;};
   };
 }

@@ -7,8 +7,12 @@
 }: let
   hmUser = vmCfg.home-manager.users.${vmCfg.nixos.user};
   generatedTargets = self.lib.state.generatedTargets;
+  targets = self.lib.state.targets;
+  badTargetEval = builtins.tryEval (builtins.seq (self.lib.state.generatedPath "/tmp" "nonexistent-target") true);
 in
   assert lib.assertMsg (builtins.length generatedTargets == 12) "lib.state.generatedTargets must list all 12 Theme Engine targets";
+  assert lib.assertMsg (builtins.length targets == 12) "lib.state.targets must declare all 12 Theme Engine targets";
+  assert lib.assertMsg (!badTargetEval.success) "lib.state.generatedPath must reject unknown targets";
     pkgs.runCommand "theme-engine-sandbox" {
       nativeBuildInputs = [
         pkgsWithOverlay.rice-theme

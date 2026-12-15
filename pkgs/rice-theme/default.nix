@@ -9,107 +9,70 @@
   procps,
   bash,
   gnugrep,
-  generatedTargets ? (import ../../lib/state.nix {inherit lib;}).generatedTargets,
-}:
-stdenv.mkDerivation {
-  pname = "rice-theme";
-  version = "0.1.0";
+  stateLib ? (import ../../lib/state.nix {inherit lib;}),
+}: let
+  targets = stateLib.targets;
+  generatedTargets = stateLib.generatedTargets;
+  requiredTemplates = lib.unique (map (t: t.template) targets);
+  matugenConfigTemplate = builtins.toFile "rice-theme-config.toml.in" (stateLib.matugenConfigText "@templatesDir@");
+in
+  stdenv.mkDerivation {
+    pname = "rice-theme";
+    version = "0.1.0";
 
-  src = ./.;
+    src = ./.;
 
-  nativeBuildInputs = [makeWrapper];
+    nativeBuildInputs = [makeWrapper];
 
-  dontConfigure = true;
-  dontBuild = true;
+    dontConfigure = true;
+    dontBuild = true;
 
-  installPhase = ''
-    runHook preInstall
+    installPhase = ''
+      runHook preInstall
 
-    shareDir="$out/share/rice-theme"
-    mkdir -p "$out/bin" "$shareDir/templates"
+      shareDir="$out/share/rice-theme"
+      mkdir -p "$out/bin" "$shareDir/templates"
 
-    cp -r templates/* "$shareDir/templates/"
+      cp -r templates/* "$shareDir/templates/"
 
-    cat > "$shareDir/config.toml" <<EOF
-    [config]
+      for tpl in ${lib.concatStringsSep " " (map lib.escapeShellArg requiredTemplates)}; do
+        if [ ! -f "$shareDir/templates/$tpl" ]; then
+          echo "rice-theme: template '$tpl' missing from $shareDir/templates" >&2
+          exit 1
+        fi
+      done
 
-    [templates.colors_json]
-    input_path = "$shareDir/templates/colors.json.tpl"
-    output_path = "/colors.json"
+      substitute ${matugenConfigTemplate} "$shareDir/config.toml" \
+        --replace-fail "@templatesDir@" "$shareDir/templates"
 
-    [templates.hyprland_colors]
-    input_path = "$shareDir/templates/hyprland-colors.lua.tpl"
-    output_path = "/hyprland-colors.lua"
+      for target in ${lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets)}; do
+        ${gnugrep}/bin/grep -qF "output_path = \"/$target\"" "$shareDir/config.toml" || {
+          echo "rice-theme: generatedTarget '$target' missing from config.toml" >&2
+          exit 1
+        }
+      done
 
-    [templates.alacritty]
-    input_path = "$shareDir/templates/alacritty.toml.tpl"
-    output_path = "/alacritty.toml"
+      substitute rice-theme.sh "$out/bin/rice-theme" \
+        --replace-fail "@shareDir@" "$shareDir" \
+        --replace-fail "@generatedTargets@" ${lib.escapeShellArg (lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets))}
+      chmod 0755 "$out/bin/rice-theme"
 
-    [templates.kitty]
-    input_path = "$shareDir/templates/kitty.conf.tpl"
-    output_path = "/kitty.conf"
+      wrapProgram "$out/bin/rice-theme" \
+        --prefix PATH : "${lib.makeBinPath [
+        bash
+        matugen
+        jq
+        coreutils
+        util-linux
+        procps
+      ]}"
 
-    [templates.ghostty]
-    input_path = "$shareDir/templates/ghostty.tpl"
-    output_path = "/ghostty"
+      runHook postInstall
+    '';
 
-    [templates.osc_colors]
-    input_path = "$shareDir/templates/osc-colors.sh.tpl"
-    output_path = "/osc-colors.sh"
-
-    [templates.tmux_colors]
-    input_path = "$shareDir/templates/tmux-colors.conf.tpl"
-    output_path = "/tmux-colors.conf"
-
-    [templates.nixvim_colors]
-    input_path = "$shareDir/templates/nixvim-colors.lua.tpl"
-    output_path = "/nixvim-colors.lua"
-
-    [templates.gtk3_colors]
-    input_path = "$shareDir/templates/gtk-colors.css.tpl"
-    output_path = "/gtk3-colors.css"
-
-    [templates.gtk4_colors]
-    input_path = "$shareDir/templates/gtk-colors.css.tpl"
-    output_path = "/gtk4-colors.css"
-
-    [templates.qt6ct_colors]
-    input_path = "$shareDir/templates/qt6ct-colors.conf.tpl"
-    output_path = "/qt6ct-colors.conf"
-
-    [templates.zen_colors]
-    input_path = "$shareDir/templates/zen-colors.css.tpl"
-    output_path = "/zen-colors.css"
-    EOF
-
-    for target in ${lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets)}; do
-      ${gnugrep}/bin/grep -qF "output_path = \"/$target\"" "$shareDir/config.toml" || {
-        echo "rice-theme: generatedTarget '$target' missing from config.toml" >&2
-        exit 1
-      }
-    done
-
-    substitute rice-theme.sh "$out/bin/rice-theme" \
-      --replace-fail "@shareDir@" "$shareDir" \
-      --replace-fail "@generatedTargets@" ${lib.escapeShellArg (lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets))}
-    chmod 0755 "$out/bin/rice-theme"
-
-    wrapProgram "$out/bin/rice-theme" \
-      --prefix PATH : "${lib.makeBinPath [
-      bash
-      matugen
-      jq
-      coreutils
-      util-linux
-      procps
-    ]}"
-
-    runHook postInstall
-  '';
-
-  meta = {
-    description = "Material You Theme Engine CLI wrapping matugen for nixos-rice";
-    mainProgram = "rice-theme";
-    platforms = lib.platforms.linux;
-  };
-}
+    meta = {
+      description = "Material You Theme Engine CLI wrapping matugen for nixos-rice";
+      mainProgram = "rice-theme";
+      platforms = lib.platforms.linux;
+    };
+  }
