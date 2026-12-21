@@ -25,18 +25,52 @@ PanelWindow {
 
   property bool showFullDate: false
   readonly property int activeWsId: HyprlandService.activeWorkspaceIdForScreen(barWindow.screen)
+  readonly property color groupFillColor: BarService.transparent
+    ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.72)
+    : Theme.applyAlpha(Theme.layer1, 0.78)
+  readonly property color groupStrokeColor: BarService.transparent
+    ? Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.48)
+    : Theme.applyAlpha(Theme.layer0Border, 0.35)
 
   SystemClock {
     id: sysClock
     precision: SystemClock.Minutes
   }
 
+  Rectangle {
+    id: barStrip
+    anchors.fill: parent
+    color: BarService.transparent ? Qt.rgba(0, 0, 0, 0) : Theme.layer0
+
+    Behavior on color {
+      enabled: Theme.animateColors
+      ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+    }
+
+    Rectangle {
+      id: bottomHairline
+      anchors {
+        left: parent.left
+        right: parent.right
+        bottom: parent.bottom
+      }
+      height: 1
+      color: Theme.applyAlpha(Theme.layer0Border, 0.45)
+      opacity: BarService.transparent ? 0 : 1
+
+      Behavior on opacity {
+        enabled: Theme.animateColors
+        NumberAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+      }
+    }
+  }
+
   Item {
     id: barContainer
     anchors.fill: parent
     anchors.topMargin: Style.barMarginTop
-    anchors.leftMargin: Style.barMarginHorizontal
-    anchors.rightMargin: Style.barMarginHorizontal
+    anchors.leftMargin: Style.spacingMd
+    anchors.rightMargin: Style.spacingMd
 
     // Left: Hyprland workspaces + Active application
     Row {
@@ -47,8 +81,10 @@ PanelWindow {
 
       PillSurface {
         id: workspacePill
+        fillColor: barWindow.groupFillColor
+        strokeColor: barWindow.groupStrokeColor
         implicitHeight: Style.pillHeight
-        implicitWidth: wsRow.implicitWidth + Style.spacingMd * 2
+        implicitWidth: wsRow.implicitWidth + Style.spacingSm * 2
 
         MouseArea {
           anchors.fill: parent
@@ -62,7 +98,7 @@ PanelWindow {
         Row {
           id: wsRow
           anchors.centerIn: parent
-          spacing: Style.spacingXs
+          spacing: 3
 
           Repeater {
             model: HyprlandService.workspaceIds()
@@ -90,6 +126,8 @@ PanelWindow {
       PillSurface {
         id: activeAppPill
         visible: HyprlandService.activeTitle !== ""
+        fillColor: barWindow.groupFillColor
+        strokeColor: barWindow.groupStrokeColor
         implicitHeight: Style.pillHeight
         implicitWidth: Math.min(260, activeAppRow.implicitWidth + Style.spacingMd * 2)
 
@@ -98,13 +136,11 @@ PanelWindow {
           anchors.centerIn: parent
           spacing: Style.spacingSm
 
-          Text {
+          MaterialSymbol {
             anchors.verticalCenter: parent.verticalCenter
-            text: "󰣆"
-            textFormat: Text.PlainText
+            text: "web_asset"
+            iconSize: 15
             color: Theme.primary
-            font.family: Style.monoFamily
-            font.pixelSize: Style.fontSizeIcon
           }
 
           Text {
@@ -127,6 +163,8 @@ PanelWindow {
       id: centerPill
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.verticalCenter: parent.verticalCenter
+      fillColor: barWindow.groupFillColor
+      strokeColor: barWindow.groupStrokeColor
       implicitHeight: Style.pillHeight
       implicitWidth: centerRow.implicitWidth + Style.spacingMd * 2
 
@@ -135,16 +173,54 @@ PanelWindow {
         anchors.centerIn: parent
         spacing: Style.spacingSm
 
-        StatusChip {
+        Rectangle {
           id: clockChip
-          iconText: "󰥔"
-          labelText: Qt.formatDateTime(sysClock.date, barWindow.showFullDate ? "yyyy-MM-dd  HH:mm" : "ddd dd MMM  HH:mm")
-          acceptedButtons: Qt.LeftButton | Qt.RightButton
-          onClicked: function(button) {
-            if (button === Qt.RightButton) {
-              barWindow.showFullDate = !barWindow.showFullDate
-            } else {
-              ShellState.toggleNotifications()
+          implicitWidth: clockRow.implicitWidth + 14
+          implicitHeight: Style.pillHeight - 4
+          radius: height / 2
+          color: clockArea.containsMouse
+            ? Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.10)
+            : "transparent"
+
+          Behavior on color {
+            ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+          }
+
+          Row {
+            id: clockRow
+            anchors.centerIn: parent
+            spacing: 5
+
+            MaterialSymbol {
+              anchors.verticalCenter: parent.verticalCenter
+              text: "schedule"
+              iconSize: 14
+              color: Theme.primary
+            }
+
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              text: Qt.formatDateTime(sysClock.date, barWindow.showFullDate ? "yyyy-MM-dd  HH:mm" : "ddd dd MMM  HH:mm")
+              textFormat: Text.PlainText
+              color: Theme.fgSurface
+              font.family: Style.fontFamily
+              font.pixelSize: Style.fontSizeBody
+              font.weight: Font.Medium
+            }
+          }
+
+          MouseArea {
+            id: clockArea
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+              if (mouse.button === Qt.RightButton) {
+                barWindow.showFullDate = !barWindow.showFullDate
+              } else {
+                ShellState.toggleNotifications()
+              }
             }
           }
         }
@@ -163,23 +239,92 @@ PanelWindow {
           anchors.verticalCenter: parent.verticalCenter
           spacing: 2
 
-          IconButton {
-            iconText: "󰒮"
-            horizontalPadding: 5
-            onClicked: MediaService.previous()
+          Rectangle {
+            id: prevMediaBtn
+            implicitWidth: Style.pillHeight - 6
+            implicitHeight: Style.pillHeight - 6
+            radius: height / 2
+            color: prevMediaArea.containsMouse
+              ? Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.12)
+              : "transparent"
+
+            Behavior on color {
+              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+            }
+
+            MaterialSymbol {
+              anchors.centerIn: parent
+              text: "skip_previous"
+              iconSize: 16
+              color: Theme.fgSurface
+            }
+
+            MouseArea {
+              id: prevMediaArea
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: MediaService.previous()
+            }
           }
 
-          IconButton {
-            iconText: MediaService.isPlaying ? "󰏤" : "󰐊"
-            active: MediaService.isPlaying
-            horizontalPadding: 6
-            onClicked: MediaService.playPause()
+          Rectangle {
+            id: playPauseBtn
+            implicitWidth: Style.pillHeight - 4
+            implicitHeight: Style.pillHeight - 6
+            radius: height / 2
+            color: MediaService.isPlaying
+              ? (playPauseArea.containsMouse ? Qt.lighter(Theme.primaryContainer, 1.12) : Theme.primaryContainer)
+              : (playPauseArea.containsMouse ? Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.12) : "transparent")
+
+            Behavior on color {
+              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+            }
+
+            MaterialSymbol {
+              anchors.centerIn: parent
+              text: MediaService.isPlaying ? "pause" : "play_arrow"
+              iconSize: 16
+              fill: 1
+              color: MediaService.isPlaying ? Theme.fgPrimaryContainer : Theme.fgSurface
+            }
+
+            MouseArea {
+              id: playPauseArea
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: MediaService.playPause()
+            }
           }
 
-          IconButton {
-            iconText: "󰒭"
-            horizontalPadding: 5
-            onClicked: MediaService.next()
+          Rectangle {
+            id: nextMediaBtn
+            implicitWidth: Style.pillHeight - 6
+            implicitHeight: Style.pillHeight - 6
+            radius: height / 2
+            color: nextMediaArea.containsMouse
+              ? Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.12)
+              : "transparent"
+
+            Behavior on color {
+              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+            }
+
+            MaterialSymbol {
+              anchors.centerIn: parent
+              text: "skip_next"
+              iconSize: 16
+              color: Theme.fgSurface
+            }
+
+            MouseArea {
+              id: nextMediaArea
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: MediaService.next()
+            }
           }
 
           StatusChip {
@@ -198,7 +343,7 @@ PanelWindow {
       }
     }
 
-    // Right: System Tray + Network + Audio + Battery + Control Center Trigger
+    // Right: System Tray + Network + Audio + Battery + Notifications + Control Center Trigger
     Row {
       id: rightGroup
       anchors.right: parent.right
@@ -208,6 +353,8 @@ PanelWindow {
       PillSurface {
         id: trayPill
         visible: trayRow.implicitWidth > 0
+        fillColor: barWindow.groupFillColor
+        strokeColor: barWindow.groupStrokeColor
         implicitHeight: Style.pillHeight
         implicitWidth: trayRow.implicitWidth + Style.spacingMd * 2
 
@@ -274,13 +421,15 @@ PanelWindow {
 
       PillSurface {
         id: statusPill
+        fillColor: barWindow.groupFillColor
+        strokeColor: barWindow.groupStrokeColor
         implicitHeight: Style.pillHeight
-        implicitWidth: statusRow.implicitWidth + Style.spacingMd * 2
+        implicitWidth: statusRow.implicitWidth + Style.spacingSm * 2
 
         Row {
           id: statusRow
           anchors.centerIn: parent
-          spacing: Style.spacingXs
+          spacing: 3
 
           StatusChip {
             id: networkChip
@@ -313,28 +462,90 @@ PanelWindow {
             onClicked: ShellState.toggleControlCenter()
           }
 
-          IconButton {
+          Rectangle {
             id: notifButton
-            iconText: ShellState.dndEnabled ? "󰂛" : "󰂚"
-            labelText: NotificationService.historyCount > 0 ? String(NotificationService.historyCount) : ""
-            active: ShellState.notificationsOpen || ShellState.dndEnabled
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            horizontalPadding: 8
-            onClicked: function(button) {
-              if (button === Qt.RightButton) ShellState.dndEnabled = !ShellState.dndEnabled
-              else ShellState.toggleNotifications()
+            readonly property bool active: ShellState.notificationsOpen || ShellState.dndEnabled
+            implicitWidth: Math.max(Style.pillHeight - 4, notifRow.implicitWidth + 14)
+            implicitHeight: Style.pillHeight - 4
+            radius: height / 2
+            color: active
+              ? (notifArea.containsMouse ? Qt.lighter(Theme.primaryContainer, 1.12) : Theme.primaryContainer)
+              : (notifArea.containsMouse ? Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.10) : "transparent")
+
+            Behavior on color {
+              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+            }
+
+            Row {
+              id: notifRow
+              anchors.centerIn: parent
+              spacing: NotificationService.historyCount > 0 ? 4 : 0
+
+              MaterialSymbol {
+                anchors.verticalCenter: parent.verticalCenter
+                text: ShellState.dndEnabled ? "notifications_off" : "notifications"
+                iconSize: 15
+                fill: notifButton.active ? 1 : 0
+                color: notifButton.active ? Theme.fgPrimaryContainer : Theme.fgSurface
+              }
+
+              Text {
+                visible: NotificationService.historyCount > 0
+                anchors.verticalCenter: parent.verticalCenter
+                text: String(NotificationService.historyCount)
+                textFormat: Text.PlainText
+                color: notifButton.active ? Theme.fgPrimaryContainer : Theme.fgSurface
+                font.family: Style.fontFamily
+                font.pixelSize: Style.fontSizeSm
+                font.weight: Font.DemiBold
+              }
+            }
+
+            MouseArea {
+              id: notifArea
+              anchors.fill: parent
+              hoverEnabled: true
+              acceptedButtons: Qt.LeftButton | Qt.RightButton
+              cursorShape: Qt.PointingHandCursor
+              onClicked: function(mouse) {
+                if (mouse.button === Qt.RightButton) ShellState.dndEnabled = !ShellState.dndEnabled
+                else ShellState.toggleNotifications()
+              }
             }
           }
 
-          IconButton {
+          Rectangle {
             id: ccButton
-            iconText: Theme.isDarkMode ? "󰒓" : "󰃟"
-            active: ShellState.controlCenterOpen
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            horizontalPadding: 8
-            onClicked: function(button) {
-              if (button === Qt.RightButton) Theme.toggleMode()
-              else ShellState.toggleControlCenter()
+            readonly property bool active: ShellState.controlCenterOpen
+            implicitWidth: Style.pillHeight - 4
+            implicitHeight: Style.pillHeight - 4
+            radius: height / 2
+            color: active
+              ? (ccArea.containsMouse ? Qt.lighter(Theme.primaryContainer, 1.12) : Theme.primaryContainer)
+              : (ccArea.containsMouse ? Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.10) : "transparent")
+
+            Behavior on color {
+              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+            }
+
+            MaterialSymbol {
+              anchors.centerIn: parent
+              text: Theme.isDarkMode ? "tune" : "light_mode"
+              iconSize: 15
+              fill: ccButton.active ? 1 : 0
+              color: ccButton.active ? Theme.fgPrimaryContainer : Theme.fgSurface
+            }
+
+            MouseArea {
+              id: ccArea
+              anchors.fill: parent
+              hoverEnabled: true
+              acceptedButtons: Qt.LeftButton | Qt.RightButton
+              cursorShape: Qt.PointingHandCursor
+              onClicked: function(mouse) {
+                if (mouse.button === Qt.RightButton) Theme.toggleMode()
+                else ShellState.toggleControlCenter()
+              }
             }
           }
         }

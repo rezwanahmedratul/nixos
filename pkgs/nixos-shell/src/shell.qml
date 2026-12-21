@@ -11,6 +11,7 @@ ShellRoot {
     // Eagerly instantiate all service singletons (including IPC handlers and
     // FileView watchers) even when zero Wayland outputs are attached.
     void Theme.mode
+    void BarService.transparent
     void ShellState.controlCenterOpen
     void LockService.locked
     void HyprlandService.focusedWorkspaceId
@@ -48,6 +49,18 @@ ShellRoot {
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
         if (active) setSource("modules/TopBar.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/ScreenCorners.qml", { screen: modelData })
       }
     }
   }

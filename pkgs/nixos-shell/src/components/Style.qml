@@ -6,8 +6,8 @@ QtObject {
   id: root
 
   readonly property int barHeight: 38
-  readonly property int barMarginHorizontal: 10
-  readonly property int barMarginTop: 6
+  readonly property int barMarginHorizontal: 0
+  readonly property int barMarginTop: 0
   readonly property int pillHeight: 30
   readonly property int pillRadius: 15
   readonly property int chipRadius: 12

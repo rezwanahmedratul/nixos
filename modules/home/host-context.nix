@@ -12,6 +12,7 @@
   hypr = nixos.hyprland or {};
   idle = nixos.idle or {};
   theme = nixos.theme or {};
+  shell = nixos.shell or {};
   term = nixos.terminal or {};
   apps = nixos.apps or {};
   ai = apps.ai or {};
@@ -54,6 +55,12 @@ in {
       wallpaperDir = toString (theme.wallpaperDir or ../../assets/wallpapers);
       mode = theme.mode or "dark";
       scheme = theme.scheme or "tonal-spot";
+    };
+
+    shell = {
+      bar = {
+        transparent = (shell.bar or {}).transparent or false;
+      };
     };
 
     idle = {
