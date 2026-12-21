@@ -146,6 +146,7 @@ local nixos_blur_layers = {
   "nixos-wallpaper",
   "nixos-overview",
   "nixos-keybinds",
+  "nixos-session",
   "notifications",
 }
 

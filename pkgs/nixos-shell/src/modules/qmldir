@@ -11,3 +11,4 @@ WallpaperPicker 1.0 wallpaper/WallpaperPicker.qml
 WindowOverview 1.0 overview/WindowOverview.qml
 KeybindsModal 1.0 KeybindsModal.qml
 ReloadPopup 1.0 ReloadPopup.qml
+SessionScreen 1.0 SessionScreen.qml

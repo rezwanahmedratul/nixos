@@ -392,6 +392,8 @@
       assert(bind_cmds[k]:find("osd showBrightness", 1, true), k .. " must trigger osd showBrightness")
     end
     assert(bind_cmds["CTRL+SUPER+R"] == "nixos-record", "CTRL+SUPER+R must invoke nixos-record wrapper, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
+    assert(bind_cmds["SUPER+ESCAPE"]:find("session toggle", 1, true), "SUPER+ESCAPE must invoke session toggle, got: " .. tostring(bind_cmds["SUPER+ESCAPE"]))
+    assert(not bind_cmds["SUPER+ESCAPE"]:find("launcher power", 1, true), "SUPER+ESCAPE must not invoke launcher power")
 
     -- Verify window & layer rules
     local has_idle_inhibit = false
@@ -413,6 +415,7 @@
       ["nixos-wallpaper"] = false,
       ["nixos-overview"] = false,
       ["nixos-keybinds"] = false,
+      ["nixos-session"] = false,
     }
     for _, r in ipairs(state.layer_rules) do
       if r.no_anim == true then has_selection_no_anim = true end

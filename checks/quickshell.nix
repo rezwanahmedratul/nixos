@@ -43,7 +43,7 @@ in
         for svc in Theme ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService; do
           test -f "${shellRoot}/services/$svc.qml"
         done
-        for mod in BackdropCanvas LockView TopBar NotificationToasts OsdOverlay KeybindsModal ReloadPopup \
+        for mod in BackdropCanvas LockView TopBar NotificationToasts OsdOverlay KeybindsModal ReloadPopup SessionScreen \
           controlcenter/ControlCenter launcher/LauncherModal wallpaper/WallpaperPicker overview/WindowOverview; do
           test -f "${shellRoot}/modules/$mod.qml"
         done
@@ -228,6 +228,21 @@ in
         test "$(qs_ipc wallpaper close)" = "false"
         test "$(qs_ipc keybinds toggle)" = "true"
         test "$(qs_ipc keybinds close)" = "false"
+        test "$(qs_ipc session toggle)" = "true"
+        test "$(qs_ipc session toggle)" = "false"
+        test "$(qs_ipc session open)" = "true"
+        test "$(qs_ipc session close)" = "false"
+        # Verify mutual exclusion with launcher and controlCenter via closeTransientPopups
+        test "$(qs_ipc controlCenter open)" = "true"
+        test "$(qs_ipc session open)" = "true"
+        test "$(qs_ipc controlCenter toggle)" = "true"
+        test "$(qs_ipc session toggle)" = "true"
+        test "$(qs_ipc launcher toggle)" = "true"
+        test "$(qs_ipc session open)" = "true"
+        test "$(qs_ipc launcher toggle)" = "true"
+        test "$(qs_ipc session toggle)" = "true"
+        test "$(qs_ipc launcher close)" = "false"
+        test "$(qs_ipc session close)" = "false"
         test "$(qs_ipc idle toggleStayAwake)" = "true"
         qs_ipc idle status | jq -e '.stayAwake == true' >/dev/null
         test "$(qs_ipc idle toggleStayAwake)" = "false"
