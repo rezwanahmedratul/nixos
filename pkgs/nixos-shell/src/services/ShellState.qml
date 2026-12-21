@@ -17,6 +17,7 @@ QtObject {
   property bool stayAwake: false
   property bool keybindsOpen: false
   property bool sessionOpen: false
+  property bool mediaControlsOpen: false
 
   property bool _pendingHypridleSync: false
   property bool _pendingHypridleAwake: false
@@ -31,6 +32,7 @@ QtObject {
     if (exceptName !== "wallpaper") wallpaperOpen = false
     if (exceptName !== "keybinds") keybindsOpen = false
     if (exceptName !== "session") sessionOpen = false
+    if (exceptName !== "media") mediaControlsOpen = false
   }
 
   function toggleControlCenter() {
@@ -85,6 +87,24 @@ QtObject {
     if (next) closeTransientPopups("session")
     sessionOpen = next
     return next
+  }
+
+  function toggleMediaControls() {
+    const next = !mediaControlsOpen
+    if (next) closeTransientPopups("media")
+    mediaControlsOpen = next
+    return next
+  }
+
+  function openMediaControls() {
+    closeTransientPopups("media")
+    mediaControlsOpen = true
+    return true
+  }
+
+  function closeMediaControls() {
+    mediaControlsOpen = false
+    return false
   }
 
   function setStayAwake(enabled) {

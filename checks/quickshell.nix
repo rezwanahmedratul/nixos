@@ -43,7 +43,7 @@ in
         for svc in Theme BarService ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService; do
           test -f "${shellRoot}/services/$svc.qml"
         done
-        for mod in BackdropCanvas LockView TopBar ScreenCorners NotificationToasts OsdOverlay KeybindsModal ReloadPopup SessionScreen \
+        for mod in BackdropCanvas LockView TopBar ScreenCorners MediaControls NotificationToasts OsdOverlay KeybindsModal ReloadPopup SessionScreen \
           controlcenter/ControlCenter launcher/LauncherModal wallpaper/WallpaperPicker overview/WindowOverview; do
           test -f "${shellRoot}/modules/$mod.qml"
         done
@@ -301,7 +301,40 @@ in
         qs_ipc idle status | jq -e '.stayAwake == true' >/dev/null
         test "$(qs_ipc idle toggleStayAwake)" = "false"
         qs_ipc idle status | jq -e '.stayAwake == false' >/dev/null
-        qs_ipc media status | jq -e 'has("hasMedia") and has("playing")' >/dev/null
+        qs_ipc media status | jq -e '
+          has("open") and .open == false
+          and has("hasMedia") and has("playing")
+          and has("playerCount") and has("selectedPlayerIndex")
+          and has("position") and has("length") and has("canSeek")
+        ' >/dev/null
+        test "$(qs_ipc media toggle)" = "true"
+        qs_ipc media status | jq -e '.open == true' >/dev/null
+        test "$(qs_ipc media toggle)" = "false"
+        qs_ipc media status | jq -e '.open == false' >/dev/null
+        test "$(qs_ipc media open)" = "true"
+        qs_ipc media status | jq -e '.open == true' >/dev/null
+        test "$(qs_ipc media close)" = "false"
+        qs_ipc media status | jq -e '.open == false' >/dev/null
+        # Verify media popup mutual exclusion with controlCenter, session, and launcher
+        test "$(qs_ipc controlCenter open)" = "true"
+        test "$(qs_ipc media open)" = "true"
+        qs_ipc media status | jq -e '.open == true' >/dev/null
+        test "$(qs_ipc controlCenter toggle)" = "true"
+        qs_ipc media status | jq -e '.open == false' >/dev/null
+        test "$(qs_ipc session open)" = "true"
+        test "$(qs_ipc media open)" = "true"
+        qs_ipc media status | jq -e '.open == true' >/dev/null
+        test "$(qs_ipc session toggle)" = "true"
+        qs_ipc media status | jq -e '.open == false' >/dev/null
+        test "$(qs_ipc launcher toggle)" = "true"
+        test "$(qs_ipc media open)" = "true"
+        qs_ipc media status | jq -e '.open == true' >/dev/null
+        test "$(qs_ipc launcher toggle)" = "true"
+        qs_ipc media status | jq -e '.open == false' >/dev/null
+        test "$(qs_ipc launcher close)" = "false"
+        test "$(qs_ipc controlCenter close)" = "false"
+        test "$(qs_ipc session close)" = "false"
+        test "$(qs_ipc media close)" = "false"
 
         # Exercise WlSessionLock IPC & missing-PAM safety guard (offscreen without /etc/pam.d/nixos-lock-password)
         lock_target_count="$(grep -rnE 'target:[[:space:]]*"lock"' "${shellRoot}" | wc -l)"

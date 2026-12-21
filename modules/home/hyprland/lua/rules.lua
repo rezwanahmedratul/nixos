@@ -139,6 +139,7 @@ hl.layer_rule({
 local nixos_blur_layers = {
   "quickshell",
   "nixos-bar",
+  "nixos-media-controls",
   "nixos-control-center",
   "nixos-toasts",
   "nixos-osd",
