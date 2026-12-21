@@ -31,7 +31,7 @@ in
       STATE_ROOT="$XDG_STATE_HOME/nixos-desktop"
       GEN_DIR="$STATE_ROOT/generated"
       DEFAULT_WP=${lib.escapeShellArg "${vmCfg.nixos.theme.wallpaper}"}
-      ALT_WP=${lib.escapeShellArg "${../assets/wallpapers/moon.png}"}
+      ALT_WP=${lib.escapeShellArg "${../assets/wallpapers/granite_waves.png}"}
       ALT_WP2=${lib.escapeShellArg "${../assets/wallpapers}/Cyan Landscape.jpg"}
 
       run_activation() {
@@ -89,21 +89,51 @@ in
 
       # Validate colors.json schema & absence of ^on[A-Z] keys
       jq -e --arg wp "$(readlink -f "$ALT_WP")" '
+        def is_hex: type == "string" and test("^#[0-9a-fA-F]{6}$");
         .mode == "light"
         and .isDarkMode == false
         and .scheme == "vibrant"
         and .wallpaper == $wp
-        and (.colors.primary | test("^#[0-9a-fA-F]{6}$"))
-        and (.colors.fgSurface | test("^#[0-9a-fA-F]{6}$"))
-        and (.colors.altSurface | test("^#[0-9a-fA-F]{6}$"))
+        and (.colors.primary | is_hex)
+        and (.colors.surfaceTint | is_hex)
+        and (.colors.fgSurface | is_hex)
+        and (.colors.altSurface | is_hex)
+        and (.colors.success | is_hex)
+        and (.colors.fgSuccess | is_hex)
+        and (.colors.successContainer | is_hex)
+        and (.colors.fgSuccessContainer | is_hex)
+        and (.colors.primaryFixed | is_hex)
+        and (.colors.primaryFixedDim | is_hex)
+        and (.colors.fgPrimaryFixed | is_hex)
+        and (.colors.fgPrimaryFixedVariant | is_hex)
+        and (.colors.secondaryFixed | is_hex)
+        and (.colors.secondaryFixedDim | is_hex)
+        and (.colors.fgSecondaryFixed | is_hex)
+        and (.colors.fgSecondaryFixedVariant | is_hex)
+        and (.colors.tertiaryFixed | is_hex)
+        and (.colors.tertiaryFixedDim | is_hex)
+        and (.colors.fgTertiaryFixed | is_hex)
+        and (.colors.fgTertiaryFixedVariant | is_hex)
         and ([paths | .[-1] | strings | select(test("^on[A-Z]"))] | length == 0)
       ' "$GEN_DIR/colors.json" >/dev/null
 
-      # Validate scheme-* prefix normalization too
+      # Validate scheme-* prefix normalization and dark semantic success tokens
       nixos-theme "$ALT_WP2" dark scheme-expressive
       inode_after2="$(stat -c %i "$GEN_DIR/colors.json")"
       test "$inode_before" = "$inode_after2"
       jq -e --arg wp "$(readlink -f "$ALT_WP2")" '.wallpaper == $wp and .mode == "dark" and .scheme == "expressive"' "$STATE_ROOT/state.json" >/dev/null
+      jq -e '
+        def is_hex: type == "string" and test("^#[0-9a-fA-F]{6}$");
+        .mode == "dark"
+        and .isDarkMode == true
+        and (.colors.surfaceTint | is_hex)
+        and (.colors.success | is_hex)
+        and (.colors.fgSuccess | is_hex)
+        and (.colors.successContainer | is_hex)
+        and (.colors.fgSuccessContainer | is_hex)
+        and (.colors.primaryFixed | is_hex)
+        and ([paths | .[-1] | strings | select(test("^on[A-Z]"))] | length == 0)
+      ' "$GEN_DIR/colors.json" >/dev/null
 
       # Validate Lua targets
       luac -p "$GEN_DIR/hyprland-colors.lua"

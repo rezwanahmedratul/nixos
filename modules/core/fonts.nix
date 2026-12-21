@@ -9,6 +9,7 @@
       liberation_ttf
       maple-mono.NF
       material-icons
+      material-symbols
       nerd-fonts.fira-mono
       nerd-fonts.jetbrains-mono
       nerd-fonts.ubuntu

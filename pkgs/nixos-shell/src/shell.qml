@@ -109,4 +109,10 @@ ShellRoot {
     active: Quickshell.screens.length > 0
     source: "modules/KeybindsModal.qml"
   }
+
+  // Reload status feedback popup (success/failure signals)
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/ReloadPopup.qml"
+  }
 }

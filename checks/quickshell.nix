@@ -43,10 +43,11 @@ in
         for svc in Theme ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService; do
           test -f "${shellRoot}/services/$svc.qml"
         done
-        for mod in BackdropCanvas LockView TopBar NotificationToasts OsdOverlay KeybindsModal \
+        for mod in BackdropCanvas LockView TopBar NotificationToasts OsdOverlay KeybindsModal ReloadPopup \
           controlcenter/ControlCenter launcher/LauncherModal wallpaper/WallpaperPicker overview/WindowOverview; do
           test -f "${shellRoot}/modules/$mod.qml"
         done
+        test -f "${shellRoot}/components/MaterialSymbol.qml"
         for subdir in controlcenter launcher wallpaper overview; do
           test -d "${shellRoot}/modules/$subdir"
           test -f "${shellRoot}/modules/$subdir/qmldir"
@@ -114,6 +115,9 @@ in
         expected_wp="$(jq -r '.wallpaper' "$COLORS_JSON")"
         expected_primary="$(jq -r '.colors.primary' "$COLORS_JSON")"
         expected_fg_surface="$(jq -r '.colors.fgSurface' "$COLORS_JSON")"
+        expected_surface_tint="$(jq -r '.colors.surfaceTint' "$COLORS_JSON")"
+        expected_success="$(jq -r '.colors.success' "$COLORS_JSON")"
+        expected_primary_fixed="$(jq -r '.colors.primaryFixed' "$COLORS_JSON")"
 
         QS_LOG="$TMPDIR/quickshell-offscreen.log"
         env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
@@ -182,12 +186,30 @@ in
         printf '%s\n' "$theme_status" | jq -e \
           --arg wp "$expected_wp" \
           --arg primary "$expected_primary" \
-          --arg fg "$expected_fg_surface" '
+          --arg fg "$expected_fg_surface" \
+          --arg tint "$expected_surface_tint" \
+          --arg success "$expected_success" \
+          --arg pfixed "$expected_primary_fixed" '
           .mode == "dark"
           and .scheme == "tonal-spot"
           and .activeWallpaper == $wp
           and (.primary | ascii_downcase) == ($primary | ascii_downcase)
           and (.fgSurface | ascii_downcase) == ($fg | ascii_downcase)
+          and (.surfaceTint | ascii_downcase) == ($tint | ascii_downcase)
+          and (.success | ascii_downcase) == ($success | ascii_downcase)
+          and (.primaryFixed | ascii_downcase) == ($pfixed | ascii_downcase)
+          and has("fgSuccess")
+          and has("successContainer")
+          and has("fgSuccessContainer")
+          and has("secondaryFixed")
+          and has("tertiaryFixed")
+          and has("layer0")
+          and has("layer1")
+          and has("layer2")
+          and has("layer3")
+          and (.wallpaperVibrancy | type == "number")
+          and (.backgroundTransparency | type == "number")
+          and (.contentTransparency | type == "number")
         ' >/dev/null || { echo "FAIL theme_status=$theme_status expected_wp=$expected_wp expected_primary=$expected_primary expected_fg=$expected_fg_surface" >&2; exit 1; }
 
         test "$(qs_ipc controlCenter toggle)" = "true"

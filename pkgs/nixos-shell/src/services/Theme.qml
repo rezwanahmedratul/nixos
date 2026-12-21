@@ -52,6 +52,7 @@ QtObject {
   // Active Material You tokens (zero on<Capital> property names; foregrounds use fg*)
   property color sourceColor: "#6750a4"
   property color surface: "#141218"
+  property color surfaceTint: "#d0bcff"
   property color surfaceDim: "#141218"
   property color surfaceBright: "#3b383e"
   property color surfaceContainerLowest: "#0f0d13"
@@ -65,20 +66,36 @@ QtObject {
   property color fgPrimary: "#381e72"
   property color primaryContainer: "#4f378b"
   property color fgPrimaryContainer: "#eaddff"
+  property color primaryFixed: "#eaddff"
+  property color primaryFixedDim: "#d0bcff"
+  property color fgPrimaryFixed: "#21005d"
+  property color fgPrimaryFixedVariant: "#4f378b"
   property color secondary: "#ccc2dc"
   property color fgSecondary: "#332d41"
   property color secondaryContainer: "#4a4458"
   property color fgSecondaryContainer: "#e8def8"
+  property color secondaryFixed: "#e8def8"
+  property color secondaryFixedDim: "#ccc2dc"
+  property color fgSecondaryFixed: "#1d192b"
+  property color fgSecondaryFixedVariant: "#4a4458"
   property color tertiary: "#efb8c8"
   property color fgTertiary: "#492532"
   property color tertiaryContainer: "#633b48"
   property color fgTertiaryContainer: "#ffd8e4"
+  property color tertiaryFixed: "#ffd8e4"
+  property color tertiaryFixedDim: "#efb8c8"
+  property color fgTertiaryFixed: "#31111d"
+  property color fgTertiaryFixedVariant: "#633b48"
   property color outline: "#938f99"
   property color outlineVariant: "#49454f"
   property color error: "#f2b8b5"
   property color fgError: "#601410"
   property color errorContainer: "#8c1d18"
   property color fgErrorContainer: "#f9dedc"
+  property color success: "#b5ccba"
+  property color fgSuccess: "#213528"
+  property color successContainer: "#374b3e"
+  property color fgSuccessContainer: "#d1e9d6"
   property color inverseSurface: "#e6e0e9"
   property color inverseFgSurface: "#322f35"
   property color inversePrimary: "#6750a4"
@@ -91,6 +108,138 @@ QtObject {
   property color altSecondary: "#625b71"
   property color altTertiary: "#7d5260"
   property color altFgSurface: "#1d1b20"
+
+  // ii-inspired wallpaper-vibrancy-aware adaptive translucency
+  property bool transparencyEnabled: true
+  property bool automaticTransparency: true
+  property bool extraBackgroundTint: false
+  property real manualBackgroundTransparency: 0.12
+  property real manualContentTransparency: 0.9
+
+  readonly property ColorQuantizer _wallQuantizer: ColorQuantizer {
+    id: wallQuantizer
+    source: root.activeWallpaper.length > 0 ? Qt.resolvedUrl("file://" + root.activeWallpaper) : ""
+    depth: 0
+    rescaleSize: 10
+  }
+
+  readonly property real wallpaperVibrancy: {
+    if (!wallQuantizer.colors || wallQuantizer.colors.length === 0) return 0.5
+    const c = wallQuantizer.colors[0]
+    if (!c) return 0.5
+    const sat = isFinite(c.hslSaturation) ? Math.max(0, c.hslSaturation) : 0
+    const light = isFinite(c.hslLightness) ? Math.max(0, c.hslLightness) : 0.5
+    return (sat + light) / 2
+  }
+
+  readonly property real autoBackgroundTransparency: {
+    const x = wallpaperVibrancy
+    const y = 0.5768 * (x * x) - 0.759 * x + 0.2896
+    return clamp01(Math.max(0, Math.min(0.22, y)) - (isDarkMode ? 0 : 0.12))
+  }
+
+  readonly property real autoContentTransparency: 0.9
+
+  readonly property real backgroundTransparency: transparencyEnabled
+    ? (automaticTransparency ? autoBackgroundTransparency : clamp01(manualBackgroundTransparency))
+    : 0
+
+  readonly property real contentTransparency: transparencyEnabled
+    ? (automaticTransparency ? autoContentTransparency : clamp01(manualContentTransparency))
+    : 0
+
+  // Layered surface palette (ii Layer 0–4 hierarchy)
+  readonly property color layer0Base: mix(surface, primary, extraBackgroundTint ? 0.99 : 1)
+  readonly property color layer0: transparentize(layer0Base, backgroundTransparency)
+  readonly property color layer0Hover: transparentize(mix(layer0, fgSurface, 0.9), contentTransparency)
+  readonly property color layer0Active: transparentize(mix(layer0, fgSurface, 0.8), contentTransparency)
+  readonly property color layer0Border: mix(outlineVariant, layer0, 0.4)
+
+  readonly property color layer1Base: surfaceContainerLow
+  readonly property color layer1: solveOverlayColor(layer0Base, layer1Base, 1 - contentTransparency)
+  readonly property color layer1Hover: transparentize(mix(layer1, fgSurfaceVariant, 0.92), contentTransparency)
+  readonly property color layer1Active: transparentize(mix(layer1, fgSurfaceVariant, 0.85), contentTransparency)
+
+  readonly property color layer2Base: surfaceContainer
+  readonly property color layer2: solveOverlayColor(layer1Base, layer2Base, 1 - contentTransparency)
+  readonly property color layer2Hover: solveOverlayColor(layer1Base, mix(layer2Base, fgSurface, 0.90), 1 - contentTransparency)
+  readonly property color layer2Active: solveOverlayColor(layer1Base, mix(layer2Base, fgSurface, 0.80), 1 - contentTransparency)
+
+  readonly property color layer3Base: surfaceContainerHigh
+  readonly property color layer3: solveOverlayColor(layer2Base, layer3Base, 1 - contentTransparency)
+  readonly property color layer3Hover: solveOverlayColor(layer2Base, mix(layer3Base, fgSurface, 0.90), 1 - contentTransparency)
+  readonly property color layer3Active: solveOverlayColor(layer2Base, mix(layer3Base, fgSurface, 0.80), 1 - contentTransparency)
+
+  readonly property color layer4Base: surfaceContainerHighest
+  readonly property color layer4: solveOverlayColor(layer3Base, layer4Base, 1 - contentTransparency)
+  readonly property color layer4Hover: solveOverlayColor(layer3Base, mix(layer4Base, fgSurface, 0.90), 1 - contentTransparency)
+  readonly property color layer4Active: solveOverlayColor(layer3Base, mix(layer4Base, fgSurface, 0.80), 1 - contentTransparency)
+
+  // ii rounding & motion tokens (single source of truth; aliased in Style.qml)
+  readonly property int roundingXs: 6
+  readonly property int roundingSm: 8
+  readonly property int roundingMd: 12
+  readonly property int roundingLg: 17
+  readonly property int roundingXl: 23
+  readonly property int rounding2xl: 30
+  readonly property int roundingFull: 9999
+  readonly property int screenRounding: 23
+  readonly property int windowRounding: 18
+
+  readonly property int motionFastMs: 200
+  readonly property int motionDefaultMs: 350
+  readonly property int motionSlowMs: 500
+  readonly property int motionEnterMs: 400
+  readonly property int motionExitMs: 200
+  readonly property int motionResizeMs: 300
+  readonly property list<real> curveExpressiveFastSpatial: [0.42, 1.67, 0.21, 0.90, 1, 1]
+  readonly property list<real> curveExpressiveDefaultSpatial: [0.38, 1.21, 0.22, 1.00, 1, 1]
+  readonly property list<real> curveExpressiveEffects: [0.34, 0.80, 0.34, 1.00, 1, 1]
+  readonly property list<real> curveEmphasized: [0.05, 0, 2 / 15, 0.06, 1 / 6, 0.4, 5 / 24, 0.82, 0.25, 1, 1, 1]
+  readonly property list<real> curveEmphasizedDecel: [0.05, 0.7, 0.1, 1, 1, 1]
+  readonly property list<real> curveEmphasizedAccel: [0.3, 0, 0.8, 0.15, 1, 1]
+  readonly property list<real> curveStandardDecel: [0, 0, 0, 1, 1, 1]
+
+  function clamp01(x) {
+    return Math.min(1, Math.max(0, x))
+  }
+
+  function mix(color1, color2, percentage) {
+    const p = percentage === undefined ? 0.5 : percentage
+    const c1 = Qt.color(color1)
+    const c2 = Qt.color(color2)
+    return Qt.rgba(
+      p * c1.r + (1 - p) * c2.r,
+      p * c1.g + (1 - p) * c2.g,
+      p * c1.b + (1 - p) * c2.b,
+      p * c1.a + (1 - p) * c2.a
+    )
+  }
+
+  function transparentize(color, percentage) {
+    const p = percentage === undefined ? 1 : percentage
+    const c = Qt.color(color)
+    return Qt.rgba(c.r, c.g, c.b, c.a * (1 - clamp01(p)))
+  }
+
+  function applyAlpha(color, alpha) {
+    const c = Qt.color(color)
+    return Qt.rgba(c.r, c.g, c.b, clamp01(alpha))
+  }
+
+  function solveOverlayColor(baseColor, targetColor, overlayOpacity) {
+    const a = clamp01(overlayOpacity)
+    if (a <= 0.001) return applyAlpha(targetColor, 0)
+    const bc = Qt.color(baseColor)
+    const tc = Qt.color(targetColor)
+    const invA = 1.0 - a
+    return Qt.rgba(
+      clamp01((tc.r - bc.r * invA) / a),
+      clamp01((tc.g - bc.g * invA) / a),
+      clamp01((tc.b - bc.b * invA) / a),
+      a
+    )
+  }
 
   signal paletteStaged()
   signal paletteCommitted()
@@ -288,7 +437,22 @@ QtObject {
         reloadCount: root.reloadCount,
         primary: String(root.primary),
         surface: String(root.surface),
+        surfaceTint: String(root.surfaceTint),
         fgSurface: String(root.fgSurface),
+        success: String(root.success),
+        fgSuccess: String(root.fgSuccess),
+        successContainer: String(root.successContainer),
+        fgSuccessContainer: String(root.fgSuccessContainer),
+        primaryFixed: String(root.primaryFixed),
+        secondaryFixed: String(root.secondaryFixed),
+        tertiaryFixed: String(root.tertiaryFixed),
+        layer0: String(root.layer0),
+        layer1: String(root.layer1),
+        layer2: String(root.layer2),
+        layer3: String(root.layer3),
+        wallpaperVibrancy: root.wallpaperVibrancy,
+        backgroundTransparency: root.backgroundTransparency,
+        contentTransparency: root.contentTransparency,
         lastError: root.lastError
       })
     }
