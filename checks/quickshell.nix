@@ -40,11 +40,12 @@ in
         test -d "${shellRoot}/services"
         test -d "${shellRoot}/modules"
         test -d "${shellRoot}/components"
-        for svc in Theme BarService ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService; do
+        for svc in Theme BarService ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService TodoService PomodoroService; do
           test -f "${shellRoot}/services/$svc.qml"
         done
         for mod in BackdropCanvas LockView TopBar ScreenCorners MediaControls NotificationToasts OsdOverlay KeybindsModal ReloadPopup SessionScreen \
-          controlcenter/ControlCenter launcher/LauncherModal wallpaper/WallpaperPicker overview/WindowOverview; do
+          controlcenter/ControlCenter controlcenter/CalendarSection controlcenter/PomodoroSection controlcenter/TodoSection controlcenter/VolumeMixerSection \
+          launcher/LauncherModal wallpaper/WallpaperPicker overview/WindowOverview; do
           test -f "${shellRoot}/modules/$mod.qml"
         done
         test -f "${shellRoot}/components/MaterialSymbol.qml"
@@ -451,6 +452,85 @@ in
           and (.items | length == 0)
         ' >/dev/null || { echo "FAIL clip_missing=$clip_missing" >&2; exit 1; }
 
+        # Exercise PomodoroService IPC
+        qs_ipc pomodoro status | jq -e '
+          .mode == "focus"
+          and .running == false
+          and .durationSeconds == 1500
+          and .remainingSeconds == 1500
+          and .completedSessions == 0
+          and .formattedTime == "25:00"
+        ' >/dev/null
+        test "$(qs_ipc pomodoro setMode invalid)" = "false"
+        test "$(qs_ipc pomodoro setMode shortBreak)" = "true"
+        qs_ipc pomodoro status | jq -e '
+          .mode == "shortBreak"
+          and .running == false
+          and .durationSeconds == 300
+          and .remainingSeconds == 300
+          and .formattedTime == "05:00"
+        ' >/dev/null
+        test "$(qs_ipc pomodoro start)" = "true"
+        qs_ipc pomodoro status | jq -e '.running == true' >/dev/null
+        test "$(qs_ipc pomodoro pause)" = "true"
+        qs_ipc pomodoro status | jq -e '.running == false' >/dev/null
+        test "$(qs_ipc pomodoro toggle)" = "true"
+        qs_ipc pomodoro status | jq -e '.running == true' >/dev/null
+        test "$(qs_ipc pomodoro reset)" = "true"
+        qs_ipc pomodoro status | jq -e '
+          .running == false
+          and .mode == "shortBreak"
+          and .remainingSeconds == 300
+          and .formattedTime == "05:00"
+        ' >/dev/null
+        test "$(qs_ipc pomodoro setMode longBreak)" = "true"
+        qs_ipc pomodoro status | jq -e '.mode == "longBreak" and .durationSeconds == 900 and .formattedTime == "15:00"' >/dev/null
+        test "$(qs_ipc pomodoro setMode focus)" = "true"
+
+        # Exercise TodoService IPC (missing file -> add -> toggle -> remove -> clearDone -> persistence)
+        TODO_JSON="$XDG_STATE_HOME/nixos-desktop/todo.json"
+        test ! -e "$TODO_JSON"
+        qs_ipc todo status | jq -e --arg p "$TODO_JSON" '
+          .path == $p
+          and .count == 0
+          and .pendingCount == 0
+          and .doneCount == 0
+          and (.items | length == 0)
+        ' >/dev/null
+        test "$(qs_ipc todo add "   ")" = "-1"
+        tid1="$(qs_ipc todo add "Buy milk")"
+        tid2="$(qs_ipc todo add "Write docs")"
+        tid3="$(qs_ipc todo add "Temp task")"
+        test "$tid1" -ge 1
+        test "$tid2" -gt "$tid1"
+        test "$tid3" -gt "$tid2"
+        qs_ipc todo status | jq -e '.count == 3 and .pendingCount == 3 and .doneCount == 0' >/dev/null
+        test "$(qs_ipc todo toggle 9999)" = "false"
+        test "$(qs_ipc todo toggle "$tid1")" = "true"
+        qs_ipc todo status | jq -e '.count == 3 and .pendingCount == 2 and .doneCount == 1' >/dev/null
+        test "$(qs_ipc todo remove 9999)" = "false"
+        test "$(qs_ipc todo remove "$tid3")" = "true"
+        qs_ipc todo status | jq -e '.count == 2 and .pendingCount == 1 and .doneCount == 1' >/dev/null
+        test "$(qs_ipc todo clearDone)" = "1"
+        qs_ipc todo status | jq -e --argjson id "$tid2" '
+          .count == 1
+          and .pendingCount == 1
+          and .doneCount == 0
+          and .items[0].id == $id
+          and .items[0].text == "Write docs"
+          and .items[0].done == false
+        ' >/dev/null
+
+        todo_persisted=0
+        for _ in $(seq 1 40); do
+          if [ -s "$TODO_JSON" ] && jq -e --argjson id "$tid2" '.items | length == 1 and .[0].id == $id and .[0].text == "Write docs" and .[0].done == false' "$TODO_JSON" >/dev/null 2>&1; then
+            todo_persisted=1
+            break
+          fi
+          sleep 0.1
+        done
+        test "$todo_persisted" -eq 1 || { echo "FAIL todo.json did not persist cleanly: $(cat "$TODO_JSON" 2>/dev/null || true)" >&2; exit 1; }
+
         # Verify PowerProfileService is gated off when NIXOS_POWER_BACKEND != "ppd"
         qs_ipc powerProfile status | jq -e '.enabled == false and (.profiles | length == 0)' >/dev/null
         test "$(qs_ipc powerProfile set balanced)" = "disabled"
@@ -583,6 +663,47 @@ in
         done
         printf '%s\n' "$ppd_after" | jq -e '.activeProfile == "performance"' >/dev/null
         test "$(cat "$PPD_STATE")" = "performance"
+
+        # Verify TodoService persisted task across Quickshell restart and degrades cleanly on corrupt JSON
+        todo_after_restart=""
+        for _ in $(seq 1 40); do
+          todo_after_restart="$(qs_ipc todo status 2>/dev/null || true)"
+          if printf '%s\n' "$todo_after_restart" | jq -e '.count == 1 and .items[0].text == "Write docs" and .lastError == ""' >/dev/null 2>&1; then
+            break
+          fi
+          sleep 0.1
+        done
+        printf '%s\n' "$todo_after_restart" | jq -e '
+          .count == 1
+          and .pendingCount == 1
+          and .doneCount == 0
+          and .items[0].text == "Write docs"
+          and .lastError == ""
+        ' >/dev/null || { echo "FAIL todo_after_restart=$todo_after_restart" >&2; exit 1; }
+
+        printf '{corrupt json!!!' > "$TODO_JSON"
+        qs_ipc todo reload >/dev/null
+        todo_corrupt=""
+        for _ in $(seq 1 40); do
+          todo_corrupt="$(qs_ipc todo status 2>/dev/null || true)"
+          if printf '%s\n' "$todo_corrupt" | jq -e '.count == 0 and (.lastError | length > 0)' >/dev/null 2>&1; then
+            break
+          fi
+          sleep 0.1
+        done
+        printf '%s\n' "$todo_corrupt" | jq -e '
+          .count == 0
+          and .pendingCount == 0
+          and .doneCount == 0
+          and (.lastError | length > 0)
+        ' >/dev/null || { echo "FAIL todo_corrupt=$todo_corrupt" >&2; exit 1; }
+
+        if grep -vE 'quickshell\.service\.pipewire\.loop|quickshell\.network: Network will not work' "$QS_PPD_LOG" \
+          | grep -E '(^| )ERROR:|TypeError:|ReferenceError:|Cannot assign to non-existent|Failed to load configuration|Multiple component behavior'; then
+          echo "FAIL: QML errors detected in ppd/todo Quickshell log:" >&2
+          cat "$QS_PPD_LOG" >&2
+          exit 1
+        fi
 
         # 6. Verify NIXOS_BAR_TRANSPARENT=1 seeds BarService.transparent when barTransparent is absent
         kill "$qs_pid" 2>/dev/null || true
