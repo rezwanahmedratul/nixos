@@ -28,6 +28,7 @@ PanelWindow {
   property string searchText: ""
   property int selectedIndex: 0
   property var results: []
+  property int clipboardThumbRevision: 0
   readonly property int emojiColumns: 8
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
@@ -155,6 +156,13 @@ PanelWindow {
     function onClipboardItemsChanged() {
       if (root.visible && ShellState.launcherMode === "clipboard") root.rebuildResults()
     }
+    function onClipboardThumbReady(id, path) {
+      void id
+      void path
+      if (root.visible && ShellState.launcherMode === "clipboard") {
+        root.clipboardThumbRevision += 1
+      }
+    }
     function on_AppRevisionChanged() {
       if (root.visible && ShellState.launcherMode === "apps") root.rebuildResults()
     }
@@ -244,7 +252,10 @@ PanelWindow {
           horizontalPadding: 10
           baseColor: Qt.rgba(Theme.errorContainer.r, Theme.errorContainer.g, Theme.errorContainer.b, 0.65)
           contentColor: Theme.fgErrorContainer
-          onClicked: LauncherService.wipeClipboard()
+          onClicked: {
+            LauncherService.wipeClipboard()
+            Qt.callLater(function() { searchInput.forceActiveFocus() })
+          }
         }
 
         IconButton {
@@ -371,26 +382,32 @@ PanelWindow {
         Layout.fillWidth: true
         Layout.fillHeight: true
 
-        // Empty state
+        // Loading / empty / error state
         Column {
           anchors.centerIn: parent
           spacing: Style.spacingSm
           visible: root.results.length === 0
 
-          Text {
+          MaterialSymbol {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: ShellState.launcherMode === "clipboard" ? "󰅌" : "󰍉"
-            textFormat: Text.PlainText
+            text: {
+              if (ShellState.launcherMode !== "clipboard") return "search_off"
+              if (LauncherService.clipboardLoading) return "progress_activity"
+              if (LauncherService.clipboardError) return "content_paste_off"
+              return "content_paste"
+            }
+            iconSize: 28
             color: Theme.fgSurfaceVariant
-            font.family: Style.monoFamily
-            font.pixelSize: 28
           }
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: ShellState.launcherMode === "clipboard"
-              ? (LauncherService.clipboardError ? LauncherService.clipboardError : "Clipboard history is empty")
-              : "No matching items"
+            text: {
+              if (ShellState.launcherMode !== "clipboard") return "No matching items"
+              if (LauncherService.clipboardLoading) return "Loading clipboard history..."
+              if (LauncherService.clipboardError) return LauncherService.clipboardError
+              return "Clipboard history is empty"
+            }
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
@@ -411,9 +428,13 @@ PanelWindow {
             width: resultList.width
             selectedIndex: root.selectedIndex
             launcherMode: ShellState.launcherMode
+            thumbRevision: root.clipboardThumbRevision
             onHoveredIndex: function(idx) { root.selectedIndex = idx }
             onActivated: function(idx) { root.activateItem(idx) }
-            onDeleteClipboardRequested: function(item) { LauncherService.deleteClipboardItem(item) }
+            onDeleteClipboardRequested: function(item) {
+              LauncherService.deleteClipboardItem(item)
+              Qt.callLater(function() { searchInput.forceActiveFocus() })
+            }
           }
         }
 
