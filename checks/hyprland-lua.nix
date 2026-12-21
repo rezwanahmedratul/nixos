@@ -411,6 +411,7 @@
     local has_toasts_blur = false
     local has_osd_blur = false
     local required_shell_namespaces = {
+      ["nixos-media-controls"] = false,
       ["nixos-launcher"] = false,
       ["nixos-wallpaper"] = false,
       ["nixos-overview"] = false,

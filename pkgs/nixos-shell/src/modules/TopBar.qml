@@ -328,11 +328,12 @@ PanelWindow {
           }
 
           StatusChip {
+            active: ShellState.mediaControlsOpen
             labelText: MediaService.title + (MediaService.artist ? " · " + MediaService.artist : "")
             maxLabelWidth: 180
             onClicked: function(button) {
               if (button === Qt.MiddleButton) MediaService.next()
-              else MediaService.playPause()
+              else ShellState.toggleMediaControls()
             }
             onScrolled: function(deltaY) {
               if (deltaY > 0) MediaService.previous()
