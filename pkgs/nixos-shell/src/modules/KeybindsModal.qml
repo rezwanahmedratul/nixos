@@ -33,7 +33,7 @@ PanelWindow {
     // Desktop Shell
     { category: "Desktop Shell", chord: "ALT + SPACE", desc: "Unified Launcher (Apps)" },
     { category: "Desktop Shell", chord: "SUPER + SHIFT + RETURN", desc: "Unified Launcher (Apps)" },
-    { category: "Desktop Shell", chord: "SUPER + ESCAPE", desc: "Power / Session Menu" },
+    { category: "Desktop Shell", chord: "SUPER + ESCAPE", desc: "Session / Power Screen" },
     { category: "Desktop Shell", chord: "SUPER + V", desc: "Clipboard History" },
     { category: "Desktop Shell", chord: "SUPER + E", desc: "Emoji Picker" },
     { category: "Desktop Shell", chord: "SUPER + TAB", desc: "Window Overview" },
