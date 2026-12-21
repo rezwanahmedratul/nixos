@@ -123,6 +123,12 @@ ShellRoot {
     source: "modules/KeybindsModal.qml"
   }
 
+  // Fullscreen ii SessionScreen overlay
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/SessionScreen.qml"
+  }
+
   // Reload status feedback popup (success/failure signals)
   Loader {
     active: Quickshell.screens.length > 0

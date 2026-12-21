@@ -16,6 +16,7 @@ QtObject {
   property bool lockActive: false
   property bool stayAwake: false
   property bool keybindsOpen: false
+  property bool sessionOpen: false
 
   property bool _pendingHypridleSync: false
   property bool _pendingHypridleAwake: false
@@ -29,6 +30,7 @@ QtObject {
     if (exceptName !== "overview") overviewOpen = false
     if (exceptName !== "wallpaper") wallpaperOpen = false
     if (exceptName !== "keybinds") keybindsOpen = false
+    if (exceptName !== "session") sessionOpen = false
   }
 
   function toggleControlCenter() {
@@ -75,6 +77,13 @@ QtObject {
     const next = !keybindsOpen
     if (next) closeTransientPopups("keybinds")
     keybindsOpen = next
+    return next
+  }
+
+  function toggleSession() {
+    const next = !sessionOpen
+    if (next) closeTransientPopups("session")
+    sessionOpen = next
     return next
   }
 
@@ -154,5 +163,12 @@ QtObject {
     function toggle(): bool { return root.toggleKeybinds() }
     function open(): bool { root.closeTransientPopups("keybinds"); root.keybindsOpen = true; return true }
     function close(): bool { root.keybindsOpen = false; return false }
+  }
+
+  readonly property IpcHandler _sessionIpc: IpcHandler {
+    target: "session"
+    function toggle(): bool { return root.toggleSession() }
+    function open(): bool { root.closeTransientPopups("session"); root.sessionOpen = true; return true }
+    function close(): bool { root.sessionOpen = false; return false }
   }
 }
