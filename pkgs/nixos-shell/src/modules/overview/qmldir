@@ -1,0 +1,5 @@
+module modules.overview
+
+WindowOverview 1.0 WindowOverview.qml
+OverviewWindowCard 1.0 OverviewWindowCard.qml
+WorkspaceCell 1.0 WorkspaceCell.qml

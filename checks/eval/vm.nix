@@ -51,6 +51,7 @@
     "zoxide"
     "ripgrep"
     "lazygit"
+    "git"
     "gh"
     "mpv"
     "okular"

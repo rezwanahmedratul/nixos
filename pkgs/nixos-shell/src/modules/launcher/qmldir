@@ -1,0 +1,5 @@
+module modules.launcher
+
+LauncherModal 1.0 LauncherModal.qml
+EmojiGrid 1.0 EmojiGrid.qml
+ResultRow 1.0 ResultRow.qml

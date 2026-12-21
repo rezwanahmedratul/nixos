@@ -1,0 +1,10 @@
+module modules.controlcenter
+
+ControlCenter 1.0 ControlCenter.qml
+BluetoothSection 1.0 BluetoothSection.qml
+MediaCard 1.0 MediaCard.qml
+NotificationsSection 1.0 NotificationsSection.qml
+PowerProfileSection 1.0 PowerProfileSection.qml
+QuickTogglesGrid 1.0 QuickTogglesGrid.qml
+SlidersSection 1.0 SlidersSection.qml
+WifiSection 1.0 WifiSection.qml

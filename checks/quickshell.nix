@@ -49,6 +49,7 @@ in
         done
         for subdir in controlcenter launcher wallpaper overview; do
           test -d "${shellRoot}/modules/$subdir"
+          test -f "${shellRoot}/modules/$subdir/qmldir"
           test -n "$(find "${shellRoot}/modules/$subdir" -maxdepth 1 -name '*.qml' -print -quit)"
         done
         test -f "${shellRoot}/services/internal/ThemePalette.js"

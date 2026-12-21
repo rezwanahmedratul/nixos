@@ -1,0 +1,5 @@
+module modules.wallpaper
+
+WallpaperPicker 1.0 WallpaperPicker.qml
+WallpaperControlsBar 1.0 WallpaperControlsBar.qml
+WallpaperSlice 1.0 WallpaperSlice.qml
