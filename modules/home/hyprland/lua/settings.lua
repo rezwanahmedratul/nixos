@@ -41,9 +41,9 @@ end
 hl.config({
   general = {
     layout = "dwindle",
-    gaps_in = 5,
-    gaps_out = 10,
-    border_size = 2,
+    gaps_in = 4,
+    gaps_out = 5,
+    border_size = 1,
     resize_on_border = true,
     allow_tearing = false,
     col = {
@@ -63,14 +63,18 @@ hl.config({
   },
 
   decoration = {
-    rounding = 12,
-    rounding_power = 2,
+    rounding = 18,
+    rounding_power = 2.5,
     active_opacity = 1.0,
     inactive_opacity = 1.0,
     blur = {
       enabled = cfg.blurEnable ~= false,
-      size = 6,
-      passes = 2,
+      size = 10,
+      passes = 3,
+      xray = true,
+      contrast = 0.89,
+      vibrancy = 0.5,
+      noise = 0.05,
       special = true,
       ignore_opacity = false,
       new_optimizations = true,
@@ -132,6 +136,28 @@ if cfg.touchpadEnable then
     fingers = 3,
     direction = "horizontal",
     action = "workspace",
+  })
+
+  hl.gesture({
+    fingers = 3,
+    direction = "pinch",
+    action = "fullscreen",
+  })
+
+  hl.gesture({
+    fingers = 4,
+    direction = "up",
+    action = function()
+      hl.dispatch(hl.dsp.exec_cmd("qs ipc call overview toggle"))
+    end,
+  })
+
+  hl.gesture({
+    fingers = 4,
+    direction = "down",
+    action = function()
+      hl.dispatch(hl.dsp.exec_cmd("qs ipc call overview toggle"))
+    end,
   })
 end
 
