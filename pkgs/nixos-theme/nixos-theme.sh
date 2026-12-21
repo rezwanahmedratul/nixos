@@ -175,11 +175,17 @@ stage_matugen_outputs() {
   ' "$stage_dir/colors.json" > "$stage_dir/colors.json.enriched"
   mv "$stage_dir/colors.json.enriched" "$stage_dir/colors.json"
 
-  jq -n --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '{
-    wallpaper: $wp,
-    mode: $mode,
-    scheme: $scheme
-  }' > "$stage_dir/state.json"
+  if [ -f "$STATE_JSON" ] && jq -e 'type == "object"' "$STATE_JSON" >/dev/null 2>&1; then
+    jq --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '
+      . + {wallpaper: $wp, mode: $mode, scheme: $scheme}
+    ' "$STATE_JSON" > "$stage_dir/state.json"
+  else
+    jq -n --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '{
+      wallpaper: $wp,
+      mode: $mode,
+      scheme: $scheme
+    }' > "$stage_dir/state.json"
+  fi
 }
 
 write_target() {

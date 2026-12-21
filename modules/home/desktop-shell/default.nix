@@ -18,6 +18,10 @@ in {
     NIXOS_SHELL_PATH = shellPath;
     NIXOS_WALLPAPER_DIR = wallpaperDir;
     NIXOS_POWER_BACKEND = powerBackend;
+    NIXOS_BAR_TRANSPARENT =
+      if hostCtx.shell.bar.transparent
+      then "1"
+      else "0";
   };
 
   xdg.configFile."quickshell".source = shellPath;

@@ -119,6 +119,16 @@
       };
     };
 
+    shell = {
+      bar = {
+        transparent = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether the Desktop Shell top bar background starts fully transparent.";
+        };
+      };
+    };
+
     terminal = {
       default = lib.mkOption {
         type = lib.types.enum [

@@ -40,10 +40,10 @@ in
         test -d "${shellRoot}/services"
         test -d "${shellRoot}/modules"
         test -d "${shellRoot}/components"
-        for svc in Theme ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService; do
+        for svc in Theme BarService ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService; do
           test -f "${shellRoot}/services/$svc.qml"
         done
-        for mod in BackdropCanvas LockView TopBar NotificationToasts OsdOverlay KeybindsModal ReloadPopup \
+        for mod in BackdropCanvas LockView TopBar ScreenCorners NotificationToasts OsdOverlay KeybindsModal ReloadPopup \
           controlcenter/ControlCenter launcher/LauncherModal wallpaper/WallpaperPicker overview/WindowOverview; do
           test -f "${shellRoot}/modules/$mod.qml"
         done
@@ -140,6 +140,10 @@ in
             echo "--- Quickshell ppd log ---" >&2
             cat "$QS_PPD_LOG" >&2
           fi
+          if [ "$rc" -ne 0 ] && [ -n "''${QS_BAR_LOG:-}" ] && [ -f "$QS_BAR_LOG" ]; then
+            echo "--- Quickshell bar log ---" >&2
+            cat "$QS_BAR_LOG" >&2
+          fi
           kill "$qs_pid" 2>/dev/null || true
           wait "$qs_pid" 2>/dev/null || true
         }
@@ -214,6 +218,52 @@ in
 
         test "$(qs_ipc controlCenter toggle)" = "true"
         test "$(qs_ipc controlCenter toggle)" = "false"
+
+        # Exercise BarService IPC & state.json persistence (preserving theme keys)
+        STATE_JSON="$XDG_STATE_HOME/nixos-desktop/state.json"
+        bar_status="$(qs_ipc bar status)"
+        printf '%s\n' "$bar_status" | jq -e \
+          --arg state_path "$STATE_JSON" '
+          .transparent == false
+          and .declarativeDefault == false
+          and .hasOverride == false
+          and .statePath == $state_path
+        ' >/dev/null || { echo "FAIL initial bar_status=$bar_status" >&2; exit 1; }
+
+        test "$(qs_ipc bar toggleTransparent)" = "true"
+        qs_ipc bar status | jq -e '.transparent == true and .hasOverride == true' >/dev/null
+        persisted=0
+        for _ in $(seq 1 40); do
+          if jq -e '.barTransparent == true and has("wallpaper") and has("mode") and has("scheme")' "$STATE_JSON" >/dev/null 2>&1; then
+            persisted=1
+            break
+          fi
+          sleep 0.1
+        done
+        test "$persisted" -eq 1 || { echo "FAIL state.json after toggleTransparent: $(cat "$STATE_JSON")" >&2; exit 1; }
+
+        test "$(qs_ipc bar setTransparent false)" = "false"
+        qs_ipc bar status | jq -e '.transparent == false and .hasOverride == true' >/dev/null
+        persisted=0
+        for _ in $(seq 1 40); do
+          if jq -e '.barTransparent == false and has("wallpaper") and has("mode") and has("scheme")' "$STATE_JSON" >/dev/null 2>&1; then
+            persisted=1
+            break
+          fi
+          sleep 0.1
+        done
+        test "$persisted" -eq 1 || { echo "FAIL state.json after setTransparent false: $(cat "$STATE_JSON")" >&2; exit 1; }
+
+        test "$(qs_ipc bar setTransparent true)" = "true"
+        persisted=0
+        for _ in $(seq 1 40); do
+          if jq -e '.barTransparent == true' "$STATE_JSON" >/dev/null 2>&1; then
+            persisted=1
+            break
+          fi
+          sleep 0.1
+        done
+        test "$persisted" -eq 1 || { echo "FAIL state.json after setTransparent true: $(cat "$STATE_JSON")" >&2; exit 1; }
         test "$(qs_ipc notifications toggle)" = "true"
         test "$(qs_ipc notifications toggleDnd)" = "true"
         test "$(qs_ipc notifications toggleDnd)" = "false"
@@ -368,6 +418,10 @@ in
           .activeWallpaper == $wp and .reloadCount >= 3
         ' >/dev/null || { echo "FAIL next_status=$next_status expected_next_wp=$expected_next_wp" >&2; exit 1; }
 
+        # Verify nixos-theme runs preserved barTransparent in state.json
+        jq -e '.barTransparent == true' "$STATE_JSON" >/dev/null || { echo "FAIL nixos-theme clobbered barTransparent: $(cat "$STATE_JSON")" >&2; exit 1; }
+        qs_ipc bar status | jq -e '.transparent == true and .hasOverride == true' >/dev/null
+
         # Ensure zero QML runtime errors or criticals in log (ignore expected sandbox missing daemons)
         if grep -vE 'quickshell\.service\.pipewire\.loop|quickshell\.network: Network will not work' "$QS_LOG" \
           | grep -E '(^| )ERROR:|TypeError:|ReferenceError:|Cannot assign to non-existent|Failed to load configuration|Multiple component behavior'; then
@@ -458,6 +512,54 @@ in
         done
         printf '%s\n' "$ppd_after" | jq -e '.activeProfile == "performance"' >/dev/null
         test "$(cat "$PPD_STATE")" = "performance"
+
+        # 6. Verify NIXOS_BAR_TRANSPARENT=1 seeds BarService.transparent when barTransparent is absent
+        kill "$qs_pid" 2>/dev/null || true
+        wait "$qs_pid" 2>/dev/null || true
+
+        BAR_STATE_HOME="$TMPDIR/bar-seed-state"
+        BAR_RUNTIME_DIR="$TMPDIR/bar-seed-runtime"
+        mkdir -p "$BAR_STATE_HOME/nixos-desktop" "$BAR_RUNTIME_DIR"
+        jq -n --arg wp "$WALLPAPER_DIR/01-alpha.png" '{wallpaper: $wp, mode: "dark", scheme: "tonal-spot"}' > "$BAR_STATE_HOME/nixos-desktop/state.json"
+
+        QS_BAR_LOG="$TMPDIR/quickshell-bar-seed.log"
+        env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
+          HOME="$HOME" \
+          XDG_STATE_HOME="$BAR_STATE_HOME" \
+          XDG_RUNTIME_DIR="$BAR_RUNTIME_DIR" \
+          NIXOS_THEME_BIN="${pkgsWithOverlay.nixos-theme}/bin/nixos-theme" \
+          NIXOS_BAR_TRANSPARENT="1" \
+          QT_QPA_PLATFORM=offscreen \
+          "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_BAR_LOG" 2>&1 &
+        qs_pid=$!
+
+        loaded=0
+        for _ in $(seq 1 80); do
+          if grep -q "INFO: Configuration Loaded" "$QS_BAR_LOG" 2>/dev/null; then
+            loaded=1
+            break
+          fi
+          if ! kill -0 "$qs_pid" 2>/dev/null; then
+            break
+          fi
+          sleep 0.1
+        done
+        test "$loaded" -eq 1
+
+        seeded_bar_status="$(
+          env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
+            HOME="$HOME" \
+            XDG_STATE_HOME="$BAR_STATE_HOME" \
+            XDG_RUNTIME_DIR="$BAR_RUNTIME_DIR" \
+            LC_ALL="C.UTF-8" \
+            QT_QPA_PLATFORM=offscreen \
+            "${quickshellPkg}/bin/qs" ipc -p "${shellRoot}/shell.qml" call bar status
+        )"
+        printf '%s\n' "$seeded_bar_status" | jq -e '
+          .transparent == true
+          and .declarativeDefault == true
+          and .hasOverride == false
+        ' >/dev/null || { echo "FAIL seeded_bar_status=$seeded_bar_status" >&2; exit 1; }
 
         touch "$out"
   ''
