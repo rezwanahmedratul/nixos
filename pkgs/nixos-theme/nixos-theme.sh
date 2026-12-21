@@ -148,12 +148,23 @@ stage_matugen_outputs() {
 
   jq --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '
     (if $mode == "dark" then .light else .dark end) as $alt
+    | (if $mode == "dark" then {
+        success: "#b5ccba",
+        fgSuccess: "#213528",
+        successContainer: "#374b3e",
+        fgSuccessContainer: "#d1e9d6"
+      } else {
+        success: "#356847",
+        fgSuccess: "#ffffff",
+        successContainer: "#b6f1c5",
+        fgSuccessContainer: "#0c2013"
+      } end) as $semantic
     | {
         mode: $mode,
         isDarkMode: ($mode == "dark"),
         scheme: $scheme,
         wallpaper: $wp,
-        colors: (.colors + {
+        colors: (.colors + $semantic + {
           altSurface: $alt.surface,
           altPrimary: $alt.primary,
           altSecondary: $alt.secondary,
