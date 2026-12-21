@@ -16,3 +16,5 @@ singleton OsdService 1.0 OsdService.qml
 singleton LauncherService 1.0 LauncherService.qml
 singleton WallpaperService 1.0 WallpaperService.qml
 singleton OverviewService 1.0 OverviewService.qml
+singleton TodoService 1.0 TodoService.qml
+singleton PomodoroService 1.0 PomodoroService.qml

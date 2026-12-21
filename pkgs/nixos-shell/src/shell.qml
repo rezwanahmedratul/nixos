@@ -26,6 +26,8 @@ ShellRoot {
     void LauncherService.ready
     void WallpaperService.ready
     void OverviewService.ready
+    void TodoService.count
+    void PomodoroService.mode
   }
 
   // All active outputs: Wallpaper backdrop & Top Bar
