@@ -18,7 +18,10 @@
       };
     };
 
-    services.cloudflareWarp.enable = lib.mkEnableOption "Cloudflare WARP client service";
+    services = {
+      cloudflareWarp.enable = lib.mkEnableOption "Cloudflare WARP client service";
+      openssh.enable = lib.mkEnableOption "OpenSSH server with firewall port open";
+    };
   };
 
   config = {
@@ -31,5 +34,10 @@
     systemd.services.NetworkManager-wait-online.enable = lib.mkDefault false;
 
     services.cloudflare-warp.enable = lib.mkIf config.nixos.services.cloudflareWarp.enable true;
+
+    services.openssh = lib.mkIf config.nixos.services.openssh.enable {
+      enable = true;
+      openFirewall = true;
+    };
   };
 }

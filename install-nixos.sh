@@ -36,6 +36,7 @@ print_summary() {
   echo -e "${CYAN}  Timezone:         ${BLUE}${timezone}${NC}"
   echo -e "${CYAN}  Power Backend:    ${BLUE}${powerBackend}${NC}"
   echo -e "${CYAN}  Touchpad:         ${BLUE}${touchpadEnable}${NC}"
+  echo -e "${CYAN}  OpenSSH Server:   ${BLUE}${enableSsh}${NC}"
   echo -e "${CYAN}  Keyboard Layout:  ${BLUE}${keyboardLayout}${NC}"
   echo -e "${CYAN}  Keyboard Variant: ${BLUE}${keyboardVariant:-none}${NC}"
   echo -e "${CYAN}  Console Keymap:   ${BLUE}${consoleKeyMap}${NC}"
@@ -356,6 +357,13 @@ if [ "$touchpadEnable" != "true" ] && [ "$touchpadEnable" != "false" ]; then
   touchpadEnable="$defaultTouchpad"
 fi
 
+enableSsh="false"
+read -rp "Enable OpenSSH server (opens firewall port 22)? [y/N]: " -n 1 ssh_reply
+echo
+if [[ "$ssh_reply" =~ ^[Yy]$ ]]; then
+  enableSsh="true"
+fi
+
 read -rp "Optional Git user.name (leave blank to skip): " gitUsername
 read -rp "Optional Git user.email (leave blank to skip): " gitEmail
 
@@ -461,6 +469,15 @@ EOF
 )"
 fi
 
+sshBlock=""
+if [ "$enableSsh" = "true" ]; then
+  sshBlock="$(cat <<EOF
+
+    services.openssh.enable = true;
+EOF
+)"
+fi
+
 cat > "${HOST_DIR}/default.nix" <<EOF
 {...}: {
   imports = [
@@ -475,7 +492,7 @@ cat > "${HOST_DIR}/default.nix" <<EOF
     locale = {
       timeZone = $(nix_quote "$timezone");
       keyMap = $(nix_quote "$consoleKeyMap");
-    };${gitBlock}
+    };${gitBlock}${sshBlock}
 
     power.backend = $(nix_quote "$powerBackend");
     terminal.default = "alacritty";${primeBlock}
