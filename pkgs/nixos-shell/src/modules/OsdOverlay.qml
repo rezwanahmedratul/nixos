@@ -17,7 +17,7 @@ PanelWindow {
 
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.namespace: "rice-osd"
+  WlrLayershell.namespace: "nixos-osd"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   visible: HyprlandService.isFocusedScreen(osdWindow.screen) && OsdService.active

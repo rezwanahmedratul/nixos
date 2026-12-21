@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: let
-  appsCfg = config.rice.host.apps;
+  appsCfg = config.desktop.host.apps;
 in {
   home.packages =
     (with pkgs; [

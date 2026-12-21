@@ -15,7 +15,7 @@ in
   assert lib.assertMsg (!badTargetEval.success) "lib.state.generatedPath must reject unknown targets";
     pkgs.runCommand "theme-engine-sandbox" {
       nativeBuildInputs = [
-        pkgsWithOverlay.rice-theme
+        pkgsWithOverlay.nixos-theme
         pkgs.jq
         pkgs.lua
         pkgs.python3
@@ -28,7 +28,7 @@ in
       export XDG_STATE_HOME="$TMPDIR/state"
       mkdir -p "$HOME" "$XDG_STATE_HOME"
 
-      STATE_ROOT="$XDG_STATE_HOME/nixos-rice"
+      STATE_ROOT="$XDG_STATE_HOME/nixos-desktop"
       GEN_DIR="$STATE_ROOT/generated"
       DEFAULT_WP=${lib.escapeShellArg "${vmCfg.nixos.theme.wallpaper}"}
       ALT_WP=${lib.escapeShellArg "${../assets/wallpapers/moon.png}"}
@@ -38,7 +38,7 @@ in
         run() {
           "$@"
         }
-        eval ${lib.escapeShellArg hmUser.home.activation.nixosRiceThemeSeed.data}
+        eval ${lib.escapeShellArg hmUser.home.activation.nixosDesktopThemeSeed.data}
       }
 
       # 1. Empty state activation seeds writable state.json, current-wallpaper, and generated/*
@@ -78,9 +78,9 @@ in
 
       jq -e --arg wp "$ALT_WP" '.wallpaper == $wp and .mode == "light" and .scheme == "tonal-spot"' "$STATE_ROOT/state.json" >/dev/null
 
-      # 3. Invoking rice-theme updates state without unlinking colors.json inode and writes valid outputs
+      # 3. Invoking nixos-theme updates state without unlinking colors.json inode and writes valid outputs
       inode_before="$(stat -c %i "$GEN_DIR/colors.json")"
-      rice-theme "$ALT_WP" light vibrant
+      nixos-theme "$ALT_WP" light vibrant
       inode_after="$(stat -c %i "$GEN_DIR/colors.json")"
       test "$inode_before" = "$inode_after"
 
@@ -100,7 +100,7 @@ in
       ' "$GEN_DIR/colors.json" >/dev/null
 
       # Validate scheme-* prefix normalization too
-      rice-theme "$ALT_WP2" dark scheme-expressive
+      nixos-theme "$ALT_WP2" dark scheme-expressive
       inode_after2="$(stat -c %i "$GEN_DIR/colors.json")"
       test "$inode_before" = "$inode_after2"
       jq -e --arg wp "$(readlink -f "$ALT_WP2")" '.wallpaper == $wp and .mode == "dark" and .scheme == "expressive"' "$STATE_ROOT/state.json" >/dev/null

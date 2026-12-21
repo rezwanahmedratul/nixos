@@ -6,7 +6,7 @@ import Quickshell.Io
 QtObject {
   id: root
 
-  readonly property string brightnessctlBin: Quickshell.env("RICE_BRIGHTNESSCTL_BIN") || "brightnessctl"
+  readonly property string brightnessctlBin: Quickshell.env("NIXOS_BRIGHTNESSCTL_BIN") || "brightnessctl"
 
   property bool available: false
   property int percent: 0

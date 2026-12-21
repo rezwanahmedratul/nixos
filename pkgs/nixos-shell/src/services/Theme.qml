@@ -9,11 +9,11 @@ QtObject {
 
   readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
   readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (homeDir + "/.local/state")
-  readonly property string stateRoot: stateHome + "/nixos-rice"
+  readonly property string stateRoot: stateHome + "/nixos-desktop"
   readonly property string stateJsonPath: stateRoot + "/state.json"
   readonly property string colorsJsonPath: stateRoot + "/generated/colors.json"
-  readonly property string riceThemeBin: Quickshell.env("RICE_THEME_BIN") || "rice-theme"
-  readonly property string defaultWallpaperDir: Quickshell.env("RICE_WALLPAPER_DIR") || ""
+  readonly property string nixosThemeBin: Quickshell.env("NIXOS_THEME_BIN") || "nixos-theme"
+  readonly property string defaultWallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || ""
 
   property string mode: "dark"
   readonly property bool isDarkMode: mode === "dark"
@@ -125,7 +125,7 @@ QtObject {
       return true
     }
 
-    _launchRiceTheme(wp, m, s)
+    _launchNixosTheme(wp, m, s)
     return true
   }
 
@@ -144,11 +144,11 @@ QtObject {
     return next
   }
 
-  function _launchRiceTheme(wp, m, s) {
+  function _launchNixosTheme(wp, m, s) {
     _hasQueued = false
     runningTheme = true
     lastError = ""
-    themeProc.command = [riceThemeBin, wp, m, s]
+    themeProc.command = [nixosThemeBin, wp, m, s]
     themeProc.running = true
   }
 
@@ -196,7 +196,7 @@ QtObject {
     reloadCount += 1
     _pendingPalette = palette
 
-    // External rice-theme runs also trigger wallpaper transitions via FileView.
+    // External nixos-theme runs also trigger wallpaper transitions via FileView.
     if (palette.wallpaper && palette.wallpaper !== activeWallpaper && palette.wallpaper !== pendingWallpaper) {
       pendingWallpaper = palette.wallpaper
       wallpaperRequested(palette.wallpaper, !activeWallpaper)
@@ -234,7 +234,7 @@ QtObject {
     onExited: function(exitCode) {
       root.runningTheme = false
       if (exitCode !== 0 && !root.lastError) {
-        root.lastError = "rice-theme exited with code " + exitCode
+        root.lastError = "nixos-theme exited with code " + exitCode
       } else if (exitCode === 0) {
         root.lastError = ""
         colorsFile.reload()
@@ -246,7 +246,7 @@ QtObject {
         const m = root._queuedMode
         const s = root._queuedScheme
         root._hasQueued = false
-        root._launchRiceTheme(wp, m, s)
+        root._launchNixosTheme(wp, m, s)
       }
     }
   }

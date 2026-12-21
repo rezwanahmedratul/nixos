@@ -3,7 +3,7 @@
   lib,
   ...
 }: let
-  gitCfg = config.rice.host.git;
+  gitCfg = config.desktop.host.git;
   hasIdentity = gitCfg.userName != null || gitCfg.userEmail != null;
 in {
   programs.git = lib.mkIf hasIdentity {

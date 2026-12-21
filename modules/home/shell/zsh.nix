@@ -57,11 +57,11 @@ in {
     initContent = ''
       # Replay Runtime Layer OSC terminal palette on interactive TTY startup.
       if [[ -o interactive ]] && [[ -t 1 ]]; then
-        _rice_osc="${oscScriptExpr}"
-        if [ -f "$_rice_osc" ]; then
-          source "$_rice_osc" >/dev/null 2>&1 || true
+        _nixos_osc="${oscScriptExpr}"
+        if [ -f "$_nixos_osc" ]; then
+          source "$_nixos_osc" >/dev/null 2>&1 || true
         fi
-        unset _rice_osc
+        unset _nixos_osc
       fi
 
       bindkey "\eh" backward-word

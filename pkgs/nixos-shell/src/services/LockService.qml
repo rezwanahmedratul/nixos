@@ -307,7 +307,7 @@ QtObject {
   }
 
   readonly property PamContext _passwordPam: PamContext {
-    config: "rice-lock-password"
+    config: "nixos-lock-password"
     user: root.userName
 
     onResponseRequiredChanged: root.respondToPasswordPrompt()
@@ -328,7 +328,7 @@ QtObject {
   }
 
   readonly property PamContext _fingerprintPam: PamContext {
-    config: "rice-lock-fingerprint"
+    config: "nixos-lock-fingerprint"
     user: root.userName
 
     onCompleted: function(result) {

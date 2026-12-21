@@ -17,13 +17,13 @@
   ai = apps.ai or {};
   git = nixos.git or {};
 in {
-  options.rice.host = lib.mkOption {
+  options.desktop.host = lib.mkOption {
     type = lib.types.attrs;
     internal = true;
     description = "Reactive Home Manager view of Host options (sourced from osConfig.nixos with standalone fallbacks).";
   };
 
-  config.rice.host = {
+  config.desktop.host = {
     host = nixos.host or "standalone";
     user = nixos.user or "ratul";
     home = {

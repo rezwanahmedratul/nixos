@@ -2,7 +2,7 @@
 set -euo pipefail
 
 #######################################
-# Universal Installer for nixos-rice
+# Universal Installer for nixos-desktop
 #######################################
 
 RED='\033[0;31m'
@@ -13,7 +13,7 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-LOG_FILE="${TMPDIR:-/tmp}/nixos-rice-install_$(date +"%Y-%m-%d_%H-%M-%S").log"
+LOG_FILE="${TMPDIR:-/tmp}/nixos-desktop-install_$(date +"%Y-%m-%d_%H-%M-%S").log"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
 print_header() {
@@ -282,8 +282,8 @@ elif [ "$profile" = "amd-nvidia-hybrid" ]; then
 fi
 
 print_header "Repository Setup"
-DEFAULT_REPO_URL="${NIXOS_RICE_REPO_URL:-https://github.com/rezwanahmedratul/nixos-rice.git}"
-DEFAULT_TARGET_DIR="${NIXOS_RICE_DIR:-$HOME/nixos-rice}"
+DEFAULT_REPO_URL="${NIXOS_DESKTOP_REPO_URL:-https://github.com/rezwanahmedratul/nixos-rice.git}"
+DEFAULT_TARGET_DIR="${NIXOS_DESKTOP_DIR:-$HOME/nixos-desktop}"
 
 TARGET_DIR=""
 if [ -f "$SCRIPT_DIR/flake.nix" ] && [ -d "$SCRIPT_DIR/hosts/default" ] && [ -d "$SCRIPT_DIR/profiles" ]; then

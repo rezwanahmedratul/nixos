@@ -25,12 +25,12 @@ in {
 
     security.pam.services = {
       # Password unlock stack for Desktop Shell WlSessionLock (always declared on all Hosts).
-      rice-lock-password = {
+      nixos-lock-password = {
         fprintAuth = false;
       };
 
       # Non-blocking fingerprint PAM stack run concurrently by WlSessionLock when enabled.
-      rice-lock-fingerprint = lib.mkIf fpEnabled {
+      nixos-lock-fingerprint = lib.mkIf fpEnabled {
         unixAuth = false;
         fprintAuth = true;
       };

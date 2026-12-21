@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: let
-  defaultTerm = config.rice.host.terminal.default;
+  defaultTerm = config.desktop.host.terminal.default;
   termExe = lib.getExe pkgs.${defaultTerm};
 in {
   xdg = {

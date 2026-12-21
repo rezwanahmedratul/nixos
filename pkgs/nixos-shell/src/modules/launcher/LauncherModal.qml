@@ -20,7 +20,7 @@ PanelWindow {
   screen: HyprlandService.focusedOutput
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.namespace: "rice-launcher"
+  WlrLayershell.namespace: "nixos-launcher"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: ShellState.launcherOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   visible: ShellState.launcherOpen

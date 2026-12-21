@@ -1,5 +1,5 @@
-local cfg = RICE_HYPR or {}
-local colors = require("rice.colors")
+local cfg = NIXOS_HYPR or {}
+local colors = require("nixos.colors")
 
 local function trim(value)
   return (tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", ""))

@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: let
-  aiCfg = config.rice.host.apps.ai;
+  aiCfg = config.desktop.host.apps.ai;
 in {
   config = lib.mkMerge [
     (lib.mkIf aiCfg.claudeCode.enable {

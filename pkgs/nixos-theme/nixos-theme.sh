@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SHARE_DIR="${RICE_THEME_SHARE_DIR:-@shareDir@}"
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nixos-rice"
+SHARE_DIR="${NIXOS_THEME_SHARE_DIR:-@shareDir@}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nixos-desktop"
 GENERATED_DIR="$STATE_DIR/generated"
 STATE_JSON="$STATE_DIR/state.json"
 
@@ -19,11 +19,11 @@ stage_dir=""
 
 usage() {
   cat <<'USAGE'
-Usage: rice-theme <wallpaper> [mode] [scheme]
-       rice-theme [-m|--mode <dark|light>] [-t|--scheme <scheme>] <wallpaper>
+Usage: nixos-theme <wallpaper> [mode] [scheme]
+       nixos-theme [-m|--mode <dark|light>] [-t|--scheme <scheme>] <wallpaper>
 
 Extract a Material You palette from <wallpaper> via matugen and update the
-nixos-rice Runtime Layer under $XDG_STATE_HOME/nixos-rice/.
+nixos-desktop Runtime Layer under $XDG_STATE_HOME/nixos-desktop/.
 
 Schemes:
   tonal-spot (default), vibrant, expressive, fidelity, content,
@@ -47,12 +47,12 @@ parse_args() {
         exit 0
         ;;
       -m | --mode)
-        [ "$#" -ge 2 ] || { echo "rice-theme: missing value for $1" >&2; exit 1; }
+        [ "$#" -ge 2 ] || { echo "nixos-theme: missing value for $1" >&2; exit 1; }
         raw_mode="$2"
         shift 2
         ;;
       -t | --type | --scheme)
-        [ "$#" -ge 2 ] || { echo "rice-theme: missing value for $1" >&2; exit 1; }
+        [ "$#" -ge 2 ] || { echo "nixos-theme: missing value for $1" >&2; exit 1; }
         raw_scheme="$2"
         shift 2
         ;;
@@ -64,7 +64,7 @@ parse_args() {
         done
         ;;
       -*)
-        echo "rice-theme: unknown option: $1" >&2
+        echo "nixos-theme: unknown option: $1" >&2
         usage >&2
         exit 1
         ;;
@@ -85,7 +85,7 @@ parse_args() {
     raw_scheme="${positional[2]}"
   fi
   if [ "${#positional[@]}" -gt 3 ]; then
-    echo "rice-theme: too many positional arguments" >&2
+    echo "nixos-theme: too many positional arguments" >&2
     usage >&2
     exit 1
   fi
@@ -93,13 +93,13 @@ parse_args() {
 
 resolve_inputs() {
   if [ -z "$raw_wallpaper" ]; then
-    echo "rice-theme: <wallpaper> is required" >&2
+    echo "nixos-theme: <wallpaper> is required" >&2
     usage >&2
     exit 1
   fi
 
   if [ ! -f "$raw_wallpaper" ]; then
-    echo "rice-theme: wallpaper file not found: $raw_wallpaper" >&2
+    echo "nixos-theme: wallpaper file not found: $raw_wallpaper" >&2
     exit 1
   fi
 
@@ -113,7 +113,7 @@ resolve_inputs() {
   case "$mode" in
     dark | light) ;;
     *)
-      echo "rice-theme: invalid mode '$mode' (expected 'dark' or 'light')" >&2
+      echo "nixos-theme: invalid mode '$mode' (expected 'dark' or 'light')" >&2
       exit 1
       ;;
   esac
@@ -127,7 +127,7 @@ resolve_inputs() {
   case "$scheme" in
     tonal-spot | vibrant | expressive | fidelity | content | neutral | monochrome | rainbow | fruit-salad) ;;
     *)
-      echo "rice-theme: invalid scheme '$scheme'" >&2
+      echo "nixos-theme: invalid scheme '$scheme'" >&2
       exit 1
       ;;
   esac

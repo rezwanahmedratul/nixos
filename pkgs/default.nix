@@ -6,8 +6,8 @@
   quickshell = final.callPackage ./quickshell {
     quickshell = prev.quickshell;
   };
-  rice-shell = final.callPackage ./rice-shell {};
-  rice-theme = final.callPackage ./rice-theme {
+  nixos-shell = final.callPackage ./nixos-shell {};
+  nixos-theme = final.callPackage ./nixos-theme {
     stateLib = import ../lib/state.nix {inherit (final) lib;};
   };
 }

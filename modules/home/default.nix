@@ -19,8 +19,8 @@
   ];
 
   home = {
-    username = config.rice.host.user;
-    homeDirectory = "/home/${config.rice.host.user}";
-    stateVersion = config.rice.host.home.stateVersion;
+    username = config.desktop.host.user;
+    homeDirectory = "/home/${config.desktop.host.user}";
+    stateVersion = config.desktop.host.home.stateVersion;
   };
 }

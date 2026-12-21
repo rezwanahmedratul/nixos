@@ -23,7 +23,7 @@
     assert lib.assertMsg (cfg.services.power-profiles-daemon.enable == expected.ppd) "${name}: ppd mismatch";
     assert lib.assertMsg (cfg.services.tlp.enable == expected.tlp) "${name}: tlp mismatch";
     assert lib.assertMsg (cfg.services.auto-cpufreq.enable == expected.autoCpufreq) "${name}: auto-cpufreq mismatch";
-    assert lib.assertMsg ((cfg.home-manager.users.${cfg.nixos.user}.home.sessionVariables.RICE_POWER_BACKEND or "") == name) "${name}: RICE_POWER_BACKEND mismatch"; drv;
+    assert lib.assertMsg ((cfg.home-manager.users.${cfg.nixos.user}.home.sessionVariables.NIXOS_POWER_BACKEND or "") == name) "${name}: NIXOS_POWER_BACKEND mismatch"; drv;
 
   drvs = [
     (assertPower "ppd" ppdCfg {

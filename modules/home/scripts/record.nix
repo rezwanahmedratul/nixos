@@ -1,6 +1,6 @@
 {pkgs, ...}: let
-  riceRecord = pkgs.writeShellApplication {
-    name = "rice-record";
+  nixosRecord = pkgs.writeShellApplication {
+    name = "nixos-record";
     runtimeInputs = [
       pkgs.coreutils
       pkgs.gnugrep
@@ -10,7 +10,7 @@
       pkgs.procps
     ];
     text = ''
-      state_file="''${XDG_RUNTIME_DIR:-/tmp}/rice-record.file"
+      state_file="''${XDG_RUNTIME_DIR:-/tmp}/nixos-record.file"
 
       if pgrep -f '(^|/)gpu-screen-recorder( |$)' >/dev/null 2>&1; then
         pkill -SIGINT -f '(^|/)gpu-screen-recorder( |$)' || true
@@ -56,5 +56,5 @@
     '';
   };
 in {
-  home.packages = [riceRecord];
+  home.packages = [nixosRecord];
 }

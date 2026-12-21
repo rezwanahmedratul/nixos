@@ -3,12 +3,12 @@
   lib,
   pkgs,
   pkgsWithOverlay,
-  riceLib,
+  desktopLib,
   self,
   system,
 }: let
   checkLib = import ./lib.nix {
-    inherit inputs lib riceLib self system;
+    inherit inputs lib desktopLib self system;
   };
   inherit (checkLib) vmCfg physicalCfg nvidiaCfg hybridCfg sddmOverrideCfg;
 

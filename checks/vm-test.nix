@@ -5,7 +5,7 @@
   self,
 }:
 pkgs.testers.runNixOSTest {
-  name = "nixos-rice-vm-integration";
+  name = "nixos-desktop-vm-integration";
 
   node = {
     specialArgs = {
@@ -73,16 +73,16 @@ pkgs.testers.runNixOSTest {
     vm.fail("test -e /run/current-system/sw/share/wayland-sessions/hyprland-uwsm.desktop")
 
     # 3. Split PAM Stack (fingerprint disabled on vm)
-    rice_lock_pw = vm.succeed("cat /etc/pam.d/rice-lock-password")
-    assert "pam_fprintd" not in rice_lock_pw, f"rice-lock-password must not contain pam_fprintd: {rice_lock_pw}"
-    vm.fail("test -e /etc/pam.d/rice-lock-fingerprint")
+    nixos_lock_pw = vm.succeed("cat /etc/pam.d/nixos-lock-password")
+    assert "pam_fprintd" not in nixos_lock_pw, f"nixos-lock-password must not contain pam_fprintd: {nixos_lock_pw}"
+    vm.fail("test -e /etc/pam.d/nixos-lock-fingerprint")
 
     for pam_svc in ("sddm", "sddm-greeter", "login"):
       pam_txt = vm.succeed(f"cat /etc/pam.d/{pam_svc}")
       assert "pam_fprintd" not in pam_txt, f"/etc/pam.d/{pam_svc} must not contain pam_fprintd: {pam_txt}"
 
-    # 4. Runtime Layer Seeding (writable non-store files under /home/ratul/.local/state/nixos-rice/)
-    state_dir = "/home/ratul/.local/state/nixos-rice"
+    # 4. Runtime Layer Seeding (writable non-store files under /home/ratul/.local/state/nixos-desktop/)
+    state_dir = "/home/ratul/.local/state/nixos-desktop"
     state_json_path = f"{state_dir}/state.json"
     vm.succeed(f"test -f {state_json_path} && test ! -L {state_json_path} && test -w {state_json_path}")
     state_stat = vm.succeed(f"stat -c '%U:%a' {state_json_path}").strip()

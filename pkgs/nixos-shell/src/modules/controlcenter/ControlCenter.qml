@@ -18,7 +18,7 @@ PanelWindow {
 
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.namespace: "rice-control-center"
+  WlrLayershell.namespace: "nixos-control-center"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: ccWindow.visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   visible: HyprlandService.isFocusedScreen(ccWindow.screen) && (ShellState.controlCenterOpen || ShellState.notificationsOpen)

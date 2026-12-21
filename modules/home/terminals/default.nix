@@ -6,5 +6,5 @@
     ./tmux.nix
   ];
 
-  home.sessionVariables.TERMINAL = config.rice.host.terminal.default;
+  home.sessionVariables.TERMINAL = config.desktop.host.terminal.default;
 }

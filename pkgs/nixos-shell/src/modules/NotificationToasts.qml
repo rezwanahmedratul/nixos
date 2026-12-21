@@ -18,7 +18,7 @@ PanelWindow {
 
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.namespace: "rice-toasts"
+  WlrLayershell.namespace: "nixos-toasts"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   visible: HyprlandService.isFocusedScreen(toastWindow.screen) && NotificationService.toastCount > 0

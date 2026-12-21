@@ -1,4 +1,4 @@
-local cfg = RICE_HYPR or {}
+local cfg = NIXOS_HYPR or {}
 local mod = "SUPER"
 local terminal = cfg.terminal or "alacritty"
 
@@ -25,7 +25,7 @@ exec_bind("PRINT", 'grim -g "$(slurp)" - | satty -f -', "Screenshot Region (Satt
 exec_bind(mod .. " + S", 'grim -g "$(slurp)" - | satty -f -', "Screenshot Region (Satty)")
 exec_bind(mod .. " + SHIFT + S", "grim - | satty -f -", "Screenshot Output (Satty)")
 exec_bind(mod .. " + SHIFT + A", "ocr-region", "OCR Region")
-exec_bind(mod .. " + CTRL + R", "rice-record", "Screen Recorder Toggle")
+exec_bind(mod .. " + CTRL + R", "nixos-record", "Screen Recorder Toggle")
 
 -- Desktop Shell & session IPC (collision-free)
 exec_bind("ALT + SPACE", shell_ipc("launcher", "toggle"), "Unified Launcher")

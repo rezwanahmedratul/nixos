@@ -6,12 +6,12 @@
   ...
 }: let
   stateCfg = self.lib.state;
-  themeCfg = config.rice.host.theme;
+  themeCfg = config.desktop.host.theme;
   defaultWallpaper = themeCfg.wallpaper;
   defaultMode = themeCfg.mode;
   defaultScheme = themeCfg.scheme;
 
-  seedScript = pkgs.writeShellScript "nixos-rice-theme-seed" ''
+  seedScript = pkgs.writeShellScript "nixos-desktop-theme-seed" ''
     set -euo pipefail
 
     STATE_DIR="${stateCfg.rootExpr}"
@@ -29,7 +29,7 @@
 
     if [ ! -f "$STATE_JSON" ] || [ -L "$STATE_JSON" ]; then
       ${pkgs.coreutils}/bin/rm -f "$STATE_JSON"
-      exec ${pkgs.rice-theme}/bin/rice-theme "$DEFAULT_WP" "$DEFAULT_MODE" "$DEFAULT_SCHEME"
+      exec ${pkgs.nixos-theme}/bin/nixos-theme "$DEFAULT_WP" "$DEFAULT_MODE" "$DEFAULT_SCHEME"
     fi
 
     needs_generate=0
@@ -55,13 +55,13 @@
       mode="''${mode:-$DEFAULT_MODE}"
       scheme="''${scheme:-$DEFAULT_SCHEME}"
 
-      exec ${pkgs.rice-theme}/bin/rice-theme "$wp" "$mode" "$scheme"
+      exec ${pkgs.nixos-theme}/bin/nixos-theme "$wp" "$mode" "$scheme"
     fi
   '';
 in {
-  home.packages = [pkgs.rice-theme];
+  home.packages = [pkgs.nixos-theme];
 
-  home.activation.nixosRiceThemeSeed = lib.hm.dag.entryAfter ["writeBoundary"] ''
+  home.activation.nixosDesktopThemeSeed = lib.hm.dag.entryAfter ["writeBoundary"] ''
     run ${seedScript}
   '';
 }

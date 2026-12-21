@@ -136,20 +136,20 @@ hl.layer_rule({
   no_anim = true,
 })
 
-local rice_blur_layers = {
+local nixos_blur_layers = {
   "quickshell",
-  "nixos-rice-bar",
-  "rice-control-center",
-  "rice-toasts",
-  "rice-osd",
-  "rice-launcher",
-  "rice-wallpaper",
-  "rice-overview",
-  "rice-keybinds",
+  "nixos-bar",
+  "nixos-control-center",
+  "nixos-toasts",
+  "nixos-osd",
+  "nixos-launcher",
+  "nixos-wallpaper",
+  "nixos-overview",
+  "nixos-keybinds",
   "notifications",
 }
 
-for _, ns in ipairs(rice_blur_layers) do
+for _, ns in ipairs(nixos_blur_layers) do
   hl.layer_rule({
     name = ns .. "-blur",
     match = { namespace = "^(" .. ns .. ")$" },

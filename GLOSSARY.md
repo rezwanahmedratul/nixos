@@ -1,4 +1,4 @@
-# nixos-rice
+# nixos-desktop
 
 A multi-profile NixOS and Home Manager configuration featuring a Hyprland compositor, a unified Quickshell desktop environment, and a live wallpaper-driven Material You theme pipeline.
 

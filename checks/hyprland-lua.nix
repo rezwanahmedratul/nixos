@@ -166,7 +166,7 @@
 
     if expect_colors_mode == "present" then
       local state_home = assert(os.getenv("XDG_STATE_HOME"))
-      local loaded = assert(dofile(state_home .. "/nixos-rice/generated/hyprland-colors.lua"))
+      local loaded = assert(dofile(state_home .. "/nixos-desktop/generated/hyprland-colors.lua"))
       assert(active_col.colors[1] == loaded.active_border[1], "active_border[1] did not come from hyprland-colors.lua")
       assert(active_col.colors[2] == loaded.active_border[2], "active_border[2] did not come from hyprland-colors.lua")
       assert(state.config.general.col.inactive_border == loaded.inactive_border, "inactive_border did not come from hyprland-colors.lua")
@@ -183,8 +183,8 @@
     assert(joined_exec:find("systemctl %-%-user import%-environment", 1), "startup hook must invoke systemctl --user import-environment")
     assert(joined_exec:find("cliphist", 1) and joined_exec:find("wl%-paste", 1), "startup hook must start wl-paste --watch cliphist store")
     assert(joined_exec:find("quickshell", 1), "startup hook must launch wrapped quickshell Desktop Shell")
-    assert(joined_exec:find("RICE_POWER_BACKEND", 1), "startup hook must export RICE_POWER_BACKEND")
-    assert(joined_exec:find("WAYLAND_DISPLAY", 1) and joined_exec:find("nixos%-rice%-hypr%-start", 1), "startup hook must include socket readiness and session marker guard")
+    assert(joined_exec:find("NIXOS_POWER_BACKEND", 1), "startup hook must export NIXOS_POWER_BACKEND")
+    assert(joined_exec:find("WAYLAND_DISPLAY", 1) and joined_exec:find("nixos%-desktop%-hypr%-start", 1), "startup hook must include socket readiness and session marker guard")
 
     -- Exercise any function-valued keybinds (e.g. ALT+TAB) to catch runtime Lua errors
     for _, b in ipairs(state.binds) do
@@ -313,7 +313,7 @@
     for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN" }) do
       assert(bind_cmds[k]:find("osd showBrightness", 1, true), k .. " must trigger osd showBrightness")
     end
-    assert(bind_cmds["CTRL+SUPER+R"] == "rice-record", "CTRL+SUPER+R must invoke rice-record wrapper, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
+    assert(bind_cmds["CTRL+SUPER+R"] == "nixos-record", "CTRL+SUPER+R must invoke nixos-record wrapper, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
 
     -- Verify window & layer rules
     local has_idle_inhibit = false
@@ -331,19 +331,19 @@
     local has_toasts_blur = false
     local has_osd_blur = false
     local required_shell_namespaces = {
-      ["rice-launcher"] = false,
-      ["rice-wallpaper"] = false,
-      ["rice-overview"] = false,
-      ["rice-keybinds"] = false,
+      ["nixos-launcher"] = false,
+      ["nixos-wallpaper"] = false,
+      ["nixos-overview"] = false,
+      ["nixos-keybinds"] = false,
     }
     for _, r in ipairs(state.layer_rules) do
       if r.no_anim == true then has_selection_no_anim = true end
       if r.blur == true and r.ignore_alpha ~= nil then
         has_shell_blur = true
         local ns = r.match and tostring(r.match.namespace or "") or ""
-        if ns:find("rice%-control%-center", 1) then has_cc_blur = true end
-        if ns:find("rice%-toasts", 1) then has_toasts_blur = true end
-        if ns:find("rice%-osd", 1) then has_osd_blur = true end
+        if ns:find("nixos%-control%-center", 1) then has_cc_blur = true end
+        if ns:find("nixos%-toasts", 1) then has_toasts_blur = true end
+        if ns:find("nixos%-osd", 1) then has_osd_blur = true end
         for req_ns, _ in pairs(required_shell_namespaces) do
           if ns:find(req_ns, 1, true) then
             required_shell_namespaces[req_ns] = true
@@ -353,9 +353,9 @@
     end
     assert(has_selection_no_anim, "Missing selection no_anim layer rule")
     assert(has_shell_blur, "Missing Desktop Shell blur + ignore_alpha layer rule")
-    assert(has_cc_blur, "Missing rice-control-center blur + ignore_alpha layer rule")
-    assert(has_toasts_blur, "Missing rice-toasts blur + ignore_alpha layer rule")
-    assert(has_osd_blur, "Missing rice-osd blur + ignore_alpha layer rule")
+    assert(has_cc_blur, "Missing nixos-control-center blur + ignore_alpha layer rule")
+    assert(has_toasts_blur, "Missing nixos-toasts blur + ignore_alpha layer rule")
+    assert(has_osd_blur, "Missing nixos-osd blur + ignore_alpha layer rule")
     for ns, ok in pairs(required_shell_namespaces) do
       assert(ok, "Missing explicit blur + ignore_alpha layer rule for namespace: " .. ns)
     end
@@ -364,7 +364,7 @@ in
   pkgs.runCommand "hyprland-lua" {
     nativeBuildInputs = [
       pkgs.lua
-      pkgsWithOverlay.rice-theme
+      pkgsWithOverlay.nixos-theme
     ];
   } ''
     set -euo pipefail
@@ -388,11 +388,11 @@ in
     lua ${luaHarness} ${nvidiaHyprTree} nvidia absent
     lua ${luaHarness} ${hybridHyprTree} hybrid absent
 
-    # 3. Stub load test when generated/hyprland-colors.lua is PRESENT (via rice-theme)
+    # 3. Stub load test when generated/hyprland-colors.lua is PRESENT (via nixos-theme)
     export XDG_STATE_HOME="$TMPDIR/state-present"
     mkdir -p "$XDG_STATE_HOME"
-    rice-theme ${lib.escapeShellArg "${wallpaper}"} dark tonal-spot
-    luac -p "$XDG_STATE_HOME/nixos-rice/generated/hyprland-colors.lua"
+    nixos-theme ${lib.escapeShellArg "${wallpaper}"} dark tonal-spot
+    luac -p "$XDG_STATE_HOME/nixos-desktop/generated/hyprland-colors.lua"
     lua ${luaHarness} ${vmHyprTree} vm present
     lua ${luaHarness} ${physicalHyprTree} physical present
     lua ${luaHarness} ${nvidiaHyprTree} nvidia present

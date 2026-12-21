@@ -19,7 +19,7 @@ PanelWindow {
   implicitHeight: Style.barHeight + Style.barMarginTop
   color: "transparent"
   exclusionMode: ExclusionMode.Auto
-  WlrLayershell.namespace: "nixos-rice-bar"
+  WlrLayershell.namespace: "nixos-bar"
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

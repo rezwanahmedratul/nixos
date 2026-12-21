@@ -1,5 +1,5 @@
 {
-  description = "nixos-rice: Multi-profile NixOS + Hyprland + Quickshell Material You configuration";
+  description = "nixos-desktop: Multi-profile NixOS + Hyprland + Quickshell Material You configuration";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
@@ -55,7 +55,7 @@
       inherit system;
       overlays = [self.overlays.default];
     };
-    riceLib = import ./lib {inherit lib;};
+    desktopLib = import ./lib {inherit lib;};
 
     hostEntries = builtins.readDir ./hosts;
     discoveredHosts = builtins.filter (
@@ -66,7 +66,7 @@
         && builtins.pathExists (./hosts + "/${name}/default.nix")
     ) (builtins.attrNames hostEntries);
   in {
-    lib = riceLib;
+    lib = desktopLib;
 
     overlays.default = import ./overlays {inherit inputs;};
 
@@ -74,8 +74,8 @@
 
     packages.${system} = {
       quickshell = pkgsWithOverlay.quickshell;
-      rice-shell = pkgsWithOverlay.rice-shell;
-      rice-theme = pkgsWithOverlay.rice-theme;
+      nixos-shell = pkgsWithOverlay.nixos-shell;
+      nixos-theme = pkgsWithOverlay.nixos-theme;
       vm-test = import ./checks/vm-test.nix {
         inherit inputs lib self;
         pkgs = pkgsWithOverlay;
@@ -84,14 +84,14 @@
 
     nixosConfigurations = builtins.listToAttrs (map (host: {
         name = host;
-        value = riceLib.mkHost {
+        value = desktopLib.mkHost {
           inherit inputs self system host;
         };
       })
       discoveredHosts);
 
     checks.${system} = import ./checks {
-      inherit inputs lib pkgs pkgsWithOverlay riceLib self system;
+      inherit inputs lib pkgs pkgsWithOverlay desktopLib self system;
     };
   };
 }

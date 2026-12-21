@@ -5,7 +5,7 @@
   ...
 }: let
   toLua = lib.generators.toLua {};
-  hostCtx = config.rice.host;
+  hostCtx = config.desktop.host;
   hyprCfg = hostCtx.hyprland;
   hardwareProfile = hostCtx.hardware.profile;
   softwareRender = hostCtx.hardware.vm.softwareRender;
@@ -14,7 +14,7 @@
   wallpaperDir = hostCtx.theme.wallpaperDir;
   powerBackend = hostCtx.power.backend;
 
-  riceHyprVars = {
+  nixosHyprVars = {
     isVm = hardwareProfile == "vm";
     softwareRender = hardwareProfile == "vm" && softwareRender;
     noHardwareCursors = noHardwareCursors;
@@ -30,8 +30,8 @@
     wlPasteBin = "${pkgs.wl-clipboard}/bin/wl-paste";
     cliphistBin = "${pkgs.cliphist}/bin/cliphist";
     quickshellBin = "${pkgs.quickshell}/bin/quickshell";
-    desktopShellPath = "${pkgs.rice-shell}/share/nixos-rice/shell";
-    riceThemeBin = "${pkgs.rice-theme}/bin/rice-theme";
+    desktopShellPath = "${pkgs.nixos-shell}/share/nixos-desktop/shell";
+    nixosThemeBin = "${pkgs.nixos-theme}/bin/nixos-theme";
     wallpaperDir = wallpaperDir;
     powerBackend = powerBackend;
   };
@@ -71,41 +71,41 @@ in {
       local hm_xdg_config_home = os.getenv("XDG_CONFIG_HOME") or ${toLua config.xdg.configHome}
       package.path = hm_xdg_config_home .. "/hypr/?.lua;" .. hm_xdg_config_home .. "/hypr/?/init.lua;" .. package.path
 
-      require("rice.vars")
-      require("rice.settings")
-      require("rice.animations")
-      require("rice.rules")
-      require("rice.keybinds")
-      require("rice.startup")
+      require("nixos.vars")
+      require("nixos.settings")
+      require("nixos.animations")
+      require("nixos.rules")
+      require("nixos.keybinds")
+      require("nixos.startup")
     '';
     extraLuaFiles = {
-      "rice.vars" = {
+      "nixos.vars" = {
         autoLoad = false;
         content = ''
-          RICE_HYPR = ${toLua riceHyprVars}
+          NIXOS_HYPR = ${toLua nixosHyprVars}
         '';
       };
-      "rice.colors" = {
+      "nixos.colors" = {
         autoLoad = false;
         content = ./lua/colors.lua;
       };
-      "rice.settings" = {
+      "nixos.settings" = {
         autoLoad = false;
         content = ./lua/settings.lua;
       };
-      "rice.animations" = {
+      "nixos.animations" = {
         autoLoad = false;
         content = ./lua/animations.lua;
       };
-      "rice.rules" = {
+      "nixos.rules" = {
         autoLoad = false;
         content = ./lua/rules.lua;
       };
-      "rice.keybinds" = {
+      "nixos.keybinds" = {
         autoLoad = false;
         content = ./lua/keybinds.lua;
       };
-      "rice.startup" = {
+      "nixos.startup" = {
         autoLoad = false;
         content = ./lua/startup.lua;
       };

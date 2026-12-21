@@ -3,21 +3,21 @@
   pkgs,
   ...
 }: let
-  hostCtx = config.rice.host;
+  hostCtx = config.desktop.host;
   wallpaperDir = hostCtx.theme.wallpaperDir;
   powerBackend = hostCtx.power.backend;
-  shellPath = "${pkgs.rice-shell}/share/nixos-rice/shell";
+  shellPath = "${pkgs.nixos-shell}/share/nixos-desktop/shell";
 in {
   home.packages = [
     pkgs.quickshell
-    pkgs.rice-shell
+    pkgs.nixos-shell
   ];
 
   home.sessionVariables = {
-    RICE_THEME_BIN = "${pkgs.rice-theme}/bin/rice-theme";
-    RICE_SHELL_PATH = shellPath;
-    RICE_WALLPAPER_DIR = wallpaperDir;
-    RICE_POWER_BACKEND = powerBackend;
+    NIXOS_THEME_BIN = "${pkgs.nixos-theme}/bin/nixos-theme";
+    NIXOS_SHELL_PATH = shellPath;
+    NIXOS_WALLPAPER_DIR = wallpaperDir;
+    NIXOS_POWER_BACKEND = powerBackend;
   };
 
   xdg.configFile."quickshell".source = shellPath;

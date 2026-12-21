@@ -14,10 +14,10 @@
   targets = stateLib.targets;
   generatedTargets = stateLib.generatedTargets;
   requiredTemplates = lib.unique (map (t: t.template) targets);
-  matugenConfigTemplate = builtins.toFile "rice-theme-config.toml.in" (stateLib.matugenConfigText "@templatesDir@");
+  matugenConfigTemplate = builtins.toFile "nixos-theme-config.toml.in" (stateLib.matugenConfigText "@templatesDir@");
 in
   stdenv.mkDerivation {
-    pname = "rice-theme";
+    pname = "nixos-theme";
     version = "0.1.0";
 
     src = ./.;
@@ -30,14 +30,14 @@ in
     installPhase = ''
       runHook preInstall
 
-      shareDir="$out/share/rice-theme"
+      shareDir="$out/share/nixos-theme"
       mkdir -p "$out/bin" "$shareDir/templates"
 
       cp -r templates/* "$shareDir/templates/"
 
       for tpl in ${lib.concatStringsSep " " (map lib.escapeShellArg requiredTemplates)}; do
         if [ ! -f "$shareDir/templates/$tpl" ]; then
-          echo "rice-theme: template '$tpl' missing from $shareDir/templates" >&2
+          echo "nixos-theme: template '$tpl' missing from $shareDir/templates" >&2
           exit 1
         fi
       done
@@ -47,17 +47,17 @@ in
 
       for target in ${lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets)}; do
         ${gnugrep}/bin/grep -qF "output_path = \"/$target\"" "$shareDir/config.toml" || {
-          echo "rice-theme: generatedTarget '$target' missing from config.toml" >&2
+          echo "nixos-theme: generatedTarget '$target' missing from config.toml" >&2
           exit 1
         }
       done
 
-      substitute rice-theme.sh "$out/bin/rice-theme" \
+      substitute nixos-theme.sh "$out/bin/nixos-theme" \
         --replace-fail "@shareDir@" "$shareDir" \
         --replace-fail "@generatedTargets@" ${lib.escapeShellArg (lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets))}
-      chmod 0755 "$out/bin/rice-theme"
+      chmod 0755 "$out/bin/nixos-theme"
 
-      wrapProgram "$out/bin/rice-theme" \
+      wrapProgram "$out/bin/nixos-theme" \
         --prefix PATH : "${lib.makeBinPath [
         bash
         matugen
@@ -71,8 +71,8 @@ in
     '';
 
     meta = {
-      description = "Material You Theme Engine CLI wrapping matugen for nixos-rice";
-      mainProgram = "rice-theme";
+      description = "Material You Theme Engine CLI wrapping matugen for nixos-desktop";
+      mainProgram = "nixos-theme";
       platforms = lib.platforms.linux;
     };
   }

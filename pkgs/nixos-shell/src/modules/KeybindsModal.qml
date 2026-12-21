@@ -20,7 +20,7 @@ PanelWindow {
   screen: HyprlandService.focusedOutput
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.namespace: "rice-keybinds"
+  WlrLayershell.namespace: "nixos-keybinds"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: ShellState.keybindsOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   visible: ShellState.keybindsOpen

@@ -6,9 +6,9 @@ import Quickshell.Io
 QtObject {
   id: root
 
-  readonly property string backend: (Quickshell.env("RICE_POWER_BACKEND") || "none").trim()
+  readonly property string backend: (Quickshell.env("NIXOS_POWER_BACKEND") || "none").trim()
   readonly property bool enabled: backend === "ppd"
-  readonly property string powerProfilesBin: Quickshell.env("RICE_POWERPROFILESCTL_BIN") || "powerprofilesctl"
+  readonly property string powerProfilesBin: Quickshell.env("NIXOS_POWERPROFILESCTL_BIN") || "powerprofilesctl"
 
   property var profiles: []
   property string activeProfile: ""

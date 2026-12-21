@@ -3,11 +3,11 @@
   pkgs,
   ...
 }: let
-  idleCfg = config.rice.host.idle;
+  idleCfg = config.desktop.host.idle;
   idleEnabled = idleCfg.enable;
 
   lockWatcher = pkgs.writeShellApplication {
-    name = "rice-lock-before-sleep-watch";
+    name = "nixos-lock-before-sleep-watch";
     runtimeInputs = [
       pkgs.coreutils
       pkgs.dbus
@@ -37,15 +37,15 @@
   };
 
   lockBeforeSleep = pkgs.writeShellApplication {
-    name = "rice-lock-before-sleep";
+    name = "nixos-lock-before-sleep";
     runtimeInputs = [
       pkgs.systemd
       lockWatcher
     ];
     text = ''
       exec systemd-inhibit --what=sleep --mode=delay \
-        --who=nixos-rice --why="Lock screen before suspend" \
-        rice-lock-before-sleep-watch
+        --who=nixos-desktop --why="Lock screen before suspend" \
+        nixos-lock-before-sleep-watch
     '';
   };
 in {
@@ -91,7 +91,7 @@ in {
     };
     Service = {
       Type = "simple";
-      ExecStart = "${lockBeforeSleep}/bin/rice-lock-before-sleep";
+      ExecStart = "${lockBeforeSleep}/bin/nixos-lock-before-sleep";
       Restart = "always";
       RestartSec = 2;
     };

@@ -1,7 +1,7 @@
 {
   inputs,
   lib,
-  riceLib,
+  desktopLib,
   self,
   system,
 }: rec {
@@ -9,13 +9,13 @@
   physicalCfg = self.nixosConfigurations.firefly.config;
 
   mkHostOverride = extraModules:
-    riceLib.mkHost {
+    desktopLib.mkHost {
       inherit inputs self system extraModules;
       host = "vm";
     };
 
   mkSynthHost = extraModules:
-    riceLib.mkHost {
+    desktopLib.mkHost {
       inherit inputs self system;
       host = null;
       extraModules = [../hosts/vm/hardware.nix] ++ extraModules;

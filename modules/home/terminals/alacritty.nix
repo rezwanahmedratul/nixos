@@ -4,7 +4,7 @@
   self,
   ...
 }: let
-  termCfg = config.rice.host.terminal;
+  termCfg = config.desktop.host.terminal;
   enabled = termCfg.alacritty.enable || termCfg.default == "alacritty";
   fontFamily = "JetBrainsMono Nerd Font";
   alacrittyColors = self.lib.state.generatedPath config.xdg.stateHome "alacritty.toml";

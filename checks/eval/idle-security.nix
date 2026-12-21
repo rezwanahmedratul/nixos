@@ -34,11 +34,11 @@ in {
   assert lib.assertMsg (fpCfg.nixos.idle.lockTimeout == 300) "default lockTimeout must be 300";
   assert lib.assertMsg (fpCfg.nixos.idle.dpmsTimeout == 330) "default dpmsTimeout must be 330";
   assert lib.assertMsg (fpCfg.nixos.idle.suspendTimeout == 900) "default suspendTimeout must be 900";
-  assert lib.assertMsg (fpCfg.security.pam.services ? rice-lock-password) "rice-lock-password must be declared on physical host";
-  assert lib.assertMsg (!fpCfg.security.pam.services.rice-lock-password.fprintAuth) "rice-lock-password must disable fprintAuth";
-  assert lib.assertMsg (fpCfg.security.pam.services ? rice-lock-fingerprint) "rice-lock-fingerprint must be declared when fingerprint.enable = true";
-  assert lib.assertMsg (!fpCfg.security.pam.services.rice-lock-fingerprint.unixAuth) "rice-lock-fingerprint must disable unixAuth";
-  assert lib.assertMsg fpCfg.security.pam.services.rice-lock-fingerprint.fprintAuth "rice-lock-fingerprint must enable fprintAuth";
+  assert lib.assertMsg (fpCfg.security.pam.services ? nixos-lock-password) "nixos-lock-password must be declared on physical host";
+  assert lib.assertMsg (!fpCfg.security.pam.services.nixos-lock-password.fprintAuth) "nixos-lock-password must disable fprintAuth";
+  assert lib.assertMsg (fpCfg.security.pam.services ? nixos-lock-fingerprint) "nixos-lock-fingerprint must be declared when fingerprint.enable = true";
+  assert lib.assertMsg (!fpCfg.security.pam.services.nixos-lock-fingerprint.unixAuth) "nixos-lock-fingerprint must disable unixAuth";
+  assert lib.assertMsg fpCfg.security.pam.services.nixos-lock-fingerprint.fprintAuth "nixos-lock-fingerprint must enable fprintAuth";
   assert lib.assertMsg (!fpCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must remain password-only when fingerprint.enable = true";
   assert lib.assertMsg (!fpCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must remain password-only when fingerprint.enable = true";
   assert lib.assertMsg (!fpCfg.security.pam.services.login.fprintAuth) "login PAM must remain password-only when fingerprint.enable = true";
@@ -66,8 +66,8 @@ in {
       test -x "$lbs_bin"
       grep -q 'systemd-inhibit' "$lbs_bin"
       grep -q 'mode=delay' "$lbs_bin"
-      watch_dir="$(tr ":='" "\n" < "$lbs_bin" | grep -E '^/nix/store/[^/]+-rice-lock-before-sleep-watch/bin$' | head -n1)"
-      watch_bin="$watch_dir/rice-lock-before-sleep-watch"
+      watch_dir="$(tr ":='" "\n" < "$lbs_bin" | grep -E '^/nix/store/[^/]+-nixos-lock-before-sleep-watch/bin$' | head -n1)"
+      watch_bin="$watch_dir/nixos-lock-before-sleep-watch"
       test -x "$watch_bin"
       grep -q 'PrepareForSleep' "$watch_bin"
       grep -q 'qs ipc call lock lock' "$watch_bin"

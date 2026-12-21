@@ -7,7 +7,7 @@ QtObject {
   id: root
 
   readonly property bool ready: true
-  property string wallpaperDir: Quickshell.env("RICE_WALLPAPER_DIR") || Theme.defaultWallpaperDir
+  property string wallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || Theme.defaultWallpaperDir
   property var wallpapers: []
   property bool scanning: false
   property int selectedIndex: 0

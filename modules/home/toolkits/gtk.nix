@@ -5,7 +5,7 @@
   self,
   ...
 }: let
-  mode = config.rice.host.theme.mode;
+  mode = config.desktop.host.theme.mode;
   gtk3Colors = self.lib.state.generatedPath config.xdg.stateHome "gtk3-colors.css";
   gtk4Colors = self.lib.state.generatedPath config.xdg.stateHome "gtk4-colors.css";
 in {

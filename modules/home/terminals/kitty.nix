@@ -3,7 +3,7 @@
   self,
   ...
 }: let
-  termCfg = config.rice.host.terminal;
+  termCfg = config.desktop.host.terminal;
   enabled = termCfg.kitty.enable || termCfg.default == "kitty";
   kittyColors = self.lib.state.generatedPath config.xdg.stateHome "kitty.conf";
 in {

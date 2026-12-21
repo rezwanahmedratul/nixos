@@ -3,7 +3,7 @@
   stdenv,
 }:
 stdenv.mkDerivation {
-  pname = "rice-shell";
+  pname = "nixos-shell";
   version = "0.1.0";
 
   src = lib.cleanSource ./src;
@@ -14,7 +14,7 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    shellDir="$out/share/nixos-rice/shell"
+    shellDir="$out/share/nixos-desktop/shell"
     mkdir -p "$shellDir"
     cp -r ./. "$shellDir/"
 
@@ -22,7 +22,7 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Custom repo-native Quickshell Desktop Shell for nixos-rice";
+    description = "Custom repo-native Quickshell Desktop Shell for nixos-desktop";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
   };

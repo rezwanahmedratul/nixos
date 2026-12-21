@@ -5,13 +5,13 @@
   wallpaper,
 }: let
   quickshellPkg = pkgsWithOverlay.quickshell;
-  riceShellPkg = pkgsWithOverlay.rice-shell;
-  shellRoot = "${riceShellPkg}/share/nixos-rice/shell";
+  nixosShellPkg = pkgsWithOverlay.nixos-shell;
+  shellRoot = "${nixosShellPkg}/share/nixos-desktop/shell";
 in
   pkgs.runCommand "quickshell-qml" {
     nativeBuildInputs = [
       quickshellPkg
-      pkgsWithOverlay.rice-theme
+      pkgsWithOverlay.nixos-theme
       pkgs.qt6.qtdeclarative
       pkgs.qt6.qt5compat
       pkgs.qt6.qtwayland
@@ -100,14 +100,14 @@ in
           exit 1
         fi
 
-        # 4. Seed Runtime Layer state via rice-theme and test offscreen ShellRoot load + IPC
+        # 4. Seed Runtime Layer state via nixos-theme and test offscreen ShellRoot load + IPC
         WALLPAPER_DIR="$TMPDIR/wallpapers"
         mkdir -p "$WALLPAPER_DIR"
         cp ${lib.escapeShellArg "${wallpaper}"} "$WALLPAPER_DIR/01-alpha.png"
         cp ${lib.escapeShellArg "${wallpaper}"} "$WALLPAPER_DIR/02-beta.png"
 
-        ${pkgsWithOverlay.rice-theme}/bin/rice-theme "$WALLPAPER_DIR/01-alpha.png" dark tonal-spot
-        COLORS_JSON="$XDG_STATE_HOME/nixos-rice/generated/colors.json"
+        ${pkgsWithOverlay.nixos-theme}/bin/nixos-theme "$WALLPAPER_DIR/01-alpha.png" dark tonal-spot
+        COLORS_JSON="$XDG_STATE_HOME/nixos-desktop/generated/colors.json"
         test -s "$COLORS_JSON"
 
         expected_wp="$(jq -r '.wallpaper' "$COLORS_JSON")"
@@ -119,8 +119,8 @@ in
           HOME="$HOME" \
           XDG_STATE_HOME="$XDG_STATE_HOME" \
           XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-          RICE_THEME_BIN="${pkgsWithOverlay.rice-theme}/bin/rice-theme" \
-          RICE_WALLPAPER_DIR="$WALLPAPER_DIR" \
+          NIXOS_THEME_BIN="${pkgsWithOverlay.nixos-theme}/bin/nixos-theme" \
+          NIXOS_WALLPAPER_DIR="$WALLPAPER_DIR" \
           QT_QPA_PLATFORM=offscreen \
           "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_LOG" 2>&1 &
         qs_pid=$!
@@ -211,7 +211,7 @@ in
         qs_ipc idle status | jq -e '.stayAwake == false' >/dev/null
         qs_ipc media status | jq -e 'has("hasMedia") and has("playing")' >/dev/null
 
-        # Exercise WlSessionLock IPC & missing-PAM safety guard (offscreen without /etc/pam.d/rice-lock-password)
+        # Exercise WlSessionLock IPC & missing-PAM safety guard (offscreen without /etc/pam.d/nixos-lock-password)
         lock_target_count="$(grep -rnE 'target:[[:space:]]*"lock"' "${shellRoot}" | wc -l)"
         test "$lock_target_count" -eq 1
         qs_ipc lock status | jq -e '
@@ -307,11 +307,11 @@ in
         test "$(qs_ipc osd close)" = "ok"
         qs_ipc osd status | jq -e '.active == false' >/dev/null
 
-        # Verify PowerProfileService is gated off when RICE_POWER_BACKEND != "ppd"
+        # Verify PowerProfileService is gated off when NIXOS_POWER_BACKEND != "ppd"
         qs_ipc powerProfile status | jq -e '.enabled == false and (.profiles | length == 0)' >/dev/null
         test "$(qs_ipc powerProfile set balanced)" = "disabled"
 
-        # Exercise live Theme Engine round-trip (toggleMode -> rice-theme -> FileView reload -> light palette)
+        # Exercise live Theme Engine round-trip (toggleMode -> nixos-theme -> FileView reload -> light palette)
         test "$(qs_ipc theme toggleMode)" = "light"
         light_status=""
         for _ in $(seq 1 60); do
@@ -353,7 +353,7 @@ in
           exit 1
         fi
 
-        # 5. Verify PowerProfileService enables powerprofilesctl ONLY when RICE_POWER_BACKEND == "ppd"
+        # 5. Verify PowerProfileService enables powerprofilesctl ONLY when NIXOS_POWER_BACKEND == "ppd"
         kill "$qs_pid" 2>/dev/null || true
         wait "$qs_pid" 2>/dev/null || true
 
@@ -394,9 +394,9 @@ in
           HOME="$HOME" \
           XDG_STATE_HOME="$XDG_STATE_HOME" \
           XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-          RICE_THEME_BIN="${pkgsWithOverlay.rice-theme}/bin/rice-theme" \
-          RICE_POWER_BACKEND="ppd" \
-          RICE_POWERPROFILESCTL_BIN="$MOCK_PPD" \
+          NIXOS_THEME_BIN="${pkgsWithOverlay.nixos-theme}/bin/nixos-theme" \
+          NIXOS_POWER_BACKEND="ppd" \
+          NIXOS_POWERPROFILESCTL_BIN="$MOCK_PPD" \
           QT_QPA_PLATFORM=offscreen \
           "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_PPD_LOG" 2>&1 &
         qs_pid=$!

@@ -19,7 +19,7 @@ PanelWindow {
   screen: HyprlandService.focusedOutput
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.namespace: "rice-wallpaper"
+  WlrLayershell.namespace: "nixos-wallpaper"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: ShellState.wallpaperOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   visible: ShellState.wallpaperOpen
@@ -171,7 +171,7 @@ PanelWindow {
         Text {
           anchors.centerIn: parent
           visible: root.filteredIndices.length === 0
-          text: WallpaperService.scanning ? "Scanning wallpapers..." : "No matching wallpapers in RICE_WALLPAPER_DIR"
+          text: WallpaperService.scanning ? "Scanning wallpapers..." : "No matching wallpapers in NIXOS_WALLPAPER_DIR"
           textFormat: Text.PlainText
           color: Theme.fgSurfaceVariant
           font.family: Style.fontFamily

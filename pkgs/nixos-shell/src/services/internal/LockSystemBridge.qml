@@ -85,7 +85,7 @@ QtObject {
     command: [
       "sh",
       "-c",
-      "if [ -f /etc/pam.d/rice-lock-fingerprint ] && command -v fprintd-list >/dev/null 2>&1 && fprintd-list \"$USER\" 2>/dev/null | grep -qi finger; then echo yes; else echo no; fi"
+      "if [ -f /etc/pam.d/nixos-lock-fingerprint ] && command -v fprintd-list >/dev/null 2>&1 && fprintd-list \"$USER\" 2>/dev/null | grep -qi finger; then echo yes; else echo no; fi"
     ]
     stdout: StdioCollector {
       id: fingerprintCheckStdout
@@ -163,7 +163,7 @@ QtObject {
   }
 
   readonly property FileView _pamPasswordFile: FileView {
-    path: "/etc/pam.d/rice-lock-password"
+    path: "/etc/pam.d/nixos-lock-password"
     preload: true
     watchChanges: true
     printErrors: false

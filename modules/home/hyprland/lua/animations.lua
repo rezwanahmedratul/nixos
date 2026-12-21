@@ -1,4 +1,4 @@
-local cfg = RICE_HYPR or {}
+local cfg = NIXOS_HYPR or {}
 
 hl.config({
   animations = {

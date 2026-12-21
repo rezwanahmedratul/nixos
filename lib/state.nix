@@ -76,7 +76,7 @@ in {
   inherit targets generatedTargets matugenConfigText;
 
   # Shell-expandable Runtime Layer root directory per ADR 0003.
-  rootExpr = "\${XDG_STATE_HOME:-$HOME/.local/state}/nixos-rice";
+  rootExpr = "\${XDG_STATE_HOME:-$HOME/.local/state}/nixos-desktop";
 
   subdirs = {
     generated = "generated";
@@ -90,5 +90,5 @@ in {
   # Absolute Runtime Layer path derived from a Home Manager xdg.stateHome value.
   generatedPath = stateHome: file:
     assert lib.assertMsg (builtins.elem file generatedTargets)
-    "lib.state.generatedPath: unknown Runtime Layer target '${file}'"; "${stateHome}/nixos-rice/generated/${file}";
+    "lib.state.generatedPath: unknown Runtime Layer target '${file}'"; "${stateHome}/nixos-desktop/generated/${file}";
 }

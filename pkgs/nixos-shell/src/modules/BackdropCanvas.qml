@@ -18,7 +18,7 @@ PanelWindow {
 
   color: Theme.surface
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.namespace: "nixos-rice-backdrop"
+  WlrLayershell.namespace: "nixos-backdrop"
   WlrLayershell.layer: WlrLayer.Background
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
