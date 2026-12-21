@@ -9,11 +9,29 @@ QtObject {
   id: root
 
   readonly property bool ready: true
+  readonly property string _homeDir: Quickshell.env("HOME") || "/tmp"
+  readonly property string _cacheHome: Quickshell.env("XDG_CACHE_HOME") || (_homeDir + "/.cache")
+  readonly property string clipboardThumbDir: _cacheHome + "/nixos-desktop/cliphist-thumbs"
+
   property var clipboardItems: []
   property bool clipboardLoading: false
   property string clipboardError: ""
+  property var clipboardThumbs: ({})
+  property int clipboardRevision: 0
   property string lastCopiedEmoji: ""
   property int _appRevision: 0
+
+  property var _clipValidIds: ({})
+  property var _clipDecodeQueue: []
+  property var _clipDecodeActive: null
+  property var _clipThumbFailedIds: ({})
+  property var _clipDeleteQueue: []
+  property var _clipPendingList: []
+  property string _clipListStderr: ""
+  property bool _clipPrunePending: false
+  property var _clipPruneArgs: []
+
+  signal clipboardThumbReady(string id, string path)
 
   readonly property var powerActions: [
     {
@@ -130,11 +148,222 @@ QtObject {
     return false
   }
 
+  function _parseClipboardEntry(line, fallbackIdx) {
+    const tabIdx = line.indexOf("\t")
+    const id = tabIdx >= 0 ? line.slice(0, tabIdx).trim() : String(fallbackIdx)
+    const rawBody = tabIdx >= 0 ? line.slice(tabIdx + 1) : line
+    const collapsed = rawBody.replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim()
+    const isBinary = /^\[\[\s*binary data\b/i.test(collapsed)
+    let isImage = false
+    let imageFormat = ""
+    let imageSize = ""
+    let imageDims = ""
+
+    if (isBinary) {
+      const binMatch = collapsed.match(/^\[\[\s*binary data\s+(.*?)\s*\]\]$/i)
+      const meta = binMatch ? binMatch[1] : ""
+      const fmtMatch = meta.match(/\b(png|jpe?g|webp|gif|bmp)\b/i)
+      if (fmtMatch) {
+        isImage = true
+        const rawFmt = fmtMatch[1].toLowerCase()
+        imageFormat = rawFmt === "jpeg" ? "jpg" : rawFmt
+      }
+      const sizeMatch = meta.match(/^(\d+(?:\.\d+)?\s*(?:B|KiB|MiB|GiB|KB|MB|GB))/i)
+      if (sizeMatch) imageSize = sizeMatch[1].replace(/\s+/g, " ")
+      const dimMatch = meta.match(/\b(\d+x\d+)\b/i)
+      if (dimMatch) imageDims = dimMatch[1]
+    }
+
+    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_")
+    const thumbFile = (isImage && safeId && safeId !== "." && safeId !== "..")
+      ? (safeId + "." + imageFormat)
+      : ""
+
+    let subtitle = "Entry #" + id
+    if (isImage) {
+      const parts = [imageFormat.toUpperCase() + " image"]
+      if (imageDims) parts.push(imageDims)
+      if (imageSize) parts.push(imageSize)
+      parts.push("#" + id)
+      subtitle = parts.join(" · ")
+    } else if (isBinary) {
+      subtitle = "Binary · Entry #" + id
+    }
+
+    return {
+      id: id,
+      preview: collapsed || "(empty)",
+      subtitle: subtitle,
+      rawLine: line,
+      isBinary: isBinary,
+      isImage: isImage,
+      imageFormat: imageFormat,
+      imageSize: imageSize,
+      imageDims: imageDims,
+      thumbFile: thumbFile
+    }
+  }
+
+  function _setClipboardThumb(id, url) {
+    const next = Object.assign({}, clipboardThumbs)
+    if (url) next[id] = url
+    else delete next[id]
+    clipboardThumbs = next
+    clipboardRevision += 1
+    if (url) clipboardThumbReady(id, url)
+  }
+
+  function _pruneClipboardThumbs(items) {
+    const validIds = {}
+    const validFiles = []
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]
+      validIds[it.id] = true
+      if (it.isImage && it.thumbFile) {
+        validFiles.push(it.thumbFile)
+      }
+    }
+    _clipValidIds = validIds
+
+    // Drop in-memory thumbnail URLs for removed entries
+    const nextThumbs = {}
+    let changed = false
+    const oldKeys = Object.keys(clipboardThumbs)
+    for (let i = 0; i < oldKeys.length; i++) {
+      const k = oldKeys[i]
+      if (validIds[k]) nextThumbs[k] = clipboardThumbs[k]
+      else changed = true
+    }
+    if (changed) {
+      clipboardThumbs = nextThumbs
+      clipboardRevision += 1
+    }
+
+    // Drop failed-id entries that no longer exist
+    const nextFailed = {}
+    const failKeys = Object.keys(_clipThumbFailedIds)
+    for (let i = 0; i < failKeys.length; i++) {
+      const fk = failKeys[i]
+      if (validIds[fk]) nextFailed[fk] = true
+    }
+    _clipThumbFailedIds = nextFailed
+
+    // Filter queued decode jobs to still-valid items
+    const keptQueue = []
+    for (let i = 0; i < _clipDecodeQueue.length; i++) {
+      const job = _clipDecodeQueue[i]
+      if (validIds[job.id]) keptQueue.push(job)
+    }
+    _clipDecodeQueue = keptQueue
+
+    const activeTmp = _clipDecodeActive ? (_clipDecodeActive.thumbFile + ".tmp") : ""
+    const args = [clipboardThumbDir, activeTmp].concat(validFiles)
+    if (clipPruneProc.running) {
+      _clipPrunePending = true
+      _clipPruneArgs = args
+      return
+    }
+    _clipPrunePending = false
+    clipPruneProc.command = [
+      "sh",
+      "-c",
+      "dir=\"$1\"; active_tmp=\"$2\"; shift 2; mkdir -p \"$dir\" || exit 0; for p in \"$dir\"/* \"$dir\"/.[!.]*; do [ -e \"$p\" ] || continue; b=\"$(basename \"$p\")\"; if [ -n \"$active_tmp\" ] && [ \"$b\" = \"$active_tmp\" ]; then continue; fi; keep=0; for want in \"$@\"; do if [ \"$b\" = \"$want\" ]; then keep=1; break; fi; done; if [ \"$keep\" -eq 0 ]; then rm -f -- \"$p\"; elif [ -s \"$p\" ]; then printf 'CACHED:%s\\n' \"$b\"; fi; done",
+      "--"
+    ].concat(args)
+    clipPruneProc.running = true
+  }
+
+  function _enqueueMissingThumbnails(cachedFiles) {
+    const nextThumbs = Object.assign({}, clipboardThumbs)
+    let addedCached = false
+    const newlyCached = []
+
+    const queuedIds = {}
+    if (_clipDecodeActive) queuedIds[_clipDecodeActive.id] = true
+    for (let i = 0; i < _clipDecodeQueue.length; i++) {
+      queuedIds[_clipDecodeQueue[i].id] = true
+    }
+
+    const nextQueue = _clipDecodeQueue.slice()
+    for (let i = 0; i < clipboardItems.length; i++) {
+      const it = clipboardItems[i]
+      if (!it.isImage || !it.thumbFile) continue
+      const fullPath = clipboardThumbDir + "/" + it.thumbFile
+      const fileUrl = "file://" + fullPath
+      if (cachedFiles[it.thumbFile]) {
+        if (nextThumbs[it.id] !== fileUrl) {
+          nextThumbs[it.id] = fileUrl
+          addedCached = true
+          newlyCached.push({ id: it.id, url: fileUrl })
+        }
+        continue
+      }
+      if (nextThumbs[it.id] || queuedIds[it.id] || _clipThumbFailedIds[it.id]) continue
+      nextQueue.push({
+        id: it.id,
+        rawLine: it.rawLine,
+        thumbFile: it.thumbFile,
+        outPath: fullPath
+      })
+      queuedIds[it.id] = true
+    }
+
+    if (addedCached) {
+      clipboardThumbs = nextThumbs
+      clipboardRevision += 1
+      for (let i = 0; i < newlyCached.length; i++) {
+        clipboardThumbReady(newlyCached[i].id, newlyCached[i].url)
+      }
+    }
+
+    _clipDecodeQueue = nextQueue
+    _pumpDecodeQueue()
+  }
+
+  function _pumpDecodeQueue() {
+    if (clipDecodeProc.running) return
+    while (_clipDecodeQueue.length > 0) {
+      const job = _clipDecodeQueue[0]
+      _clipDecodeQueue = _clipDecodeQueue.slice(1)
+      if (!_clipValidIds[job.id] || clipboardThumbs[job.id]) continue
+      _clipDecodeActive = job
+      clipDecodeProc.command = [
+        "sh",
+        "-c",
+        "dir=\"$(dirname \"$2\")\"; mkdir -p \"$dir\" && command -v cliphist >/dev/null 2>&1 && printf '%s\\n' \"$1\" | cliphist decode > \"$2.tmp\" && test -s \"$2.tmp\" && mv -f -- \"$2.tmp\" \"$2\" || { rm -f -- \"$2.tmp\"; exit 1; }",
+        "--",
+        String(job.rawLine),
+        String(job.outPath)
+      ]
+      clipDecodeProc.running = true
+      return
+    }
+    _clipDecodeActive = null
+  }
+
+  function _enqueueDeleteCommand(cmd) {
+    if (clipDeleteProc.running) {
+      const next = _clipDeleteQueue.slice()
+      next.push(cmd)
+      _clipDeleteQueue = next
+      return
+    }
+    clipDeleteProc.command = cmd
+    clipDeleteProc.running = true
+  }
+
   function refreshClipboard() {
     if (clipListProc.running) return
     clipboardLoading = true
     clipboardError = ""
+    _clipListStderr = ""
+    _clipPendingList = []
     clipListProc.running = true
+  }
+
+  function clipboardThumbUrl(id) {
+    const key = String(id || "")
+    return (key && clipboardThumbs && clipboardThumbs[key]) ? String(clipboardThumbs[key]) : ""
   }
 
   function searchClipboard(query) {
@@ -143,7 +372,7 @@ QtObject {
     const out = []
     for (let i = 0; i < clipboardItems.length; i++) {
       const item = clipboardItems[i]
-      if (item.preview.toLowerCase().indexOf(q) >= 0 || item.id.toLowerCase().indexOf(q) >= 0) {
+      if (item.preview.toLowerCase().indexOf(q) >= 0 || item.id.toLowerCase().indexOf(q) >= 0 || item.subtitle.toLowerCase().indexOf(q) >= 0) {
         out.push(item)
       }
     }
@@ -159,14 +388,59 @@ QtObject {
 
   function deleteClipboardItem(item) {
     if (!item || !item.rawLine) return false
-    clipDeleteProc.command = ["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "--", String(item.rawLine)]
-    clipDeleteProc.running = true
+    const id = String(item.id || "")
+    const valid = Object.assign({}, _clipValidIds)
+    delete valid[id]
+    _clipValidIds = valid
+
+    const nextQueue = []
+    for (let i = 0; i < _clipDecodeQueue.length; i++) {
+      if (_clipDecodeQueue[i].id !== id) nextQueue.push(_clipDecodeQueue[i])
+    }
+    _clipDecodeQueue = nextQueue
+
+    const nextFailed = Object.assign({}, _clipThumbFailedIds)
+    delete nextFailed[id]
+    _clipThumbFailedIds = nextFailed
+
+    if (clipboardThumbs[id]) _setClipboardThumb(id, "")
+
+    const thumbPath = item.thumbFile ? (clipboardThumbDir + "/" + item.thumbFile) : ""
+    _enqueueDeleteCommand([
+      "sh",
+      "-c",
+      "if [ -n \"$2\" ]; then rm -f -- \"$2\" \"$2.tmp\"; fi; command -v cliphist >/dev/null 2>&1 || exit 127; printf '%s\\n' \"$1\" | cliphist delete",
+      "--",
+      String(item.rawLine),
+      thumbPath
+    ])
     return true
   }
 
+  function deleteClipboardById(id) {
+    const target = String(id || "").trim()
+    if (!target) return false
+    for (let i = 0; i < clipboardItems.length; i++) {
+      if (String(clipboardItems[i].id) === target) {
+        return deleteClipboardItem(clipboardItems[i])
+      }
+    }
+    return false
+  }
+
   function wipeClipboard() {
-    clipDeleteProc.command = ["cliphist", "wipe"]
-    clipDeleteProc.running = true
+    _clipValidIds = ({})
+    _clipDecodeQueue = []
+    _clipThumbFailedIds = ({})
+    clipboardThumbs = ({})
+    clipboardRevision += 1
+    _enqueueDeleteCommand([
+      "sh",
+      "-c",
+      "dir=\"$1\"; if [ -n \"$dir\" ] && [ -d \"$dir\" ]; then find \"$dir\" -mindepth 1 -maxdepth 1 -type f -delete; fi; command -v cliphist >/dev/null 2>&1 || exit 127; cliphist wipe",
+      "--",
+      clipboardThumbDir
+    ])
   }
 
   function searchEmojis(query) {
@@ -191,47 +465,158 @@ QtObject {
 
   readonly property Process _clipListProc: Process {
     id: clipListProc
-    command: ["cliphist", "list"]
+    command: ["sh", "-c", "command -v cliphist >/dev/null 2>&1 || exit 127; cliphist list"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const lines = String(text || "").split("\n")
+        const lines = String(text || "").split(/\r?\n/)
         const items = []
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i]
           if (!line) continue
-          const tabIdx = line.indexOf("\t")
-          const id = tabIdx >= 0 ? line.slice(0, tabIdx) : String(i)
-          const preview = tabIdx >= 0 ? line.slice(tabIdx + 1) : line
-          const isBinary = preview.indexOf("[[ binary data ") === 0
-          items.push({
-            id: id,
-            preview: preview.replace(/\s+/g, " ").trim() || "(empty)",
-            rawLine: line,
-            isBinary: isBinary
-          })
+          items.push(root._parseClipboardEntry(line, i))
           if (items.length >= 150) break
         }
-        root.clipboardItems = items
+        root._clipPendingList = items
       }
     }
     stderr: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const err = String(text || "").trim()
-        if (err) root.clipboardError = err
+        root._clipListStderr = String(text || "").trim()
       }
     }
     onExited: function(exitCode) {
       root.clipboardLoading = false
-      if (exitCode !== 0 && root.clipboardItems.length === 0 && !root.clipboardError) {
-        root.clipboardError = "cliphist unavailable"
+      if (exitCode !== 0) {
+        if (root._clipPendingList.length === 0) {
+          root.clipboardItems = []
+          root.clipboardThumbs = ({})
+          root._clipValidIds = ({})
+          root._clipDecodeQueue = []
+          root.clipboardRevision += 1
+        }
+        root.clipboardError = root._clipListStderr || "Clipboard history unavailable"
+        return
       }
+      root.clipboardError = ""
+      root.clipboardItems = root._clipPendingList
+      root._pruneClipboardThumbs(root.clipboardItems)
+    }
+  }
+
+  readonly property Process _clipPruneProc: Process {
+    id: clipPruneProc
+    property var _cachedMap: ({})
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        const found = {}
+        const lines = String(text || "").split(/\r?\n/)
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i]
+          if (line.indexOf("CACHED:") === 0) {
+            const name = line.slice(7).trim()
+            if (name) found[name] = true
+          }
+        }
+        clipPruneProc._cachedMap = found
+      }
+    }
+    onExited: {
+      if (root._clipPrunePending) {
+        const nextArgs = root._clipPruneArgs
+        root._clipPrunePending = false
+        clipPruneProc.command = [
+          "sh",
+          "-c",
+          "dir=\"$1\"; active_tmp=\"$2\"; shift 2; mkdir -p \"$dir\" || exit 0; for p in \"$dir\"/* \"$dir\"/.[!.]*; do [ -e \"$p\" ] || continue; b=\"$(basename \"$p\")\"; if [ -n \"$active_tmp\" ] && [ \"$b\" = \"$active_tmp\" ]; then continue; fi; keep=0; for want in \"$@\"; do if [ \"$b\" = \"$want\" ]; then keep=1; break; fi; done; if [ \"$keep\" -eq 0 ]; then rm -f -- \"$p\"; elif [ -s \"$p\" ]; then printf 'CACHED:%s\\n' \"$b\"; fi; done",
+          "--"
+        ].concat(nextArgs)
+        clipPruneProc.running = true
+        return
+      }
+      root._enqueueMissingThumbnails(clipPruneProc._cachedMap)
+      clipPruneProc._cachedMap = ({})
+    }
+  }
+
+  readonly property Process _clipDecodeProc: Process {
+    id: clipDecodeProc
+    onExited: function(exitCode) {
+      const job = root._clipDecodeActive
+      root._clipDecodeActive = null
+      if (job) {
+        if (exitCode === 0 && root._clipValidIds[job.id]) {
+          root._setClipboardThumb(job.id, "file://" + job.outPath)
+        } else if (exitCode === 0 && !root._clipValidIds[job.id]) {
+          Quickshell.execDetached(["rm", "-f", "--", String(job.outPath)])
+        } else if (root._clipValidIds[job.id]) {
+          const nextFailed = Object.assign({}, root._clipThumbFailedIds)
+          nextFailed[job.id] = true
+          root._clipThumbFailedIds = nextFailed
+        }
+      }
+      root._pumpDecodeQueue()
     }
   }
 
   readonly property Process _clipDeleteProc: Process {
     id: clipDeleteProc
-    onExited: root.refreshClipboard()
+    onExited: {
+      if (root._clipDeleteQueue.length > 0) {
+        const nextCmd = root._clipDeleteQueue[0]
+        root._clipDeleteQueue = root._clipDeleteQueue.slice(1)
+        clipDeleteProc.command = nextCmd
+        clipDeleteProc.running = true
+        return
+      }
+      root.refreshClipboard()
+    }
+  }
+
+  readonly property IpcHandler _clipboardIpc: IpcHandler {
+    target: "clipboard"
+
+    function status(): string {
+      let imageCount = 0
+      const limit = Math.min(root.clipboardItems.length, 50)
+      const summary = []
+      for (let i = 0; i < root.clipboardItems.length; i++) {
+        const it = root.clipboardItems[i]
+        if (it.isImage) imageCount += 1
+        if (i < limit) {
+          summary.push({
+            id: String(it.id || ""),
+            isImage: Boolean(it.isImage),
+            isBinary: Boolean(it.isBinary),
+            thumbPath: String(root.clipboardThumbs[it.id] || ""),
+            preview: String(it.preview || "").slice(0, 120)
+          })
+        }
+      }
+      return JSON.stringify({
+        count: root.clipboardItems.length,
+        imageCount: imageCount,
+        loading: root.clipboardLoading,
+        error: root.clipboardError,
+        thumbDir: root.clipboardThumbDir,
+        items: summary
+      })
+    }
+
+    function refresh(): string {
+      root.refreshClipboard()
+      return "ok"
+    }
+
+    function remove(id: string): string {
+      return root.deleteClipboardById(id) ? "ok" : "missing"
+    }
+
+    function wipe(): string {
+      root.wipeClipboard()
+      return "ok"
+    }
   }
 }
