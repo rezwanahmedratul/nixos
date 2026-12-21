@@ -146,17 +146,59 @@
 
     -- Verify core config invariants
     assert(state.config.misc and state.config.misc.disable_autoreload == true, "misc.disable_autoreload must be true")
-    assert(state.config.general and state.config.general.gaps_in == 5, "general.gaps_in must be 5")
-    assert(state.config.general.gaps_out == 10, "general.gaps_out must be 10")
-    assert(state.config.general.border_size == 2, "general.border_size must be 2")
+    assert(state.config.general and state.config.general.gaps_in == 4, "general.gaps_in must be 4")
+    assert(state.config.general.gaps_out == 5, "general.gaps_out must be 5")
+    assert(state.config.general.border_size == 1, "general.border_size must be 1")
     assert(state.config.general.layout == "dwindle", "general.layout must be dwindle")
-    assert(state.config.decoration and state.config.decoration.rounding == 12, "decoration.rounding must be 12")
+    assert(state.config.decoration and state.config.decoration.rounding == 18, "decoration.rounding must be 18")
+    assert(state.config.decoration.rounding_power == 2.5, "decoration.rounding_power must be 2.5")
     assert(state.config.decoration.active_opacity == 1.0, "decoration.active_opacity must be 1.0")
     assert(state.config.decoration.inactive_opacity == 1.0, "decoration.inactive_opacity must be 1.0")
     assert(state.config.input and state.config.input.kb_options == "", "input.kb_options must be empty string")
     assert(state.config.input.kb_layout == "us", "input.kb_layout must be us")
     assert(state.config.input.repeat_delay == 300, "input.repeat_delay must be 300")
     assert(state.config.input.repeat_rate == 50, "input.repeat_rate must be 50")
+
+    -- Verify springy M3 curves and snappier animations
+    local function assert_curve(name, p1x, p1y, p2x, p2y)
+      local c = state.curves[name]
+      assert(c and c.type == "bezier" and type(c.points) == "table", "missing bezier curve: " .. name)
+      assert(
+        c.points[1][1] == p1x and c.points[1][2] == p1y and c.points[2][1] == p2x and c.points[2][2] == p2y,
+        "unexpected control points for curve: " .. name
+      )
+    end
+    assert_curve("expressiveFastSpatial", 0.42, 1.67, 0.21, 0.90)
+    assert_curve("expressiveSlowSpatial", 0.39, 1.29, 0.35, 0.98)
+    assert_curve("expressiveDefaultSpatial", 0.38, 1.21, 0.22, 1.00)
+    assert_curve("m3EmphasizedDecel", 0.05, 0.7, 0.1, 1.0)
+    assert_curve("m3EmphasizedAccel", 0.3, 0.0, 0.8, 0.15)
+    assert_curve("menu_decel", 0.1, 1.0, 0.0, 1.0)
+    assert_curve("menu_accel", 0.52, 0.03, 0.72, 0.08)
+    assert_curve("stall", 1.0, -0.1, 0.7, 0.85)
+
+    local anim_by_leaf = {}
+    for _, a in ipairs(state.animations) do
+      anim_by_leaf[a.leaf] = a
+    end
+    local function assert_anim(leaf, speed, bezier, style)
+      local a = anim_by_leaf[leaf]
+      assert(a and a.enabled == true, "missing or disabled animation leaf: " .. leaf)
+      assert(a.speed == speed, leaf .. " speed mismatch: got " .. tostring(a.speed) .. ", expected " .. tostring(speed))
+      assert(a.bezier == bezier, leaf .. " bezier mismatch: got " .. tostring(a.bezier) .. ", expected " .. tostring(bezier))
+      if style ~= nil then
+        assert(a.style == style, leaf .. " style mismatch: got " .. tostring(a.style) .. ", expected " .. tostring(style))
+      end
+    end
+    assert_anim("windowsIn", 3.0, "m3EmphasizedDecel", "popin 80%")
+    assert_anim("windowsOut", 2.0, "m3EmphasizedDecel", "popin 90%")
+    assert_anim("windowsMove", 3.0, "expressiveDefaultSpatial", "slide")
+    assert_anim("layersIn", 2.7, "m3EmphasizedDecel", "popin 93%")
+    assert_anim("layersOut", 2.4, "menu_accel", "popin 94%")
+    assert_anim("fadeLayersIn", 0.5, "menu_decel")
+    assert_anim("fadeLayersOut", 2.7, "stall")
+    assert_anim("workspaces", 7.0, "menu_decel", "slide")
+    assert_anim("specialWorkspace", 2.8, "m3EmphasizedDecel", "slidevert")
 
     -- Verify color loading (absent fallback vs present runtime file)
     local active_col = state.config.general.col and state.config.general.col.active_border
@@ -195,6 +237,20 @@
     assert(#dispatched >= 4, "function-valued keybinds should invoke hl.dispatch")
 
     -- Verify profile-specific assertions
+    local function assert_ii_blur(profile)
+      local b = state.config.decoration.blur
+      assert(b.enabled == true, profile .. " must enable blur")
+      assert(b.size == 10, "blur.size must be 10")
+      assert(b.passes == 3, "blur.passes must be 3")
+      assert(b.xray == true, "blur.xray must be true")
+      assert(b.contrast == 0.89, "blur.contrast must be 0.89")
+      assert(b.vibrancy == 0.5, "blur.vibrancy must be 0.5")
+      assert(b.noise == 0.05, "blur.noise must be 0.05")
+      assert(b.special == true, "blur.special must be true")
+      assert(b.ignore_opacity == false, "blur.ignore_opacity must be false")
+      assert(b.new_optimizations == true, "blur.new_optimizations must be true")
+    end
+
     if expect_profile == "vm" then
       assert(state.config.quirks and state.config.quirks.skip_non_kms_dmabuf_formats == false, "vm must set quirks.skip_non_kms_dmabuf_formats = false")
       assert(state.config.cursor and state.config.cursor.no_hardware_cursors == 1, "vm must set cursor.no_hardware_cursors = 1")
@@ -209,23 +265,43 @@
       end
       assert(found_mon, "vm must configure Virtual-1, 1920x1080@60, auto, 1")
     elseif expect_profile == "physical" then
-      assert(state.config.decoration.blur.enabled == true, "physical must enable blur")
-      assert(state.config.decoration.blur.size == 6, "blur.size must be 6")
-      assert(state.config.decoration.blur.passes == 2, "blur.passes must be 2")
-      assert(state.config.decoration.blur.special == true, "blur.special must be true")
+      assert_ii_blur("physical")
       assert(state.config.decoration.shadow.enabled == true, "physical must enable shadow")
       assert(state.config.decoration.shadow.range == 12, "shadow.range must be 12")
       assert(state.config.decoration.shadow.render_power == 3, "shadow.render_power must be 3")
       assert(state.config.input.touchpad and state.config.input.touchpad.natural_scroll == true, "touchpad.natural_scroll must be true")
       assert(state.config.input.touchpad.tap_to_click == true, "touchpad.tap_to_click must be true")
       assert(state.config.input.touchpad.disable_while_typing == true, "touchpad.disable_while_typing must be true")
-      local found_gesture = false
+      local found_workspace_gesture = false
+      local found_pinch_gesture = false
+      local found_overview_up = false
+      local found_overview_down = false
       for _, g in ipairs(state.gestures) do
         if g.fingers == 3 and g.direction == "horizontal" and g.action == "workspace" then
-          found_gesture = true
+          found_workspace_gesture = true
+        elseif g.fingers == 3 and g.direction == "pinch" and g.action == "fullscreen" then
+          found_pinch_gesture = true
+        elseif g.fingers == 4 and (g.direction == "up" or g.direction == "down") then
+          assert(type(g.action) == "function", "4-finger " .. g.direction .. " gesture action must be a function")
+          local before = #dispatched
+          g.action()
+          assert(#dispatched == before + 1, "4-finger " .. g.direction .. " gesture must dispatch exactly one action")
+          local d = dispatched[#dispatched]
+          assert(
+            d.dispatcher == "hl.dsp.exec_cmd" and type(d.args[1]) == "string" and d.args[1]:find("overview toggle", 1, true),
+            "4-finger " .. g.direction .. " gesture must dispatch overview toggle"
+          )
+          if g.direction == "up" then
+            found_overview_up = true
+          else
+            found_overview_down = true
+          end
         end
       end
-      assert(found_gesture, "physical must register 3-finger horizontal workspace gesture")
+      assert(found_workspace_gesture, "physical must register 3-finger horizontal workspace gesture")
+      assert(found_pinch_gesture, "physical must register 3-finger pinch fullscreen gesture")
+      assert(found_overview_up, "physical must register 4-finger up overview toggle gesture")
+      assert(found_overview_down, "physical must register 4-finger down overview toggle gesture")
       local found_mon = false
       for _, m in ipairs(state.monitors) do
         if m.output == "eDP-1" and m.mode == "1920x1200@60" and m.position == "0x0" and tostring(m.scale) == "1.20" then
@@ -234,8 +310,10 @@
       end
       assert(found_mon, "physical must configure eDP-1, 1920x1200@60, 0x0, 1.20")
     elseif expect_profile == "nvidia" then
+      assert_ii_blur("nvidia")
       assert(state.config.cursor and state.config.cursor.no_hardware_cursors == 1, "nvidia must set cursor.no_hardware_cursors = 1")
     elseif expect_profile == "hybrid" then
+      assert_ii_blur("hybrid")
       assert(state.config.cursor and state.config.cursor.no_hardware_cursors == 2, "hybrid must set cursor.no_hardware_cursors = 2")
     end
 
