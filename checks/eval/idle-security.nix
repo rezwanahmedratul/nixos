@@ -56,7 +56,7 @@ in {
       set -euo pipefail
       printf '%s\n' ${lib.escapeShellArg fpDrv} > $out
       hypridle_conf=${pkgs.writeText "hypridle.conf" hypridleConf}
-      grep -q 'qs ipc call lock lock' "$hypridle_conf"
+      grep -q 'qylock-lock' "$hypridle_conf"
       grep -q 'hyprctl dispatch dpms on' "$hypridle_conf"
       grep -q 'hyprctl dispatch dpms off' "$hypridle_conf"
       grep -q '/sys/class/backlight' "$hypridle_conf"
@@ -70,8 +70,6 @@ in {
       watch_bin="$watch_dir/nixos-lock-before-sleep-watch"
       test -x "$watch_bin"
       grep -q 'PrepareForSleep' "$watch_bin"
-      grep -q 'qs ipc call lock lock' "$watch_bin"
-      grep -q 'qs ipc call lock status' "$watch_bin"
-      grep -q '\.secure' "$watch_bin"
+      grep -q 'qylock-lock' "$watch_bin"
     '';
 }

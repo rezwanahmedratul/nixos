@@ -24,12 +24,12 @@ in {
     services.fprintd.enable = lib.mkDefault fpEnabled;
 
     security.pam.services = {
-      # Password unlock stack for Desktop Shell WlSessionLock (always declared on all Hosts).
+      # Password unlock stack for qylock-lock (always declared on all Hosts).
       nixos-lock-password = {
         fprintAuth = false;
       };
 
-      # Non-blocking fingerprint PAM stack run concurrently by WlSessionLock when enabled.
+      # Non-blocking fingerprint PAM stack run concurrently by qylock-lock when enabled.
       nixos-lock-fingerprint = lib.mkIf fpEnabled {
         unixAuth = false;
         fprintAuth = true;

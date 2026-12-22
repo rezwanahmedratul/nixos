@@ -45,7 +45,7 @@ PanelWindow {
     if (!action || !action.id) return false
     if (action.id === "lock") {
       ShellState.closeTransientPopups("")
-      return LockService.beginLock()
+      return LauncherService.executePowerAction({ id: "lock" })
     }
     return LauncherService.executePowerAction({ id: action.id })
   }

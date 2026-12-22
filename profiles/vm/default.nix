@@ -14,11 +14,6 @@
       touchpad.enable = lib.mkDefault false;
     };
 
-    login = {
-      blur = lib.mkDefault 0;
-      enableAnimations = lib.mkDefault false;
-    };
-
     security.fingerprint.enable = lib.mkDefault false;
     idle.enable = lib.mkDefault false;
   };

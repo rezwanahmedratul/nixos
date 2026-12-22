@@ -44,7 +44,7 @@ in {
   assert lib.assertMsg (hasFireflyHmPkg "google-antigravity") "firefly must install google-antigravity-ide";
   assert lib.assertMsg (!fireflyCfg.nixos.apps.ai.geminiCli.enable) "firefly must disable nixos.apps.ai.geminiCli";
   assert lib.assertMsg (!(hasFireflyHmPkg "gemini-cli")) "firefly must not install gemini-cli";
-  assert lib.assertMsg (fireflyCfg.nixos.login.blur == 15 && fireflyCfg.nixos.login.brightness == -0.15 && fireflyCfg.nixos.login.enableAnimations) "firefly SilentSDDM settings mismatch";
+  assert lib.assertMsg (fireflyCfg.nixos.login.enable && fireflyCfg.nixos.login.theme == "material-you-dark") "firefly qylock settings mismatch";
   assert lib.assertMsg (fireflyCfg.nixos.hyprland.monitors == ["eDP-1, 1920x1200@60, 0x0, 1.20"]) "firefly monitor mismatch";
   assert lib.assertMsg (fireflyCfg.nixos.hyprland.blur.enable && fireflyCfg.nixos.hyprland.shadow.enable && fireflyCfg.nixos.hyprland.animations.enable && fireflyCfg.nixos.hyprland.touchpad.enable) "firefly Hyprland effects and touchpad must be enabled";
   assert lib.assertMsg (hmFirefly.services.hypridle.enable && hasIdleTimeout 150 && hasIdleTimeout 300 && hasIdleTimeout 330 && hasIdleTimeout 900) "firefly hypridle timers mismatch";

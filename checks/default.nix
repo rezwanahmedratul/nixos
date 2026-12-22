@@ -10,7 +10,7 @@
   checkLib = import ./lib.nix {
     inherit inputs lib desktopLib self system;
   };
-  inherit (checkLib) vmCfg physicalCfg nvidiaCfg hybridCfg sddmOverrideCfg;
+  inherit (checkLib) vmCfg physicalCfg nvidiaCfg hybridCfg qylockOverrideCfg;
 
   evalChecks = import ./eval {
     inherit lib pkgs self checkLib;
@@ -43,7 +43,7 @@ in
     };
 
     login = import ./login.nix {
-      inherit lib pkgs vmCfg physicalCfg sddmOverrideCfg;
+      inherit lib pkgs vmCfg physicalCfg qylockOverrideCfg;
     };
   }
   // (import ./quickshell.nix {

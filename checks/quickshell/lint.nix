@@ -1,5 +1,4 @@
-common:
-let
+common: let
   inherit (common) pkgs quickshellPkg shellRoot mkCheck;
 in
   mkCheck "quickshell-lint" ''
@@ -42,7 +41,9 @@ in
           verify_qmldir "${shellRoot}/modules/$subdir"
         done
         test -f "${shellRoot}/services/internal/ThemePalette.js"
-        test -f "${shellRoot}/services/internal/LockSystemBridge.qml"
+        test ! -e "${shellRoot}/services/internal/LockSystemBridge.qml"
+        test ! -e "${shellRoot}/services/LockService.qml"
+        test ! -e "${shellRoot}/modules/LockView.qml"
         test -f "${shellRoot}/services/internal/RuntimeState.qml"
         test -f "${shellRoot}/services/internal/PathHelpers.js"
         test -f "${shellRoot}/services/internal/SettingsSchema.js"

@@ -11,23 +11,16 @@
     runtimeInputs = [
       pkgs.coreutils
       pkgs.dbus
-      pkgs.jq
-      pkgs.quickshell
+      pkgs.procps
     ];
     text = ''
       while read -r line; do
         case "$line" in
           *"boolean true"*)
-            lock_res="$(qs ipc call lock lock 2>/dev/null || true)"
-            if [ "$lock_res" = "missing-pam" ]; then
-              break
+            if ! pgrep -f 'qylock-lock' >/dev/null 2>&1; then
+              qylock-lock >/dev/null 2>&1 &
+              sleep 1
             fi
-            for _ in $(seq 1 130); do
-              if [ "$(qs ipc call lock status 2>/dev/null | jq -r '.secure' 2>/dev/null)" = "true" ]; then
-                break
-              fi
-              sleep 0.1
-            done
             break
             ;;
         esac
@@ -53,7 +46,7 @@ in {
     enable = idleEnabled;
     settings = {
       general = {
-        lock_cmd = "qs ipc call lock lock";
+        lock_cmd = "pgrep -f qylock-lock >/dev/null 2>&1 || qylock-lock";
         before_sleep_cmd = "";
         after_sleep_cmd = "hyprctl dispatch dpms on && brightnessctl -r || true";
         ignore_dbus_inhibit = false;
@@ -67,7 +60,7 @@ in {
         }
         {
           timeout = idleCfg.lockTimeout;
-          on-timeout = "qs ipc call lock lock";
+          on-timeout = "pgrep -f qylock-lock >/dev/null 2>&1 || qylock-lock";
         }
         {
           timeout = idleCfg.dpmsTimeout;

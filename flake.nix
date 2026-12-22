@@ -24,8 +24,8 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak?ref=latest";
 
-    silentSDDM = {
-      url = "github:uiriansan/SilentSDDM";
+    qylock = {
+      url = "github:Darkkal44/qylock";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

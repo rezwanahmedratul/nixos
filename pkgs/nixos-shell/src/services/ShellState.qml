@@ -29,8 +29,6 @@ QtObject {
 
   property bool dndEnabled: false
   property string launcherMode: "apps" // "apps" | "power" | "clipboard" | "emoji"
-  // Synced by LockService.syncShellState(); call LockService.beginLock() instead of mutating directly.
-  property bool lockActive: false
   property bool stayAwake: false
   property bool settingsOpen: false
   property bool oskOpen: false

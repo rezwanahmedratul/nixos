@@ -143,7 +143,7 @@ FlyoutMenu {
       hoverColor: Theme.surfaceContainerHigh
       onClicked: {
         ShellState.closePopup("power")
-        LockService.beginLock()
+        LauncherService.executePowerAction({ id: "lock" })
       }
     }
 

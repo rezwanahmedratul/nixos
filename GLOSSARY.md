@@ -29,9 +29,9 @@ Mutable user-state and generated theme files stored outside the Nix store so wal
 _Avoid_: Ephemeral state, cache config
 
 **Login Screen**:
-The SilentSDDM Wayland boot and logout greeter (`modules/core/login.nix`) shown before a user session starts, distinct from the in-session **Lockscreen**.
+The `qylock` SDDM Wayland boot and logout greeter (`modules/core/login.nix`) shown before a user session starts, distinct from the in-session **Lockscreen**.
 _Avoid_: Lockscreen, lock screen, login menu
 
 **Lockscreen**:
-The in-session `WlSessionLock` overlay provided by the **Desktop Shell** (`LockView.qml`) while a user session is active, distinct from the **Login Screen**.
+The in-session Quickshell session-lock overlay provided by `qylock-lock` while a user session is active, distinct from the **Login Screen**.
 _Avoid_: Login screen, greeter, login menu

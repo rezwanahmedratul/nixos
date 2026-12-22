@@ -95,12 +95,6 @@
       }
     ]).config;
 
-  badRuntimeSddmSystem = mkHostOverride [
-    {
-      nixos.theme.sddmWallpaper = lib.mkForce "/home/ratul/.local/state/nixos/current-wallpaper";
-    }
-  ];
-
   vmChecksPass = assert lib.assertMsg (vmCfg.nixos.host == "vm") "vm host name must be vm";
   assert lib.assertMsg (vmCfg.nixos.user == "ratul") "vm user must be ratul";
   assert lib.assertMsg (vmCfg.nixos.hardware.profile == "vm") "vm hardware profile must be vm";
@@ -119,7 +113,6 @@
   assert lib.assertMsg (hmUser.home.homeDirectory == "/home/ratul") "HM homeDirectory must derive from nixos.user";
   assert lib.assertMsg (vmCfg.nixos.theme.mode == "dark") "nixos.theme.mode default must be dark";
   assert lib.assertMsg (vmCfg.nixos.theme.scheme == "tonal-spot") "nixos.theme.scheme default must be tonal-spot";
-  assert lib.assertMsg (vmCfg.nixos.theme.sddmWallpaper == null) "nixos.theme.sddmWallpaper default must be null";
   assert lib.assertMsg (builtins.pathExists "${vmCfg.nixos.theme.wallpaper}") "nixos.theme.wallpaper must exist";
   assert lib.assertMsg (builtins.pathExists vmCfg.nixos.theme.wallpaperDir) "nixos.theme.wallpaperDir must exist";
   # Issue #18: Power backends, containers, sops-nix, AI tools, and opt-ins
@@ -225,31 +218,22 @@
   assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos/generated/gtk3-colors.css" hmAlice.gtk.gtk3.extraCss) "gtk3 path must derive from nixos.user";
   assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos/generated/qt6ct-colors.conf" hmAlice.qt.qt6ctSettings.Appearance.color_scheme_path) "qt6ct path must derive from nixos.user";
   assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos/generated/zen-colors.css" hmAlice.programs.zen-browser.profiles.default.userChrome) "zen path must derive from nixos.user";
-  # Issue #20: SilentSDDM Wayland login
+  # qylock SDDM Login Screen and Quickshell Lockscreen
   assert lib.assertMsg vmCfg.nixos.login.enable "vm nixos.login.enable must be true";
-  assert lib.assertMsg (vmCfg.nixos.login.theme == "catppuccin-mocha") "vm nixos.login.theme must be catppuccin-mocha";
-  assert lib.assertMsg (vmCfg.nixos.login.scale == 1.0) "vm nixos.login.scale must be 1.0";
-  assert lib.assertMsg (vmCfg.nixos.login.blur == 0) "vm nixos.login.blur must be 0";
-  assert lib.assertMsg (vmCfg.nixos.login.brightness == -0.15) "vm nixos.login.brightness must be -0.15";
-  assert lib.assertMsg (!vmCfg.nixos.login.enableAnimations) "vm nixos.login.enableAnimations must be false";
-  assert lib.assertMsg (vmCfg.nixos.login.profileIcons == {}) "vm nixos.login.profileIcons must be {}";
-  assert lib.assertMsg (physicalCfg.nixos.login.blur == 15) "physical nixos.login.blur must be 15";
-  assert lib.assertMsg (physicalCfg.nixos.login.brightness == -0.15) "physical nixos.login.brightness must be -0.15";
-  assert lib.assertMsg physicalCfg.nixos.login.enableAnimations "physical nixos.login.enableAnimations must be true";
-  assert lib.assertMsg (physicalCfg.nixos.login.scale == 1.0) "physical nixos.login.scale must be 1.0";
-  assert lib.assertMsg vmCfg.programs.silentSDDM.enable "SilentSDDM must be enabled";
-  assert lib.assertMsg vmCfg.programs.silentSDDM.wayland.enable "SilentSDDM wayland.enable must be true";
-  assert lib.assertMsg (vmCfg.programs.silentSDDM.theme == "catppuccin-mocha") "SilentSDDM theme must be catppuccin-mocha";
+  assert lib.assertMsg (vmCfg.nixos.login.theme == "material-you-dark") "vm nixos.login.theme must be material-you-dark";
+  assert lib.assertMsg (physicalCfg.nixos.login.theme == "material-you-dark") "physical nixos.login.theme must be material-you-dark";
+  assert lib.assertMsg vmCfg.programs.qylock.enable "qylock must be enabled";
+  assert lib.assertMsg vmCfg.programs.qylock.sddm.enable "qylock.sddm.enable must be true";
+  assert lib.assertMsg (!vmCfg.programs.qylock.quickshell.enable) "qylock.quickshell.enable must be false (using patched wrapper)";
+  assert lib.assertMsg (vmCfg.programs.qylock.theme == "material-you-dark") "qylock theme must be material-you-dark";
   assert lib.assertMsg vmCfg.services.displayManager.sddm.enable "sddm must be enabled";
   assert lib.assertMsg vmCfg.services.displayManager.sddm.wayland.enable "sddm.wayland.enable must be true";
   assert lib.assertMsg (vmCfg.services.displayManager.defaultSession == "hyprland") "defaultSession must be hyprland";
-  assert lib.assertMsg ((vmCfg.services.displayManager.sddm.settings.General.InputMethod or "") == "qtvirtualkeyboard") "sddm InputMethod must be qtvirtualkeyboard";
   assert lib.assertMsg (!vmCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must disable fprintAuth";
   assert lib.assertMsg (!vmCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must disable fprintAuth";
   assert lib.assertMsg (!fprintSddmCfg.security.pam.services.sddm.fprintAuth) "sddm PAM must disable fprintAuth even when fprintd is enabled";
   assert lib.assertMsg (!fprintSddmCfg.security.pam.services.sddm-greeter.fprintAuth) "sddm-greeter PAM must disable fprintAuth even when fprintd is enabled";
-  assert lib.assertMsg (!(builtins.tryEval badRuntimeSddmSystem.config.system.build.toplevel.drvPath).success) "runtime $HOME sddmWallpaper must fail evaluation assertion";
-  # Issue #23: Split PAM WlSessionLock, hypridle timers, and lock-before-sleep inhibitor (vm assertions)
+  # Issue #23: split PAM, hypridle timers, logind, and lock-before-sleep inhibitor (vm assertions)
   assert lib.assertMsg (!vmCfg.nixos.security.fingerprint.enable) "vm nixos.security.fingerprint.enable must default to false";
   assert lib.assertMsg (!vmCfg.services.fprintd.enable) "vm services.fprintd.enable must default to false";
   assert lib.assertMsg (!vmCfg.nixos.idle.enable) "vm nixos.idle.enable must default to false";

@@ -1,7 +1,6 @@
 module modules
 
 BackdropCanvas 1.0 BackdropCanvas.qml
-LockView 1.0 LockView.qml
 TopBar 1.0 TopBar.qml
 WeatherPopup 1.0 WeatherPopup.qml
 OnScreenKeyboard 1.0 OnScreenKeyboard.qml

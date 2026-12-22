@@ -281,19 +281,6 @@ replay_osc() {
   fi
 }
 
-sync_login_wallpaper() {
-  local login_dir="/var/lib/nixos-login"
-  if [ -d "$login_dir" ] && [ -w "$login_dir" ] && [ -z "${NIX_BUILD_TOP:-}" ]; then
-    local tmp
-    tmp="$(mktemp "$login_dir/.current-wallpaper.XXXXXX")" || return 0
-    if cp -f -- "$wallpaper" "$tmp" && chmod 0644 "$tmp" && mv -f -- "$tmp" "$login_dir/current-wallpaper"; then
-      :
-    else
-      rm -f -- "$tmp"
-    fi
-  fi
-}
-
 main() {
   trap cleanup EXIT
   parse_args "$@"
@@ -301,7 +288,6 @@ main() {
   commit_outputs
 
   # Best-effort live reload hooks (no-op safely when headless or tools absent)
-  sync_login_wallpaper
   notify_hyprland
   notify_terminals
   notify_gtk

@@ -27,10 +27,6 @@ in {
     idle.enable = vars.idleEnable;
     bar = topbar;
 
-    login = {
-      profileIcons.${vars.user} = ./profile.jpg;
-    };
-
     hyprland = {
       monitors = vars.monitors;
       keyboardLayout = vars.keyboardLayout;

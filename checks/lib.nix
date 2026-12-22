@@ -42,10 +42,10 @@
       }
     ]).config;
 
-  sddmOverrideCfg =
+  qylockOverrideCfg =
     (mkHostOverride [
       {
-        nixos.theme.sddmWallpaper = lib.mkForce ../wallpaper/granite_waves.png;
+        nixos.login.theme = lib.mkForce "clockwork/tape";
       }
     ]).config;
 

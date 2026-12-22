@@ -95,12 +95,6 @@
         default = null;
         description = "Live writable wallpaper directory path used by the Desktop Shell for Add/Delete/Apply (defaults to ~/nixos/wallpaper).";
       };
-
-      sddmWallpaper = lib.mkOption {
-        type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
-        default = null;
-        description = "Optional Declarative Layer SilentSDDM background override; defaults to nixos.theme.wallpaper when null.";
-      };
     };
 
     apps = {

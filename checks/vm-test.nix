@@ -43,29 +43,15 @@ pkgs.testers.runNixOSTest {
     vm.wait_for_unit("systemd-logind.service")
     vm.wait_for_unit("home-manager-ratul.service")
 
-    # 1. SilentSDDM Declarative Layer
-    sddm_conf_raw = vm.succeed("cat /etc/sddm.conf.d/00-nixos.conf")
-    sddm_cp = configparser.ConfigParser(strict=False, interpolation=None)
-    sddm_cp.read_string(sddm_conf_raw)
-    assert sddm_cp.get("Theme", "Current").strip() == "silent", f"Expected Theme.Current=silent, got: {sddm_conf_raw}"
-    assert sddm_cp.get("General", "DisplayServer").strip() == "wayland", f"Expected DisplayServer=wayland, got: {sddm_conf_raw}"
-    assert "kwin_wayland" in sddm_cp.get("Wayland", "CompositorCommand"), f"Expected kwin_wayland compositor, got: {sddm_conf_raw}"
-    assert sddm_cp.get("General", "InputMethod").strip() == "qtvirtualkeyboard", f"Expected InputMethod=qtvirtualkeyboard, got: {sddm_conf_raw}"
-
-    meta_raw = vm.succeed("cat /run/current-system/sw/share/sddm/themes/silent/metadata.desktop")
-    assert "ConfigFile=configs/catppuccin-mocha.conf" in meta_raw, f"Expected catppuccin-mocha config in metadata.desktop: {meta_raw}"
-
-    theme_conf_raw = vm.succeed("cat /run/current-system/sw/share/sddm/themes/silent/configs/catppuccin-mocha.conf")
-    theme_cp = configparser.ConfigParser(strict=False, interpolation=None)
-    theme_cp.read_string(theme_conf_raw)
-    assert theme_cp.get("LockScreen", "display").strip() == "false", "SilentSDDM LockScreen.display must be false"
-    assert theme_cp.get("LoginScreen.MenuArea.Session", "display").strip() == "false", "SilentSDDM MenuArea.Session.display must be false"
-    assert theme_cp.get("General", "enable-animations").strip() == "false", "vm SilentSDDM enable-animations must be false"
-    assert theme_cp.get("LoginScreen", "blur").strip() == "0", "vm SilentSDDM blur must be 0"
-
-    # 2. Display Manager Session Packages (hyprland.desktop present, hyprland-uwsm.desktop absent)
+    # 1. qylock SDDM Declarative Layer
     dm_unit = vm.succeed("systemctl cat display-manager.service")
     assert "sddm" in dm_unit, f"display-manager.service must belong to sddm: {dm_unit}"
+    vm.succeed("which qylock-lock")
+
+    # 2. Display Manager Session Packages (hyprland.desktop present, hyprland-uwsm.desktop absent)
+    sddm_conf_raw = vm.succeed("cat /etc/sddm.conf.d/*.conf")
+    sddm_cp = configparser.ConfigParser(strict=False, interpolation=None)
+    sddm_cp.read_string(sddm_conf_raw)
     session_dir = sddm_cp.get("Wayland", "SessionDir").strip()
     sessions = vm.succeed(f"ls -1 {session_dir}").splitlines()
     assert "hyprland.desktop" in sessions, f"hyprland.desktop missing from {session_dir}: {sessions}"
