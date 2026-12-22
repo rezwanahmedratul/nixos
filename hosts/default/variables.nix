@@ -19,6 +19,11 @@
   fingerprintEnable = true;
   idleEnable = true;
 
+  # Login Screen (SDDM) & Lockscreen (qylock)
+  loginEnable = true;
+  loginTheme = "material-you-dark"; # any directory under qylock's themes/
+  loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
+
   # Hyprland settings
   monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
   keyboardLayout = "us";

@@ -27,6 +27,12 @@ in {
     idle.enable = vars.idleEnable;
     bar = topbar;
 
+    login = {
+      enable = vars.loginEnable;
+      theme = vars.loginTheme;
+      themeOptions = vars.loginThemeOptions;
+    };
+
     hyprland = {
       monitors = vars.monitors;
       keyboardLayout = vars.keyboardLayout;

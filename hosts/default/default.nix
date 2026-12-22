@@ -39,10 +39,12 @@ in {
     #   nvidiaBusId = "PCI:1:0:0";
     # };
 
-    # Optional login avatar (add profile.jpg to this host directory first):
-    # login = {
-    #   profileIcons.${vars.user} = ./profile.jpg;
-    # };
+    # Login Screen (SDDM) & Lockscreen (qylock)
+    login = {
+      enable = vars.loginEnable;
+      theme = vars.loginTheme;
+      themeOptions = vars.loginThemeOptions;
+    };
 
     hyprland = {
       monitors = vars.monitors;
