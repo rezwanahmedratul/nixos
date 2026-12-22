@@ -6,7 +6,7 @@
 }: let
   quickshellPkg = pkgsWithOverlay.quickshell;
   nixosShellPkg = pkgsWithOverlay.nixos-shell;
-  shellRoot = "${nixosShellPkg}/share/nixos-desktop/shell";
+  shellRoot = "${nixosShellPkg}/share/nixos/shell";
 in
   pkgs.runCommand "quickshell-qml" {
     nativeBuildInputs = [
@@ -111,7 +111,7 @@ in
         cp ${lib.escapeShellArg "${wallpaper}"} "$WALLPAPER_DIR/02-beta.png"
 
         ${pkgsWithOverlay.nixos-theme}/bin/nixos-theme "$WALLPAPER_DIR/01-alpha.png" dark tonal-spot
-        COLORS_JSON="$XDG_STATE_HOME/nixos-desktop/generated/colors.json"
+        COLORS_JSON="$XDG_STATE_HOME/nixos/generated/colors.json"
         test -s "$COLORS_JSON"
 
         expected_wp="$(jq -r '.wallpaper' "$COLORS_JSON")"
@@ -226,7 +226,7 @@ in
         test "$(qs_ipc controlCenter toggle)" = "false"
 
         # Verify BarService IPC reports always-transparent top bar
-        STATE_JSON="$XDG_STATE_HOME/nixos-desktop/state.json"
+        STATE_JSON="$XDG_STATE_HOME/nixos/state.json"
         bar_status="$(qs_ipc bar status)"
         printf '%s\n' "$bar_status" | jq -e '
           .transparent == true
@@ -411,7 +411,7 @@ in
           and .imageCount == 0
           and .loading == false
           and .error == "Clipboard history unavailable"
-          and (.thumbDir | endswith("/nixos-desktop/cliphist-thumbs"))
+          and (.thumbDir | endswith("/nixos/cliphist-thumbs"))
           and (.items | length == 0)
         ' >/dev/null || { echo "FAIL clip_missing=$clip_missing" >&2; exit 1; }
 
@@ -451,7 +451,7 @@ in
         test "$(qs_ipc pomodoro setMode focus)" = "true"
 
         # Exercise TodoService IPC (missing file -> add -> toggle -> remove -> clearDone -> persistence)
-        TODO_JSON="$XDG_STATE_HOME/nixos-desktop/todo.json"
+        TODO_JSON="$XDG_STATE_HOME/nixos/todo.json"
         test ! -e "$TODO_JSON"
         qs_ipc todo status | jq -e --arg p "$TODO_JSON" '
           .path == $p
@@ -686,8 +686,8 @@ in
 
         BAR_STATE_HOME="$TMPDIR/bar-seed-state"
         BAR_RUNTIME_DIR="$TMPDIR/bar-seed-runtime"
-        mkdir -p "$BAR_STATE_HOME/nixos-desktop" "$BAR_RUNTIME_DIR"
-        jq -n --arg wp "$WALLPAPER_DIR/01-alpha.png" '{wallpaper: $wp, mode: "dark", scheme: "tonal-spot"}' > "$BAR_STATE_HOME/nixos-desktop/state.json"
+        mkdir -p "$BAR_STATE_HOME/nixos" "$BAR_RUNTIME_DIR"
+        jq -n --arg wp "$WALLPAPER_DIR/01-alpha.png" '{wallpaper: $wp, mode: "dark", scheme: "tonal-spot"}' > "$BAR_STATE_HOME/nixos/state.json"
 
         QS_BAR_LOG="$TMPDIR/quickshell-bar-seed.log"
         env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
@@ -733,7 +733,7 @@ in
         wait "$qs_pid" 2>/dev/null || true
 
         CLIP_CACHE="$TMPDIR/clip-cache"
-        CLIP_THUMB_DIR="$CLIP_CACHE/nixos-desktop/cliphist-thumbs"
+        CLIP_THUMB_DIR="$CLIP_CACHE/nixos/cliphist-thumbs"
         MOCK_CLIP_BIN="$TMPDIR/mock-clip-bin"
         CLIP_STATE="$TMPDIR/clip-state.tsv"
         CLIP_LOG="$TMPDIR/clip-actions.log"
@@ -838,7 +838,7 @@ in
             and .imageCount == 1
             and .loading == false
             and .error == ""
-            and (.items | map(select(.id == "43")) | .[0].thumbPath | endswith("/nixos-desktop/cliphist-thumbs/43.png"))
+            and (.items | map(select(.id == "43")) | .[0].thumbPath | endswith("/nixos/cliphist-thumbs/43.png"))
           ' >/dev/null 2>&1; then
             break
           fi
@@ -851,7 +851,7 @@ in
           and .error == ""
           and (.items | map(select(.id == "42")) | .[0].isImage == false)
           and (.items | map(select(.id == "43")) | .[0].isImage == true)
-          and (.items | map(select(.id == "43")) | .[0].thumbPath | endswith("/nixos-desktop/cliphist-thumbs/43.png"))
+          and (.items | map(select(.id == "43")) | .[0].thumbPath | endswith("/nixos/cliphist-thumbs/43.png"))
         ' >/dev/null || { echo "FAIL clip_ready=$clip_ready" >&2; exit 1; }
         test -s "$CLIP_THUMB_DIR/43.png"
         test ! -e "$CLIP_THUMB_DIR/999.png"

@@ -11,7 +11,7 @@
   defaultMode = themeCfg.mode;
   defaultScheme = themeCfg.scheme;
 
-  seedScript = pkgs.writeShellScript "nixos-desktop-theme-seed" ''
+  seedScript = pkgs.writeShellScript "nixos-theme-seed" ''
     set -euo pipefail
 
     STATE_DIR="${stateCfg.rootExpr}"

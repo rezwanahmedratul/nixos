@@ -36,24 +36,24 @@ in
         import sys, tomllib
         d = tomllib.load(open(sys.argv[1], "rb"))
         imports = d["general"]["import"]
-        assert any(p.endswith("/nixos-desktop/generated/alacritty.toml") and not p.startswith("/nix/store") for p in imports), imports
+        assert any(p.endswith("/nixos/generated/alacritty.toml") and not p.startswith("/nix/store") for p in imports), imports
       ' "$alacritty_toml"
 
       kitty_conf=${pkgs.writeText "kitty.conf" hmAllTerminals.xdg.configFile."kitty/kitty.conf".text}
       grep -qE '^allow_remote_control socket-only$' "$kitty_conf"
-      grep -qE '^include /home/ratul/\.local/state/nixos-desktop/generated/kitty\.conf$' "$kitty_conf"
+      grep -qE '^include /home/ratul/\.local/state/nixos/generated/kitty\.conf$' "$kitty_conf"
 
       ghostty_cfg=${lib.escapeShellArg "${hmAllTerminals.xdg.configFile."ghostty/config".source}"}
-      grep -qE '^config-file = \?/home/ratul/\.local/state/nixos-desktop/generated/ghostty$' "$ghostty_cfg"
+      grep -qE '^config-file = \?/home/ratul/\.local/state/nixos/generated/ghostty$' "$ghostty_cfg"
 
       tmux_conf=${pkgs.writeText "tmux.conf" hmUser.xdg.configFile."tmux/tmux.conf".text}
-      grep -qF 'source-file -q "/home/ratul/.local/state/nixos-desktop/generated/tmux-colors.conf"' "$tmux_conf"
+      grep -qF 'source-file -q "/home/ratul/.local/state/nixos/generated/tmux-colors.conf"' "$tmux_conf"
 
       gtk3_css=${pkgs.writeText "gtk3.css" hmUser.xdg.configFile."gtk-3.0/gtk.css".text}
-      grep -qF '@import url("file:///home/ratul/.local/state/nixos-desktop/generated/gtk3-colors.css");' "$gtk3_css"
+      grep -qF '@import url("file:///home/ratul/.local/state/nixos/generated/gtk3-colors.css");' "$gtk3_css"
 
       gtk4_css=${pkgs.writeText "gtk4.css" hmUser.xdg.configFile."gtk-4.0/gtk.css".text}
-      grep -qF '@import url("file:///home/ratul/.local/state/nixos-desktop/generated/gtk4-colors.css");' "$gtk4_css"
+      grep -qF '@import url("file:///home/ratul/.local/state/nixos/generated/gtk4-colors.css");' "$gtk4_css"
 
       qt6ct_conf=${lib.escapeShellArg "${hmUser.xdg.configFile."qt6ct/qt6ct.conf".source}"}
       python3 -c '
@@ -61,13 +61,13 @@ in
         cp = configparser.ConfigParser()
         cp.read(sys.argv[1])
         assert cp["Appearance"]["custom_palette"] == "true"
-        assert cp["Appearance"]["color_scheme_path"] == "/home/ratul/.local/state/nixos-desktop/generated/qt6ct-colors.conf"
+        assert cp["Appearance"]["color_scheme_path"] == "/home/ratul/.local/state/nixos/generated/qt6ct-colors.conf"
       ' "$qt6ct_conf"
 
       zen_chrome=${pkgs.writeText "userChrome.css" hmUser.home.file."${hmUser.xdg.configHome}/zen/default/chrome/userChrome.css".text}
       zen_content=${pkgs.writeText "userContent.css" hmUser.home.file."${hmUser.xdg.configHome}/zen/default/chrome/userContent.css".text}
-      grep -qF '@import url("file:///home/ratul/.local/state/nixos-desktop/generated/zen-colors.css");' "$zen_chrome"
-      grep -qF '@import url("file:///home/ratul/.local/state/nixos-desktop/generated/zen-colors.css");' "$zen_content"
+      grep -qF '@import url("file:///home/ratul/.local/state/nixos/generated/zen-colors.css");' "$zen_chrome"
+      grep -qF '@import url("file:///home/ratul/.local/state/nixos/generated/zen-colors.css");' "$zen_content"
 
       # 2. Validate nixvim Lua syntax, missing-file fallback, and SIGUSR1 live reload against matugen output
       nixvim_lua=${pkgs.writeText "nixvim-extra.lua" hmUser.programs.nixvim.extraConfigLua}

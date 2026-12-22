@@ -44,7 +44,7 @@
     ];
     text = ''
       exec systemd-inhibit --what=sleep --mode=delay \
-        --who=nixos-desktop --why="Lock screen before suspend" \
+        --who=nixos --why="Lock screen before suspend" \
         nixos-lock-before-sleep-watch
     '';
   };

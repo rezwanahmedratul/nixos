@@ -28,7 +28,7 @@ in
       export XDG_STATE_HOME="$TMPDIR/state"
       mkdir -p "$HOME" "$XDG_STATE_HOME"
 
-      STATE_ROOT="$XDG_STATE_HOME/nixos-desktop"
+      STATE_ROOT="$XDG_STATE_HOME/nixos"
       GEN_DIR="$STATE_ROOT/generated"
       DEFAULT_WP=${lib.escapeShellArg "${vmCfg.nixos.theme.wallpaper}"}
       ALT_WP=${lib.escapeShellArg "${../wallpaper/granite_waves.png}"}

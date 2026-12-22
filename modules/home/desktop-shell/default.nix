@@ -8,10 +8,10 @@
   writableWallpaperDir =
     if hostCtx.theme.writableWallpaperDir != null
     then hostCtx.theme.writableWallpaperDir
-    else "${config.home.homeDirectory}/nixos-desktop/wallpaper";
+    else "${config.home.homeDirectory}/nixos/wallpaper";
   powerBackend = hostCtx.power.backend;
   hyprCfg = hostCtx.hyprland;
-  shellPath = "${pkgs.nixos-shell}/share/nixos-desktop/shell";
+  shellPath = "${pkgs.nixos-shell}/share/nixos/shell";
 in {
   home.packages = [
     pkgs.quickshell

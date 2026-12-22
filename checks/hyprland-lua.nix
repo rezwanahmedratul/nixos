@@ -208,7 +208,7 @@
 
     if expect_colors_mode == "present" then
       local state_home = assert(os.getenv("XDG_STATE_HOME"))
-      local loaded = assert(dofile(state_home .. "/nixos-desktop/generated/hyprland-colors.lua"))
+      local loaded = assert(dofile(state_home .. "/nixos/generated/hyprland-colors.lua"))
       assert(active_col.colors[1] == loaded.active_border[1], "active_border[1] did not come from hyprland-colors.lua")
       assert(active_col.colors[2] == loaded.active_border[2], "active_border[2] did not come from hyprland-colors.lua")
       assert(state.config.general.col.inactive_border == loaded.inactive_border, "inactive_border did not come from hyprland-colors.lua")
@@ -476,7 +476,7 @@ in
     export XDG_STATE_HOME="$TMPDIR/state-present"
     mkdir -p "$XDG_STATE_HOME"
     nixos-theme ${lib.escapeShellArg "${wallpaper}"} dark tonal-spot
-    luac -p "$XDG_STATE_HOME/nixos-desktop/generated/hyprland-colors.lua"
+    luac -p "$XDG_STATE_HOME/nixos/generated/hyprland-colors.lua"
     lua ${luaHarness} ${vmHyprTree} vm present
     lua ${luaHarness} ${physicalHyprTree} physical present
     lua ${luaHarness} ${nvidiaHyprTree} nvidia present

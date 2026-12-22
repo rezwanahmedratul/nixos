@@ -24,7 +24,7 @@ local function on_hyprland_start()
   local script = [[
 runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export XDG_RUNTIME_DIR="$runtime"
-marker="$runtime/nixos-desktop-hypr-start-]] .. session .. [[.done"
+marker="$runtime/nixos-hypr-start-]] .. session .. [[.done"
 [ -e "$marker" ] && exit 0
 
 for _ in $(seq 1 200); do

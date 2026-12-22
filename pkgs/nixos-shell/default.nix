@@ -14,7 +14,7 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    shellDir="$out/share/nixos-desktop/shell"
+    shellDir="$out/share/nixos/shell"
     mkdir -p "$shellDir"
     cp -r ./. "$shellDir/"
 
@@ -22,7 +22,7 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Custom repo-native Quickshell Desktop Shell for nixos-desktop";
+    description = "Custom repo-native Quickshell Desktop Shell for nixos";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
   };

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SHARE_DIR="${NIXOS_THEME_SHARE_DIR:-@shareDir@}"
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nixos-desktop"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nixos"
 GENERATED_DIR="$STATE_DIR/generated"
 STATE_JSON="$STATE_DIR/state.json"
 
@@ -23,7 +23,7 @@ Usage: nixos-theme <wallpaper> [mode] [scheme]
        nixos-theme [-m|--mode <dark|light>] [-t|--scheme <scheme>] <wallpaper>
 
 Extract a Material You palette from <wallpaper> via matugen and update the
-nixos-desktop Runtime Layer under $XDG_STATE_HOME/nixos-desktop/.
+nixos Runtime Layer under $XDG_STATE_HOME/nixos/.
 
 Schemes:
   tonal-spot (default), vibrant, expressive, fidelity, content,

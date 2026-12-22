@@ -42,7 +42,7 @@ end
 local runtime_settings = {}
 do
   local state_home = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
-  local override_path = state_home .. "/nixos-desktop/generated/hyprland-settings.lua"
+  local override_path = state_home .. "/nixos/generated/hyprland-settings.lua"
   local ok, loaded = pcall(dofile, override_path)
   if ok and type(loaded) == "table" then
     runtime_settings = loaded

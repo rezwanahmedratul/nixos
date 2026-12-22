@@ -11,7 +11,7 @@ QtObject {
   readonly property bool ready: true
   readonly property string _homeDir: Quickshell.env("HOME") || "/tmp"
   readonly property string _cacheHome: Quickshell.env("XDG_CACHE_HOME") || (_homeDir + "/.cache")
-  readonly property string clipboardThumbDir: _cacheHome + "/nixos-desktop/cliphist-thumbs"
+  readonly property string clipboardThumbDir: _cacheHome + "/nixos/cliphist-thumbs"
 
   property var clipboardItems: []
   property bool clipboardLoading: false

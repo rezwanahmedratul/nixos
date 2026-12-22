@@ -76,7 +76,7 @@ in {
   assert lib.assertMsg (hasPkgPrefixIn "mangohud" sysPkgNames) "mangohud must be installed with steam";
   assert lib.assertMsg (lib.hasInfix "steam-unwrapped" steamBuildCmd && !(lib.hasInfix unpatchedSteamUnwrappedOut steamBuildCmd)) "steam must link patched steam-unwrapped with GPU desktop flags stripped";
   assert lib.assertMsg hmOptUser.programs.vscode.enable "vscode must be enabled in HM";
-  assert lib.assertMsg (!(lib.hasInfix "matugen" vscodeSettingsJson) && !(lib.hasInfix "nixos-desktop" vscodeSettingsJson)) "vscode must keep its own theme";
+  assert lib.assertMsg (!(lib.hasInfix "matugen" vscodeSettingsJson) && !(lib.hasInfix "nixos" vscodeSettingsJson)) "vscode must keep its own theme";
   assert lib.assertMsg (hasPkgPrefixIn "libreoffice" optAllPkgNames) "libreoffice must be installed";
   assert lib.assertMsg (hasPkgPrefixIn "telegram-desktop" optAllPkgNames) "telegram-desktop must be installed";
   assert lib.assertMsg (hasPkgPrefixIn "obs-studio" optAllPkgNames) "obs-studio must be installed";

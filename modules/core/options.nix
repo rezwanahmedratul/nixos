@@ -93,7 +93,7 @@
       writableWallpaperDir = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Live writable wallpaper directory path used by the Desktop Shell for Add/Delete/Apply (defaults to ~/nixos-desktop/wallpaper).";
+        description = "Live writable wallpaper directory path used by the Desktop Shell for Add/Delete/Apply (defaults to ~/nixos/wallpaper).";
       };
 
       sddmWallpaper = lib.mkOption {

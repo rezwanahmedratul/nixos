@@ -71,7 +71,7 @@ in
     '';
 
     meta = {
-      description = "Material You Theme Engine CLI wrapping matugen for nixos-desktop";
+      description = "Material You Theme Engine CLI wrapping matugen for nixos";
       mainProgram = "nixos-theme";
       platforms = lib.platforms.linux;
     };

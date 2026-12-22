@@ -5,7 +5,7 @@
   self,
 }:
 pkgs.testers.runNixOSTest {
-  name = "nixos-desktop-vm-integration";
+  name = "nixos-vm-integration";
 
   node = {
     specialArgs = {
@@ -81,8 +81,8 @@ pkgs.testers.runNixOSTest {
       pam_txt = vm.succeed(f"cat /etc/pam.d/{pam_svc}")
       assert "pam_fprintd" not in pam_txt, f"/etc/pam.d/{pam_svc} must not contain pam_fprintd: {pam_txt}"
 
-    # 4. Runtime Layer Seeding (writable non-store files under /home/ratul/.local/state/nixos-desktop/)
-    state_dir = "/home/ratul/.local/state/nixos-desktop"
+    # 4. Runtime Layer Seeding (writable non-store files under /home/ratul/.local/state/nixos/)
+    state_dir = "/home/ratul/.local/state/nixos"
     state_json_path = f"{state_dir}/state.json"
     vm.succeed(f"test -f {state_json_path} && test ! -L {state_json_path} && test -w {state_json_path}")
     state_stat = vm.succeed(f"stat -c '%U:%a' {state_json_path}").strip()

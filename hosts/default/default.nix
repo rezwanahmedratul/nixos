@@ -37,9 +37,10 @@ in {
     #   nvidiaBusId = "PCI:1:0:0";
     # };
 
-    login = {
-      profileIcons.${vars.user} = ./profile.jpg;
-    };
+    # Optional login avatar (add profile.jpg to this host directory first):
+    # login = {
+    #   profileIcons.${vars.user} = ./profile.jpg;
+    # };
 
     hyprland = {
       monitors = vars.monitors;

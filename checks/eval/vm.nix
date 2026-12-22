@@ -97,7 +97,7 @@
 
   badRuntimeSddmSystem = mkHostOverride [
     {
-      nixos.theme.sddmWallpaper = lib.mkForce "/home/ratul/.local/state/nixos-desktop/current-wallpaper";
+      nixos.theme.sddmWallpaper = lib.mkForce "/home/ratul/.local/state/nixos/current-wallpaper";
     }
   ];
 
@@ -176,18 +176,18 @@
   assert lib.assertMsg hmUser.programs.alacritty.enable "alacritty must be enabled by default";
   assert lib.assertMsg (!hmUser.programs.kitty.enable) "kitty must be opt-in (false by default)";
   assert lib.assertMsg (!hmUser.programs.ghostty.enable) "ghostty must be opt-in (false by default)";
-  assert lib.assertMsg (lib.any (p: lib.hasInfix "nixos-desktop/generated/alacritty.toml" p && !(lib.hasPrefix "/nix/store" p)) hmUser.programs.alacritty.settings.general.import) "alacritty must import generated/alacritty.toml from Runtime Layer";
+  assert lib.assertMsg (lib.any (p: lib.hasInfix "nixos/generated/alacritty.toml" p && !(lib.hasPrefix "/nix/store" p)) hmUser.programs.alacritty.settings.general.import) "alacritty must import generated/alacritty.toml from Runtime Layer";
   assert lib.assertMsg hmAllTerminals.programs.kitty.enable "opt-in kitty must enable programs.kitty";
   assert lib.assertMsg (hmAllTerminals.programs.kitty.settings.allow_remote_control == "socket-only") "kitty must set allow_remote_control = socket-only";
-  assert lib.assertMsg (lib.hasInfix "nixos-desktop/generated/kitty.conf" hmAllTerminals.programs.kitty.extraConfig) "kitty must include generated/kitty.conf";
+  assert lib.assertMsg (lib.hasInfix "nixos/generated/kitty.conf" hmAllTerminals.programs.kitty.extraConfig) "kitty must include generated/kitty.conf";
   assert lib.assertMsg hmAllTerminals.programs.ghostty.enable "opt-in ghostty must enable programs.ghostty";
-  assert lib.assertMsg (lib.any (p: lib.hasPrefix "?" p && lib.hasInfix "nixos-desktop/generated/ghostty" p) (lib.toList hmAllTerminals.programs.ghostty.settings."config-file")) "ghostty must reference optional ?.../generated/ghostty";
+  assert lib.assertMsg (lib.any (p: lib.hasPrefix "?" p && lib.hasInfix "nixos/generated/ghostty" p) (lib.toList hmAllTerminals.programs.ghostty.settings."config-file")) "ghostty must reference optional ?.../generated/ghostty";
   assert lib.assertMsg hmUser.programs.tmux.enable "tmux must be enabled";
-  assert lib.assertMsg (lib.hasInfix "nixos-desktop/generated/tmux-colors.conf" hmUser.programs.tmux.extraConfig) "tmux must source generated/tmux-colors.conf";
+  assert lib.assertMsg (lib.hasInfix "nixos/generated/tmux-colors.conf" hmUser.programs.tmux.extraConfig) "tmux must source generated/tmux-colors.conf";
   # Nixvim
   assert lib.assertMsg hmUser.programs.nixvim.enable "nixvim must be enabled";
   assert lib.assertMsg hmUser.programs.nixvim.nixpkgs.useGlobalPackages "nixvim must use global packages";
-  assert lib.assertMsg (lib.hasInfix "nixos-desktop/generated/nixvim-colors.lua" hmUser.programs.nixvim.extraConfigLua) "nixvim must load generated/nixvim-colors.lua";
+  assert lib.assertMsg (lib.hasInfix "nixos/generated/nixvim-colors.lua" hmUser.programs.nixvim.extraConfigLua) "nixvim must load generated/nixvim-colors.lua";
   assert lib.assertMsg (lib.hasInfix "SIGUSR1" hmUser.programs.nixvim.extraConfigLua) "nixvim must handle SIGUSR1 live reload";
   assert lib.assertMsg (lib.hasInfix "pcall(dofile" hmUser.programs.nixvim.extraConfigLua) "nixvim must guard dofile with pcall";
   # Zsh + powerlevel10k
@@ -198,17 +198,17 @@
   # Toolkits: GTK3, GTK4, Qt6
   assert lib.assertMsg hmUser.gtk.enable "gtk must be enabled";
   assert lib.assertMsg (hmUser.gtk.theme.name == "adw-gtk3-dark") "gtk theme must default to adw-gtk3-dark";
-  assert lib.assertMsg (lib.hasInfix "nixos-desktop/generated/gtk3-colors.css" hmUser.gtk.gtk3.extraCss) "gtk3 must @import generated/gtk3-colors.css";
-  assert lib.assertMsg (lib.hasInfix "nixos-desktop/generated/gtk4-colors.css" hmUser.gtk.gtk4.extraCss) "gtk4 must @import generated/gtk4-colors.css";
+  assert lib.assertMsg (lib.hasInfix "nixos/generated/gtk3-colors.css" hmUser.gtk.gtk3.extraCss) "gtk3 must @import generated/gtk3-colors.css";
+  assert lib.assertMsg (lib.hasInfix "nixos/generated/gtk4-colors.css" hmUser.gtk.gtk4.extraCss) "gtk4 must @import generated/gtk4-colors.css";
   assert lib.assertMsg (hmUser.dconf.settings."org/gnome/desktop/interface".color-scheme == "prefer-dark") "dconf color-scheme must default to prefer-dark";
   assert lib.assertMsg hmUser.qt.enable "qt must be enabled";
   assert lib.assertMsg (hmUser.qt.platformTheme.name == "qt6ct") "qt platformTheme must be qt6ct";
-  assert lib.assertMsg (lib.hasInfix "nixos-desktop/generated/qt6ct-colors.conf" hmUser.qt.qt6ctSettings.Appearance.color_scheme_path) "qt6ct must point to generated/qt6ct-colors.conf";
+  assert lib.assertMsg (lib.hasInfix "nixos/generated/qt6ct-colors.conf" hmUser.qt.qt6ctSettings.Appearance.color_scheme_path) "qt6ct must point to generated/qt6ct-colors.conf";
   # Browsers
   assert lib.assertMsg hmUser.programs.zen-browser.enable "zen-browser must be enabled";
   assert lib.assertMsg (hmUser.programs.zen-browser.profiles.default.settings."toolkit.legacyUserProfileCustomizations.stylesheets" == true) "zen-browser must enable legacy stylesheets";
-  assert lib.assertMsg (lib.hasInfix "nixos-desktop/generated/zen-colors.css" hmUser.programs.zen-browser.profiles.default.userChrome) "zen-browser userChrome must @import generated/zen-colors.css";
-  assert lib.assertMsg (lib.hasInfix "nixos-desktop/generated/zen-colors.css" hmUser.programs.zen-browser.profiles.default.userContent) "zen-browser userContent must @import generated/zen-colors.css";
+  assert lib.assertMsg (lib.hasInfix "nixos/generated/zen-colors.css" hmUser.programs.zen-browser.profiles.default.userChrome) "zen-browser userChrome must @import generated/zen-colors.css";
+  assert lib.assertMsg (lib.hasInfix "nixos/generated/zen-colors.css" hmUser.programs.zen-browser.profiles.default.userContent) "zen-browser userContent must @import generated/zen-colors.css";
   assert lib.assertMsg hmUser.programs.chromium.enable "chromium must be enabled";
   # Required CLI & desktop packages
   assert lib.assertMsg (lib.all hasPkgPrefix requiredPkgs) "all required CLI/desktop packages must be present (missing: ${lib.concatStringsSep ", " (lib.filter (p: !(hasPkgPrefix p)) requiredPkgs)})";
@@ -219,12 +219,12 @@
   assert lib.assertMsg (!(vmCfg.environment.variables ? PIP_USER)) "system PIP_USER must remain absent";
   assert lib.assertMsg (lib.all (p: !(hasPkgPrefix p)) forbiddenPkgs) "forbidden legacy packages must remain absent (found: ${lib.concatStringsSep ", " (lib.filter hasPkgPrefix forbiddenPkgs)})";
   # Ensure no hardcoded /home/ratul leaks into Runtime Layer paths when nixos.user changes
-  assert lib.assertMsg (lib.any (p: lib.hasPrefix "/home/alice/.local/state/nixos-desktop/generated/" p) hmAlice.programs.alacritty.settings.general.import) "alacritty path must derive from nixos.user";
-  assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos-desktop/generated/kitty.conf" hmAlice.programs.kitty.extraConfig) "kitty path must derive from nixos.user";
-  assert lib.assertMsg (lib.any (p: p == "?/home/alice/.local/state/nixos-desktop/generated/ghostty") (lib.toList hmAlice.programs.ghostty.settings."config-file")) "ghostty path must derive from nixos.user";
-  assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos-desktop/generated/gtk3-colors.css" hmAlice.gtk.gtk3.extraCss) "gtk3 path must derive from nixos.user";
-  assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos-desktop/generated/qt6ct-colors.conf" hmAlice.qt.qt6ctSettings.Appearance.color_scheme_path) "qt6ct path must derive from nixos.user";
-  assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos-desktop/generated/zen-colors.css" hmAlice.programs.zen-browser.profiles.default.userChrome) "zen path must derive from nixos.user";
+  assert lib.assertMsg (lib.any (p: lib.hasPrefix "/home/alice/.local/state/nixos/generated/" p) hmAlice.programs.alacritty.settings.general.import) "alacritty path must derive from nixos.user";
+  assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos/generated/kitty.conf" hmAlice.programs.kitty.extraConfig) "kitty path must derive from nixos.user";
+  assert lib.assertMsg (lib.any (p: p == "?/home/alice/.local/state/nixos/generated/ghostty") (lib.toList hmAlice.programs.ghostty.settings."config-file")) "ghostty path must derive from nixos.user";
+  assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos/generated/gtk3-colors.css" hmAlice.gtk.gtk3.extraCss) "gtk3 path must derive from nixos.user";
+  assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos/generated/qt6ct-colors.conf" hmAlice.qt.qt6ctSettings.Appearance.color_scheme_path) "qt6ct path must derive from nixos.user";
+  assert lib.assertMsg (lib.hasInfix "/home/alice/.local/state/nixos/generated/zen-colors.css" hmAlice.programs.zen-browser.profiles.default.userChrome) "zen path must derive from nixos.user";
   # Issue #20: SilentSDDM Wayland login
   assert lib.assertMsg vmCfg.nixos.login.enable "vm nixos.login.enable must be true";
   assert lib.assertMsg (vmCfg.nixos.login.theme == "catppuccin-mocha") "vm nixos.login.theme must be catppuccin-mocha";

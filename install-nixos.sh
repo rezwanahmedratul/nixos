@@ -2,7 +2,7 @@
 set -euo pipefail
 
 #######################################
-# Universal Installer for nixos-desktop
+# Universal Installer for nixos
 #######################################
 
 RED='\033[0;31m'
@@ -13,7 +13,7 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-LOG_FILE="${TMPDIR:-/tmp}/nixos-desktop-install_$(date +"%Y-%m-%d_%H-%M-%S").log"
+LOG_FILE="${TMPDIR:-/tmp}/nixos-install_$(date +"%Y-%m-%d_%H-%M-%S").log"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
 print_header() {
@@ -283,8 +283,8 @@ elif [ "$profile" = "amd-nvidia-hybrid" ]; then
 fi
 
 print_header "Repository Setup"
-DEFAULT_REPO_URL="${NIXOS_DESKTOP_REPO_URL:-https://github.com/rezwanahmedratul/nixos-rice.git}"
-DEFAULT_TARGET_DIR="${NIXOS_DESKTOP_DIR:-$HOME/nixos-desktop}"
+DEFAULT_REPO_URL="${NIXOS_REPO_URL:-https://github.com/rezwanahmedratul/nixos-rice.git}"
+DEFAULT_TARGET_DIR="${NIXOS_DIR:-$HOME/nixos}"
 
 TARGET_DIR=""
 if [ -f "$SCRIPT_DIR/flake.nix" ] && [ -d "$SCRIPT_DIR/hosts/default" ] && [ -d "$SCRIPT_DIR/profiles" ]; then
@@ -428,6 +428,9 @@ fi
 
 mkdir -p "$HOST_DIR"
 
+print_header "Copying Default Host Template"
+cp -a "hosts/default/." "${HOST_DIR}/"
+
 print_header "Generating Hardware Configuration"
 sudo nixos-generate-config --show-hardware-config > "${HOST_DIR}/hardware.nix"
 
@@ -436,6 +439,39 @@ if [ "$profile" = "vm" ]; then
   monitorsExpr='["Virtual-1, 1920x1080@60, auto, 1"]'
 fi
 
+set_var() {
+  local key="$1"
+  local val="$2"
+  KEY="$key" VAL="$val" awk '
+    BEGIN { key = ENVIRON["KEY"]; val = ENVIRON["VAL"] }
+    $0 ~ "^[[:space:]]*" key "[[:space:]]*=" {
+      match($0, /^[[:space:]]*/)
+      indent = substr($0, RSTART, RLENGTH)
+      print indent key " = " val ";"
+      next
+    }
+    { print }
+  ' "${HOST_DIR}/variables.nix" > "${HOST_DIR}/variables.nix.tmp"
+  mv "${HOST_DIR}/variables.nix.tmp" "${HOST_DIR}/variables.nix"
+}
+
+set_var "host" "$(nix_quote "$hostName")"
+set_var "user" "$(nix_quote "$installUsername")"
+set_var "timeZone" "$(nix_quote "$timezone")"
+set_var "consoleKeyMap" "$(nix_quote "$consoleKeyMap")"
+set_var "gitUsername" "$(nix_opt_quote "$gitUsername")"
+set_var "gitEmail" "$(nix_opt_quote "$gitEmail")"
+set_var "powerBackend" "$(nix_quote "$powerBackend")"
+set_var "monitors" "$monitorsExpr"
+set_var "keyboardLayout" "$(nix_quote "$keyboardLayout")"
+set_var "keyboardVariant" "$(nix_quote "$keyboardVariant")"
+set_var "hyprTouchpadEnable" "$touchpadEnable"
+set_var "opensshEnable" "$enableSsh"
+
+# Patch profile import in default.nix
+sed -i -E "s|\.\./\.\./profiles/[A-Za-z0-9-]+|../../profiles/${profile}|" "${HOST_DIR}/default.nix"
+
+# Inject PRIME bus IDs block when using hybrid GPU profiles
 primeBlock=""
 if [ "$profile" = "nvidia-laptop" ]; then
   primeBlock="$(cat <<EOF
@@ -457,137 +493,15 @@ EOF
 )"
 fi
 
-cat > "${HOST_DIR}/variables.nix" <<EOF
-{
-  # Identity & locale
-  host = $(nix_quote "$hostName");
-  user = $(nix_quote "$installUsername");
-  timeZone = $(nix_quote "$timezone");
-  consoleKeyMap = $(nix_quote "$consoleKeyMap");
-
-  # Optional Git identity (null to skip)
-  gitUsername = $(nix_opt_quote "$gitUsername");
-  gitEmail = $(nix_opt_quote "$gitEmail");
-
-  # Power manager: "ppd" | "tlp" | "auto-cpufreq" | "none"
-  powerBackend = $(nix_quote "$powerBackend");
-
-  # Default terminal: "alacritty" | "kitty" | "ghostty"
-  defaultTerminal = "alacritty";
-
-  # Security & idle
-  fingerprintEnable = false;
-  idleEnable = false;
-
-  # Hyprland settings
-  monitors = ${monitorsExpr};
-  keyboardLayout = $(nix_quote "$keyboardLayout");
-  keyboardVariant = $(nix_quote "$keyboardVariant");
-  hyprBlurEnable = false;
-  hyprShadowEnable = false;
-  hyprAnimationsEnable = true;
-  hyprTouchpadEnable = ${touchpadEnable};
-
-  # Opt-in applications
-  antigravityEnable = false;
-  vscodeEnable = false;
-  libreofficeEnable = false;
-  telegramEnable = false;
-  localsendEnable = false;
-  obsStudioEnable = false;
-
-  # AI CLIs (via llm-agents)
-  claudeCodeEnable = false;
-  openCodeEnable = false;
-  geminiCliEnable = false;
-
-  # Services
-  opensshEnable = ${enableSsh};
-  cloudflareWarpEnable = false;
-  omnirouteEnable = false;
-  printingEnable = false;
-  steamEnable = false;
-  virtManagerEnable = false;
-  nfsEnable = false;
-  syncthingEnable = false;
-  thunarEnable = false;
-
-  # Flatpak
-  flatpakEnable = false;
-  flatpakPackages = [];
-}
-EOF
-
-cat > "${HOST_DIR}/default.nix" <<EOF
-{...}: let
-  vars = import ./variables.nix;
-in {
-  imports = [
-    ../../profiles/${profile}
-    ./hardware.nix
-  ];
-
-  nixos = {
-    host = vars.host;
-    user = vars.user;
-
-    locale = {
-      timeZone = vars.timeZone;
-      keyMap = vars.consoleKeyMap;
-    };
-
-    git = {
-      userName = vars.gitUsername;
-      userEmail = vars.gitEmail;
-    };
-
-    power.backend = vars.powerBackend;
-    terminal.default = vars.defaultTerminal;
-    security.fingerprint.enable = vars.fingerprintEnable;
-    idle.enable = vars.idleEnable;${primeBlock}
-
-    hyprland = {
-      monitors = vars.monitors;
-      keyboardLayout = vars.keyboardLayout;
-      keyboardVariant = vars.keyboardVariant;
-      blur.enable = vars.hyprBlurEnable;
-      shadow.enable = vars.hyprShadowEnable;
-      animations.enable = vars.hyprAnimationsEnable;
-      touchpad.enable = vars.hyprTouchpadEnable;
-    };
-
-    apps = {
-      antigravity.enable = vars.antigravityEnable;
-      vscode.enable = vars.vscodeEnable;
-      libreoffice.enable = vars.libreofficeEnable;
-      telegram.enable = vars.telegramEnable;
-      localsend.enable = vars.localsendEnable;
-      obsStudio.enable = vars.obsStudioEnable;
-      ai = {
-        claudeCode.enable = vars.claudeCodeEnable;
-        openCode.enable = vars.openCodeEnable;
-        geminiCli.enable = vars.geminiCliEnable;
-      };
-    };
-
-    services = {
-      openssh.enable = vars.opensshEnable;
-      cloudflareWarp.enable = vars.cloudflareWarpEnable;
-      omniroute.enable = vars.omnirouteEnable;
-      printing.enable = vars.printingEnable;
-      steam.enable = vars.steamEnable;
-      virtManager.enable = vars.virtManagerEnable;
-      nfs.enable = vars.nfsEnable;
-      syncthing.enable = vars.syncthingEnable;
-      thunar.enable = vars.thunarEnable;
-      flatpak = {
-        enable = vars.flatpakEnable;
-        packages = vars.flatpakPackages;
-      };
-    };
-  };
-}
-EOF
+if [ -n "$primeBlock" ]; then
+  PRIME_BLOCK="$primeBlock" awk '
+    { print }
+    /^[[:space:]]*idle\.enable[[:space:]]*=/ {
+      print ENVIRON["PRIME_BLOCK"]
+    }
+  ' "${HOST_DIR}/default.nix" > "${HOST_DIR}/default.nix.tmp"
+  mv "${HOST_DIR}/default.nix.tmp" "${HOST_DIR}/default.nix"
+fi
 
 if command -v alejandra >/dev/null 2>&1; then
   alejandra -q "${HOST_DIR}" || true

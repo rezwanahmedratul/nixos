@@ -1,5 +1,5 @@
 {
-  description = "nixos-desktop: Multi-profile NixOS + Hyprland + Quickshell Material You configuration";
+  description = "nixos: Multi-profile NixOS + Hyprland + Quickshell Material You configuration";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";

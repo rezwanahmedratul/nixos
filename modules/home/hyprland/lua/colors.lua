@@ -3,7 +3,7 @@ local state_home = os.getenv("XDG_STATE_HOME")
 if not state_home or state_home == "" then
   state_home = (os.getenv("HOME") or "") .. "/.local/state"
 end
-local state_dir = state_home .. "/nixos-desktop"
+local state_dir = state_home .. "/nixos"
 
 local fallback = {
   mode = "dark",

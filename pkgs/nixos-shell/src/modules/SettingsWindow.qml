@@ -786,7 +786,7 @@ FloatingWindow {
           spacing: 14
 
           SectionCard {
-            Text { text: "nixos-desktop"; textFormat: Text.PlainText; color: Theme.fgSurface; font.family: Style.fontFamily; font.pixelSize: 18; font.weight: Font.DemiBold }
+            Text { text: "nixos"; textFormat: Text.PlainText; color: Theme.fgSurface; font.family: Style.fontFamily; font.pixelSize: 18; font.weight: Font.DemiBold }
             Text {
               text: "Minimal Material 3 / Android-inspired Quickshell Desktop Shell powered by live matugen theming, Hyprland Lua, and declarative NixOS."
               textFormat: Text.PlainText

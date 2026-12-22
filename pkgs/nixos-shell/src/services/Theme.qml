@@ -9,7 +9,7 @@ QtObject {
 
   readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
   readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (homeDir + "/.local/state")
-  readonly property string stateRoot: stateHome + "/nixos-desktop"
+  readonly property string stateRoot: stateHome + "/nixos"
   readonly property string stateJsonPath: stateRoot + "/state.json"
   readonly property string colorsJsonPath: stateRoot + "/generated/colors.json"
   readonly property string nixosThemeBin: Quickshell.env("NIXOS_THEME_BIN") || "nixos-theme"

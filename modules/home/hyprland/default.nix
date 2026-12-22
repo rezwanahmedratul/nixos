@@ -15,7 +15,7 @@
   writableWallpaperDir =
     if hostCtx.theme.writableWallpaperDir != null
     then hostCtx.theme.writableWallpaperDir
-    else "${config.home.homeDirectory}/nixos-desktop/wallpaper";
+    else "${config.home.homeDirectory}/nixos/wallpaper";
   powerBackend = hostCtx.power.backend;
 
   nixosHyprVars = {
@@ -34,7 +34,7 @@
     wlPasteBin = "${pkgs.wl-clipboard}/bin/wl-paste";
     cliphistBin = "${pkgs.cliphist}/bin/cliphist";
     quickshellBin = "${pkgs.quickshell}/bin/quickshell";
-    desktopShellPath = "${pkgs.nixos-shell}/share/nixos-desktop/shell";
+    desktopShellPath = "${pkgs.nixos-shell}/share/nixos/shell";
     nixosThemeBin = "${pkgs.nixos-theme}/bin/nixos-theme";
     wallpaperDir = writableWallpaperDir;
     fallbackWallpaperDir = fallbackWallpaperDir;
