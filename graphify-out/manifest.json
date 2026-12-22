@@ -6,16 +6,16 @@
     "semantic_hash": "fbba9d48de1966503e0bc3d92ede0efd"
   },
   "GLOSSARY.md": {
-    "mtime": 1797238806.9002562,
-    "seen": 1797250538.162332,
-    "ast_hash": "a80b92f9bf019ab09c011170146e0afb",
-    "semantic_hash": "a80b92f9bf019ab09c011170146e0afb"
+    "mtime": 1797922996.268831,
+    "seen": 1797925718.46323,
+    "ast_hash": "2d528a34233913298ba09f3ce1adc44e",
+    "semantic_hash": "2d528a34233913298ba09f3ce1adc44e"
   },
   "docs/adr/0001-custom-quickshell-desktop-shell.md": {
-    "mtime": 1797239878.2414556,
-    "seen": 1797250538.1623416,
-    "ast_hash": "6863445147e3a7ce922fb929a795392b",
-    "semantic_hash": "6863445147e3a7ce922fb929a795392b"
+    "mtime": 1797922996.337439,
+    "seen": 1797925718.463231,
+    "ast_hash": "6f329219eee66e31e9d88538a1f574df",
+    "semantic_hash": "6f329219eee66e31e9d88538a1f574df"
   },
   "docs/adr/0002-host-keyed-flake-and-baseline-stack.md": {
     "mtime": 1797241312.942966,
@@ -24,10 +24,10 @@
     "semantic_hash": "1d5222e8f35e184e940ce17fbfec3357"
   },
   "docs/adr/0003-declarative-runtime-boundary-and-theme-engine.md": {
-    "mtime": 1797244685.2921836,
-    "seen": 1797250538.162354,
-    "ast_hash": "a6a412bb590004d7970881b748f0b881",
-    "semantic_hash": "a6a412bb590004d7970881b748f0b881"
+    "mtime": 1797922996.337507,
+    "seen": 1797925718.463232,
+    "ast_hash": "80a3690de01228d6292bf21d96627ef3",
+    "semantic_hash": "80a3690de01228d6292bf21d96627ef3"
   },
   "docs/adr/0004-idle-lock-sleep-architecture.md": {
     "mtime": 1797243328.4416459,
@@ -42,10 +42,10 @@
     "semantic_hash": "48a60ee2af21bd51206bd824a5cfebc6"
   },
   "docs/adr/0006-hyprland-lua-ux-and-host-overrides.md": {
-    "mtime": 1797244685.3941834,
-    "seen": 1797250538.1623695,
-    "ast_hash": "87afd1c398d826b11136f21a1c8fa1de",
-    "semantic_hash": "87afd1c398d826b11136f21a1c8fa1de"
+    "mtime": 1797922996.337507,
+    "seen": 1797925718.463233,
+    "ast_hash": "bbd4217724b3d09a922b0c9cb50316eb",
+    "semantic_hash": "bbd4217724b3d09a922b0c9cb50316eb"
   },
   "docs/agents/domain.md": {
     "mtime": 1797238351.5465512,
@@ -66,303 +66,177 @@
     "semantic_hash": "9918a4051db590bde5644c39db5194f4"
   },
   "modules/home/hyprland/lua/animations.lua": {
-    "mtime": 1797296292.4375293,
-    "seen": 1797296458.3303335,
-    "ast_hash": "db3ad9333c33b84d003f8fbb4da31609",
-    "semantic_hash": ""
+    "mtime": 1797922996.3799145,
+    "seen": 1797925718.4632177,
+    "ast_hash": "7ee88346033835d5d2db674265c568f5",
+    "semantic_hash": "7ee88346033835d5d2db674265c568f5"
   },
   "modules/home/hyprland/lua/colors.lua": {
-    "mtime": 1797296292.4375727,
-    "seen": 1797296458.3303456,
-    "ast_hash": "2bc055f0513a3b869941d26a138405a4",
-    "semantic_hash": ""
+    "mtime": 1797922996.3799758,
+    "seen": 1797925718.4632201,
+    "ast_hash": "0867206263308710b5f7f1538768a8a4",
+    "semantic_hash": "0867206263308710b5f7f1538768a8a4"
   },
   "modules/home/hyprland/lua/keybinds.lua": {
-    "mtime": 1797296292.4375727,
-    "seen": 1797296458.3303516,
-    "ast_hash": "379632818ed898088b073929f4068dd2",
-    "semantic_hash": ""
+    "mtime": 1797922996.3799758,
+    "seen": 1797925718.4632218,
+    "ast_hash": "5916de135f6c298609608323133491a1",
+    "semantic_hash": "5916de135f6c298609608323133491a1"
   },
   "modules/home/hyprland/lua/rules.lua": {
-    "mtime": 1797296292.4375727,
-    "seen": 1797296458.3303545,
-    "ast_hash": "714ef03f6a4f93366177cc0515151818",
-    "semantic_hash": ""
+    "mtime": 1797922996.3799758,
+    "seen": 1797925718.463223,
+    "ast_hash": "aaf87476dc7846cce76fdfd28811e965",
+    "semantic_hash": "aaf87476dc7846cce76fdfd28811e965"
   },
   "modules/home/hyprland/lua/settings.lua": {
-    "mtime": 1797296292.4375727,
-    "seen": 1797296458.3303568,
-    "ast_hash": "38841811b6b552493b719dd740312754",
-    "semantic_hash": ""
+    "mtime": 1797922996.3799758,
+    "seen": 1797925718.4632237,
+    "ast_hash": "24728aeea8c1eb9773710381190e9539",
+    "semantic_hash": "24728aeea8c1eb9773710381190e9539"
   },
   "modules/home/hyprland/lua/startup.lua": {
-    "mtime": 1797296292.4375727,
-    "seen": 1797296458.3303592,
-    "ast_hash": "96c1c530f67252d7878bd5684536517d",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-shell/src/services/AppSearch.js": {
-    "mtime": 1797296292.4401581,
-    "seen": 1797296458.3303616,
-    "ast_hash": "6aa1a9a86c66238186915d3e5bddc324",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-shell/src/services/EmojiData.js": {
-    "mtime": 1797296292.4409263,
-    "seen": 1797296458.3303642,
-    "ast_hash": "d24731dd34ee6585f4eaad91d7f0e317",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/rice-theme.sh": {
-    "mtime": 1797296292.4419005,
-    "seen": 1797296458.3303664,
-    "ast_hash": "bdc8074a47c2d3401ef3a45d0ff1cabb",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/alacritty.toml.tpl": {
-    "mtime": 1797296292.4419005,
-    "seen": 1797296458.3304079,
-    "ast_hash": "2d6aad29fa632951abb38315d69adc69",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/colors.json.tpl": {
-    "mtime": 1797296292.4420207,
-    "seen": 1797296458.3304107,
-    "ast_hash": "5d01b14d09b9c92d43d724e1975682f7",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/ghostty.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.3304136,
-    "ast_hash": "1a05d1b1dbec926a91880060e6077b79",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/gtk-colors.css.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.330416,
-    "ast_hash": "d0c2f89774ffbdd196a50c3b1ed885fa",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/hyprland-colors.lua.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.3304179,
-    "ast_hash": "f42000d221ee01379393af0d98d62739",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/kitty.conf.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.3304203,
-    "ast_hash": "812a2db3e6294b3dfa4222b9d5d63ec0",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/nixvim-colors.lua.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.3304226,
-    "ast_hash": "223391810cdc9d5c67227c31615bdc2e",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/osc-colors.sh.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.3304248,
-    "ast_hash": "58aded8457e2c89d7dcae5ed3b5a0d57",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/qt6ct-colors.conf.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.330427,
-    "ast_hash": "fdd2b94e7b1739b3ecccf2b4b2477106",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/tmux-colors.conf.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.3304288,
-    "ast_hash": "d27bb7659f6069faf92689150597ddca",
-    "semantic_hash": ""
-  },
-  "pkgs/rice-theme/templates/zen-colors.css.tpl": {
-    "mtime": 1797296292.442054,
-    "seen": 1797296458.3304312,
-    "ast_hash": "ba1600e3edf5832a9cd94aec44990fdd",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/ChatGPT Image Sep 24, 2026, 11_22_30 AM.png": {
-    "mtime": 1797296292.1949627,
-    "seen": 1797296458.3304336,
-    "ast_hash": "072f0ed4863ffffdf2513ee3dbc772e8",
-    "semantic_hash": ""
+    "mtime": 1797922996.3799758,
+    "seen": 1797925718.463225,
+    "ast_hash": "accb1dfb5dd824821d2a342b9b7d0a17",
+    "semantic_hash": "accb1dfb5dd824821d2a342b9b7d0a17"
   },
   "assets/wallpapers/Cyan Landscape.jpg": {
-    "mtime": 1797296292.1989627,
-    "seen": 1797296458.3304358,
+    "mtime": 1797922996.274831,
+    "seen": 1797925718.463245,
     "ast_hash": "a1ead948239a8b1405d300665fe92654",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/PJbX0MG.png": {
-    "mtime": 1797296292.1999629,
-    "seen": 1797296458.330438,
-    "ast_hash": "f11218f7eaea524c33100d690e7388b1",
-    "semantic_hash": ""
+    "semantic_hash": "a1ead948239a8b1405d300665fe92654"
   },
   "assets/wallpapers/Skyscraper.jpg": {
-    "mtime": 1797296292.2159626,
-    "seen": 1797296458.3304405,
+    "mtime": 1797922996.295831,
+    "seen": 1797925718.4632459,
     "ast_hash": "f502ce650c918d52cdd39f5c343b7066",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/artificial-valley.jpg": {
-    "mtime": 1797296292.2179627,
-    "seen": 1797296458.330443,
-    "ast_hash": "262344bb5125478991bba46eb20e9d4d",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/black_cat.jpg": {
-    "mtime": 1797296292.2189627,
-    "seen": 1797296458.330445,
-    "ast_hash": "6b2a57611f5323f5f4c8c13be2e54d69",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/bunny.png": {
-    "mtime": 1797296292.2199626,
-    "seen": 1797296458.3304477,
-    "ast_hash": "d3350e3f49d8206e55940e23926381ff",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/call-it-a-day.jpg": {
-    "mtime": 1797296292.2209628,
-    "seen": 1797296458.3304498,
-    "ast_hash": "a777609c5ddff6363da0f4884b8f0432",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/catnbunny.jpg": {
-    "mtime": 1797296292.2219627,
-    "seen": 1797296458.3304522,
-    "ast_hash": "935723f54bb6daf23b696814a0442788",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/catto.jpg": {
-    "mtime": 1797296292.2879624,
-    "seen": 1797296458.3304546,
-    "ast_hash": "331cef053bf9d5f40a2389435b2336c7",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/daniel-leone-v7daTKlZzaw-unsplash.jpg": {
-    "mtime": 1797296292.2959623,
-    "seen": 1797296458.3304565,
-    "ast_hash": "89fd50db190580e92439d9ef26021cfe",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/dark-bench.png": {
-    "mtime": 1797296292.2959623,
-    "seen": 1797296458.3304586,
-    "ast_hash": "cee783328e0dd80e2d33dd306ac9b04e",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/door.png": {
-    "mtime": 1797296292.2959623,
-    "seen": 1797296458.3304627,
-    "ast_hash": "d124ab144ecb4e550f719529057c2a52",
-    "semantic_hash": ""
+    "semantic_hash": "f502ce650c918d52cdd39f5c343b7066"
   },
   "assets/wallpapers/fuji.jpg": {
-    "mtime": 1797296292.3009624,
-    "seen": 1797296458.3304648,
+    "mtime": 1797922996.301831,
+    "seen": 1797925718.4632468,
     "ast_hash": "8fedea69c408c1aadb1651428ad818e5",
-    "semantic_hash": ""
+    "semantic_hash": "8fedea69c408c1aadb1651428ad818e5"
   },
   "assets/wallpapers/granite_waves.png": {
-    "mtime": 1797296292.3139625,
-    "seen": 1797296458.3304672,
+    "mtime": 1797922996.304831,
+    "seen": 1797925718.4632478,
     "ast_hash": "d6f770571e3d1029563e7b234df1ff1e",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/gruv-portal-cake.png": {
-    "mtime": 1797296292.3149624,
-    "seen": 1797296458.3304694,
-    "ast_hash": "0af9c462d6b006be6b42c5e8d772bda4",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/gruvb_solarsys.png": {
-    "mtime": 1797296292.3209624,
-    "seen": 1797296458.3304718,
-    "ast_hash": "3edb5a0199ae3a7953d3334578c49298",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/gruvbox_minimal_space.png": {
-    "mtime": 1797296292.3219624,
-    "seen": 1797296458.330474,
-    "ast_hash": "2a6ca860ade981dea105961e04724230",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/gruvbox_spac.jpg": {
-    "mtime": 1797296292.3229623,
-    "seen": 1797296458.3304763,
-    "ast_hash": "b8d3fe4a61bc4ed5863dd736ed29a2ca",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/moon.png": {
-    "mtime": 1797296292.3239625,
-    "seen": 1797296458.3304787,
-    "ast_hash": "2b045d36f3f6910a1ebb0d9436e95127",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/orbit.png": {
-    "mtime": 1797296292.3319623,
-    "seen": 1797296458.3304806,
-    "ast_hash": "ff21cd8157fd393eccf8c3cc3faccb42",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/pacman-ghosts.png": {
-    "mtime": 1797296292.3319623,
-    "seen": 1797296458.330483,
-    "ast_hash": "c3bfc0939a0b9a4850a705883bd01f21",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/philosophy.png": {
-    "mtime": 1797296292.3319623,
-    "seen": 1797296458.3304856,
-    "ast_hash": "01e23e0d23d81b6226c82a4c1926a22d",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/rain.png": {
-    "mtime": 1797296292.3479621,
-    "seen": 1797296458.3304875,
-    "ast_hash": "a015e826c6a6ee0aecab7e6d50a0d122",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/rocket.png": {
-    "mtime": 1797296292.3479621,
-    "seen": 1797296458.33049,
-    "ast_hash": "d0f09b6f6922bdfac8f1035a2c662a41",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/rubiks-cube.png": {
-    "mtime": 1797296292.3479621,
-    "seen": 1797296458.3304923,
-    "ast_hash": "eb9dc1cbb664c1a2c99b1a4b04f214c9",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/satellite.jpg": {
-    "mtime": 1797296292.3529623,
-    "seen": 1797296458.3304946,
-    "ast_hash": "46ab30f10feb262c1053f7525d559c58",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/space.png": {
-    "mtime": 1797296292.3539622,
-    "seen": 1797296458.330497,
-    "ast_hash": "d63e166d6780ab97fa36149eee59d17b",
-    "semantic_hash": ""
-  },
-  "assets/wallpapers/tetris_gruvbox.png": {
-    "mtime": 1797296292.3539622,
-    "seen": 1797296458.3304994,
-    "ast_hash": "fdd839c7fa60722119e3d1049dd3635d",
-    "semantic_hash": ""
+    "semantic_hash": "d6f770571e3d1029563e7b234df1ff1e"
   },
   "assets/wallpapers/tree.png": {
-    "mtime": 1797296292.4339619,
-    "seen": 1797296458.3305016,
+    "mtime": 1797922996.3338308,
+    "seen": 1797925718.46325,
     "ast_hash": "c2688c2abb6d189632734dbd49db0370",
-    "semantic_hash": ""
+    "semantic_hash": "c2688c2abb6d189632734dbd49db0370"
+  },
+  "install-nixos.sh": {
+    "mtime": 1797924176.2372506,
+    "seen": 1797925718.4632123,
+    "ast_hash": "403d35f33af6aed5c0efa4e84c103772",
+    "semantic_hash": "403d35f33af6aed5c0efa4e84c103772"
+  },
+  "pkgs/nixos-shell/src/services/AppSearch.js": {
+    "mtime": 1797922996.3843443,
+    "seen": 1797925718.4632258,
+    "ast_hash": "6aa1a9a86c66238186915d3e5bddc324",
+    "semantic_hash": "6aa1a9a86c66238186915d3e5bddc324"
+  },
+  "pkgs/nixos-shell/src/services/EmojiData.js": {
+    "mtime": 1797922996.384499,
+    "seen": 1797925718.4632268,
+    "ast_hash": "d24731dd34ee6585f4eaad91d7f0e317",
+    "semantic_hash": "d24731dd34ee6585f4eaad91d7f0e317"
+  },
+  "pkgs/nixos-shell/src/services/internal/ThemePalette.js": {
+    "mtime": 1797922996.3857572,
+    "seen": 1797925718.463228,
+    "ast_hash": "e89fdb5849a6542a74aa12713df37ae1",
+    "semantic_hash": "e89fdb5849a6542a74aa12713df37ae1"
+  },
+  "pkgs/nixos-theme/nixos-theme.sh": {
+    "mtime": 1797922996.3859646,
+    "seen": 1797925718.4632287,
+    "ast_hash": "8dd10a77a92d86191d06bd69075f5da7",
+    "semantic_hash": "8dd10a77a92d86191d06bd69075f5da7"
+  },
+  "docs/adr/0007-universal-host-discovery-and-layout.md": {
+    "mtime": 1797922996.337507,
+    "seen": 1797925718.4632337,
+    "ast_hash": "e561e9a0d284cd9a98186725c5f7ee78",
+    "semantic_hash": "e561e9a0d284cd9a98186725c5f7ee78"
+  },
+  "pkgs/nixos-theme/templates/alacritty.toml.tpl": {
+    "mtime": 1797922996.3859646,
+    "seen": 1797925718.463235,
+    "ast_hash": "14a8adc1e0a82c8aae4d71ca26733867",
+    "semantic_hash": "14a8adc1e0a82c8aae4d71ca26733867"
+  },
+  "pkgs/nixos-theme/templates/colors.json.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632356,
+    "ast_hash": "b67def35d053d48f7b3bece7676fe735",
+    "semantic_hash": "b67def35d053d48f7b3bece7676fe735"
+  },
+  "pkgs/nixos-theme/templates/ghostty.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632366,
+    "ast_hash": "5409a4e2aa95334f2ea98ba4ff06d124",
+    "semantic_hash": "5409a4e2aa95334f2ea98ba4ff06d124"
+  },
+  "pkgs/nixos-theme/templates/gtk-colors.css.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632375,
+    "ast_hash": "278fe34c38f019d85a9e09da9e1dca8e",
+    "semantic_hash": "278fe34c38f019d85a9e09da9e1dca8e"
+  },
+  "pkgs/nixos-theme/templates/hyprland-colors.lua.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632385,
+    "ast_hash": "7e5f54f411c2fb39364838ecb4a62e2a",
+    "semantic_hash": "7e5f54f411c2fb39364838ecb4a62e2a"
+  },
+  "pkgs/nixos-theme/templates/kitty.conf.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632392,
+    "ast_hash": "0586225fed7a4a0befb60845d562f5a1",
+    "semantic_hash": "0586225fed7a4a0befb60845d562f5a1"
+  },
+  "pkgs/nixos-theme/templates/nixvim-colors.lua.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632401,
+    "ast_hash": "3a86580370cdd5b6a317faaccdd9e66f",
+    "semantic_hash": "3a86580370cdd5b6a317faaccdd9e66f"
+  },
+  "pkgs/nixos-theme/templates/osc-colors.sh.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632409,
+    "ast_hash": "ecd1e7a59f06abeecbd023cf1570ddba",
+    "semantic_hash": "ecd1e7a59f06abeecbd023cf1570ddba"
+  },
+  "pkgs/nixos-theme/templates/qt6ct-colors.conf.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.463242,
+    "ast_hash": "fdd2b94e7b1739b3ecccf2b4b2477106",
+    "semantic_hash": "fdd2b94e7b1739b3ecccf2b4b2477106"
+  },
+  "pkgs/nixos-theme/templates/tmux-colors.conf.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632428,
+    "ast_hash": "8e4f9d8e926be2719f64404d7df0d102",
+    "semantic_hash": "8e4f9d8e926be2719f64404d7df0d102"
+  },
+  "pkgs/nixos-theme/templates/zen-colors.css.tpl": {
+    "mtime": 1797922996.386085,
+    "seen": 1797925718.4632437,
+    "ast_hash": "15138e73ae2b624c2d27fab79cc55e4b",
+    "semantic_hash": "15138e73ae2b624c2d27fab79cc55e4b"
+  },
+  "assets/wallpapers/smoky.jpg": {
+    "mtime": 1797922996.305831,
+    "seen": 1797925718.4632487,
+    "ast_hash": "63746fd026b49efd1098135850a5e704",
+    "semantic_hash": "63746fd026b49efd1098135850a5e704"
   }
 }
