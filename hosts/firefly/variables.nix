@@ -20,7 +20,7 @@
   idleEnable = true;
 
   # Hyprland settings
-  monitors = [", preferred, auto, 1"];
+  monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
   keyboardLayout = "us";
   keyboardVariant = "";
   hyprBlurEnable = false;

@@ -26,20 +26,58 @@ PanelWindow {
 
   property string filterText: ""
   property int selectedIndex: 0
+  property bool showLabels: false
+  property bool filterable: true
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
   readonly property var wallpapers: WallpaperService.wallpapers
   readonly property var filteredIndices: WallpaperService.filteredIndices(filterText)
 
-  readonly property int expandedWidth: Math.min(680, Math.max(360, Math.round(root.width * 0.44)))
-  readonly property int expandedHeight: Math.min(410, Math.max(240, Math.round(root.height * 0.42)))
-  readonly property int sliceWidth: 112
-  readonly property int sliceHeight: Math.round(expandedHeight * 0.84)
-  readonly property int sliceSpacing: 12
-  readonly property int skewOffset: 0
+  readonly property int expandedWidth: Math.min(768, Math.max(360, Math.round(root.width - 160)))
+  readonly property int expandedHeight: Math.min(475, Math.max(240, Math.round(root.height - 180)))
+  readonly property int sliceWidth: 108
+  readonly property int sliceHeight: Math.min(432, Math.round(expandedHeight * 432 / 475))
+  readonly property int sliceSpacing: -30
+  readonly property int skewOffset: 28
+  readonly property int bottomChromeHeight: showLabels ? (filterable ? 104 : 74) : (filterable ? 60 : 30)
 
   function filteredPos(realIdx) {
     return filteredIndices.indexOf(realIdx)
+  }
+
+  function labelForPath(path) {
+    const name = String(path || "").split("/").pop().replace(/\.[^/.]+$/, "")
+    return name.replace(/[-_]+/g, " ").replace(/\b\w/g, function(match) { return match.toUpperCase() })
+  }
+
+  function currentLabel() {
+    if (filteredIndices.length === 0) return filterText ? "No matches" : ""
+    const wp = wallpapers[selectedIndex]
+    if (!wp) return ""
+    return labelForPath(wp.path)
+  }
+
+  function updateFilter(nextFilter) {
+    filterText = nextFilter
+    const list = filteredIndices
+    if (list.length > 0 && list.indexOf(selectedIndex) < 0) {
+      selectedIndex = list[0]
+    }
+  }
+
+  function editsFilter(event, text) {
+    if (!text) return false
+    if (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) return false
+    if (event.key === Qt.Key_U) return event.modifiers === Qt.ControlModifier
+    return event.key === Qt.Key_Backspace
+  }
+
+  function editedFilter(event, text) {
+    if (event.key === Qt.Key_U) return ""
+    if (event.modifiers & Qt.ControlModifier) {
+      return text.replace(/\s+$/, "").replace(/\S+$/, "")
+    }
+    return text.slice(0, -1)
   }
 
   function stepSelection(delta) {
@@ -59,11 +97,6 @@ PanelWindow {
     WallpaperService.applyWallpaper(wallpapers[selectedIndex].path)
   }
 
-  function deleteSelected() {
-    if (selectedIndex < 0 || selectedIndex >= wallpapers.length) return
-    WallpaperService.deleteWallpaper(wallpapers[selectedIndex].path)
-  }
-
   onVisibleChanged: {
     if (visible) {
       filterText = ""
@@ -74,7 +107,7 @@ PanelWindow {
       }
       selectedIndex = WallpaperService.selectedIndex
       if (hyprlandAvailable) grabTimer.restart()
-      controlsBar.clearAndFocusSearch()
+      Qt.callLater(function() { carousel.forceActiveFocus() })
     } else {
       grabTimer.stop()
       focusGrab.active = false
@@ -113,126 +146,140 @@ PanelWindow {
     }
   }
 
-  // Backdrop scrim (click outside carousel/pills to dismiss)
+  // Backdrop scrim matching Omanix image-picker
   Rectangle {
     anchors.fill: parent
-    color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.42)
+    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
+  }
 
-    MouseArea {
-      anchors.fill: parent
-      onClicked: ShellState.wallpaperOpen = false
-    }
+  MouseArea {
+    anchors.fill: parent
+    onClicked: ShellState.wallpaperOpen = false
   }
 
   Item {
-    id: keyStage
-    anchors.fill: parent
-    focus: true
+    id: card
+    width: Math.min(parent.width - 80, root.expandedWidth + 13 * (root.sliceWidth + root.sliceSpacing) + 40)
+    height: root.expandedHeight + 30 + root.bottomChromeHeight
+    anchors.centerIn: parent
 
-    Keys.onPressed: function(event) {
-      if (event.key === Qt.Key_Escape) {
-        ShellState.wallpaperOpen = false
-        event.accepted = true
-      } else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
-        root.stepSelection(-1)
-        event.accepted = true
-      } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
-        root.stepSelection(1)
-        event.accepted = true
-      } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-        root.applySelected()
-        event.accepted = true
+    MouseArea {
+      anchors.fill: parent
+      onClicked: {}
+    }
+
+    Item {
+      id: carousel
+      anchors.top: parent.top
+      anchors.topMargin: 30
+      anchors.bottom: parent.bottom
+      anchors.bottomMargin: root.bottomChromeHeight
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: root.expandedWidth + 13 * (root.sliceWidth + root.sliceSpacing)
+      clip: false
+      focus: true
+
+      readonly property real itemStep: root.sliceWidth + root.sliceSpacing
+      readonly property real previewX: (width - root.expandedWidth) / 2
+
+      Keys.priority: Keys.BeforeItem
+      Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_Escape) {
+          if (root.filterText) {
+            root.updateFilter("")
+          } else {
+            ShellState.wallpaperOpen = false
+          }
+          event.accepted = true
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+          root.applySelected()
+          event.accepted = true
+        } else if (root.filterable && root.editsFilter(event, root.filterText)) {
+          root.updateFilter(root.editedFilter(event, root.filterText))
+          event.accepted = true
+        } else if (event.key === Qt.Key_Left || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) || event.key === Qt.Key_Backtab) {
+          root.stepSelection(-1)
+          event.accepted = true
+        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
+          root.stepSelection(1)
+          event.accepted = true
+        } else if (root.filterable && event.text && event.text.length === 1 && event.text.charCodeAt(0) >= 32 && event.text.charCodeAt(0) !== 127 && (event.modifiers === Qt.NoModifier || event.modifiers === Qt.ShiftModifier)) {
+          root.updateFilter(root.filterText + event.text)
+          event.accepted = true
+        }
+      }
+
+      Component.onCompleted: forceActiveFocus()
+
+      Text {
+        anchors.centerIn: parent
+        visible: root.filteredIndices.length === 0
+        text: WallpaperService.scanning ? "Scanning wallpapers..." : "No matching wallpapers in NIXOS_WALLPAPER_DIR"
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        style: Text.Outline
+        styleColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
+        font.family: Style.fontFamily
+        font.pixelSize: 14
+      }
+
+      Repeater {
+        model: root.wallpapers.length
+
+        delegate: WallpaperSlice {
+          wallpaperData: root.wallpapers[index]
+          filterPosition: root.filteredPos(index)
+          selectedFilterPosition: root.filteredPos(root.selectedIndex)
+          activeSelectedIndex: root.selectedIndex
+          expandedWidth: root.expandedWidth
+          expandedHeight: root.expandedHeight
+          sliceWidth: root.sliceWidth
+          sliceHeight: root.sliceHeight
+          sliceSpacing: root.sliceSpacing
+          skewOffset: root.skewOffset
+          previewX: carousel.previewX
+          itemStep: carousel.itemStep
+          onSelectRequested: function(idx) { root.selectedIndex = idx }
+          onApplyRequested: root.applySelected()
+        }
       }
     }
 
-    Column {
-      anchors.centerIn: parent
-      spacing: 16
+    Text {
+      id: selectedLabel
+      textFormat: Text.PlainText
+      visible: root.showLabels
+      anchors.top: carousel.bottom
+      anchors.topMargin: 16
+      anchors.horizontalCenter: carousel.horizontalCenter
+      width: root.expandedWidth
+      text: root.currentLabel()
+      color: Theme.fgSurface
+      style: Text.Outline
+      styleColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
+      font.family: Style.fontFamily
+      font.pixelSize: 24
+      font.weight: Font.DemiBold
+      horizontalAlignment: Text.AlignHCenter
+      elide: Text.ElideRight
+    }
 
-      WallpaperControlsBar {
-        id: controlsBar
-        anchors.horizontalCenter: parent.horizontalCenter
-        onFilterEdited: function(nextFilter) {
-          root.filterText = nextFilter
-          if (root.filteredIndices.length > 0 && root.filteredIndices.indexOf(root.selectedIndex) < 0) {
-            root.selectedIndex = root.filteredIndices[0]
-          }
-        }
-        onStepSelectionRequested: function(delta) { root.stepSelection(delta) }
-        onApplyRequested: root.applySelected()
-        onDeleteRequested: root.deleteSelected()
-        onFocusStageRequested: keyStage.forceActiveFocus()
-      }
-
-      // Skewed Slice Carousel stage
-      Item {
-        id: carousel
-        width: Math.min(root.width - 48, root.expandedWidth + 10 * (root.sliceWidth + root.sliceSpacing))
-        height: root.expandedHeight
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        readonly property real itemStep: root.sliceWidth + root.sliceSpacing
-        readonly property real previewX: (width - root.expandedWidth) / 2
-
-        Text {
-          anchors.centerIn: parent
-          visible: root.filteredIndices.length === 0
-          text: WallpaperService.scanning ? "Scanning wallpapers..." : "No matching wallpapers in NIXOS_WALLPAPER_DIR"
-          textFormat: Text.PlainText
-          color: Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: 14
-        }
-
-        Repeater {
-          model: root.wallpapers.length
-
-          delegate: WallpaperSlice {
-            wallpaperData: root.wallpapers[index]
-            filterPosition: root.filteredPos(index)
-            selectedFilterPosition: root.filteredPos(root.selectedIndex)
-            activeSelectedIndex: root.selectedIndex
-            expandedWidth: root.expandedWidth
-            expandedHeight: root.expandedHeight
-            sliceWidth: root.sliceWidth
-            sliceHeight: root.sliceHeight
-            sliceSpacing: root.sliceSpacing
-            skewOffset: root.skewOffset
-            previewX: carousel.previewX
-            itemStep: carousel.itemStep
-            onSelectRequested: function(idx) { root.selectedIndex = idx }
-            onApplyRequested: root.applySelected()
-          }
-        }
-      }
-
-      // Caption pill
-      PillSurface {
-        anchors.horizontalCenter: parent.horizontalCenter
-        height: 36
-        radius: 18
-        implicitWidth: captionText.implicitWidth + 32
-        fillColor: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.92)
-
-        Text {
-          id: captionText
-          anchors.centerIn: parent
-          text: {
-            const wp = root.wallpapers[root.selectedIndex]
-            const selPos = root.filteredPos(root.selectedIndex)
-            const countInfo = root.filteredIndices.length > 0 && selPos >= 0
-              ? ("  [" + (selPos + 1) + "/" + root.filteredIndices.length + "]")
-              : ""
-            const name = wp ? wp.name : "No matches"
-            return name + countInfo + "  •  Click hero or Enter to apply & re-theme"
-          }
-          textFormat: Text.PlainText
-          color: Theme.fgSurface
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeBody
-          font.weight: Font.Medium
-        }
-      }
+    Text {
+      textFormat: Text.PlainText
+      visible: root.filterable && root.filterText.length > 0
+      anchors.top: root.showLabels ? selectedLabel.bottom : carousel.bottom
+      anchors.topMargin: root.showLabels ? 8 : 16
+      anchors.horizontalCenter: carousel.horizontalCenter
+      width: root.expandedWidth
+      text: root.filterText
+      color: Theme.fgSurface
+      opacity: 0.85
+      style: Text.Outline
+      styleColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
+      font.family: Style.fontFamily
+      font.pixelSize: 14
+      horizontalAlignment: Text.AlignHCenter
+      elide: Text.ElideRight
     }
   }
 }
