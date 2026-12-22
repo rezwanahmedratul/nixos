@@ -110,14 +110,14 @@ PanelWindow {
             Layout.preferredWidth: 56
             Layout.preferredHeight: 56
             radius: 28
-            color: Theme.primaryContainer
+            color: Theme.primary
 
             MaterialSymbol {
               anchors.centerIn: parent
               text: WeatherService.iconName
               iconSize: 30
               fill: 1
-              color: Theme.fgPrimaryContainer
+              color: Theme.fgPrimary
             }
           }
 

@@ -34,14 +34,14 @@ Rectangle {
         Layout.preferredWidth: Math.max(20, countTxt.implicitWidth + 10)
         Layout.preferredHeight: 18
         radius: 9
-        color: Theme.primaryContainer
+        color: Theme.primary
 
         Text {
           id: countTxt
           anchors.centerIn: parent
           text: String(NotificationService.historyCount)
           textFormat: Text.PlainText
-          color: Theme.fgPrimaryContainer
+          color: Theme.fgPrimary
           font.family: Style.monoFamily
           font.pixelSize: 10
           font.weight: Font.Bold

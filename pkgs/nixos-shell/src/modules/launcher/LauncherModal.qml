@@ -305,8 +305,8 @@ PanelWindow {
               anchors.fill: parent
               verticalAlignment: TextInput.AlignVCenter
               color: Theme.fgSurface
-              selectionColor: Theme.primaryContainer
-              selectedTextColor: Theme.fgPrimaryContainer
+              selectionColor: Theme.primary
+              selectedTextColor: Theme.fgPrimary
               font.family: Style.fontFamily
               font.pixelSize: 14
               selectByMouse: true

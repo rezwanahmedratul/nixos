@@ -27,7 +27,7 @@ Rectangle {
         iconText: PowerProfileService.profileIcon(modelData)
         labelText: PowerProfileService.profileLabel(modelData)
         active: PowerProfileService.activeProfile === modelData
-        baseColor: active ? Theme.primaryContainer : Theme.surfaceContainerHigh
+        baseColor: active ? Theme.primary : Theme.surfaceContainerHigh
         onClicked: PowerProfileService.setProfile(modelData)
       }
     }

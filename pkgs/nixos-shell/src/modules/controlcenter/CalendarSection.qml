@@ -143,7 +143,7 @@ Rectangle {
         Layout.preferredWidth: todayBtnText.implicitWidth + 16
         Layout.preferredHeight: 28
         radius: Style.roundingFull
-        color: todayHover.hovered ? Theme.layer3 : Theme.primaryContainer
+        color: todayHover.hovered ? Theme.layer3 : Theme.primary
         border.width: 1
         border.color: Theme.primary
 
@@ -156,7 +156,7 @@ Rectangle {
           anchors.centerIn: parent
           text: "Today"
           textFormat: Text.PlainText
-          color: todayHover.hovered ? Theme.fgSurface : Theme.fgPrimaryContainer
+          color: todayHover.hovered ? Theme.fgSurface : Theme.fgPrimary
           font.family: Style.fontFamily
           font.pixelSize: Style.fontSizeSm
           font.weight: Font.DemiBold

@@ -7,3 +7,4 @@ StatusChip 1.0 StatusChip.qml
 QuickTile 1.0 QuickTile.qml
 SliderRow 1.0 SliderRow.qml
 MaterialSymbol 1.0 MaterialSymbol.qml
+ToggleSwitch 1.0 ToggleSwitch.qml

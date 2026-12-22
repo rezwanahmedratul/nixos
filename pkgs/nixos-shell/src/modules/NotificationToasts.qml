@@ -180,8 +180,8 @@ PanelWindow {
                 labelText: String(modelData.text || "Open")
                 labelPixelSize: Style.fontSizeSm
                 horizontalPadding: 8
-                baseColor: Theme.primaryContainer
-                contentColor: Theme.fgPrimaryContainer
+                baseColor: Theme.primary
+                contentColor: Theme.fgPrimary
                 onClicked: NotificationService.invokeAction(toastCard.notifId, modelData.identifier)
               }
             }

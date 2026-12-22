@@ -25,10 +25,15 @@ FlyoutMenu {
     width: parent.width
     spacing: 6
 
-    MaterialSymbol {
-      text: BluetoothService.iconGlyph()
-      iconSize: 18
+    Text {
+      text: (!BluetoothService.available || !BluetoothService.enabled)
+        ? "󰂲"
+        : (BluetoothService.connectedCount > 0 ? "󰂱" : "󰂯")
+      textFormat: Text.PlainText
       color: BluetoothService.connectedCount > 0 ? Theme.primary : Theme.fgSurfaceVariant
+      font.family: Style.monoFamily
+      font.pixelSize: 18
+      Layout.alignment: Qt.AlignVCenter
     }
 
     Text {
@@ -49,11 +54,10 @@ FlyoutMenu {
       onClicked: BluetoothService.setDiscovering(!BluetoothService.discovering)
     }
 
-    IconButton {
+    ToggleSwitch {
       visible: BluetoothService.available
-      iconText: BluetoothService.enabled ? "bluetooth" : "bluetooth_disabled"
-      active: BluetoothService.enabled
-      onClicked: BluetoothService.toggleAdapter()
+      checked: BluetoothService.enabled
+      onToggled: BluetoothService.toggleAdapter()
     }
   }
 
@@ -84,7 +88,7 @@ FlyoutMenu {
         height: 36
         radius: Style.roundingMd
         color: modelData.connected
-          ? Theme.primaryContainer
+          ? Theme.primary
           : (btMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
 
         RowLayout {
@@ -93,10 +97,13 @@ FlyoutMenu {
           anchors.rightMargin: 10
           spacing: 8
 
-          MaterialSymbol {
-            text: btRow.modelData.connected ? "bluetooth_connected" : "bluetooth"
-            iconSize: 16
-            color: btRow.modelData.connected ? Theme.fgPrimaryContainer : Theme.primary
+          Text {
+            text: btRow.modelData.connected ? "󰂱" : "󰂯"
+            textFormat: Text.PlainText
+            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.primary
+            font.family: Style.monoFamily
+            font.pixelSize: 15
+            Layout.alignment: Qt.AlignVCenter
           }
 
           Text {
@@ -104,7 +111,7 @@ FlyoutMenu {
             text: BluetoothService.deviceLabel(btRow.modelData)
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: btRow.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurface
+            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.fgSurface
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeBody
             font.weight: btRow.modelData.connected ? Font.DemiBold : Font.Normal
@@ -114,7 +121,7 @@ FlyoutMenu {
             visible: btRow.batLabel !== ""
             text: btRow.batLabel
             textFormat: Text.PlainText
-            color: btRow.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant
             font.family: Style.monoFamily
             font.pixelSize: Style.fontSizeSm
           }

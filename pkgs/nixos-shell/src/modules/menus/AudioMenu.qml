@@ -57,7 +57,7 @@ FlyoutMenu {
         height: 32
         radius: Style.roundingMd
         color: isCurrent
-          ? Theme.primaryContainer
+          ? Theme.primary
           : (sinkMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
 
         RowLayout {
@@ -69,7 +69,7 @@ FlyoutMenu {
           MaterialSymbol {
             text: sinkRow.isCurrent ? "check" : "speaker"
             iconSize: 15
-            color: sinkRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: sinkRow.isCurrent ? Theme.fgPrimary : Theme.fgSurfaceVariant
           }
 
           Text {
@@ -77,7 +77,7 @@ FlyoutMenu {
             text: SystemStatusService.sinkLabel(sinkRow.modelData)
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: sinkRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurface
+            color: sinkRow.isCurrent ? Theme.fgPrimary : Theme.fgSurface
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeSm
           }

@@ -77,7 +77,7 @@ Rectangle {
           height: 34
           radius: Style.chipRadius
           color: wifiRowCol.modelData.connected
-            ? Theme.primaryContainer
+            ? Theme.primary
             : (wifiRowMouse.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceContainer)
 
           RowLayout {
@@ -89,7 +89,7 @@ Rectangle {
             Text {
               text: SystemStatusService.wifiNerdGlyph(wifiRowCol.modelData.signalStrength)
               textFormat: Text.PlainText
-              color: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.primary
+              color: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.primary
               font.family: Style.monoFamily
               font.pixelSize: Style.fontSizeIcon
             }
@@ -99,7 +99,7 @@ Rectangle {
               text: wifiRowCol.modelData.name || ""
               textFormat: Text.PlainText
               elide: Text.ElideRight
-              color: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurface
+              color: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurface
               font.family: Style.fontFamily
               font.pixelSize: Style.fontSizeBody
               font.weight: wifiRowCol.modelData.connected ? Font.DemiBold : Font.Normal
@@ -108,7 +108,7 @@ Rectangle {
             Text {
               text: wifiRowCol.modelData.connected ? "Connected" : (Math.round((wifiRowCol.modelData.signalStrength || 0) * 100) + "%")
               textFormat: Text.PlainText
-              color: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+              color: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant
               font.family: Style.monoFamily
               font.pixelSize: Style.fontSizeSm
             }

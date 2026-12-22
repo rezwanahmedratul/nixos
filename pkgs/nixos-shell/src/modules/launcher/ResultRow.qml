@@ -33,7 +33,7 @@ Rectangle {
   height: (isClipboardImage && hasReadyThumb) ? 74 : 52
   radius: Style.roundingMd
   color: selected
-    ? Theme.primaryContainer
+    ? Theme.primary
     : (hovered ? Theme.surfaceContainerHigh : "transparent")
 
   Behavior on color {
@@ -57,7 +57,7 @@ Rectangle {
         : Theme.surfaceContainerHighest
       border.width: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 1 : 0
       border.color: rowItem.selected
-        ? Qt.rgba(Theme.fgPrimaryContainer.r, Theme.fgPrimaryContainer.g, Theme.fgPrimaryContainer.b, 0.28)
+        ? Qt.rgba(Theme.fgPrimary.r, Theme.fgPrimary.g, Theme.fgPrimary.b, 0.28)
         : Theme.outlineVariant
 
       Item {
@@ -102,7 +102,7 @@ Rectangle {
         visible: rowItem.isClipboard && !rowItem.hasReadyThumb
         text: rowItem.isClipboardImage ? "image" : (rowItem.modelData.isBinary ? "draft" : "content_paste")
         iconSize: 18
-        color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.primary
+        color: rowItem.selected ? Theme.fgPrimary : Theme.primary
       }
 
       MaterialSymbol {
@@ -112,7 +112,7 @@ Rectangle {
           if (rowItem.launcherMode === "power") return String(rowItem.modelData.icon || "power_settings_new")
           return "apps"
         }
-        color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.primary
+        color: rowItem.selected ? Theme.fgPrimary : Theme.primary
         iconSize: 19
       }
     }
@@ -130,7 +130,7 @@ Rectangle {
         }
         textFormat: Text.PlainText
         elide: Text.ElideRight
-        color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurface
+        color: rowItem.selected ? Theme.fgPrimary : Theme.fgSurface
         font.family: Style.fontFamily
         font.pixelSize: 13
         font.weight: Font.DemiBold
@@ -148,7 +148,7 @@ Rectangle {
         textFormat: Text.PlainText
         elide: Text.ElideRight
         color: rowItem.selected
-          ? Qt.rgba(Theme.fgPrimaryContainer.r, Theme.fgPrimaryContainer.g, Theme.fgPrimaryContainer.b, 0.78)
+          ? Qt.rgba(Theme.fgPrimary.r, Theme.fgPrimary.g, Theme.fgPrimary.b, 0.78)
           : Theme.fgSurfaceVariant
         font.family: Style.fontFamily
         font.pixelSize: 11

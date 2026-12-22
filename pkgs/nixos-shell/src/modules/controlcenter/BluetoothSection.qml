@@ -61,7 +61,7 @@ Rectangle {
         height: 34
         radius: Style.chipRadius
         color: btRow.modelData.connected
-          ? Theme.primaryContainer
+          ? Theme.primary
           : (btRowMouse.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceContainer)
 
         RowLayout {
@@ -72,7 +72,7 @@ Rectangle {
 
           MaterialSymbol {
             text: btRow.modelData.connected ? "bluetooth_connected" : "bluetooth"
-            color: btRow.modelData.connected ? Theme.fgPrimaryContainer : Theme.primary
+            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.primary
             iconSize: Style.fontSizeIcon
           }
 
@@ -81,7 +81,7 @@ Rectangle {
             text: BluetoothService.deviceLabel(btRow.modelData)
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: btRow.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurface
+            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.fgSurface
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeBody
           }
@@ -91,7 +91,7 @@ Rectangle {
               ? (btRow.modelData.batteryAvailable ? (Math.round(btRow.modelData.battery * 100) + "%") : "Connected")
               : (btRow.modelData.paired ? "Paired" : "Pair")
             textFormat: Text.PlainText
-            color: btRow.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant
             font.family: Style.monoFamily
             font.pixelSize: Style.fontSizeSm
           }

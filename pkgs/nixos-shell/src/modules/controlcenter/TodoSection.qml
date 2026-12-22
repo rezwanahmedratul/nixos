@@ -59,14 +59,14 @@ Rectangle {
         Layout.preferredWidth: Math.max(22, pendingTxt.implicitWidth + 12)
         Layout.preferredHeight: 20
         radius: Style.roundingFull
-        color: TodoService.pendingCount > 0 ? Theme.primaryContainer : Theme.layer2
+        color: TodoService.pendingCount > 0 ? Theme.primary : Theme.layer2
 
         Text {
           id: pendingTxt
           anchors.centerIn: parent
           text: String(TodoService.pendingCount)
           textFormat: Text.PlainText
-          color: TodoService.pendingCount > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          color: TodoService.pendingCount > 0 ? Theme.fgPrimary : Theme.fgSurfaceVariant
           font.family: Style.monoFamily
           font.pixelSize: 10
           font.weight: Font.Bold
@@ -174,8 +174,8 @@ Rectangle {
             anchors.fill: parent
             verticalAlignment: TextInput.AlignVCenter
             color: Theme.fgSurface
-            selectionColor: Theme.primaryContainer
-            selectedTextColor: Theme.fgPrimaryContainer
+            selectionColor: Theme.primary
+            selectedTextColor: Theme.fgPrimary
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeBody
             clip: true
@@ -190,7 +190,7 @@ Rectangle {
           Layout.preferredHeight: 30
           radius: Style.roundingFull
           color: canAdd
-            ? (addHover.hovered ? Qt.lighter(Theme.primaryContainer, 1.1) : Theme.primaryContainer)
+            ? (addHover.hovered ? Qt.lighter(Theme.primary, 1.1) : Theme.primary)
             : Theme.layer3
           opacity: canAdd ? 1.0 : 0.45
 
@@ -202,7 +202,7 @@ Rectangle {
             anchors.centerIn: parent
             text: "add"
             iconSize: 18
-            color: addBtn.canAdd ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: addBtn.canAdd ? Theme.fgPrimary : Theme.fgSurfaceVariant
           }
 
           HoverHandler { id: addHover }

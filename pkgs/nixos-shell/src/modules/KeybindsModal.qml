@@ -249,14 +249,14 @@ PanelWindow {
           implicitWidth: srcBadge.implicitWidth + 12
           Layout.preferredHeight: 20
           radius: 10
-          color: root.usingLiveBindings ? Theme.primaryContainer : Theme.surfaceContainerHigh
+          color: root.usingLiveBindings ? Theme.primary : Theme.surfaceContainerHigh
 
           Text {
             id: srcBadge
             anchors.centerIn: parent
             text: root.usingLiveBindings ? "Live" : "Fallback"
             textFormat: Text.PlainText
-            color: root.usingLiveBindings ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: root.usingLiveBindings ? Theme.fgPrimary : Theme.fgSurfaceVariant
             font.family: Style.fontFamily
             font.pixelSize: 10
             font.weight: Font.DemiBold
@@ -311,8 +311,8 @@ PanelWindow {
               anchors.fill: parent
               verticalAlignment: TextInput.AlignVCenter
               color: Theme.fgSurface
-              selectionColor: Theme.primaryContainer
-              selectedTextColor: Theme.fgPrimaryContainer
+              selectionColor: Theme.primary
+              selectedTextColor: Theme.fgPrimary
               font.family: Style.fontFamily
               font.pixelSize: 13
               selectByMouse: true

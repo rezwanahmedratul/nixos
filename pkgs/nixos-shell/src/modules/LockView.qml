@@ -176,8 +176,8 @@ Item {
           passwordCharacter: "\u25CF"
           passwordMaskDelay: 0
           color: Theme.fgSurface
-          selectionColor: Theme.primaryContainer
-          selectedTextColor: Theme.fgPrimaryContainer
+          selectionColor: Theme.primary
+          selectedTextColor: Theme.fgPrimary
           font.family: Style.fontFamily
           font.pixelSize: text.length > 0 ? Math.max(1, Math.floor(root.passwordDotFontSize * root.passwordDotScale)) : root.fieldFontSize
           font.letterSpacing: text.length > 0 ? root.passwordDotLetterSpacing * root.passwordDotScale : 0

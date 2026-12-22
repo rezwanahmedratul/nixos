@@ -215,7 +215,7 @@ PanelWindow {
                 scale: tileMouse.pressed ? 0.92 : (actionItem.selected ? 1.06 : 1.0)
                 color: {
                   if (actionItem.selected || actionItem.hovered) {
-                    return actionItem.destructive ? Theme.errorContainer : Theme.primaryContainer
+                    return actionItem.destructive ? Theme.errorContainer : Theme.primary
                   }
                   return Theme.surfaceContainerHigh
                 }
@@ -240,7 +240,7 @@ PanelWindow {
                   fill: actionItem.selected ? 1 : 0
                   color: {
                     if (actionItem.selected || actionItem.hovered) {
-                      return actionItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimaryContainer
+                      return actionItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary
                     }
                     return actionItem.destructive ? Theme.error : Theme.fgSurface
                   }

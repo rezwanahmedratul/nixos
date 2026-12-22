@@ -199,7 +199,7 @@ PanelWindow {
                 implicitHeight: 26
                 radius: Style.roundingFull
                 color: selected
-                  ? Theme.primaryContainer
+                  ? Theme.primary
                   : (hovered ? Theme.layer2Hover : Theme.layer2)
                 border.width: 1
                 border.color: selected
@@ -221,7 +221,7 @@ PanelWindow {
                     text: playerPill.modelData && playerPill.modelData.isPlaying ? "play_arrow" : "music_note"
                     iconSize: 13
                     fill: playerPill.modelData && playerPill.modelData.isPlaying ? 1 : 0
-                    color: playerPill.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+                    color: playerPill.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
                   }
 
                   Text {
@@ -230,7 +230,7 @@ PanelWindow {
                     text: mcWindow.playerLabel(playerPill.modelData, playerPill.index)
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    color: playerPill.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+                    color: playerPill.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
                     font.family: Style.fontFamily
                     font.pixelSize: Style.fontSizeSm
                     font.weight: playerPill.selected ? Font.DemiBold : Font.Medium

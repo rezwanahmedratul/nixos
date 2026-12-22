@@ -7,11 +7,11 @@ Rectangle {
   property string iconText: ""
   property string labelText: ""
   property bool active: false
-  property color baseColor: active ? Theme.primaryContainer : "transparent"
+  property color baseColor: active ? Theme.primary : "transparent"
   property color hoverColor: active
-    ? Qt.lighter(Theme.primaryContainer, 1.12)
+    ? Qt.lighter(Theme.primary, 1.12)
     : Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.10)
-  property color contentColor: active ? Theme.fgPrimaryContainer : Theme.fgSurface
+  property color contentColor: active ? Theme.fgPrimary : Theme.fgSurface
   property int iconPixelSize: Style.fontSizeIcon
   property int labelPixelSize: Style.fontSizeBody
   property int horizontalPadding: 8

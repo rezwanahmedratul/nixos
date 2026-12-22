@@ -264,21 +264,17 @@ PanelWindow {
     readonly property bool charging: BatteryService.isCharging
     readonly property bool low: hasBat && !charging && pct <= 20
     readonly property bool active: ShellState.powerMenuOpen
-    readonly property color fillColor: charging
-      ? "#34c759"
-      : (low ? "#ff453a" : barWindow.adaptiveFg)
-    readonly property color textOverFill: {
-      if (charging) return "#0b2412"
-      if (low) return "#ffffff"
-      return barWindow.useDarkFg ? "#f5f2f7" : "#141218"
-    }
+    readonly property color fillColor: batBtn.active ? Theme.fgPrimary : barWindow.adaptiveFg
+    readonly property color textOverFill: batBtn.active
+      ? Theme.primary
+      : (barWindow.useDarkFg ? "#f5f2f7" : "#141218")
 
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     implicitWidth: hasBat ? (batGlyph.width + 10) : (Style.barHeight - 10)
     implicitHeight: Style.barHeight - 10
     radius: height / 2
     color: batBtn.active
-      ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+      ? Theme.primary
       : (batArea.containsMouse ? barWindow.subtleHover : "transparent")
 
     Behavior on color {
@@ -315,11 +311,11 @@ PanelWindow {
 
         Text {
           anchors.centerIn: parent
-          text: batBtn.charging ? (batBtn.pct + "⚡") : String(batBtn.pct)
+          text: String(batBtn.pct)
           textFormat: Text.PlainText
           color: batBtn.textOverFill
           font.family: Style.fontFamily
-          font.pixelSize: batBtn.charging ? 7.5 : 8.5
+          font.pixelSize: 8.5
           font.weight: Font.Bold
           renderType: Text.QtRendering
         }
@@ -333,6 +329,16 @@ PanelWindow {
         color: batBtn.fillColor
         opacity: 0.7
         anchors.verticalCenter: parent.verticalCenter
+      }
+
+      // Monochrome charging bolt outside the battery icon
+      MaterialSymbol {
+        visible: batBtn.charging
+        anchors.verticalCenter: parent.verticalCenter
+        text: "bolt"
+        iconSize: 13
+        fill: 1
+        color: batBtn.fillColor
       }
     }
 
@@ -367,7 +373,7 @@ PanelWindow {
         implicitHeight: Style.barHeight - 10
         radius: height / 2
         color: ShellState.launcherOpen
-          ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+          ? Theme.primary
           : (launcherArea.containsMouse ? barWindow.subtleHover : "transparent")
 
         Behavior on color {
@@ -378,7 +384,7 @@ PanelWindow {
           anchors.centerIn: parent
           text: "\uf313"
           textFormat: Text.PlainText
-          color: ShellState.launcherOpen ? Theme.primary : barWindow.adaptiveFg
+          color: ShellState.launcherOpen ? Theme.fgPrimary : barWindow.adaptiveFg
           font.family: Style.monoFamily
           font.pixelSize: 16
           font.weight: Font.Normal

@@ -98,7 +98,7 @@ Item {
       Rectangle {
         anchors.fill: parent
         color: winCard.pressed
-          ? Qt.rgba(Theme.primaryContainer.r, Theme.primaryContainer.g, Theme.primaryContainer.b, 0.45)
+          ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
           : (winCard.hovered
             ? Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, 0.35)
             : Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.22))

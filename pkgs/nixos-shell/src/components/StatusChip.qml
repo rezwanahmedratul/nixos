@@ -8,10 +8,10 @@ Rectangle {
   property string labelText: ""
   property bool active: false
   property int maxLabelWidth: 160
-  property color contentColor: active ? Theme.fgPrimaryContainer : Theme.fgSurface
-  property color baseColor: active ? Theme.primaryContainer : "transparent"
+  property color contentColor: active ? Theme.fgPrimary : Theme.fgSurface
+  property color baseColor: active ? Theme.primary : "transparent"
   property color hoverColor: active
-    ? Qt.lighter(Theme.primaryContainer, 1.1)
+    ? Qt.lighter(Theme.primary, 1.1)
     : Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.10)
   property int acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 

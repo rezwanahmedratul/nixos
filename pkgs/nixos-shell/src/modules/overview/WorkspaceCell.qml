@@ -30,7 +30,7 @@ Rectangle {
   color: hoveredWhileDragging
     ? Theme.surfaceContainerHigh
     : (isCurrentWorkspace
-      ? Qt.rgba(Theme.primaryContainer.r, Theme.primaryContainer.g, Theme.primaryContainer.b, 0.25)
+      ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.25)
       : Theme.surfaceContainerLow)
   border.width: (hoveredWhileDragging || isCurrentWorkspace) ? 2 : 1
   border.color: hoveredWhileDragging

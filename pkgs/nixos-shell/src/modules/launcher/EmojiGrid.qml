@@ -32,7 +32,7 @@ GridView {
       anchors.margins: 3
       radius: Style.chipRadius
       color: emojiCell.selected
-        ? Theme.primaryContainer
+        ? Theme.primary
         : (emojiCell.hovered ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
       border.width: emojiCell.selected ? 2 : 1
       border.color: emojiCell.selected ? Theme.primary : "transparent"

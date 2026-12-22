@@ -55,7 +55,7 @@ Rectangle {
         Layout.preferredWidth: badgeRow.implicitWidth + 16
         Layout.preferredHeight: 24
         radius: Style.roundingFull
-        color: PomodoroService.completedSessions > 0 ? Theme.primaryContainer : Theme.layer2
+        color: PomodoroService.completedSessions > 0 ? Theme.primary : Theme.layer2
 
         Row {
           id: badgeRow
@@ -67,14 +67,14 @@ Rectangle {
             text: "local_fire_department"
             iconSize: 13
             fill: PomodoroService.completedSessions > 0 ? 1 : 0
-            color: PomodoroService.completedSessions > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: PomodoroService.completedSessions > 0 ? Theme.fgPrimary : Theme.fgSurfaceVariant
           }
 
           Text {
             anchors.verticalCenter: parent.verticalCenter
             text: String(PomodoroService.completedSessions)
             textFormat: Text.PlainText
-            color: PomodoroService.completedSessions > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: PomodoroService.completedSessions > 0 ? Theme.fgPrimary : Theme.fgSurfaceVariant
             font.family: Style.monoFamily
             font.pixelSize: Style.fontSizeSm
             font.weight: Font.DemiBold
@@ -107,7 +107,7 @@ Rectangle {
             Layout.fillHeight: true
             radius: Style.roundingFull
             color: selected
-              ? Theme.primaryContainer
+              ? Theme.primary
               : (modeHover.hovered ? Theme.layer3 : "transparent")
 
             Behavior on color {
@@ -118,7 +118,7 @@ Rectangle {
               anchors.centerIn: parent
               text: modePill.modelData.label
               textFormat: Text.PlainText
-              color: modePill.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+              color: modePill.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
               font.family: Style.fontFamily
               font.pixelSize: Style.fontSizeBody
               font.weight: modePill.selected ? Font.DemiBold : Font.Medium

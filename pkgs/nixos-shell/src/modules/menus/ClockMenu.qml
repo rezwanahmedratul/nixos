@@ -39,7 +39,7 @@ FlyoutMenu {
         implicitHeight: 34
         radius: Style.roundingMd
         color: selected
-          ? Theme.primaryContainer
+          ? Theme.primary
           : (tabMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
 
         MaterialSymbol {
@@ -47,7 +47,7 @@ FlyoutMenu {
           text: tabItem.modelData.icon
           iconSize: 18
           fill: tabItem.selected ? 1 : 0
-          color: tabItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          color: tabItem.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
         }
 
         MouseArea {

@@ -211,14 +211,14 @@ FloatingWindow {
             width: 36
             height: 36
             radius: 18
-            color: Theme.primaryContainer
+            color: Theme.primary
 
             MaterialSymbol {
               anchors.centerIn: parent
               text: "settings"
               iconSize: 20
               fill: 1
-              color: Theme.fgPrimaryContainer
+              color: Theme.fgPrimary
             }
           }
 
@@ -258,7 +258,7 @@ FloatingWindow {
             implicitHeight: 42
             radius: 21
             color: selected
-              ? Theme.primaryContainer
+              ? Theme.primary
               : (navArea.containsMouse ? Theme.surfaceContainerHigh : "transparent")
 
             Behavior on color {
@@ -276,14 +276,14 @@ FloatingWindow {
                 text: navBtn.modelData.icon
                 iconSize: 19
                 fill: navBtn.selected ? 1 : 0
-                color: navBtn.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+                color: navBtn.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
               }
 
               Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: navBtn.modelData.label
                 textFormat: Text.PlainText
-                color: navBtn.selected ? Theme.fgPrimaryContainer : Theme.fgSurface
+                color: navBtn.selected ? Theme.fgPrimary : Theme.fgSurface
                 font.family: Style.fontFamily
                 font.pixelSize: 13
                 font.weight: navBtn.selected ? Font.DemiBold : Font.Medium
@@ -412,8 +412,8 @@ FloatingWindow {
                   labelText: modelData
                   active: Theme.scheme === modelData
                   horizontalPadding: 14
-                  baseColor: Theme.scheme === modelData ? Theme.primaryContainer : Theme.surfaceContainerHigh
-                  contentColor: Theme.scheme === modelData ? Theme.fgPrimaryContainer : Theme.fgSurface
+                  baseColor: Theme.scheme === modelData ? Theme.primary : Theme.surfaceContainerHigh
+                  contentColor: Theme.scheme === modelData ? Theme.fgPrimary : Theme.fgSurface
                   onClicked: Theme.requestTheme(Theme.pendingWallpaper || Theme.activeWallpaper, Theme.mode, modelData)
                 }
               }
@@ -441,8 +441,8 @@ FloatingWindow {
                   labelText: modelData
                   active: Theme.transitionKind === modelData
                   horizontalPadding: 14
-                  baseColor: Theme.transitionKind === modelData ? Theme.primaryContainer : Theme.surfaceContainerHigh
-                  contentColor: Theme.transitionKind === modelData ? Theme.fgPrimaryContainer : Theme.fgSurface
+                  baseColor: Theme.transitionKind === modelData ? Theme.primary : Theme.surfaceContainerHigh
+                  contentColor: Theme.transitionKind === modelData ? Theme.fgPrimary : Theme.fgSurface
                   onClicked: Theme.transitionKind = modelData
                 }
               }
@@ -481,8 +481,8 @@ FloatingWindow {
                 labelText: "Add"
                 active: true
                 horizontalPadding: 12
-                baseColor: Theme.primaryContainer
-                contentColor: Theme.fgPrimaryContainer
+                baseColor: Theme.primary
+                contentColor: Theme.fgPrimary
                 onClicked: WallpaperService.addWallpaperInteractive()
               }
 
@@ -519,7 +519,7 @@ FloatingWindow {
                   Layout.fillWidth: true
                   implicitHeight: 132
                   radius: Style.roundingLg
-                  color: isActive ? Theme.primaryContainer : Theme.surfaceContainerHigh
+                  color: isActive ? Theme.primary : Theme.surfaceContainerHigh
                   clip: true
 
                   Image {
@@ -545,7 +545,7 @@ FloatingWindow {
                       text: wpCard.modelData.name
                       textFormat: Text.PlainText
                       elide: Text.ElideRight
-                      color: wpCard.isActive ? Theme.fgPrimaryContainer : Theme.fgSurface
+                      color: wpCard.isActive ? Theme.fgPrimary : Theme.fgSurface
                       font.family: Style.fontFamily
                       font.pixelSize: Style.fontSizeSm
                       font.weight: wpCard.isActive ? Font.DemiBold : Font.Medium
@@ -556,7 +556,7 @@ FloatingWindow {
                       iconText: "delete"
                       iconPixelSize: 15
                       horizontalPadding: 4
-                      contentColor: wpCard.isActive ? Theme.fgPrimaryContainer : Theme.error
+                      contentColor: wpCard.isActive ? Theme.fgPrimary : Theme.error
                       onClicked: WallpaperService.deleteWallpaper(wpCard.modelData.path)
                     }
                   }
@@ -897,8 +897,8 @@ FloatingWindow {
                 iconText: "check"
                 labelText: "Save"
                 active: true
-                baseColor: Theme.primaryContainer
-                contentColor: Theme.fgPrimaryContainer
+                baseColor: Theme.primary
+                contentColor: Theme.fgPrimary
                 horizontalPadding: 14
                 onClicked: SettingsService.setValue("weatherCity", cityInput.text)
               }

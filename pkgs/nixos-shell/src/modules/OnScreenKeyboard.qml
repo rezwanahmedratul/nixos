@@ -108,14 +108,14 @@ PanelWindow {
           Layout.preferredWidth: 40
           Layout.preferredHeight: 40
           radius: Style.roundingMd
-          color: SettingsService.oskPinned ? Theme.primaryContainer : Theme.surfaceContainerHigh
+          color: SettingsService.oskPinned ? Theme.primary : Theme.surfaceContainerHigh
 
           MaterialSymbol {
             anchors.centerIn: parent
             text: "push_pin"
             iconSize: 18
             fill: SettingsService.oskPinned ? 1 : 0
-            color: SettingsService.oskPinned ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: SettingsService.oskPinned ? Theme.fgPrimary : Theme.fgSurfaceVariant
           }
 
           MouseArea {
@@ -176,7 +176,7 @@ PanelWindow {
                 color: keyArea.pressed
                   ? Theme.primary
                   : (isPrimary
-                    ? Theme.primaryContainer
+                    ? Theme.primary
                     : (isFn ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh))
 
                 Behavior on color {
@@ -191,7 +191,7 @@ PanelWindow {
                   fill: keyBtn.isModActive ? 1 : 0
                   color: keyArea.pressed
                     ? Theme.fgPrimary
-                    : (keyBtn.isPrimary ? Theme.fgPrimaryContainer : Theme.fgSurface)
+                    : (keyBtn.isPrimary ? Theme.fgPrimary : Theme.fgSurface)
                 }
 
                 Text {
@@ -207,7 +207,7 @@ PanelWindow {
                   textFormat: Text.PlainText
                   color: keyArea.pressed
                     ? Theme.fgPrimary
-                    : (keyBtn.isPrimary ? Theme.fgPrimaryContainer : Theme.fgSurface)
+                    : (keyBtn.isPrimary ? Theme.fgPrimary : Theme.fgSurface)
                   font.family: Style.fontFamily
                   font.pixelSize: keyBtn.modelData.label && keyBtn.modelData.label.length > 1 ? 12 : 15
                   font.weight: Font.Medium

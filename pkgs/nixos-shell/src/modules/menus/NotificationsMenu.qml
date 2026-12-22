@@ -26,12 +26,18 @@ FlyoutMenu {
       font.weight: Font.DemiBold
     }
 
-    IconButton {
-      iconText: ShellState.dndEnabled ? "notifications_off" : "notifications_active"
-      active: ShellState.dndEnabled
-      baseColor: ShellState.dndEnabled ? Theme.primaryContainer : Theme.surfaceContainerLow
-      contentColor: ShellState.dndEnabled ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-      onClicked: ShellState.dndEnabled = !ShellState.dndEnabled
+    Text {
+      text: ShellState.dndEnabled ? "󰂛" : "󰂚"
+      textFormat: Text.PlainText
+      color: ShellState.dndEnabled ? Theme.primary : Theme.fgSurfaceVariant
+      font.family: Style.monoFamily
+      font.pixelSize: 15
+      Layout.alignment: Qt.AlignVCenter
+    }
+
+    ToggleSwitch {
+      checked: ShellState.dndEnabled
+      onToggled: ShellState.dndEnabled = !ShellState.dndEnabled
     }
   }
 

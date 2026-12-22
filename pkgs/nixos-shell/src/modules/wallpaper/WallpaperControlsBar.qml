@@ -59,8 +59,8 @@ Row {
           anchors.fill: parent
           verticalAlignment: TextInput.AlignVCenter
           color: Theme.fgSurface
-          selectionColor: Theme.primaryContainer
-          selectedTextColor: Theme.fgPrimaryContainer
+          selectionColor: Theme.primary
+          selectedTextColor: Theme.fgPrimary
           font.family: Style.fontFamily
           font.pixelSize: 13
           selectByMouse: true
@@ -115,8 +115,8 @@ Row {
         iconText: "add_photo_alternate"
         labelText: "Add"
         horizontalPadding: 10
-        baseColor: Theme.primaryContainer
-        contentColor: Theme.fgPrimaryContainer
+        baseColor: Theme.primary
+        contentColor: Theme.fgPrimary
         onClicked: WallpaperService.addWallpaperInteractive()
       }
 

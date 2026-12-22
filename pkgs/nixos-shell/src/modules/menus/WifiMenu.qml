@@ -181,33 +181,11 @@ FlyoutMenu {
       }
     }
 
-    // Toggle pill using the matching Nerd Font wifi icon
-    Rectangle {
-      id: wifiToggleBtn
+    // Toggle switch for Wi-Fi
+    ToggleSwitch {
       visible: SystemStatusService.wifiAvailable
-      implicitWidth: 32
-      implicitHeight: 28
-      radius: height / 2
-      color: SystemStatusService.wifiEnabled
-        ? Theme.primaryContainer
-        : (wifiToggleMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
-
-      Text {
-        anchors.centerIn: parent
-        text: SystemStatusService.wifiEnabled ? "󰤨" : "󰤮"
-        textFormat: Text.PlainText
-        color: SystemStatusService.wifiEnabled ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-        font.family: Style.monoFamily
-        font.pixelSize: 15
-      }
-
-      MouseArea {
-        id: wifiToggleMouse
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: SystemStatusService.toggleWifi()
-      }
+      checked: SystemStatusService.wifiEnabled
+      onToggled: SystemStatusService.toggleWifi()
     }
   }
 
@@ -402,7 +380,7 @@ FlyoutMenu {
         implicitHeight: 22
         radius: height / 2
         color: !root.bandPinned
-          ? Theme.primaryContainer
+          ? Theme.primary
           : (autoMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
 
         Text {
@@ -410,7 +388,7 @@ FlyoutMenu {
           anchors.centerIn: parent
           text: SystemStatusService.pendingBand !== "" ? "Switching…" : "Auto"
           textFormat: Text.PlainText
-          color: !root.bandPinned ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          color: !root.bandPinned ? Theme.fgPrimary : Theme.fgSurfaceVariant
           font.family: Style.fontFamily
           font.pixelSize: 10
           font.weight: Font.DemiBold
@@ -447,14 +425,14 @@ FlyoutMenu {
           height: 28
           radius: Style.roundingMd
           color: isActive
-            ? Theme.primaryContainer
+            ? Theme.primary
             : (bandMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
 
           Text {
             anchors.centerIn: parent
             text: NetHelpers.bandLabel(bandPill.modelData)
             textFormat: Text.PlainText
-            color: bandPill.isActive ? Theme.fgPrimaryContainer : Theme.fgSurface
+            color: bandPill.isActive ? Theme.fgPrimary : Theme.fgSurface
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeSm
             font.weight: bandPill.isActive ? Font.DemiBold : Font.Normal
@@ -508,14 +486,14 @@ FlyoutMenu {
           height: 28
           radius: Style.roundingMd
           color: isSelected
-            ? Theme.primaryContainer
+            ? Theme.primary
             : (dnsMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
 
           Text {
             anchors.centerIn: parent
             text: dnsPill.modelData
             textFormat: Text.PlainText
-            color: dnsPill.isSelected ? Theme.fgPrimaryContainer : Theme.fgSurface
+            color: dnsPill.isSelected ? Theme.fgPrimary : Theme.fgSurface
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeSm
             font.weight: dnsPill.isSelected ? Font.DemiBold : Font.Normal
@@ -591,7 +569,7 @@ FlyoutMenu {
           height: wifiRowCol.statusSubtext !== "" && !wifiRowCol.modelData.connected ? 44 : 38
           radius: Style.roundingMd
           color: wifiRowCol.modelData.connected
-            ? Theme.primaryContainer
+            ? Theme.primary
             : (wifiRowMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
 
           RowLayout {
@@ -606,7 +584,7 @@ FlyoutMenu {
               textFormat: Text.PlainText
               color: wifiRowCol.isFailed
                 ? Theme.error
-                : (wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.primary)
+                : (wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.primary)
               font.family: Style.monoFamily
               font.pixelSize: 16
               Layout.alignment: Qt.AlignVCenter
@@ -622,7 +600,7 @@ FlyoutMenu {
                 text: wifiRowCol.modelData.ssid || ""
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurface
+                color: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurface
                 font.family: Style.fontFamily
                 font.pixelSize: Style.fontSizeBody
                 font.weight: wifiRowCol.modelData.connected ? Font.DemiBold : Font.Normal
@@ -636,7 +614,7 @@ FlyoutMenu {
                 elide: Text.ElideRight
                 color: wifiRowCol.isFailed
                   ? Theme.error
-                  : (wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant)
+                  : (wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant)
                 font.family: Style.fontFamily
                 font.pixelSize: 10
               }
@@ -656,7 +634,7 @@ FlyoutMenu {
                 ? "●"
                 : (wifiRowCol.modelData.signal + "%")
               textFormat: Text.PlainText
-              color: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+              color: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant
               font.family: Style.monoFamily
               font.pixelSize: Style.fontSizeSm
             }
@@ -667,7 +645,7 @@ FlyoutMenu {
               iconPixelSize: 14
               baseColor: "transparent"
               hoverColor: Theme.errorContainer
-              contentColor: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+              contentColor: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant
               onClicked: SystemStatusService.forgetWifiNetwork(wifiRowCol.modelData.ssid)
             }
           }
