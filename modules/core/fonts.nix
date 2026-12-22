@@ -26,6 +26,7 @@
         sansSerif = [
           "RedHatDisplay"
           "Noto Sans"
+          "Noto Sans Bengali"
         ];
         serif = ["Noto Serif"];
         monospace = [

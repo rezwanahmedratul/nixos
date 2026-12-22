@@ -17,7 +17,7 @@ in {
         live_config_reload = true;
       };
       window = {
-        opacity = 0.92;
+        opacity = 0.75;
         dynamic_padding = true;
         padding = {
           x = 8;
@@ -42,7 +42,7 @@ in {
           family = fontFamily;
           style = "Bold Italic";
         };
-        size = 11;
+        size = 10;
       };
     };
   };
