@@ -315,7 +315,7 @@ PanelWindow {
           textFormat: Text.PlainText
           color: batBtn.textOverFill
           font.family: Style.fontFamily
-          font.pixelSize: 8.5
+          font.pixelSize: 9
           font.weight: Font.Bold
           renderType: Text.QtRendering
         }

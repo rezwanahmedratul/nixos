@@ -17,11 +17,11 @@ PanelWindow {
   readonly property bool isOpen: HyprlandService.isFocusedScreen(win.screen) && ShellState.activePopup === win.popupName
 
   signal opened()
-  signal closed()
+  signal menuClosed()
 
   onIsOpenChanged: {
     if (isOpen) opened()
-    else closed()
+    else menuClosed()
   }
 
   anchors {

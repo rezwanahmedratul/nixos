@@ -92,7 +92,7 @@ FlyoutMenu {
     }
   }
 
-  onClosed: {
+  onMenuClosed: {
     SystemStatusService.setWifiScanning(false)
     SystemStatusService.resetNetworkTelemetry()
     SystemStatusService.clearActiveWifiPassword()

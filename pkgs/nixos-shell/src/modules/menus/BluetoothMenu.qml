@@ -17,7 +17,7 @@ FlyoutMenu {
     }
   }
 
-  onClosed: {
+  onMenuClosed: {
     BluetoothService.setDiscovering(false)
   }
 
