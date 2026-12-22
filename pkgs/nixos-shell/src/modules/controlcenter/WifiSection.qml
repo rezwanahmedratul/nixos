@@ -13,7 +13,7 @@ Rectangle {
   property string pendingPskSsid: ""
   property string pskInput: ""
 
-  visible: expanded && SystemStatusService.wifiAvailable
+  visible: expanded && NetworkService.wifiAvailable
   implicitHeight: wifiListCol.implicitHeight + Style.spacingMd * 2
   radius: Style.roundingLg
   color: Theme.surfaceContainerLow
@@ -37,7 +37,7 @@ Rectangle {
       width: parent.width
       Text {
         Layout.fillWidth: true
-        text: SystemStatusService.wifiEnabled ? "Wi-Fi" : "Off"
+        text: NetworkService.wifiEnabled ? "Wi-Fi" : "Off"
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
@@ -45,15 +45,15 @@ Rectangle {
         font.weight: Font.DemiBold
       }
       IconButton {
-        visible: SystemStatusService.wifiEnabled
+        visible: NetworkService.wifiEnabled
         iconText: "refresh"
-        active: SystemStatusService.wifiScanning
-        onClicked: SystemStatusService.setWifiScanning(!SystemStatusService.wifiScanning)
+        active: NetworkService.wifiScanning
+        onClicked: NetworkService.setWifiScanning(!NetworkService.wifiScanning)
       }
     }
 
     Text {
-      visible: SystemStatusService.wifiEnabled && SystemStatusService.wifiNetworks.length === 0
+      visible: NetworkService.wifiEnabled && NetworkService.wifiNetworks.length === 0
       width: parent.width
       horizontalAlignment: Text.AlignHCenter
       text: "—"
@@ -64,7 +64,7 @@ Rectangle {
     }
 
     Repeater {
-      model: SystemStatusService.wifiEnabled ? SystemStatusService.wifiNetworks.slice(0, 6) : []
+      model: NetworkService.wifiEnabled ? NetworkService.wifiNetworks.slice(0, 6) : []
 
       delegate: Column {
         id: wifiRowCol
@@ -87,7 +87,7 @@ Rectangle {
             spacing: Style.spacingSm
 
             Text {
-              text: SystemStatusService.wifiNerdGlyph(wifiRowCol.modelData.signalStrength)
+              text: NetworkService.wifiNerdGlyph(wifiRowCol.modelData.signalStrength)
               textFormat: Text.PlainText
               color: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.primary
               font.family: Style.monoFamily
@@ -120,14 +120,14 @@ Rectangle {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-              if (SystemStatusService.networkNeedsPsk(wifiRowCol.modelData)) {
+              if (NetworkService.networkNeedsPsk(wifiRowCol.modelData)) {
                 root.pendingPskNetwork = wifiRowCol.modelData
                 root.pendingPskSsid = wifiRowCol.modelData.name || ""
                 root.pskInput = ""
               } else {
                 root.pendingPskNetwork = null
                 root.pendingPskSsid = ""
-                SystemStatusService.toggleWifiNetwork(wifiRowCol.modelData)
+                NetworkService.toggleWifiNetwork(wifiRowCol.modelData)
               }
             }
           }
@@ -158,7 +158,7 @@ Rectangle {
               text: root.pskInput
               onTextChanged: root.pskInput = text
               onAccepted: {
-                SystemStatusService.connectWifiWithPsk(root.pendingPskNetwork, root.pskInput)
+                NetworkService.connectWifiWithPsk(root.pendingPskNetwork, root.pskInput)
                 root.pendingPskNetwork = null
                 root.pendingPskSsid = ""
                 root.pskInput = ""
@@ -170,7 +170,7 @@ Rectangle {
             labelText: "Join"
             active: true
             onClicked: {
-              SystemStatusService.connectWifiWithPsk(root.pendingPskNetwork, root.pskInput)
+              NetworkService.connectWifiWithPsk(root.pendingPskNetwork, root.pskInput)
               root.pendingPskNetwork = null
               root.pendingPskSsid = ""
               root.pskInput = ""

@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import "../components"
 import "../services"
+import "../services/internal/PathHelpers.js" as PathHelpers
 
 Item {
   id: root
@@ -27,11 +28,8 @@ Item {
   property bool _syncingPasswordText: false
 
   function fileUrl(path) {
-    if (!path) return ""
-    const raw = String(path)
-    if (raw.indexOf("file://") === 0) return raw + "?v=" + LockService.backgroundVersion
-    const encoded = raw.split("/").map(encodeURIComponent).join("/")
-    return "file://" + encoded + "?v=" + LockService.backgroundVersion
+    const url = PathHelpers.fileUrl(path)
+    return url ? (url + "?v=" + LockService.backgroundVersion) : ""
   }
 
   function forcePasswordFocus() {

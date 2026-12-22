@@ -52,7 +52,7 @@ PanelWindow {
     if (mode === "power") {
       next = LauncherService.searchPowerActions(searchText)
     } else if (mode === "clipboard") {
-      next = LauncherService.searchClipboard(searchText)
+      next = ClipboardService.search(searchText)
     } else if (mode === "emoji") {
       next = LauncherService.searchEmojis(searchText)
     } else {
@@ -103,7 +103,7 @@ PanelWindow {
     searchText = ""
     searchInput.text = ""
     selectedIndex = 0
-    if (modeName === "clipboard") LauncherService.refreshClipboard()
+    if (modeName === "clipboard") ClipboardService.refresh()
     rebuildResults()
     Qt.callLater(function() { searchInput.forceActiveFocus() })
   }
@@ -115,7 +115,7 @@ PanelWindow {
     if (mode === "power") {
       LauncherService.executePowerAction(item)
     } else if (mode === "clipboard") {
-      LauncherService.selectClipboardItem(item)
+      ClipboardService.select(item)
     } else if (mode === "emoji") {
       LauncherService.selectEmoji(item)
     } else {
@@ -129,7 +129,7 @@ PanelWindow {
       searchInput.text = ""
       selectedIndex = 0
       if (ShellState.launcherMode === "clipboard") {
-        LauncherService.refreshClipboard()
+        ClipboardService.refresh()
       }
       rebuildResults()
       if (hyprlandAvailable) grabTimer.restart()
@@ -145,24 +145,28 @@ PanelWindow {
     function onLauncherModeChanged() {
       if (root.visible) {
         root.selectedIndex = 0
-        if (ShellState.launcherMode === "clipboard") LauncherService.refreshClipboard()
+        if (ShellState.launcherMode === "clipboard") ClipboardService.refresh()
         root.rebuildResults()
       }
     }
   }
 
   Connections {
-    target: LauncherService
-    function onClipboardItemsChanged() {
+    target: ClipboardService
+    function onItemsChanged() {
       if (root.visible && ShellState.launcherMode === "clipboard") root.rebuildResults()
     }
-    function onClipboardThumbReady(id, path) {
+    function onThumbReady(id, path) {
       void id
       void path
       if (root.visible && ShellState.launcherMode === "clipboard") {
         root.clipboardThumbRevision += 1
       }
     }
+  }
+
+  Connections {
+    target: LauncherService
     function on_AppRevisionChanged() {
       if (root.visible && ShellState.launcherMode === "apps") root.rebuildResults()
     }
@@ -246,14 +250,14 @@ PanelWindow {
         Item { Layout.fillWidth: true }
 
         IconButton {
-          visible: ShellState.launcherMode === "clipboard" && LauncherService.clipboardItems.length > 0
+          visible: ShellState.launcherMode === "clipboard" && ClipboardService.items.length > 0
           iconText: "delete_sweep"
           labelText: "Wipe"
           horizontalPadding: 10
           baseColor: Qt.rgba(Theme.errorContainer.r, Theme.errorContainer.g, Theme.errorContainer.b, 0.65)
           contentColor: Theme.fgErrorContainer
           onClicked: {
-            LauncherService.wipeClipboard()
+            ClipboardService.wipe()
             Qt.callLater(function() { searchInput.forceActiveFocus() })
           }
         }
@@ -390,8 +394,8 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             text: {
               if (ShellState.launcherMode !== "clipboard") return "search_off"
-              if (LauncherService.clipboardLoading) return "progress_activity"
-              if (LauncherService.clipboardError) return "content_paste_off"
+              if (ClipboardService.loading) return "progress_activity"
+              if (ClipboardService.error) return "content_paste_off"
               return "content_paste"
             }
             iconSize: 28
@@ -402,8 +406,8 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             text: {
               if (ShellState.launcherMode !== "clipboard") return "No matching items"
-              if (LauncherService.clipboardLoading) return "Loading clipboard history..."
-              if (LauncherService.clipboardError) return LauncherService.clipboardError
+              if (ClipboardService.loading) return "Loading clipboard history..."
+              if (ClipboardService.error) return ClipboardService.error
               return "Clipboard history is empty"
             }
             textFormat: Text.PlainText
@@ -430,7 +434,7 @@ PanelWindow {
             onHoveredIndex: function(idx) { root.selectedIndex = idx }
             onActivated: function(idx) { root.activateItem(idx) }
             onDeleteClipboardRequested: function(item) {
-              LauncherService.deleteClipboardItem(item)
+              ClipboardService.remove(item)
               Qt.callLater(function() { searchInput.forceActiveFocus() })
             }
           }

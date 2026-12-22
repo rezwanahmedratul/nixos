@@ -3,6 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "internal"
+import "internal/SettingsSchema.js" as Schema
+import "internal/HyprlandOverrideWriter.js" as HyprWriter
 
 QtObject {
   id: root
@@ -15,77 +17,47 @@ QtObject {
   readonly property string hyprOverridePath: RuntimeState.hyprOverridePath
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
-  // Declarative host-seeded defaults
-  function _envBool(name, fallback) {
-    const raw = Quickshell.env(name)
-    if (raw === undefined || raw === null || String(raw).trim() === "") return fallback
-    const s = String(raw).trim().toLowerCase()
-    return s !== "0" && s !== "false" && s !== "no"
+  function _env(name) {
+    return Quickshell.env(name)
   }
 
-  function _envWorkspaceStyle() {
-    const raw = String(Quickshell.env("NIXOS_BAR_WORKSPACE_STYLE") || "").trim().toLowerCase()
-    return raw === "dots" ? "dots" : "omanix"
+  function _def(key) {
+    return Schema.defaultFor(Schema.specFor(key), _env)
   }
 
-  readonly property int defaultBarHeight: clampInt(Quickshell.env("NIXOS_BAR_HEIGHT") || 38, 22, 56, 38)
-  readonly property bool defaultBarShowActiveApp: false
-  readonly property bool defaultBarShowWeather: false
-  readonly property bool defaultBarClock24h: _envBool("NIXOS_BAR_CLOCK_24H", false)
-  readonly property string defaultBarWorkspaceStyle: _envWorkspaceStyle()
-  readonly property bool defaultBarShowLauncher: _envBool("NIXOS_BAR_SHOW_LAUNCHER", true)
-  readonly property bool defaultBarShowWorkspaces: _envBool("NIXOS_BAR_SHOW_WORKSPACES", true)
-  readonly property bool defaultBarShowClock: _envBool("NIXOS_BAR_SHOW_CLOCK", true)
-  readonly property bool defaultBarShowIndicators: _envBool("NIXOS_BAR_SHOW_INDICATORS", true)
-  readonly property bool defaultBarShowTray: _envBool("NIXOS_BAR_SHOW_TRAY", true)
-  readonly property bool defaultBarShowNotifications: _envBool("NIXOS_BAR_SHOW_NOTIFICATIONS", true)
-  readonly property bool defaultBarShowTodo: _envBool("NIXOS_BAR_SHOW_TODO", false)
-  readonly property bool defaultBarShowWifi: _envBool("NIXOS_BAR_SHOW_WIFI", true)
-  readonly property bool defaultBarShowBluetooth: _envBool("NIXOS_BAR_SHOW_BLUETOOTH", true)
-  readonly property bool defaultBarShowAudio: _envBool("NIXOS_BAR_SHOW_AUDIO", true)
-  readonly property bool defaultBarShowBattery: _envBool("NIXOS_BAR_SHOW_BATTERY", true)
-  readonly property bool defaultBarShowControlCenter: _envBool("NIXOS_BAR_SHOW_CONTROL_CENTER", true)
-  readonly property int defaultGapsIn: 4
-  readonly property int defaultGapsOut: 4
-  readonly property int defaultBorderSize: 0
-  readonly property int defaultRounding: 12
-  readonly property bool defaultBlurEnabled: String(Quickshell.env("NIXOS_HYPR_BLUR") || "1") !== "0"
-  readonly property bool defaultShadowEnabled: String(Quickshell.env("NIXOS_HYPR_SHADOW") || "1") !== "0"
-  readonly property bool defaultAnimationsEnabled: String(Quickshell.env("NIXOS_HYPR_ANIMATIONS") || "1") !== "0"
-  readonly property string defaultWeatherCity: ""
-  readonly property bool defaultWeatherFahrenheit: false
-  readonly property int defaultWeatherIntervalMin: 15
-  readonly property bool defaultOskPinned: false
+  function clampInt(val, minV, maxV, fallback) {
+    return Schema.clampInt(val, minV, maxV, fallback)
+  }
 
-  // Live Runtime Layer preferences
-  property int barHeight: defaultBarHeight
-  property bool barShowActiveApp: defaultBarShowActiveApp
-  property bool barShowWeather: defaultBarShowWeather
-  property bool barClock24h: defaultBarClock24h
-  property string barWorkspaceStyle: defaultBarWorkspaceStyle
-  property bool barShowLauncher: defaultBarShowLauncher
-  property bool barShowWorkspaces: defaultBarShowWorkspaces
-  property bool barShowClock: defaultBarShowClock
-  property bool barShowIndicators: defaultBarShowIndicators
-  property bool barShowTray: defaultBarShowTray
-  property bool barShowNotifications: defaultBarShowNotifications
-  property bool barShowTodo: defaultBarShowTodo
-  property bool barShowWifi: defaultBarShowWifi
-  property bool barShowBluetooth: defaultBarShowBluetooth
-  property bool barShowAudio: defaultBarShowAudio
-  property bool barShowBattery: defaultBarShowBattery
-  property bool barShowControlCenter: defaultBarShowControlCenter
-  property int gapsIn: defaultGapsIn
-  property int gapsOut: defaultGapsOut
-  property int borderSize: defaultBorderSize
-  property int rounding: defaultRounding
-  property bool blurEnabled: defaultBlurEnabled
-  property bool shadowEnabled: defaultShadowEnabled
-  property bool animationsEnabled: defaultAnimationsEnabled
-  property string weatherCity: defaultWeatherCity
-  property bool weatherFahrenheit: defaultWeatherFahrenheit
-  property int weatherIntervalMin: defaultWeatherIntervalMin
-  property bool oskPinned: defaultOskPinned
+  // Live Runtime Layer preferences (public QML bindings; schema owns defaults/apply/reset/snapshot)
+  property int barHeight: _def("barHeight")
+  property bool barShowActiveApp: _def("barShowActiveApp")
+  property bool barShowWeather: _def("barShowWeather")
+  property bool barClock24h: _def("barClock24h")
+  property string barWorkspaceStyle: _def("barWorkspaceStyle")
+  property bool barShowLauncher: _def("barShowLauncher")
+  property bool barShowWorkspaces: _def("barShowWorkspaces")
+  property bool barShowClock: _def("barShowClock")
+  property bool barShowIndicators: _def("barShowIndicators")
+  property bool barShowTray: _def("barShowTray")
+  property bool barShowNotifications: _def("barShowNotifications")
+  property bool barShowTodo: _def("barShowTodo")
+  property bool barShowWifi: _def("barShowWifi")
+  property bool barShowBluetooth: _def("barShowBluetooth")
+  property bool barShowAudio: _def("barShowAudio")
+  property bool barShowBattery: _def("barShowBattery")
+  property bool barShowControlCenter: _def("barShowControlCenter")
+  property int gapsIn: _def("gapsIn")
+  property int gapsOut: _def("gapsOut")
+  property int borderSize: _def("borderSize")
+  property int rounding: _def("rounding")
+  property bool blurEnabled: _def("blurEnabled")
+  property bool shadowEnabled: _def("shadowEnabled")
+  property bool animationsEnabled: _def("animationsEnabled")
+  property string weatherCity: _def("weatherCity")
+  property bool weatherFahrenheit: _def("weatherFahrenheit")
+  property int weatherIntervalMin: _def("weatherIntervalMin")
+  property bool oskPinned: _def("oskPinned")
 
   property bool loaded: false
   property bool hasOverrides: false
@@ -93,43 +65,8 @@ QtObject {
 
   signal settingsChanged()
 
-  function clampInt(val, minV, maxV, fallback) {
-    const n = Math.round(Number(val))
-    if (!isFinite(n)) return fallback
-    return Math.max(minV, Math.min(maxV, n))
-  }
-
   function _snapshot() {
-    return {
-      barHeight: root.barHeight,
-      barShowActiveApp: root.barShowActiveApp,
-      barShowWeather: root.barShowWeather,
-      barClock24h: root.barClock24h,
-      barWorkspaceStyle: root.barWorkspaceStyle,
-      barShowLauncher: root.barShowLauncher,
-      barShowWorkspaces: root.barShowWorkspaces,
-      barShowClock: root.barShowClock,
-      barShowIndicators: root.barShowIndicators,
-      barShowTray: root.barShowTray,
-      barShowNotifications: root.barShowNotifications,
-      barShowTodo: root.barShowTodo,
-      barShowWifi: root.barShowWifi,
-      barShowBluetooth: root.barShowBluetooth,
-      barShowAudio: root.barShowAudio,
-      barShowBattery: root.barShowBattery,
-      barShowControlCenter: root.barShowControlCenter,
-      gapsIn: root.gapsIn,
-      gapsOut: root.gapsOut,
-      borderSize: root.borderSize,
-      rounding: root.rounding,
-      blurEnabled: root.blurEnabled,
-      shadowEnabled: root.shadowEnabled,
-      animationsEnabled: root.animationsEnabled,
-      weatherCity: root.weatherCity,
-      weatherFahrenheit: root.weatherFahrenheit,
-      weatherIntervalMin: root.weatherIntervalMin,
-      oskPinned: root.oskPinned
-    }
+    return Schema.snapshot(root)
   }
 
   function _applyJson(rawText) {
@@ -143,34 +80,7 @@ QtObject {
       const d = JSON.parse(txt)
       if (!d || typeof d !== "object") return
       hasOverrides = Object.keys(d).length > 0
-      if (d.barHeight !== undefined) barHeight = clampInt(d.barHeight, 22, 56, defaultBarHeight)
-      if (typeof d.barShowActiveApp === "boolean") barShowActiveApp = d.barShowActiveApp
-      if (typeof d.barShowWeather === "boolean") barShowWeather = d.barShowWeather
-      if (typeof d.barClock24h === "boolean") barClock24h = d.barClock24h
-      if (d.barWorkspaceStyle === "dots" || d.barWorkspaceStyle === "omanix") barWorkspaceStyle = d.barWorkspaceStyle
-      if (typeof d.barShowLauncher === "boolean") barShowLauncher = d.barShowLauncher
-      if (typeof d.barShowWorkspaces === "boolean") barShowWorkspaces = d.barShowWorkspaces
-      if (typeof d.barShowClock === "boolean") barShowClock = d.barShowClock
-      if (typeof d.barShowIndicators === "boolean") barShowIndicators = d.barShowIndicators
-      if (typeof d.barShowTray === "boolean") barShowTray = d.barShowTray
-      if (typeof d.barShowNotifications === "boolean") barShowNotifications = d.barShowNotifications
-      if (typeof d.barShowTodo === "boolean") barShowTodo = d.barShowTodo
-      if (typeof d.barShowWifi === "boolean") barShowWifi = d.barShowWifi
-      if (typeof d.barShowBluetooth === "boolean") barShowBluetooth = d.barShowBluetooth
-      if (typeof d.barShowAudio === "boolean") barShowAudio = d.barShowAudio
-      if (typeof d.barShowBattery === "boolean") barShowBattery = d.barShowBattery
-      if (typeof d.barShowControlCenter === "boolean") barShowControlCenter = d.barShowControlCenter
-      if (d.gapsIn !== undefined) gapsIn = clampInt(d.gapsIn, 0, 32, defaultGapsIn)
-      if (d.gapsOut !== undefined) gapsOut = clampInt(d.gapsOut, 0, 48, defaultGapsOut)
-      if (d.borderSize !== undefined) borderSize = clampInt(d.borderSize, 0, 8, defaultBorderSize)
-      if (d.rounding !== undefined) rounding = clampInt(d.rounding, 0, 32, defaultRounding)
-      if (typeof d.blurEnabled === "boolean") blurEnabled = d.blurEnabled
-      if (typeof d.shadowEnabled === "boolean") shadowEnabled = d.shadowEnabled
-      if (typeof d.animationsEnabled === "boolean") animationsEnabled = d.animationsEnabled
-      if (typeof d.weatherCity === "string") weatherCity = d.weatherCity.trim()
-      if (typeof d.weatherFahrenheit === "boolean") weatherFahrenheit = d.weatherFahrenheit
-      if (d.weatherIntervalMin !== undefined) weatherIntervalMin = clampInt(d.weatherIntervalMin, 5, 180, defaultWeatherIntervalMin)
-      if (typeof d.oskPinned === "boolean") oskPinned = d.oskPinned
+      Schema.applyJson(root, d, _env)
       lastError = ""
       settingsChanged()
     } catch (e) {
@@ -179,37 +89,11 @@ QtObject {
   }
 
   function setValue(key, value) {
-    switch (String(key)) {
-      case "barHeight": barHeight = clampInt(value, 22, 56, barHeight); break
-      case "barShowActiveApp": barShowActiveApp = !!value; break
-      case "barShowWeather": barShowWeather = !!value; break
-      case "barClock24h": barClock24h = !!value; break
-      case "barWorkspaceStyle": barWorkspaceStyle = (String(value) === "dots") ? "dots" : "omanix"; break
-      case "barShowLauncher": barShowLauncher = !!value; break
-      case "barShowWorkspaces": barShowWorkspaces = !!value; break
-      case "barShowClock": barShowClock = !!value; break
-      case "barShowIndicators": barShowIndicators = !!value; break
-      case "barShowTray": barShowTray = !!value; break
-      case "barShowNotifications": barShowNotifications = !!value; break
-      case "barShowTodo": barShowTodo = !!value; break
-      case "barShowWifi": barShowWifi = !!value; break
-      case "barShowBluetooth": barShowBluetooth = !!value; break
-      case "barShowAudio": barShowAudio = !!value; break
-      case "barShowBattery": barShowBattery = !!value; break
-      case "barShowControlCenter": barShowControlCenter = !!value; break
-      case "gapsIn": gapsIn = clampInt(value, 0, 32, gapsIn); break
-      case "gapsOut": gapsOut = clampInt(value, 0, 48, gapsOut); break
-      case "borderSize": borderSize = clampInt(value, 0, 8, borderSize); break
-      case "rounding": rounding = clampInt(value, 0, 32, rounding); break
-      case "blurEnabled": blurEnabled = !!value; break
-      case "shadowEnabled": shadowEnabled = !!value; break
-      case "animationsEnabled": animationsEnabled = !!value; break
-      case "weatherCity": weatherCity = String(value || "").trim(); break
-      case "weatherFahrenheit": weatherFahrenheit = !!value; break
-      case "weatherIntervalMin": weatherIntervalMin = clampInt(value, 5, 180, weatherIntervalMin); break
-      case "oskPinned": oskPinned = !!value; break
-      default: return false
-    }
+    const spec = Schema.specFor(key)
+    if (!spec) return false
+    const coerced = Schema.coerceValue(spec, value, root[spec.key], false)
+    if (!coerced.valid) return false
+    root[spec.key] = coerced.value
     hasOverrides = true
     _persist(false)
     settingsChanged()
@@ -217,64 +101,17 @@ QtObject {
   }
 
   function resetToDefaults() {
-    barHeight = defaultBarHeight
-    barShowActiveApp = defaultBarShowActiveApp
-    barShowWeather = defaultBarShowWeather
-    barClock24h = defaultBarClock24h
-    barWorkspaceStyle = defaultBarWorkspaceStyle
-    barShowLauncher = defaultBarShowLauncher
-    barShowWorkspaces = defaultBarShowWorkspaces
-    barShowClock = defaultBarShowClock
-    barShowIndicators = defaultBarShowIndicators
-    barShowTray = defaultBarShowTray
-    barShowNotifications = defaultBarShowNotifications
-    barShowTodo = defaultBarShowTodo
-    barShowWifi = defaultBarShowWifi
-    barShowBluetooth = defaultBarShowBluetooth
-    barShowAudio = defaultBarShowAudio
-    barShowBattery = defaultBarShowBattery
-    barShowControlCenter = defaultBarShowControlCenter
-    gapsIn = defaultGapsIn
-    gapsOut = defaultGapsOut
-    borderSize = defaultBorderSize
-    rounding = defaultRounding
-    blurEnabled = defaultBlurEnabled
-    shadowEnabled = defaultShadowEnabled
-    animationsEnabled = defaultAnimationsEnabled
-    weatherCity = defaultWeatherCity
-    weatherFahrenheit = defaultWeatherFahrenheit
-    weatherIntervalMin = defaultWeatherIntervalMin
-    oskPinned = defaultOskPinned
+    Schema.resetAll(root, _env)
     hasOverrides = false
     _persist(true)
     settingsChanged()
     return true
   }
 
-  function _hyprLuaSnippet() {
-    return "hl.config({"
-      + "decoration={rounding=" + root.rounding
-      + ",blur={enabled=" + (root.blurEnabled ? "true" : "false") + "}"
-      + ",shadow={enabled=" + (root.shadowEnabled ? "true" : "false") + "}},"
-      + "animations={enabled=" + (root.animationsEnabled ? "true" : "false") + "}"
-      + "})"
-  }
-
-  function _hyprOverrideFileContent() {
-    return "return {\n"
-      + "  rounding = " + root.rounding + ",\n"
-      + "  blur_enabled = " + (root.blurEnabled ? "true" : "false") + ",\n"
-      + "  shadow_enabled = " + (root.shadowEnabled ? "true" : "false") + ",\n"
-      + "  animations_enabled = " + (root.animationsEnabled ? "true" : "false") + ",\n"
-      + "}\n"
-  }
-
   function _persist(isReset) {
-    const evalExpr = root._hyprLuaSnippet()
-    const postCmd = root.hyprlandAvailable
-      ? "hyprctl eval " + JSON.stringify(evalExpr) + " >/dev/null 2>&1 || true"
-      : ""
-
+    const postCmd = HyprWriter.hyprEvalCommand(
+      root.hyprlandAvailable, root.rounding, root.blurEnabled, root.shadowEnabled, root.animationsEnabled
+    )
     const ops = isReset
       ? [
           { kind: "remove", path: root.settingsPath },
@@ -282,15 +119,16 @@ QtObject {
         ]
       : [
           { kind: "write", dir: root.stateRoot, path: root.settingsPath, content: JSON.stringify(root._snapshot(), null, 2) + "\n" },
-          { kind: "write", dir: root.generatedDir, path: root.hyprOverridePath, content: root._hyprOverrideFileContent() }
+          {
+            kind: "write",
+            dir: root.generatedDir,
+            path: root.hyprOverridePath,
+            content: HyprWriter.overrideFileContent(root.rounding, root.blurEnabled, root.shadowEnabled, root.animationsEnabled)
+          }
         ]
 
     RuntimeState.runBatch(ops, postCmd, function(exitCode) {
-      if (exitCode !== 0) {
-        root.lastError = "Failed saving settings (code " + exitCode + ")"
-      } else {
-        root.lastError = ""
-      }
+      root.lastError = exitCode !== 0 ? ("Failed saving settings (code " + exitCode + ")") : ""
     })
   }
 

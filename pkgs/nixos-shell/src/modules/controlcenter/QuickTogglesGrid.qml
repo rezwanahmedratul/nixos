@@ -15,12 +15,12 @@ Grid {
   QuickTile {
     width: root.tileWidth
     nerdIcon: true
-    iconText: SystemStatusService.networkNerdGlyph()
+    iconText: NetworkService.networkNerdGlyph()
     titleText: "Wi-Fi"
-    subtitleText: SystemStatusService.networkName
-    active: SystemStatusService.wifiEnabled || SystemStatusService.ethernetConnected
-    interactive: SystemStatusService.networkManagerAvailable
-    onClicked: SystemStatusService.toggleWifi()
+    subtitleText: NetworkService.networkName
+    active: NetworkService.wifiEnabled || NetworkService.ethernetConnected
+    interactive: NetworkService.networkManagerAvailable
+    onClicked: NetworkService.toggleWifi()
   }
 
   QuickTile {

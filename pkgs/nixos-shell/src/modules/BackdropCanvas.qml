@@ -5,6 +5,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "../services"
+import "../services/internal/PathHelpers.js" as PathHelpers
 
 PanelWindow {
   id: root
@@ -31,11 +32,7 @@ PanelWindow {
   property bool _waitingForSync: false
 
   function fileUrl(path) {
-    const raw = String(path || "").trim()
-    if (!raw) return ""
-    if (raw.indexOf("file://") === 0) return raw
-    const encoded = raw.split("/").map(function(seg) { return encodeURIComponent(seg) }).join("/")
-    return "file://" + encoded
+    return PathHelpers.fileUrl(path)
   }
 
   function applyWallpaper(path, instantOverride) {

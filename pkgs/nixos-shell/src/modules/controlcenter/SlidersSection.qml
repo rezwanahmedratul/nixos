@@ -17,15 +17,15 @@ Rectangle {
 
     SliderRow {
       width: parent.width
-      iconText: SystemStatusService.audioIcon()
+      iconText: AudioService.audioIcon()
       iconClickable: true
-      interactive: SystemStatusService.hasAudio
-      value: SystemStatusService.muted ? 0.0 : Math.min(1.0, SystemStatusService.volume)
-      readoutText: SystemStatusService.hasAudio
-        ? (SystemStatusService.muted ? "Mute" : (SystemStatusService.volumePercent + "%"))
+      interactive: AudioService.hasAudio
+      value: AudioService.muted ? 0.0 : Math.min(1.0, AudioService.volume)
+      readoutText: AudioService.hasAudio
+        ? (AudioService.muted ? "Mute" : (AudioService.volumePercent + "%"))
         : "--"
-      onIconClicked: SystemStatusService.toggleMute()
-      onMoved: function(nextVal) { SystemStatusService.setVolume(nextVal) }
+      onIconClicked: AudioService.toggleMute()
+      onMoved: function(nextVal) { AudioService.setVolume(nextVal) }
     }
 
     SliderRow {

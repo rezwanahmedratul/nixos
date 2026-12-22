@@ -24,9 +24,9 @@ Rectangle {
   readonly property bool isClipboardImage: isClipboard && Boolean(modelData && modelData.isImage)
   readonly property string clipboardThumbUrl: {
     void rowItem.thumbRevision
-    void LauncherService.clipboardRevision
+    void ClipboardService.revision
     if (!isClipboardImage || !modelData) return ""
-    return LauncherService.clipboardThumbUrl(modelData.id)
+    return ClipboardService.thumbUrl(modelData.id)
   }
   readonly property bool hasReadyThumb: clipboardThumbUrl !== "" && thumbImage.status === Image.Ready
 

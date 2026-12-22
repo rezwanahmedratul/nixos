@@ -13,6 +13,8 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/host-tools.sh
+source "${SCRIPT_DIR}/scripts/lib/host-tools.sh"
 LOG_FILE="${TMPDIR:-/tmp}/nixos-install_$(date +"%Y-%m-%d_%H-%M-%S").log"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
@@ -186,49 +188,7 @@ done
 echo -e "${GREEN}Host set to: $hostName${NC}"
 
 print_header "GPU Profile Detection"
-DETECTED_PROFILE=""
-has_nvidia=false
-has_intel=false
-has_amd=false
-has_vm=false
-
-if detect_vm; then
-  has_vm=true
-fi
-
-while IFS= read -r line; do
-  if echo "$line" | grep -Eq '\[10de:'; then
-    has_nvidia=true
-  elif echo "$line" | grep -Eq '\[1002:'; then
-    has_amd=true
-  elif echo "$line" | grep -Eq '\[8086:'; then
-    has_intel=true
-  elif echo "$line" | grep -Eq '\[(1af4|15ad|80ee|1b36|1414|1234|1013):'; then
-    has_vm=true
-  elif echo "$line" | grep -qi 'nvidia'; then
-    has_nvidia=true
-  elif echo "$line" | grep -qi 'amd\|ati\|advanced micro devices'; then
-    has_amd=true
-  elif echo "$line" | grep -qi 'intel'; then
-    has_intel=true
-  elif echo "$line" | grep -Eqi 'virtio|vmware|virtualbox|qxl|hyper-v|parallels|qemu|bochs|cirrus|svga'; then
-    has_vm=true
-  fi
-done < <(lspci -nn | grep -iE 'vga|3d|display' || true)
-
-if $has_vm; then
-  DETECTED_PROFILE="vm"
-elif $has_nvidia && $has_amd; then
-  DETECTED_PROFILE="amd-nvidia-hybrid"
-elif $has_nvidia && $has_intel; then
-  DETECTED_PROFILE="nvidia-laptop"
-elif $has_nvidia; then
-  DETECTED_PROFILE="nvidia"
-elif $has_amd; then
-  DETECTED_PROFILE="amd"
-elif $has_intel; then
-  DETECTED_PROFILE="intel"
-fi
+DETECTED_PROFILE="$(detect_gpu_profile)"
 
 profile=""
 if [ -n "$DETECTED_PROFILE" ]; then
@@ -440,19 +400,7 @@ if [ "$profile" = "vm" ]; then
 fi
 
 set_var() {
-  local key="$1"
-  local val="$2"
-  KEY="$key" VAL="$val" awk '
-    BEGIN { key = ENVIRON["KEY"]; val = ENVIRON["VAL"] }
-    $0 ~ "^[[:space:]]*" key "[[:space:]]*=" {
-      match($0, /^[[:space:]]*/)
-      indent = substr($0, RSTART, RLENGTH)
-      print indent key " = " val ";"
-      next
-    }
-    { print }
-  ' "${HOST_DIR}/variables.nix" > "${HOST_DIR}/variables.nix.tmp"
-  mv "${HOST_DIR}/variables.nix.tmp" "${HOST_DIR}/variables.nix"
+  set_var_in_file "${HOST_DIR}/variables.nix" "$1" "$2"
 }
 
 set_var "host" "$(nix_quote "$hostName")"

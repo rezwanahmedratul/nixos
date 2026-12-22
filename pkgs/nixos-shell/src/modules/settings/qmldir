@@ -1,0 +1,12 @@
+module settings
+
+SectionCard 1.0 SectionCard.qml
+SettingToggleRow 1.0 SettingToggleRow.qml
+SettingStepperRow 1.0 SettingStepperRow.qml
+AppearancePage 1.0 AppearancePage.qml
+WallpaperPage 1.0 WallpaperPage.qml
+BarPage 1.0 BarPage.qml
+HyprlandPage 1.0 HyprlandPage.qml
+WeatherPage 1.0 WeatherPage.qml
+OskPage 1.0 OskPage.qml
+AboutPage 1.0 AboutPage.qml

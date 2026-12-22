@@ -20,10 +20,12 @@ ShellRoot {
     void BrightnessService.available
     void BluetoothService.enabled
     void NotificationService.historyCount
-    void SystemStatusService.volumePercent
+    void AudioService.volumePercent
+    void NetworkService.wifiConnected
     void SystemStatsService.recording
     void OsdService.active
     void LauncherService.ready
+    void ClipboardService.ready
     void WallpaperService.ready
     void OverviewService.ready
     void TodoService.count

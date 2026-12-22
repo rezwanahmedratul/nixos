@@ -15,43 +15,43 @@ FlyoutMenu {
   // Output volume
   SliderRow {
     width: parent.width
-    iconText: SystemStatusService.audioIcon()
+    iconText: AudioService.audioIcon()
     iconClickable: true
-    interactive: SystemStatusService.hasAudio
-    value: SystemStatusService.muted ? 0.0 : Math.min(1.0, SystemStatusService.volume)
-    readoutText: SystemStatusService.hasAudio
-      ? (SystemStatusService.muted ? "Mute" : (SystemStatusService.volumePercent + "%"))
+    interactive: AudioService.hasAudio
+    value: AudioService.muted ? 0.0 : Math.min(1.0, AudioService.volume)
+    readoutText: AudioService.hasAudio
+      ? (AudioService.muted ? "Mute" : (AudioService.volumePercent + "%"))
       : "--"
-    onIconClicked: SystemStatusService.toggleMute()
-    onMoved: function(nextVal) { SystemStatusService.setVolume(nextVal) }
+    onIconClicked: AudioService.toggleMute()
+    onMoved: function(nextVal) { AudioService.setVolume(nextVal) }
   }
 
   // Input / Mic volume
   SliderRow {
-    visible: SystemStatusService.hasMic
+    visible: AudioService.hasMic
     width: parent.width
-    iconText: SystemStatusService.micIcon()
+    iconText: AudioService.micIcon()
     iconClickable: true
-    interactive: SystemStatusService.hasMic
-    value: SystemStatusService.micMuted ? 0.0 : SystemStatusService.micVolume
-    readoutText: SystemStatusService.micMuted ? "Mute" : (SystemStatusService.micVolumePercent + "%")
-    onIconClicked: SystemStatusService.toggleMicMute()
-    onMoved: function(nextVal) { SystemStatusService.setMicVolume(nextVal) }
+    interactive: AudioService.hasMic
+    value: AudioService.micMuted ? 0.0 : AudioService.micVolume
+    readoutText: AudioService.micMuted ? "Mute" : (AudioService.micVolumePercent + "%")
+    onIconClicked: AudioService.toggleMicMute()
+    onMoved: function(nextVal) { AudioService.setMicVolume(nextVal) }
   }
 
   // Output sink selector
   Column {
-    visible: SystemStatusService.outputSinks.length > 1
+    visible: AudioService.outputSinks.length > 1
     width: parent.width
     spacing: 4
 
     Repeater {
-      model: SystemStatusService.outputSinks
+      model: AudioService.outputSinks
 
       delegate: Rectangle {
         id: sinkRow
         required property var modelData
-        readonly property bool isCurrent: SystemStatusService.sink && modelData.id === SystemStatusService.sink.id
+        readonly property bool isCurrent: AudioService.sink && modelData.id === AudioService.sink.id
 
         width: parent.width
         height: 32
@@ -74,7 +74,7 @@ FlyoutMenu {
 
           Text {
             Layout.fillWidth: true
-            text: SystemStatusService.sinkLabel(sinkRow.modelData)
+            text: AudioService.sinkLabel(sinkRow.modelData)
             textFormat: Text.PlainText
             elide: Text.ElideRight
             color: sinkRow.isCurrent ? Theme.fgPrimary : Theme.fgSurface
@@ -88,7 +88,7 @@ FlyoutMenu {
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
-          onClicked: SystemStatusService.setDefaultSink(sinkRow.modelData)
+          onClicked: AudioService.setDefaultSink(sinkRow.modelData)
         }
       }
     }

@@ -25,9 +25,9 @@ QtObject {
   }
 
   function showVolume() {
-    const pct = SystemStatusService.muted ? 0 : Math.min(100, SystemStatusService.volumePercent)
-    const lbl = SystemStatusService.muted ? "Muted" : (SystemStatusService.volumePercent + "%")
-    _openOsd("volume", SystemStatusService.audioIcon(), lbl, pct, true)
+    const pct = AudioService.muted ? 0 : Math.min(100, AudioService.volumePercent)
+    const lbl = AudioService.muted ? "Muted" : (AudioService.volumePercent + "%")
+    _openOsd("volume", AudioService.audioIcon(), lbl, pct, true)
   }
 
   function showBrightness() {
@@ -86,7 +86,7 @@ QtObject {
   }
 
   readonly property Connections _audioConn: Connections {
-    target: SystemStatusService
+    target: AudioService
     function onVolumeOsdRequested() {
       root.showVolume()
     }

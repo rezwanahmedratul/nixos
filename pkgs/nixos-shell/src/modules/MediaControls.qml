@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../components"
 import "../services"
+import "media"
 
 PanelWindow {
   id: mcWindow
@@ -35,7 +36,7 @@ PanelWindow {
   }
 
   function clamp01(value) {
-    return Math.max(0, Math.min(1, value))
+    return Theme.clamp01(value)
   }
 
   function playerLabel(player, index) {
@@ -542,123 +543,31 @@ PanelWindow {
             Layout.alignment: Qt.AlignHCenter
             spacing: Style.spacingMd
 
-            Rectangle {
-              id: prevBtn
-              anchors.verticalCenter: parent.verticalCenter
-              width: 40
-              height: 40
-              radius: Style.roundingFull
-              color: prevMouse.containsMouse && MediaService.canGoPrevious
-                ? Theme.layer2Hover
-                : Theme.layer2
-              opacity: MediaService.canGoPrevious ? 1.0 : 0.42
-              scale: prevMouse.pressed && MediaService.canGoPrevious ? 0.94 : 1.0
-
-              Behavior on color {
-                enabled: Theme.animateColors
-                ColorAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveEffects }
-              }
-
-              Behavior on scale {
-                NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveFastSpatial }
-              }
-
-              MaterialSymbol {
-                anchors.centerIn: parent
-                text: "skip_previous"
-                iconSize: 22
-                color: Theme.fgSurface
-              }
-
-              MouseArea {
-                id: prevMouse
-                anchors.fill: parent
-                enabled: MediaService.canGoPrevious
-                hoverEnabled: true
-                cursorShape: MediaService.canGoPrevious ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: MediaService.previous()
-              }
+            TransportButton {
+              iconText: "skip_previous"
+              enabledAction: MediaService.canGoPrevious
+              onClicked: MediaService.previous()
             }
 
-            Rectangle {
-              id: playBtn
-              anchors.verticalCenter: parent.verticalCenter
-              width: 52
-              height: 48
-              radius: MediaService.isPlaying ? Style.roundingMd : Style.roundingFull
-              color: playMouse.containsMouse && MediaService.canTogglePlaying
-                ? Qt.lighter(Theme.primary, 1.08)
-                : Theme.primary
-              opacity: MediaService.canTogglePlaying ? 1.0 : 0.48
-              scale: playMouse.pressed && MediaService.canTogglePlaying ? 0.94 : 1.0
-
-              Behavior on radius {
-                NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveDefaultSpatial }
-              }
-
-              Behavior on color {
-                enabled: Theme.animateColors
-                ColorAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveEffects }
-              }
-
-              Behavior on scale {
-                NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveFastSpatial }
-              }
-
-              MaterialSymbol {
-                anchors.centerIn: parent
-                text: MediaService.isPlaying ? "pause" : "play_arrow"
-                iconSize: 26
-                fill: 1
-                color: Theme.fgPrimary
-              }
-
-              MouseArea {
-                id: playMouse
-                anchors.fill: parent
-                enabled: MediaService.canTogglePlaying
-                hoverEnabled: true
-                cursorShape: MediaService.canTogglePlaying ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: MediaService.playPause()
-              }
+            TransportButton {
+              iconText: MediaService.isPlaying ? "pause" : "play_arrow"
+              iconSize: 26
+              iconFill: 1
+              iconColor: Theme.fgPrimary
+              baseColor: Theme.primary
+              hoverColor: Qt.lighter(Theme.primary, 1.08)
+              buttonWidth: 52
+              buttonHeight: 48
+              buttonRadius: MediaService.isPlaying ? Style.roundingMd : Style.roundingFull
+              disabledOpacity: 0.48
+              enabledAction: MediaService.canTogglePlaying
+              onClicked: MediaService.playPause()
             }
 
-            Rectangle {
-              id: nextBtn
-              anchors.verticalCenter: parent.verticalCenter
-              width: 40
-              height: 40
-              radius: Style.roundingFull
-              color: nextMouse.containsMouse && MediaService.canGoNext
-                ? Theme.layer2Hover
-                : Theme.layer2
-              opacity: MediaService.canGoNext ? 1.0 : 0.42
-              scale: nextMouse.pressed && MediaService.canGoNext ? 0.94 : 1.0
-
-              Behavior on color {
-                enabled: Theme.animateColors
-                ColorAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveEffects }
-              }
-
-              Behavior on scale {
-                NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveFastSpatial }
-              }
-
-              MaterialSymbol {
-                anchors.centerIn: parent
-                text: "skip_next"
-                iconSize: 22
-                color: Theme.fgSurface
-              }
-
-              MouseArea {
-                id: nextMouse
-                anchors.fill: parent
-                enabled: MediaService.canGoNext
-                hoverEnabled: true
-                cursorShape: MediaService.canGoNext ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: MediaService.next()
-              }
+            TransportButton {
+              iconText: "skip_next"
+              enabledAction: MediaService.canGoNext
+              onClicked: MediaService.next()
             }
           }
         }

@@ -42,12 +42,11 @@ in
       wallpaper = vmCfg.nixos.theme.wallpaper;
     };
 
-    quickshell-qml = import ./quickshell.nix {
-      inherit lib pkgs pkgsWithOverlay;
-      wallpaper = vmCfg.nixos.theme.wallpaper;
-    };
-
     login = import ./login.nix {
       inherit lib pkgs vmCfg physicalCfg sddmOverrideCfg;
     };
   }
+  // (import ./quickshell.nix {
+    inherit lib pkgs pkgsWithOverlay;
+    wallpaper = vmCfg.nixos.theme.wallpaper;
+  })

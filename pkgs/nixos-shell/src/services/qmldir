@@ -10,10 +10,12 @@ singleton PowerProfileService 1.0 PowerProfileService.qml
 singleton BrightnessService 1.0 BrightnessService.qml
 singleton BluetoothService 1.0 BluetoothService.qml
 singleton NotificationService 1.0 NotificationService.qml
-singleton SystemStatusService 1.0 SystemStatusService.qml
+singleton AudioService 1.0 AudioService.qml
+singleton NetworkService 1.0 NetworkService.qml
 singleton SystemStatsService 1.0 SystemStatsService.qml
 singleton OsdService 1.0 OsdService.qml
 singleton LauncherService 1.0 LauncherService.qml
+singleton ClipboardService 1.0 ClipboardService.qml
 singleton WallpaperService 1.0 WallpaperService.qml
 singleton OverviewService 1.0 OverviewService.qml
 singleton TodoService 1.0 TodoService.qml

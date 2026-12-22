@@ -1,0 +1,4 @@
+module topbar
+
+WallpaperSampler 1.0 WallpaperSampler.qml
+WorkspaceStrip 1.0 WorkspaceStrip.qml

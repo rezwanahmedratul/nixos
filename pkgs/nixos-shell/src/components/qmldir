@@ -8,3 +8,5 @@ QuickTile 1.0 QuickTile.qml
 SliderRow 1.0 SliderRow.qml
 MaterialSymbol 1.0 MaterialSymbol.qml
 ToggleSwitch 1.0 ToggleSwitch.qml
+BarIconBtn 1.0 BarIconBtn.qml
+BatteryPill 1.0 BatteryPill.qml

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "internal/PathHelpers.js" as PathHelpers
 
 QtObject {
   id: root
@@ -22,11 +23,7 @@ QtObject {
   property string _selectAfterScan: ""
 
   function fileUrl(path) {
-    const raw = String(path || "").trim()
-    if (!raw) return ""
-    if (raw.indexOf("file://") === 0) return raw
-    const encoded = raw.split("/").map(function(seg) { return encodeURIComponent(seg) }).join("/")
-    return "file://" + encoded
+    return PathHelpers.fileUrl(path)
   }
 
   function refreshWallpapers() {
