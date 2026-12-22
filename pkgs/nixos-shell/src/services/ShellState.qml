@@ -18,6 +18,9 @@ QtObject {
   property bool keybindsOpen: false
   property bool sessionOpen: false
   property bool mediaControlsOpen: false
+  property bool weatherOpen: false
+  property bool settingsOpen: false
+  property bool oskOpen: false
 
   property bool _pendingHypridleSync: false
   property bool _pendingHypridleAwake: false
@@ -33,6 +36,7 @@ QtObject {
     if (exceptName !== "keybinds") keybindsOpen = false
     if (exceptName !== "session") sessionOpen = false
     if (exceptName !== "media") mediaControlsOpen = false
+    if (exceptName !== "weather") weatherOpen = false
   }
 
   function toggleControlCenter() {
@@ -105,6 +109,23 @@ QtObject {
   function closeMediaControls() {
     mediaControlsOpen = false
     return false
+  }
+
+  function toggleWeather() {
+    const next = !weatherOpen
+    if (next) closeTransientPopups("weather")
+    weatherOpen = next
+    return next
+  }
+
+  function toggleSettings() {
+    settingsOpen = !settingsOpen
+    return settingsOpen
+  }
+
+  function toggleOsk() {
+    oskOpen = !oskOpen
+    return oskOpen
   }
 
   function setStayAwake(enabled) {
@@ -190,5 +211,19 @@ QtObject {
     function toggle(): bool { return root.toggleSession() }
     function open(): bool { root.closeTransientPopups("session"); root.sessionOpen = true; return true }
     function close(): bool { root.sessionOpen = false; return false }
+  }
+
+  readonly property IpcHandler _weatherIpc: IpcHandler {
+    target: "weather"
+    function toggle(): bool { return root.toggleWeather() }
+    function open(): bool { root.closeTransientPopups("weather"); root.weatherOpen = true; return true }
+    function close(): bool { root.weatherOpen = false; return false }
+  }
+
+  readonly property IpcHandler _oskIpc: IpcHandler {
+    target: "osk"
+    function toggle(): bool { return root.toggleOsk() }
+    function open(): bool { root.oskOpen = true; return true }
+    function close(): bool { root.oskOpen = false; return false }
   }
 }

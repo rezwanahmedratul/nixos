@@ -7,45 +7,48 @@ QtObject {
   id: root
 
   readonly property bool ready: true
-  property string wallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || Theme.defaultWallpaperDir
+  readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
+  readonly property string configuredWallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || ""
+  readonly property string fallbackWallpaperDir: Quickshell.env("NIXOS_FALLBACK_WALLPAPER_DIR") || ""
+  readonly property string zenityBin: Quickshell.env("NIXOS_ZENITY_BIN") || "zenity"
+
+  property string wallpaperDir: configuredWallpaperDir || fallbackWallpaperDir
+  property bool isWritable: false
   property var wallpapers: []
   property bool scanning: false
   property int selectedIndex: 0
+  property string statusMessage: ""
   property bool _pendingNext: false
+  property string _selectAfterScan: ""
 
-  function resolveSearchDir() {
-    const explicitDir = String(wallpaperDir || "").trim()
-    if (explicitDir) return explicitDir
-    const active = String(Theme.activeWallpaper || Theme.pendingWallpaper || "").trim()
-    const slash = active.lastIndexOf("/")
-    if (slash > 0) return active.slice(0, slash)
-    return ""
+  function fileUrl(path) {
+    const raw = String(path || "").trim()
+    if (!raw) return ""
+    if (raw.indexOf("file://") === 0) return raw
+    const encoded = raw.split("/").map(function(seg) { return encodeURIComponent(seg) }).join("/")
+    return "file://" + encoded
   }
 
   function refreshWallpapers() {
-    const dir = resolveSearchDir()
-    if (!dir) {
-      wallpapers = []
-      scanning = false
-      return
-    }
     if (scanProc.running) return
     scanning = true
     scanProc.command = [
-      "find",
-      dir,
-      "-maxdepth",
-      "2",
-      "-type",
-      "f",
-      "(",
-      "-iname", "*.jpg",
-      "-o", "-iname", "*.jpeg",
-      "-o", "-iname", "*.png",
-      "-o", "-iname", "*.webp",
-      "-o", "-iname", "*.avif",
-      ")",
-      "-print"
+      "sh", "-c",
+      "primary=\"$1\"; fallback=\"$2\"; "
+      + "if [ -n \"$primary\" ] && [ -d \"$primary\" ]; then "
+      + "  dir=\"$primary\"; writable=1; [ -w \"$dir\" ] || writable=0; "
+      + "elif [ -n \"$fallback\" ] && [ -d \"$fallback\" ]; then "
+      + "  dir=\"$fallback\"; writable=0; "
+      + "else "
+      + "  dir=\"\"; writable=0; "
+      + "fi; "
+      + "printf '__META__\\t%s\\t%s\\n' \"$dir\" \"$writable\"; "
+      + "if [ -n \"$dir\" ]; then "
+      + "  find \"$dir\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.avif' \\) -print; "
+      + "fi",
+      "sh",
+      configuredWallpaperDir,
+      fallbackWallpaperDir
     ]
     scanProc.running = true
   }
@@ -111,6 +114,62 @@ QtObject {
     return nextWp.path
   }
 
+  function addWallpaperInteractive() {
+    if (!configuredWallpaperDir || addProc.running) return false
+    statusMessage = ""
+    addProc.command = [
+      "sh", "-c",
+      "dest=\"$1\"; zbin=\"$2\"; "
+      + "mkdir -p \"$dest\" || exit 1; "
+      + "picked=\"$(\"$zbin\" --file-selection --multiple --separator='\\n' "
+      + "--title='Add Wallpapers' "
+      + "--file-filter='Images | *.jpg *.jpeg *.png *.webp *.avif' 2>/dev/null)\" || exit 0; "
+      + "last=''; "
+      + "printf '%s\\n' \"$picked\" | while IFS= read -r f; do "
+      + "  [ -f \"$f\" ] || continue; "
+      + "  base=\"$(basename \"$f\")\"; "
+      + "  cp -f \"$f\" \"$dest/$base\" && printf '%s\\n' \"$dest/$base\"; "
+      + "done",
+      "sh",
+      configuredWallpaperDir,
+      zenityBin
+    ]
+    addProc.running = true
+    return true
+  }
+
+  function addWallpaperFile(srcPath) {
+    const clean = String(srcPath || "").trim()
+    if (!clean || !configuredWallpaperDir || addProc.running) return false
+    addProc.command = [
+      "sh", "-c",
+      "dest=\"$1\"; src=\"$2\"; "
+      + "mkdir -p \"$dest\" && [ -f \"$src\" ] || exit 1; "
+      + "base=\"$(basename \"$src\")\"; "
+      + "cp -f \"$src\" \"$dest/$base\" && printf '%s\\n' \"$dest/$base\"",
+      "sh",
+      configuredWallpaperDir,
+      clean
+    ]
+    addProc.running = true
+    return true
+  }
+
+  function deleteWallpaper(targetPath) {
+    const clean = String(targetPath || "").trim()
+    if (!clean || !isWritable || !configuredWallpaperDir || delProc.running) return false
+    const dirPrefix = configuredWallpaperDir.replace(/\/+$/, "") + "/"
+    if (clean.indexOf(dirPrefix) !== 0) {
+      statusMessage = "Read-only fallback wallpaper cannot be deleted"
+      return false
+    }
+    const deletingActive = (clean === Theme.activeWallpaper || clean === Theme.pendingWallpaper)
+    delProc.deletingActive = deletingActive
+    delProc.command = ["rm", "-f", clean]
+    delProc.running = true
+    return true
+  }
+
   Component.onCompleted: refreshWallpapers()
 
   readonly property Connections _shellStateConn: Connections {
@@ -120,8 +179,7 @@ QtObject {
     }
     function onWallpaperOpenChanged() {
       if (ShellState.wallpaperOpen) {
-        if (root.wallpapers.length === 0) root.refreshWallpapers()
-        else root.syncSelectionToActive()
+        root.refreshWallpapers()
       }
     }
   }
@@ -136,6 +194,12 @@ QtObject {
         for (let i = 0; i < lines.length; i++) {
           const p = lines[i].trim()
           if (!p) continue
+          if (p.indexOf("__META__\t") === 0) {
+            const parts = p.split("\t")
+            root.wallpaperDir = parts[1] || ""
+            root.isWritable = parts[2] === "1"
+            continue
+          }
           const slash = p.lastIndexOf("/")
           const name = slash >= 0 ? p.slice(slash + 1) : p
           items.push({ path: p, name: name })
@@ -148,6 +212,14 @@ QtObject {
           return a.path < b.path ? -1 : (a.path > b.path ? 1 : 0)
         })
         root.wallpapers = items
+        if (root._selectAfterScan) {
+          const idx = root.indexOfPath(root._selectAfterScan)
+          root._selectAfterScan = ""
+          if (idx >= 0) {
+            root.selectedIndex = idx
+            return
+          }
+        }
         root.syncSelectionToActive()
       }
     }
@@ -156,6 +228,39 @@ QtObject {
       if (root._pendingNext) {
         root._pendingNext = false
         if (root.wallpapers.length > 0) root.nextWallpaper()
+      }
+    }
+  }
+
+  readonly property Process _addProc: Process {
+    id: addProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        const lines = String(text || "").split("\n").map(function(l) { return l.trim() }).filter(Boolean)
+        if (lines.length > 0) {
+          const newest = lines[lines.length - 1]
+          root._selectAfterScan = newest
+          root.statusMessage = "Added " + lines.length + " wallpaper" + (lines.length > 1 ? "s" : "")
+          root.applyWallpaper(newest)
+          root.refreshWallpapers()
+        }
+      }
+    }
+  }
+
+  readonly property Process _delProc: Process {
+    id: delProc
+    property bool deletingActive: false
+    onExited: function(exitCode) {
+      if (exitCode === 0) {
+        root.statusMessage = "Wallpaper removed"
+        if (delProc.deletingActive) {
+          root._pendingNext = true
+        }
+        root.refreshWallpapers()
+      } else {
+        root.statusMessage = "Failed to remove wallpaper"
       }
     }
   }

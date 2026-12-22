@@ -21,7 +21,8 @@ PanelWindow {
   WlrLayershell.namespace: "nixos-toasts"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-  visible: HyprlandService.isFocusedScreen(toastWindow.screen) && NotificationService.toastCount > 0
+  readonly property bool isTargetScreen: HyprlandService.isFocusedScreen(toastWindow.screen)
+  visible: isTargetScreen && NotificationService.toastCount > 0
 
   mask: Region {
     item: toastColumn
@@ -32,7 +33,7 @@ PanelWindow {
     anchors.top: parent.top
     anchors.right: parent.right
     anchors.topMargin: Style.barHeight + Style.barMarginTop + Style.spacingSm
-    anchors.rightMargin: Style.barMarginHorizontal
+    anchors.rightMargin: Style.spacingMd
     width: 344
     spacing: Style.spacingSm
 
@@ -55,10 +56,9 @@ PanelWindow {
 
         width: toastColumn.width
         implicitHeight: toastInner.implicitHeight + Style.spacingMd * 2
-        radius: Style.cardRadius
+        radius: Style.roundingLg
         color: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.96)
-        border.width: 1
-        border.color: urgency === 2 ? Theme.error : Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.8)
+        border.width: 0
         clip: true
 
         HoverHandler {
@@ -68,7 +68,7 @@ PanelWindow {
         Timer {
           interval: 50
           repeat: true
-          running: toastWindow.visible && toastCard.timeoutMs > 0 && !hoverHandler.hovered
+          running: NotificationService.toastCount > 0 && toastCard.timeoutMs > 0 && !hoverHandler.hovered
           onTriggered: {
             toastCard.remainingFraction -= 50.0 / toastCard.timeoutMs
             if (toastCard.remainingFraction <= 0) {
@@ -106,8 +106,8 @@ PanelWindow {
             }
 
             IconButton {
-              iconText: "󰅖"
-              iconPixelSize: 12
+              iconText: "close"
+              iconPixelSize: 14
               horizontalPadding: 4
               onClicked: NotificationService.dismissToast(toastCard.notifId)
             }

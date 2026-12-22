@@ -20,8 +20,9 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.namespace: "nixos-control-center"
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.keyboardFocus: ccWindow.visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-  visible: HyprlandService.isFocusedScreen(ccWindow.screen) && (ShellState.controlCenterOpen || ShellState.notificationsOpen)
+  readonly property bool drawerOpen: HyprlandService.isFocusedScreen(ccWindow.screen) && (ShellState.controlCenterOpen || ShellState.notificationsOpen)
+  WlrLayershell.keyboardFocus: drawerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+  visible: drawerOpen
 
   property string activeTab: "quick"
   property bool wifiExpanded: false
@@ -37,17 +38,17 @@ PanelWindow {
 
   function activeTabTitle() {
     if (ShellState.notificationsOpen && !ShellState.controlCenterOpen && activeTab === "quick") {
-      return "Notification Center"
+      return "Notifications"
     }
     if (activeTab === "calendar") return "Calendar"
-    if (activeTab === "timer") return "Pomodoro Timer"
+    if (activeTab === "timer") return "Timer"
     if (activeTab === "todo") return "Tasks"
     if (activeTab === "mixer") return "Volume Mixer"
-    return "Control Center"
+    return "Quick Settings"
   }
 
-  onVisibleChanged: {
-    if (!visible) {
+  onDrawerOpenChanged: {
+    if (!drawerOpen) {
       wifiExpanded = false
       btExpanded = false
       SystemStatusService.setWifiScanning(false)
@@ -80,15 +81,15 @@ PanelWindow {
 
   FocusScope {
     id: drawerScope
-    focus: ccWindow.visible
+    focus: ccWindow.drawerOpen
     anchors.top: parent.top
     anchors.right: parent.right
-    anchors.topMargin: Style.barHeight + Style.barMarginTop + Style.spacingSm
-    anchors.rightMargin: Style.spacingSm
-    width: 416
+    anchors.topMargin: Style.barHeight + 8
+    anchors.rightMargin: 12
+    width: 404
     height: Math.min(
-      Math.max(280, ccWindow.height - (Style.barHeight + Style.barMarginTop + Style.spacingLg * 2)),
-      Math.max(240, headerCol.implicitHeight + tabBar.implicitHeight + contentFlick.contentHeight + Style.spacingMd * 2 + Style.spacingLg * 2)
+      Math.max(280, ccWindow.height - (Style.barHeight + 24)),
+      Math.max(240, headerRow.implicitHeight + tabBar.implicitHeight + contentFlick.contentHeight + footerRow.implicitHeight + 56)
     )
 
     Behavior on height {
@@ -105,17 +106,10 @@ PanelWindow {
       id: drawerSurface
       anchors.fill: parent
       radius: Style.roundingXl
-      color: Theme.layer0
-      border.width: 1
-      border.color: Theme.layer0Border
+      color: Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.96)
       clip: true
 
       Behavior on color {
-        enabled: Theme.animateColors
-        ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-      }
-
-      Behavior on border.color {
         enabled: Theme.animateColors
         ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
       }
@@ -127,14 +121,14 @@ PanelWindow {
 
       ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Style.spacingLg
-        spacing: Style.spacingMd
+        anchors.margins: 16
+        spacing: 12
 
-        // Header row: title + Light/Dark polarity toggle + close
+        // Android-style header: title + theme toggle + Settings + Power
         RowLayout {
-          id: headerCol
+          id: headerRow
           Layout.fillWidth: true
-          spacing: Style.spacingSm
+          spacing: 6
 
           Column {
             Layout.fillWidth: true
@@ -145,14 +139,14 @@ PanelWindow {
               textFormat: Text.PlainText
               color: Theme.fgSurface
               font.family: Style.fontFamily
-              font.pixelSize: 16
+              font.pixelSize: 17
               font.weight: Font.DemiBold
             }
 
             Text {
               text: PowerProfileService.enabled && PowerProfileService.activeProfile
-                ? ("Theme: " + Theme.mode + " · Power: " + PowerProfileService.profileLabel(PowerProfileService.activeProfile))
-                : ("Theme: " + Theme.mode + " · " + Theme.scheme)
+                ? (Theme.mode + " · " + PowerProfileService.profileLabel(PowerProfileService.activeProfile))
+                : (Theme.mode + " · " + Theme.scheme)
               textFormat: Text.PlainText
               color: Theme.fgSurfaceVariant
               font.family: Style.fontFamily
@@ -161,37 +155,46 @@ PanelWindow {
           }
 
           IconButton {
-            iconText: Theme.isDarkMode ? "󰖔" : "󰖨"
-            labelText: Theme.isDarkMode ? "Dark" : "Light"
-            active: true
-            horizontalPadding: 10
-            baseColor: Theme.secondaryContainer
-            hoverColor: Qt.lighter(Theme.secondaryContainer, 1.1)
-            contentColor: Theme.fgSecondaryContainer
+            iconText: Theme.isDarkMode ? "dark_mode" : "light_mode"
+            iconPixelSize: 18
+            baseColor: Theme.surfaceContainerHigh
+            hoverColor: Theme.surfaceContainerHighest
+            contentColor: Theme.fgSurface
             onClicked: Theme.toggleMode()
           }
 
           IconButton {
-            iconText: "󰅖"
-            horizontalPadding: 7
-            onClicked: ShellState.closeTransientPopups("")
+            iconText: "settings"
+            iconPixelSize: 18
+            baseColor: Theme.surfaceContainerHigh
+            hoverColor: Theme.surfaceContainerHighest
+            contentColor: Theme.fgSurface
+            onClicked: {
+              ShellState.closeTransientPopups("")
+              ShellState.settingsOpen = true
+            }
+          }
+
+          IconButton {
+            iconText: "power_settings_new"
+            iconPixelSize: 18
+            baseColor: Theme.surfaceContainerHigh
+            hoverColor: Theme.errorContainer
+            contentColor: Theme.fgSurface
+            onClicked: {
+              ShellState.closeTransientPopups("")
+              ShellState.sessionOpen = true
+            }
           }
         }
 
-        // ii segmented tab bar
+        // Borderless Material 3 segmented tab bar
         Rectangle {
           id: tabBar
           Layout.fillWidth: true
           implicitHeight: 46
           radius: Style.roundingLg
-          color: Theme.layer1
-          border.width: 1
-          border.color: Theme.layer0Border
-
-          Behavior on color {
-            enabled: Theme.animateColors
-            ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-          }
+          color: Theme.surfaceContainerLow
 
           RowLayout {
             anchors.fill: parent
@@ -213,7 +216,7 @@ PanelWindow {
                 radius: Style.roundingMd
                 color: selected
                   ? Theme.primaryContainer
-                  : (tabHover.hovered ? Theme.layer2 : "transparent")
+                  : (tabHover.hovered ? Theme.surfaceContainerHigh : "transparent")
 
                 Behavior on color {
                   ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -276,7 +279,7 @@ PanelWindow {
           }
         }
 
-        // Scrollable tab content area
+        // Scrollable content
         Flickable {
           id: contentFlick
           Layout.fillWidth: true
@@ -289,13 +292,12 @@ PanelWindow {
           Column {
             id: drawerCol
             width: contentFlick.width
-            spacing: Style.spacingMd
+            spacing: 10
 
-            // Quick tab (preserves all existing Control Center features)
             Column {
               visible: ccWindow.activeTab === "quick"
               width: parent.width
-              spacing: Style.spacingMd
+              spacing: 10
 
               QuickTogglesGrid {
                 width: parent.width
@@ -346,30 +348,67 @@ PanelWindow {
               }
             }
 
-            // Calendar tab
             CalendarSection {
               id: calendarSection
               visible: ccWindow.activeTab === "calendar"
               width: parent.width
             }
 
-            // Pomodoro Timer tab
             PomodoroSection {
               visible: ccWindow.activeTab === "timer"
               width: parent.width
             }
 
-            // Todo tab
             TodoSection {
               visible: ccWindow.activeTab === "todo"
               width: parent.width
             }
 
-            // Volume Mixer tab
             VolumeMixerSection {
               visible: ccWindow.activeTab === "mixer"
               width: parent.width
             }
+          }
+        }
+
+        // Compact footer with Wallpaper & Keyboard shortcuts
+        RowLayout {
+          id: footerRow
+          Layout.fillWidth: true
+          spacing: 8
+
+          IconButton {
+            iconText: "wallpaper"
+            labelText: "Wallpapers"
+            baseColor: Theme.surfaceContainerHigh
+            hoverColor: Theme.surfaceContainerHighest
+            contentColor: Theme.fgSurface
+            horizontalPadding: 12
+            onClicked: {
+              ShellState.closeTransientPopups("")
+              ShellState.wallpaperOpen = true
+            }
+          }
+
+          IconButton {
+            iconText: "keyboard"
+            labelText: "Keyboard"
+            active: ShellState.oskOpen
+            baseColor: ShellState.oskOpen ? Theme.primaryContainer : Theme.surfaceContainerHigh
+            hoverColor: ShellState.oskOpen ? Qt.lighter(Theme.primaryContainer, 1.1) : Theme.surfaceContainerHighest
+            contentColor: ShellState.oskOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
+            horizontalPadding: 12
+            onClicked: ShellState.toggleOsk()
+          }
+
+          Item { Layout.fillWidth: true }
+
+          IconButton {
+            iconText: "close"
+            horizontalPadding: 8
+            baseColor: Theme.surfaceContainerHigh
+            hoverColor: Theme.surfaceContainerHighest
+            onClicked: ShellState.closeTransientPopups("")
           }
         }
       }

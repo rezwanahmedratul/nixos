@@ -18,11 +18,11 @@ QtObject {
   function profileIcon(name) {
     switch (name) {
     case "power-saver":
-      return "󰌪"
+      return "energy_savings_leaf"
     case "performance":
-      return "󰓅"
+      return "bolt"
     default:
-      return "󰾅"
+      return "speed"
     }
   }
 

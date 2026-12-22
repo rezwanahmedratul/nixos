@@ -18,15 +18,15 @@ QtObject {
   }
 
   function iconGlyph() {
-    if (!hasBattery) return "󰚥"
-    if (isCharging) return "󰂄"
-    if (isFull) return "󰁹"
-    if (percentage >= 90) return "󰂂"
-    if (percentage >= 75) return "󰂀"
-    if (percentage >= 60) return "󰁿"
-    if (percentage >= 45) return "󰁾"
-    if (percentage >= 30) return "󰁼"
-    if (percentage >= 15) return "󰁻"
-    return "󰂃"
+    if (!hasBattery) return "power"
+    if (isCharging) return "battery_charging_full"
+    if (isFull) return "battery_full"
+    if (percentage >= 90) return "battery_6_bar"
+    if (percentage >= 75) return "battery_5_bar"
+    if (percentage >= 60) return "battery_4_bar"
+    if (percentage >= 45) return "battery_3_bar"
+    if (percentage >= 30) return "battery_2_bar"
+    if (percentage >= 15) return "battery_1_bar"
+    return "battery_alert"
   }
 }

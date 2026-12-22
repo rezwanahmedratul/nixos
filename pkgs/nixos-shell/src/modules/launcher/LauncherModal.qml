@@ -33,10 +33,10 @@ PanelWindow {
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
   readonly property var modeTabs: [
-    { id: "apps", label: "Apps", icon: "󰀻" },
-    { id: "power", label: "Power", icon: "󰐥" },
-    { id: "clipboard", label: "Clipboard", icon: "󰅌" },
-    { id: "emoji", label: "Emoji", icon: "󰞅" }
+    { id: "apps", label: "Apps", icon: "apps" },
+    { id: "power", label: "Power", icon: "power_settings_new" },
+    { id: "clipboard", label: "Clipboard", icon: "content_paste" },
+    { id: "emoji", label: "Emoji", icon: "sentiment_satisfied" }
   ]
 
   function placeholderForMode(modeName) {
@@ -247,7 +247,7 @@ PanelWindow {
 
         IconButton {
           visible: ShellState.launcherMode === "clipboard" && LauncherService.clipboardItems.length > 0
-          iconText: "󰩺"
+          iconText: "delete_sweep"
           labelText: "Wipe"
           horizontalPadding: 10
           baseColor: Qt.rgba(Theme.errorContainer.r, Theme.errorContainer.g, Theme.errorContainer.b, 0.65)
@@ -259,7 +259,7 @@ PanelWindow {
         }
 
         IconButton {
-          iconText: "󰅖"
+          iconText: "close"
           horizontalPadding: 8
           onClicked: ShellState.launcherOpen = false
         }
@@ -280,12 +280,10 @@ PanelWindow {
           anchors.rightMargin: 14
           spacing: Style.spacingSm
 
-          Text {
-            text: "󰍉"
-            textFormat: Text.PlainText
+          MaterialSymbol {
+            text: "search"
             color: Theme.primary
-            font.family: Style.monoFamily
-            font.pixelSize: 16
+            iconSize: 18
           }
 
           Item {

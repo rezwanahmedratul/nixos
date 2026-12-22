@@ -1,10 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
-import QtQuick.Shapes
+import "../../components"
 import "../../services"
 
-Item {
+Rectangle {
   id: sliceItem
 
   required property int index
@@ -39,81 +38,26 @@ Item {
   width: selected ? expandedWidth : sliceWidth
   height: selected ? expandedHeight : sliceHeight
   z: selected ? 100 : 50 - Math.abs(relIndex)
+  radius: sliceItem.selected ? Style.roundingXl : Style.roundingLg
+  color: Theme.surfaceContainer
+  clip: true
 
   Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
   Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
   Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-  readonly property real skAbs: Math.abs(skewOffset)
-  readonly property real topLeft: skewOffset >= 0 ? skAbs : 0
-  readonly property real topRight: skewOffset >= 0 ? width : width - skAbs
-  readonly property real bottomRight: skewOffset >= 0 ? width - skAbs : width
-  readonly property real bottomLeft: skewOffset >= 0 ? 0 : skAbs
-
-  Item {
-    id: maskShape
+  Image {
     anchors.fill: parent
-    visible: false
-    layer.enabled: true
-
-    Shape {
-      anchors.fill: parent
-      antialiasing: true
-      preferredRendererType: Shape.CurveRenderer
-      ShapePath {
-        fillColor: "white"
-        strokeColor: "transparent"
-        startX: sliceItem.topLeft
-        startY: 0
-        PathLine { x: sliceItem.topRight; y: 0 }
-        PathLine { x: sliceItem.bottomRight; y: sliceItem.height }
-        PathLine { x: sliceItem.bottomLeft; y: sliceItem.height }
-        PathLine { x: sliceItem.topLeft; y: 0 }
-      }
-    }
+    source: sliceItem.nearby && sliceItem.wallpaperData ? WallpaperService.fileUrl(sliceItem.wallpaperData.path) : ""
+    fillMode: Image.PreserveAspectCrop
+    asynchronous: true
+    cache: true
+    sourceSize.width: sliceItem.selected ? 960 : 320
   }
 
-  Item {
+  Rectangle {
     anchors.fill: parent
-    layer.enabled: true
-    layer.smooth: true
-    layer.effect: MultiEffect {
-      maskEnabled: true
-      maskSource: maskShape
-      maskThresholdMin: 0.3
-      maskSpreadAtMin: 0.3
-    }
-
-    Image {
-      anchors.fill: parent
-      source: sliceItem.nearby && sliceItem.wallpaperData ? ("file://" + sliceItem.wallpaperData.path) : ""
-      fillMode: Image.PreserveAspectCrop
-      asynchronous: true
-      cache: true
-      sourceSize.width: sliceItem.selected ? 960 : 280
-    }
-
-    Rectangle {
-      anchors.fill: parent
-      color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, sliceItem.selected ? 0.0 : 0.45)
-    }
-  }
-
-  Shape {
-    anchors.fill: parent
-    antialiasing: true
-    preferredRendererType: Shape.CurveRenderer
-    ShapePath {
-      fillColor: "transparent"
-      strokeColor: sliceItem.selected ? Theme.primary : Theme.outlineVariant
-      strokeWidth: sliceItem.selected ? 3 : 1
-      startX: sliceItem.topLeft
-      startY: 0
-      PathLine { x: sliceItem.topRight; y: 0 }
-      PathLine { x: sliceItem.bottomRight; y: sliceItem.height }
-      PathLine { x: sliceItem.bottomLeft; y: sliceItem.height }
-      PathLine { x: sliceItem.topLeft; y: 0 }
-    }
+    color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, sliceItem.selected ? 0.0 : 0.42)
   }
 
   MouseArea {

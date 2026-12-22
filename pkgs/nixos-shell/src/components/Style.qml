@@ -5,10 +5,10 @@ import "../services"
 QtObject {
   id: root
 
-  readonly property int barHeight: 38
+  readonly property int barHeight: SettingsService.barHeight
   readonly property int barMarginHorizontal: 0
   readonly property int barMarginTop: 0
-  readonly property int pillHeight: 30
+  readonly property int pillHeight: Math.max(26, barHeight - 8)
   readonly property int pillRadius: 15
   readonly property int chipRadius: 12
   readonly property int cardRadius: 16
@@ -17,22 +17,22 @@ QtObject {
   readonly property int spacingMd: 10
   readonly property int spacingLg: 14
 
-  // ii rounding tokens
+  // ii rounding tokens (flat screen edges per design; window rounding configurable)
   readonly property int roundingXs: Theme.roundingXs
   readonly property int roundingSm: Theme.roundingSm
   readonly property int roundingMd: Theme.roundingMd
   readonly property int roundingLg: Theme.roundingLg
   readonly property int roundingXl: Theme.roundingXl
   readonly property int roundingFull: Theme.roundingFull
-  readonly property int screenRounding: Theme.screenRounding
-  readonly property int windowRounding: Theme.windowRounding
+  readonly property int screenRounding: 0
+  readonly property int windowRounding: SettingsService.rounding
 
-  readonly property string fontFamily: "sans-serif"
-  readonly property string monoFamily: "monospace"
+  readonly property string fontFamily: "Inter"
+  readonly property string monoFamily: "JetBrainsMono Nerd Font"
   readonly property string iconMaterial: "Material Symbols Rounded"
   readonly property int fontSizeSm: 11
   readonly property int fontSizeBody: 12
-  readonly property int fontSizeIcon: 14
+  readonly property int fontSizeIcon: 16
 
   // Motion & animation tokens
   readonly property int colorTransitionMs: 260

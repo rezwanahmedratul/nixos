@@ -5,10 +5,9 @@ import "../../services"
 
 Rectangle {
   implicitHeight: slidersCol.implicitHeight + Style.spacingMd * 2
-  radius: Style.cardRadius
+  radius: Style.roundingLg
   color: Theme.surfaceContainerLow
-  border.width: 1
-  border.color: Theme.outlineVariant
+  border.width: 0
 
   Column {
     id: slidersCol

@@ -6,10 +6,9 @@ import "../../services"
 
 Rectangle {
   implicitHeight: notifCol.implicitHeight + Style.spacingMd * 2
-  radius: Style.cardRadius
+  radius: Style.roundingLg
   color: Theme.surfaceContainerLow
-  border.width: 1
-  border.color: ShellState.notificationsOpen ? Theme.primary : Theme.outlineVariant
+  border.width: 0
 
   Column {
     id: notifCol
@@ -53,7 +52,7 @@ Rectangle {
 
       IconButton {
         visible: NotificationService.historyCount > 0
-        iconText: "󰎟"
+        iconText: "clear_all"
         labelText: "Clear"
         horizontalPadding: 8
         onClicked: NotificationService.clearHistory()
@@ -89,10 +88,9 @@ Rectangle {
 
         width: notifCol.width
         implicitHeight: histCardCol.implicitHeight + Style.spacingSm * 2
-        radius: Style.chipRadius
+        radius: Style.roundingMd
         color: Theme.surfaceContainer
-        border.width: 1
-        border.color: urgency === 2 ? Theme.error : Theme.outlineVariant
+        border.width: 0
 
         Column {
           id: histCardCol
@@ -116,7 +114,7 @@ Rectangle {
             }
 
             IconButton {
-              iconText: "󰅖"
+              iconText: "close"
               iconPixelSize: 12
               horizontalPadding: 4
               onClicked: NotificationService.dismissHistoryItem(histCard.notifId)

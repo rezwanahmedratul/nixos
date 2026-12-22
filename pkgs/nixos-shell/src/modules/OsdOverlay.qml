@@ -32,22 +32,20 @@ PanelWindow {
     implicitHeight: 48
     implicitWidth: osdRow.implicitWidth + Style.spacingLg * 2
     radius: height / 2
-    color: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.95)
-    border.width: 1
-    border.color: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.8)
+    color: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.96)
+    border.width: 0
 
     Row {
       id: osdRow
       anchors.centerIn: parent
       spacing: Style.spacingMd
 
-      Text {
+      MaterialSymbol {
         anchors.verticalCenter: parent.verticalCenter
         text: OsdService.icon
-        textFormat: Text.PlainText
         color: Theme.primary
-        font.family: Style.monoFamily
-        font.pixelSize: 20
+        iconSize: 22
+        fill: 1
       }
 
       Rectangle {

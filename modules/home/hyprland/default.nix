@@ -11,7 +11,11 @@
   softwareRender = hostCtx.hardware.vm.softwareRender;
   noHardwareCursors = hostCtx.hardware.gpu.noHardwareCursors;
   defaultTerminal = hostCtx.terminal.default;
-  wallpaperDir = hostCtx.theme.wallpaperDir;
+  fallbackWallpaperDir = hostCtx.theme.wallpaperDir;
+  writableWallpaperDir =
+    if hostCtx.theme.writableWallpaperDir != null
+    then hostCtx.theme.writableWallpaperDir
+    else "${config.home.homeDirectory}/nixos-desktop/wallpaper";
   powerBackend = hostCtx.power.backend;
 
   nixosHyprVars = {
@@ -32,7 +36,11 @@
     quickshellBin = "${pkgs.quickshell}/bin/quickshell";
     desktopShellPath = "${pkgs.nixos-shell}/share/nixos-desktop/shell";
     nixosThemeBin = "${pkgs.nixos-theme}/bin/nixos-theme";
-    wallpaperDir = wallpaperDir;
+    wallpaperDir = writableWallpaperDir;
+    fallbackWallpaperDir = fallbackWallpaperDir;
+    curlBin = "${pkgs.curl}/bin/curl";
+    zenityBin = "${pkgs.zenity}/bin/zenity";
+    ydotoolBin = "${pkgs.ydotool}/bin/ydotool";
     powerBackend = powerBackend;
   };
 in {

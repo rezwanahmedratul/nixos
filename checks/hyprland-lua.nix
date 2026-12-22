@@ -147,10 +147,10 @@
     -- Verify core config invariants
     assert(state.config.misc and state.config.misc.disable_autoreload == true, "misc.disable_autoreload must be true")
     assert(state.config.general and state.config.general.gaps_in == 4, "general.gaps_in must be 4")
-    assert(state.config.general.gaps_out == 5, "general.gaps_out must be 5")
-    assert(state.config.general.border_size == 1, "general.border_size must be 1")
+    assert(state.config.general.gaps_out == 4, "general.gaps_out must be 4")
+    assert(state.config.general.border_size == 0, "general.border_size must be 0")
     assert(state.config.general.layout == "dwindle", "general.layout must be dwindle")
-    assert(state.config.decoration and state.config.decoration.rounding == 18, "decoration.rounding must be 18")
+    assert(state.config.decoration and state.config.decoration.rounding == 12, "decoration.rounding must be 12")
     assert(state.config.decoration.rounding_power == 2.5, "decoration.rounding_power must be 2.5")
     assert(state.config.decoration.active_opacity == 1.0, "decoration.active_opacity must be 1.0")
     assert(state.config.decoration.inactive_opacity == 1.0, "decoration.inactive_opacity must be 1.0")
@@ -356,7 +356,7 @@
       "SUPER+RETURN", "SUPER+B", "SUPER+F", "SUPER+Y",
       "CTRL+SUPER+L", "ALT+SPACE", "SHIFT+SUPER+RETURN",
       "SUPER+ESCAPE", "SUPER+V", "SUPER+E", "SUPER+TAB",
-      "SUPER+C", "SUPER+M", "SHIFT+SUPER+N", "SHIFT+SUPER+W",
+      "SUPER+C", "SUPER+COMMA", "SUPER+M", "SHIFT+SUPER+N", "SHIFT+SUPER+W",
       "CTRL+SUPER+W", "CTRL+SUPER+I", "CTRL+SUPER+K",
       "CAPS_LOCK",
       "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE",
@@ -417,6 +417,8 @@
       ["nixos-overview"] = false,
       ["nixos-keybinds"] = false,
       ["nixos-session"] = false,
+      ["nixos-weather"] = false,
+      ["nixos-osk"] = false,
     }
     for _, r in ipairs(state.layer_rules) do
       if r.no_anim == true then has_selection_no_anim = true end

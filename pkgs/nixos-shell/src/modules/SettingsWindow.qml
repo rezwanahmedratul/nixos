@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import "../components"
@@ -46,6 +45,7 @@ FloatingWindow {
   }
 
   component SettingToggleRow: RowLayout {
+    id: toggleRow
     property string title: ""
     property string subtitle: ""
     property bool checked: false
@@ -59,7 +59,7 @@ FloatingWindow {
       spacing: 2
 
       Text {
-        text: parent.parent.title
+        text: toggleRow.title
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
@@ -68,8 +68,8 @@ FloatingWindow {
       }
 
       Text {
-        visible: parent.parent.subtitle !== ""
-        text: parent.parent.subtitle
+        visible: toggleRow.subtitle !== ""
+        text: toggleRow.subtitle
         textFormat: Text.PlainText
         color: Theme.fgSurfaceVariant
         font.family: Style.fontFamily
@@ -79,7 +79,7 @@ FloatingWindow {
 
     Rectangle {
       id: swTrack
-      property bool on: parent.checked
+      property bool on: toggleRow.checked
       Layout.preferredWidth: 50
       Layout.preferredHeight: 28
       radius: 14
@@ -108,12 +108,13 @@ FloatingWindow {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: parent.parent.toggled(!parent.parent.checked)
+        onClicked: toggleRow.toggled(!toggleRow.checked)
       }
     }
   }
 
   component SettingStepperRow: RowLayout {
+    id: stepRow
     property string title: ""
     property string subtitle: ""
     property int value: 0
@@ -131,7 +132,7 @@ FloatingWindow {
       spacing: 2
 
       Text {
-        text: parent.parent.title
+        text: stepRow.title
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
@@ -140,8 +141,8 @@ FloatingWindow {
       }
 
       Text {
-        visible: parent.parent.subtitle !== ""
-        text: parent.parent.subtitle
+        visible: stepRow.subtitle !== ""
+        text: stepRow.subtitle
         textFormat: Text.PlainText
         color: Theme.fgSurfaceVariant
         font.family: Style.fontFamily
@@ -157,10 +158,7 @@ FloatingWindow {
         iconPixelSize: 16
         baseColor: Theme.surfaceContainerHigh
         hoverColor: Theme.surfaceContainerHighest
-        onClicked: {
-          const p = parent.parent
-          p.valueEdited(Math.max(p.minValue, p.value - p.step))
-        }
+        onClicked: stepRow.valueEdited(Math.max(stepRow.minValue, stepRow.value - stepRow.step))
       }
 
       Rectangle {
@@ -171,7 +169,7 @@ FloatingWindow {
 
         Text {
           anchors.centerIn: parent
-          text: String(parent.parent.parent.value) + parent.parent.parent.unit
+          text: String(stepRow.value) + stepRow.unit
           textFormat: Text.PlainText
           color: Theme.fgSurface
           font.family: Style.monoFamily
@@ -185,10 +183,7 @@ FloatingWindow {
         iconPixelSize: 16
         baseColor: Theme.surfaceContainerHigh
         hoverColor: Theme.surfaceContainerHighest
-        onClicked: {
-          const p = parent.parent
-          p.valueEdited(Math.min(p.maxValue, p.value + p.step))
-        }
+        onClicked: stepRow.valueEdited(Math.min(stepRow.maxValue, stepRow.value + stepRow.step))
       }
     }
   }

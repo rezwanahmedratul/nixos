@@ -13,7 +13,7 @@ Item {
   signal moved(real nextValue)
   signal iconClicked()
 
-  implicitHeight: 32
+  implicitHeight: 38
   opacity: interactive ? 1.0 : 0.45
 
   Row {
@@ -24,6 +24,7 @@ Item {
       id: iconBtn
       anchors.verticalCenter: parent.verticalCenter
       iconText: root.iconText
+      iconPixelSize: 20
       horizontalPadding: 6
       baseColor: "transparent"
       hoverColor: root.iconClickable
@@ -38,38 +39,38 @@ Item {
       id: trackContainer
       anchors.verticalCenter: parent.verticalCenter
       width: Math.max(80, root.width - iconBtn.width - readoutLbl.width - Style.spacingSm * 2)
-      height: 24
+      height: 30
 
       Rectangle {
         id: track
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 8
-        radius: 4
+        height: 22
+        radius: height / 2
         color: Theme.surfaceContainerHighest
+        clip: true
 
         Rectangle {
-          width: Math.max(0, Math.min(parent.width, parent.width * Math.max(0.0, Math.min(1.0, root.value))))
+          width: Math.max(height, Math.min(parent.width, parent.width * Math.max(0.0, Math.min(1.0, root.value))))
           height: parent.height
-          radius: 4
+          radius: height / 2
           color: Theme.primary
 
           Behavior on width {
             enabled: !dragArea.pressed
             NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
           }
-        }
 
-        Rectangle {
-          readonly property real clamped: Math.max(0.0, Math.min(1.0, root.value))
-          x: Math.max(0, Math.min(parent.width - width, clamped * parent.width - width / 2))
-          anchors.verticalCenter: parent.verticalCenter
-          width: 14
-          height: 14
-          radius: 7
-          color: Theme.fgPrimary
-          border.width: 2
-          border.color: Theme.primary
+          Rectangle {
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            width: 4
+            height: 4
+            radius: 2
+            color: Theme.fgPrimary
+            opacity: root.value > 0.08 ? 0.75 : 0.0
+          }
         }
       }
 

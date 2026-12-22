@@ -38,36 +38,43 @@ QtObject {
       id: "lock",
       name: "Lock Screen",
       subtitle: "Lock the active Wayland session",
-      icon: "󰌾",
+      icon: "lock",
       keywords: "lock screen session security"
     },
     {
       id: "suspend",
       name: "Suspend",
       subtitle: "Lock session and suspend to RAM",
-      icon: "󰤄",
+      icon: "bedtime",
       keywords: "suspend sleep standby"
     },
     {
       id: "reboot",
       name: "Reboot",
       subtitle: "Restart the system",
-      icon: "󰜉",
+      icon: "restart_alt",
       keywords: "reboot restart"
     },
     {
       id: "poweroff",
       name: "Power Off",
       subtitle: "Shut down the system",
-      icon: "󰐥",
+      icon: "power_settings_new",
       keywords: "poweroff shutdown halt off"
     },
     {
       id: "logout",
       name: "Logout",
       subtitle: "Exit Hyprland session cleanly",
-      icon: "󰍃",
+      icon: "logout",
       keywords: "logout exit hyprland session"
+    },
+    {
+      id: "settings",
+      name: "Desktop Settings",
+      subtitle: "Appearance, bar, wallpaper, weather, and Hyprland options",
+      icon: "settings",
+      keywords: "settings preferences config theme bar wallpaper"
     }
   ]
 
@@ -143,6 +150,10 @@ QtObject {
     }
     if (action.id === "logout") {
       HyprlandService.exitSession()
+      return true
+    }
+    if (action.id === "settings") {
+      ShellState.settingsOpen = true
       return true
     }
     return false

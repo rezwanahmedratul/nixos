@@ -55,7 +55,7 @@
     theme = {
       wallpaper = lib.mkOption {
         type = lib.types.either lib.types.path lib.types.str;
-        default = "${../../assets/wallpapers}/tree.png";
+        default = "${../../wallpaper}/tree.png";
         description = "Initial Declarative Layer seed wallpaper path for the Runtime Layer.";
       };
 
@@ -86,8 +86,14 @@
 
       wallpaperDir = lib.mkOption {
         type = lib.types.either lib.types.path lib.types.str;
-        default = ../../assets/wallpapers;
-        description = "Directory of wallpapers available to the Desktop Shell wallpaper picker.";
+        default = ../../wallpaper;
+        description = "Bundled read-only fallback directory of wallpapers inside the repo.";
+      };
+
+      writableWallpaperDir = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Live writable wallpaper directory path used by the Desktop Shell for Add/Delete/Apply (defaults to ~/nixos-desktop/wallpaper).";
       };
 
       sddmWallpaper = lib.mkOption {

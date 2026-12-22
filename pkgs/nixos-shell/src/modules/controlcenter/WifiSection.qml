@@ -15,10 +15,9 @@ Rectangle {
 
   visible: expanded && SystemStatusService.wifiAvailable
   implicitHeight: wifiListCol.implicitHeight + Style.spacingMd * 2
-  radius: Style.cardRadius
+  radius: Style.roundingLg
   color: Theme.surfaceContainerLow
-  border.width: 1
-  border.color: Theme.outlineVariant
+  border.width: 0
 
   onVisibleChanged: {
     if (!visible) {
@@ -47,7 +46,7 @@ Rectangle {
       }
       IconButton {
         visible: SystemStatusService.wifiEnabled
-        iconText: "󰑐"
+        iconText: "refresh"
         labelText: SystemStatusService.wifiScanning ? "Scanning" : "Scan"
         active: SystemStatusService.wifiScanning
         onClicked: SystemStatusService.setWifiScanning(!SystemStatusService.wifiScanning)
@@ -86,12 +85,10 @@ Rectangle {
             anchors.rightMargin: Style.spacingSm
             spacing: Style.spacingSm
 
-            Text {
-              text: wifiRowCol.modelData.connected ? "󰤨" : "󰤥"
-              textFormat: Text.PlainText
+            MaterialSymbol {
+              text: wifiRowCol.modelData.connected ? "wifi" : "wifi_2_bar"
               color: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.primary
-              font.family: Style.monoFamily
-              font.pixelSize: Style.fontSizeIcon
+              iconSize: Style.fontSizeIcon
             }
 
             Text {

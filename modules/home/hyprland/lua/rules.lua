@@ -97,6 +97,14 @@ hl.window_rule({
 })
 
 hl.window_rule({
+  name = "desktop-settings",
+  match = { title = "^(Desktop Settings)$" },
+  float = true,
+  center = true,
+  size = "960 660",
+})
+
+hl.window_rule({
   name = "steam-main",
   match = { class = "^([Ss]team)$", title = "^([Ss]team)$" },
   float = true,
@@ -141,6 +149,8 @@ local nixos_blur_layers = {
   "nixos-bar",
   "nixos-media-controls",
   "nixos-control-center",
+  "nixos-weather",
+  "nixos-osk",
   "nixos-toasts",
   "nixos-osd",
   "nixos-launcher",

@@ -1,10 +1,4 @@
-local cfg = NIXOS_HYPR or {}
-
-hl.config({
-  animations = {
-    enabled = cfg.animationsEnable ~= false,
-  },
-})
+-- animations.enabled is owned by nixos.settings (supports Runtime Layer overrides)
 
 -- Illogical Impulse (ii) springy spatial + Material 3 easing curves
 hl.curve("expressiveFastSpatial",    { type = "bezier", points = { { 0.42, 1.67 }, { 0.21, 0.90 } } })

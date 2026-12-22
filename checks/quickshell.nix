@@ -40,14 +40,15 @@ in
         test -d "${shellRoot}/services"
         test -d "${shellRoot}/modules"
         test -d "${shellRoot}/components"
-        for svc in Theme BarService ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService TodoService PomodoroService; do
+        for svc in Theme BarService ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService TodoService PomodoroService SettingsService WeatherService OskService; do
           test -f "${shellRoot}/services/$svc.qml"
         done
-        for mod in BackdropCanvas LockView TopBar ScreenCorners MediaControls NotificationToasts OsdOverlay KeybindsModal ReloadPopup SessionScreen \
+        for mod in BackdropCanvas LockView TopBar WeatherPopup OnScreenKeyboard SettingsWindow MediaControls NotificationToasts OsdOverlay KeybindsModal ReloadPopup SessionScreen \
           controlcenter/ControlCenter controlcenter/CalendarSection controlcenter/PomodoroSection controlcenter/TodoSection controlcenter/VolumeMixerSection \
           launcher/LauncherModal wallpaper/WallpaperPicker overview/WindowOverview; do
           test -f "${shellRoot}/modules/$mod.qml"
         done
+        test ! -e "${shellRoot}/modules/ScreenCorners.qml"
         test -f "${shellRoot}/components/MaterialSymbol.qml"
         for subdir in controlcenter launcher wallpaper overview; do
           test -d "${shellRoot}/modules/$subdir"
@@ -572,6 +573,21 @@ in
         # Verify nixos-theme runs preserved barTransparent in state.json
         jq -e '.barTransparent == true' "$STATE_JSON" >/dev/null || { echo "FAIL nixos-theme clobbered barTransparent: $(cat "$STATE_JSON")" >&2; exit 1; }
         qs_ipc bar status | jq -e '.transparent == true and .hasOverride == true' >/dev/null
+
+        # Exercise Settings, Weather, and OSK IPC handlers (including reset restoring declarative bar default)
+        qs_ipc settings status | jq -e '.borderSize == 0 and .rounding == 12 and .gapsIn == 4 and .gapsOut == 4 and .open == false' >/dev/null
+        test "$(qs_ipc settings toggle)" = "true"
+        test "$(qs_ipc settings set rounding 16)" = "ok"
+        qs_ipc settings status | jq -e '.rounding == 16 and .hasOverrides == true' >/dev/null
+        test "$(qs_ipc settings reset)" = "ok"
+        qs_ipc settings status | jq -e '.rounding == 12 and .hasOverrides == false' >/dev/null
+        qs_ipc bar status | jq -e '.transparent == false' >/dev/null
+        test "$(qs_ipc settings close)" = "false"
+        test "$(qs_ipc weather toggle)" = "true"
+        test "$(qs_ipc weather close)" = "false"
+        qs_ipc weatherData status | jq -e 'has("hasData") and has("icon") and has("temp")' >/dev/null
+        test "$(qs_ipc osk toggle)" = "true"
+        test "$(qs_ipc osk close)" = "false"
 
         # Ensure zero QML runtime errors or criticals in log (ignore expected sandbox missing daemons)
         if grep -vE 'quickshell\.service\.pipewire\.loop|quickshell\.network: Network will not work' "$QS_LOG" \

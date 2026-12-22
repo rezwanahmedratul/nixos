@@ -18,10 +18,10 @@ QtObject {
   signal brightnessChangedOsd(int percent)
 
   function iconGlyph() {
-    if (!available) return "󰃞"
-    if (percent <= 25) return "󰃞"
-    if (percent <= 65) return "󰃟"
-    return "󰃠"
+    if (!available) return "brightness_low"
+    if (percent <= 25) return "brightness_low"
+    if (percent <= 65) return "brightness_medium"
+    return "brightness_high"
   }
 
   function refresh(emitOsd) {

@@ -34,14 +34,13 @@ Rectangle {
     anchors.centerIn: parent
     spacing: root.iconText !== "" && root.labelText !== "" ? 5 : 0
 
-    Text {
+    MaterialSymbol {
       visible: root.iconText !== ""
       anchors.verticalCenter: parent.verticalCenter
       text: root.iconText
-      textFormat: Text.PlainText
       color: root.contentColor
-      font.family: Style.monoFamily
-      font.pixelSize: Style.fontSizeIcon
+      iconSize: Style.fontSizeIcon
+      fill: root.active ? 1 : 0
     }
 
     Text {

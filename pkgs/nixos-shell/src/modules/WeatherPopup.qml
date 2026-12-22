@@ -161,6 +161,7 @@ PanelWindow {
             ]
 
             delegate: Rectangle {
+              id: metricTile
               required property var modelData
               Layout.fillWidth: true
               implicitHeight: 52
@@ -175,7 +176,7 @@ PanelWindow {
 
                 MaterialSymbol {
                   anchors.verticalCenter: parent.verticalCenter
-                  text: modelData.icon
+                  text: metricTile.modelData.icon
                   iconSize: 18
                   color: Theme.primary
                 }
@@ -185,7 +186,7 @@ PanelWindow {
                   spacing: 1
 
                   Text {
-                    text: modelData.label
+                    text: metricTile.modelData.label
                     textFormat: Text.PlainText
                     color: Theme.fgSurfaceVariant
                     font.family: Style.fontFamily
@@ -193,7 +194,7 @@ PanelWindow {
                   }
 
                   Text {
-                    text: modelData.val
+                    text: metricTile.modelData.val
                     textFormat: Text.PlainText
                     color: Theme.fgSurface
                     font.family: Style.fontFamily

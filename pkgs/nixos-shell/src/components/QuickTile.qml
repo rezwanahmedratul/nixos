@@ -15,14 +15,13 @@ Rectangle {
   signal clicked()
   signal expandClicked()
 
-  implicitHeight: 54
-  radius: Style.cardRadius
+  implicitHeight: 60
+  radius: Style.roundingLg
   opacity: interactive ? 1.0 : 0.45
   color: active
     ? (mainHover.hovered ? Qt.lighter(Theme.primaryContainer, 1.08) : Theme.primaryContainer)
     : (mainHover.hovered ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh)
-  border.width: 1
-  border.color: active ? Theme.primary : Theme.outlineVariant
+  border.width: 0
 
   Behavior on color {
     enabled: Theme.animateColors
@@ -44,13 +43,12 @@ Rectangle {
         anchors.fill: parent
         spacing: Style.spacingSm
 
-        Text {
+        MaterialSymbol {
           anchors.verticalCenter: parent.verticalCenter
           text: root.iconText
-          textFormat: Text.PlainText
           color: root.active ? Theme.fgPrimaryContainer : Theme.primary
-          font.family: Style.monoFamily
-          font.pixelSize: 18
+          iconSize: 20
+          fill: root.active ? 1 : 0
         }
 
         Column {
@@ -99,7 +97,7 @@ Rectangle {
       id: expandBtn
       visible: root.expandable
       anchors.verticalCenter: parent.verticalCenter
-      iconText: root.expanded ? "󰅃" : "󰅀"
+      iconText: root.expanded ? "expand_less" : "expand_more"
       horizontalPadding: 6
       contentColor: root.active ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
       onClicked: {

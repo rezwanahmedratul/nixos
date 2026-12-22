@@ -9,6 +9,7 @@ Row {
   signal filterEdited(string nextFilter)
   signal stepSelectionRequested(int delta)
   signal applyRequested()
+  signal deleteRequested()
   signal focusStageRequested()
 
   function clearAndFocusSearch() {
@@ -19,11 +20,12 @@ Row {
   spacing: Style.spacingSm
 
   PillSurface {
-    width: 340
-    height: 38
-    radius: 19
-    fillColor: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.94)
-    strokeColor: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
+    width: 300
+    height: 40
+    radius: 20
+    fillColor: Theme.surfaceContainerHigh
+    strokeWidth: searchInput.activeFocus ? 1 : 0
+    strokeColor: Theme.primary
 
     Row {
       anchors.fill: parent
@@ -31,17 +33,15 @@ Row {
       anchors.rightMargin: 10
       spacing: 8
 
-      Text {
+      MaterialSymbol {
         anchors.verticalCenter: parent.verticalCenter
-        text: "󰸉"
-        textFormat: Text.PlainText
+        text: "search"
+        iconSize: 18
         color: Theme.primary
-        font.family: Style.monoFamily
-        font.pixelSize: 15
       }
 
       Item {
-        width: parent.width - 52
+        width: parent.width - 56
         height: parent.height
 
         Text {
@@ -69,11 +69,8 @@ Row {
 
           Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Escape) {
-              if (text.length > 0) {
-                text = ""
-              } else {
-                ShellState.wallpaperOpen = false
-              }
+              if (text.length > 0) text = ""
+              else ShellState.wallpaperOpen = false
               event.accepted = true
             } else if (event.key === Qt.Key_Left && (text.length === 0 || (event.modifiers & Qt.ControlModifier))) {
               controlsRow.stepSelectionRequested(-1)
@@ -95,7 +92,8 @@ Row {
       IconButton {
         visible: searchInput.text.length > 0
         anchors.verticalCenter: parent.verticalCenter
-        iconText: "󰅖"
+        iconText: "close"
+        iconPixelSize: 16
         horizontalPadding: 4
         onClicked: searchInput.text = ""
       }
@@ -103,33 +101,49 @@ Row {
   }
 
   PillSurface {
-    height: 38
-    radius: 19
-    implicitWidth: quickRow.implicitWidth + 16
-    fillColor: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.94)
+    height: 40
+    radius: 20
+    implicitWidth: quickRow.implicitWidth + 12
+    fillColor: Theme.surfaceContainerHigh
 
     Row {
       id: quickRow
       anchors.centerIn: parent
-      spacing: 4
+      spacing: 2
 
       IconButton {
-        iconText: Theme.isDarkMode ? "󰖔" : "󰖨"
+        iconText: "add_photo_alternate"
+        labelText: "Add"
+        horizontalPadding: 10
+        baseColor: Theme.primaryContainer
+        contentColor: Theme.fgPrimaryContainer
+        onClicked: WallpaperService.addWallpaperInteractive()
+      }
+
+      IconButton {
+        visible: WallpaperService.isWritable && WallpaperService.wallpapers.length > 0
+        iconText: "delete"
+        horizontalPadding: 8
+        contentColor: Theme.error
+        onClicked: controlsRow.deleteRequested()
+      }
+
+      IconButton {
+        iconText: Theme.isDarkMode ? "dark_mode" : "light_mode"
         labelText: Theme.isDarkMode ? "Dark" : "Light"
-        active: true
         horizontalPadding: 10
         onClicked: Theme.toggleMode()
       }
 
       IconButton {
-        iconText: "󰏘"
+        iconText: "palette"
         labelText: Theme.scheme
         horizontalPadding: 10
         onClicked: Theme.cycleScheme(1)
       }
 
       IconButton {
-        iconText: "󰄄"
+        iconText: "animation"
         labelText: Theme.transitionKind
         horizontalPadding: 10
         onClicked: {
@@ -140,7 +154,7 @@ Row {
       }
 
       IconButton {
-        iconText: "󰅖"
+        iconText: "close"
         horizontalPadding: 8
         onClicked: ShellState.wallpaperOpen = false
       }

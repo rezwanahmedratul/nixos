@@ -105,8 +105,8 @@ PanelWindow {
         spacing: 6
 
         Rectangle {
-          width: 40
-          height: 40
+          Layout.preferredWidth: 40
+          Layout.preferredHeight: 40
           radius: Style.roundingMd
           color: SettingsService.oskPinned ? Theme.primaryContainer : Theme.surfaceContainerHigh
 
@@ -126,8 +126,8 @@ PanelWindow {
         }
 
         Rectangle {
-          width: 40
-          height: 40
+          Layout.preferredWidth: 40
+          Layout.preferredHeight: 40
           radius: Style.roundingMd
           color: Theme.surfaceContainerHigh
 
@@ -154,12 +154,13 @@ PanelWindow {
           model: oskWin.rows
 
           delegate: Row {
+            id: rowDelegate
             required property var modelData
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 6
 
             Repeater {
-              model: modelData
+              model: rowDelegate.modelData
 
               delegate: Rectangle {
                 id: keyBtn

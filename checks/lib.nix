@@ -45,7 +45,7 @@
   sddmOverrideCfg =
     (mkHostOverride [
       {
-        nixos.theme.sddmWallpaper = lib.mkForce ../assets/wallpapers/moon.png;
+        nixos.theme.sddmWallpaper = lib.mkForce ../wallpaper/moon.png;
       }
     ]).config;
 

@@ -214,7 +214,7 @@ Rectangle {
 
             SliderRow {
               width: parent.width
-              iconText: streamCard.isMuted ? "󰝟" : "󰕾"
+              iconText: streamCard.isMuted ? "volume_off" : "volume_up"
               iconClickable: true
               interactive: streamCard.hasAudio
               value: streamCard.isMuted ? 0.0 : streamCard.vol

@@ -35,6 +35,7 @@ exec_bind(mod .. " + V", shell_ipc("launcher", "clipboard"), "Clipboard History"
 exec_bind(mod .. " + E", shell_ipc("launcher", "emoji"), "Emoji Picker")
 exec_bind(mod .. " + TAB", shell_ipc("overview", "toggle"), "Window Overview")
 exec_bind(mod .. " + C", shell_ipc("controlCenter", "toggle"), "Control Center")
+exec_bind(mod .. " + COMMA", shell_ipc("settings", "toggle"), "Desktop Settings")
 exec_bind(mod .. " + M", shell_ipc("notifications", "toggle"), "Notifications")
 exec_bind(mod .. " + SHIFT + N", shell_ipc("notifications", "toggleDnd"), "Toggle Do Not Disturb")
 exec_bind(mod .. " + SHIFT + W", shell_ipc("wallpaper", "toggle"), "Wallpaper Picker")

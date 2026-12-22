@@ -68,10 +68,10 @@ QtObject {
   }
 
   function audioIcon() {
-    if (!hasAudio || muted || volumePercent === 0) return "󰖁"
-    if (volumePercent < 35) return "󰕿"
-    if (volumePercent < 70) return "󰖀"
-    return "󰕾"
+    if (!hasAudio || muted || volumePercent === 0) return "volume_off"
+    if (volumePercent < 35) return "volume_mute"
+    if (volumePercent < 70) return "volume_down"
+    return "volume_up"
   }
 
   // Network via Quickshell.Networking
@@ -166,9 +166,9 @@ QtObject {
   }
 
   function networkIcon() {
-    if (ethernetConnected) return "󰈀"
-    if (wifiConnected) return "󰤨"
-    if (wifiEnabled) return "󰤯"
-    return "󰤭"
+    if (ethernetConnected) return "lan"
+    if (wifiConnected) return "wifi"
+    if (wifiEnabled) return "wifi_find"
+    return "wifi_off"
   }
 }

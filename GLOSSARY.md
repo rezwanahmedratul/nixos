@@ -13,7 +13,7 @@ A reusable GPU and platform hardware stack (`intel`, `amd`, `nvidia`, `nvidia-la
 _Avoid_: Preset, flavor, mode
 
 **Desktop Shell**:
-The unified Quickshell QML layer providing the bar, control center, notifications, OSD, launcher, wallpaper picker, lockscreen, and window overview.
+The unified Quickshell QML layer providing the bar, Quick Settings / notification drawer, settings window, weather, on-screen keyboard, notifications, OSD, launcher, wallpaper picker, lockscreen, and window overview.
 _Avoid_: Bar, status bar, widget suite, panel
 
 **Theme Engine**:

@@ -11,10 +11,9 @@ Rectangle {
 
   visible: expanded && BluetoothService.available
   implicitHeight: btListCol.implicitHeight + Style.spacingMd * 2
-  radius: Style.cardRadius
+  radius: Style.roundingLg
   color: Theme.surfaceContainerLow
-  border.width: 1
-  border.color: Theme.outlineVariant
+  border.width: 0
 
   Column {
     id: btListCol
@@ -35,7 +34,7 @@ Rectangle {
       }
       IconButton {
         visible: BluetoothService.enabled
-        iconText: "󰂰"
+        iconText: "bluetooth_searching"
         labelText: BluetoothService.discovering ? "Scanning" : "Scan"
         active: BluetoothService.discovering
         onClicked: BluetoothService.setDiscovering(!BluetoothService.discovering)
@@ -70,12 +69,10 @@ Rectangle {
           anchors.rightMargin: Style.spacingSm
           spacing: Style.spacingSm
 
-          Text {
-            text: btRow.modelData.connected ? "󰂱" : "󰂯"
-            textFormat: Text.PlainText
+          MaterialSymbol {
+            text: btRow.modelData.connected ? "bluetooth_connected" : "bluetooth"
             color: btRow.modelData.connected ? Theme.fgPrimaryContainer : Theme.primary
-            font.family: Style.monoFamily
-            font.pixelSize: Style.fontSizeIcon
+            iconSize: Style.fontSizeIcon
           }
 
           Text {

@@ -57,9 +57,9 @@ QtObject {
   }
 
   function iconGlyph() {
-    if (!available || !enabled) return "󰂲"
-    if (connectedCount > 0) return "󰂱"
-    return "󰂯"
+    if (!available || !enabled) return "bluetooth_disabled"
+    if (connectedCount > 0) return "bluetooth_connected"
+    return "bluetooth"
   }
 
   function toggleAdapter() {

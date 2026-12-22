@@ -51,8 +51,9 @@ in {
     };
 
     theme = {
-      wallpaper = toString (theme.wallpaper or "${../../assets/wallpapers}/tree.png");
-      wallpaperDir = toString (theme.wallpaperDir or ../../assets/wallpapers);
+      wallpaper = toString (theme.wallpaper or "${../../wallpaper}/tree.png");
+      wallpaperDir = toString (theme.wallpaperDir or ../../wallpaper);
+      writableWallpaperDir = theme.writableWallpaperDir or null;
       mode = theme.mode or "dark";
       scheme = theme.scheme or "tonal-spot";
     };

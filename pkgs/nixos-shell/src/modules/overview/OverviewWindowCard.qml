@@ -198,13 +198,11 @@ Item {
     radius: 9
     color: closeMouse.containsMouse ? Theme.error : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.85)
 
-    Text {
+    MaterialSymbol {
       anchors.centerIn: parent
-      text: "󰅖"
-      textFormat: Text.PlainText
+      text: "close"
       color: closeMouse.containsMouse ? Theme.fgError : Theme.fgSurface
-      font.family: Style.monoFamily
-      font.pixelSize: 10
+      iconSize: 12
     }
 
     MouseArea {

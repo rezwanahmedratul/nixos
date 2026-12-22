@@ -12,15 +12,15 @@ Column {
   signal toggleWifiExpand()
   signal toggleBtExpand()
 
-  spacing: Style.spacingSm
+  spacing: 8
 
-  readonly property int tileWidth: Math.floor((width - Style.spacingSm) / 2)
+  readonly property int tileWidth: Math.floor((width - 8) / 2)
 
   Grid {
     width: root.width
     columns: 2
-    columnSpacing: Style.spacingSm
-    rowSpacing: Style.spacingSm
+    columnSpacing: 8
+    rowSpacing: 8
 
     QuickTile {
       width: root.tileWidth
@@ -50,29 +50,38 @@ Column {
 
     QuickTile {
       width: root.tileWidth
-      iconText: ShellState.dndEnabled ? "󰂛" : "󰂚"
+      iconText: ShellState.dndEnabled ? "do_not_disturb_on" : "notifications"
       titleText: "Do Not Disturb"
-      subtitleText: ShellState.dndEnabled ? "Toasts silenced" : "Alerts active"
+      subtitleText: ShellState.dndEnabled ? "Silenced" : "Active"
       active: ShellState.dndEnabled
       onClicked: ShellState.dndEnabled = !ShellState.dndEnabled
     }
 
     QuickTile {
       width: root.tileWidth
-      iconText: ShellState.stayAwake ? "󰅶" : "󰒲"
+      iconText: ShellState.stayAwake ? "coffee" : "bedtime"
       titleText: "Stay Awake"
-      subtitleText: ShellState.stayAwake ? "Idle inhibited" : "Idle active"
+      subtitleText: ShellState.stayAwake ? "Screen stays on" : "Idle enabled"
       active: ShellState.stayAwake
       onClicked: ShellState.toggleStayAwake()
     }
-  }
 
-  QuickTile {
-    width: root.width
-    iconText: BarService.transparent ? "󰔢" : "󰔡"
-    titleText: "Transparent Bar"
-    subtitleText: BarService.transparent ? "Floating glass pills" : "Solid flush top bar"
-    active: BarService.transparent
-    onClicked: BarService.toggleTransparent()
+    QuickTile {
+      width: root.tileWidth
+      iconText: BarService.transparent ? "blur_on" : "web_asset"
+      titleText: "Transparent Bar"
+      subtitleText: BarService.transparent ? "Overlay strip" : "Solid strip"
+      active: BarService.transparent
+      onClicked: BarService.toggleTransparent()
+    }
+
+    QuickTile {
+      width: root.tileWidth
+      iconText: "keyboard"
+      titleText: "On-Screen Keys"
+      subtitleText: ShellState.oskOpen ? "Visible" : "Hidden"
+      active: ShellState.oskOpen
+      onClicked: ShellState.toggleOsk()
+    }
   }
 }

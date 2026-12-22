@@ -31,8 +31,8 @@ in
       STATE_ROOT="$XDG_STATE_HOME/nixos-desktop"
       GEN_DIR="$STATE_ROOT/generated"
       DEFAULT_WP=${lib.escapeShellArg "${vmCfg.nixos.theme.wallpaper}"}
-      ALT_WP=${lib.escapeShellArg "${../assets/wallpapers/granite_waves.png}"}
-      ALT_WP2=${lib.escapeShellArg "${../assets/wallpapers}/Cyan Landscape.jpg"}
+      ALT_WP=${lib.escapeShellArg "${../wallpaper/granite_waves.png}"}
+      ALT_WP2=${lib.escapeShellArg "${../wallpaper}/Cyan Landscape.jpg"}
 
       run_activation() {
         run() {

@@ -229,20 +229,16 @@ Item {
           elide: Text.ElideRight
         }
 
-        Text {
+        MaterialSymbol {
           id: fingerprintIcon
           objectName: "fingerprintIndicator"
           anchors.right: parent.right
           anchors.rightMargin: 18
           anchors.verticalCenter: parent.verticalCenter
           visible: root.fingerprintConfigured
-          text: "󰈷"
-          textFormat: Text.PlainText
+          text: "fingerprint"
           color: LockService.fingerprintAuthenticating ? Theme.primary : Theme.fgSurfaceVariant
-          font.family: Style.monoFamily
-          font.pixelSize: 20
-          horizontalAlignment: Text.AlignHCenter
-          verticalAlignment: Text.AlignVCenter
+          iconSize: 22
         }
       }
 

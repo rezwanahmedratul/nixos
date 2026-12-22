@@ -90,7 +90,7 @@ in
       export XDG_STATE_HOME="$TMPDIR/state"
       mkdir -p "$HOME" "$XDG_STATE_HOME"
 
-      lua - "$nixvim_lua" "$XDG_STATE_HOME" ${lib.escapeShellArg "${pkgsWithOverlay.nixos-theme}/bin/nixos-theme"} ${lib.escapeShellArg "${../assets/wallpapers/tree.png}"} <<'EOF'
+      lua - "$nixvim_lua" "$XDG_STATE_HOME" ${lib.escapeShellArg "${pkgsWithOverlay.nixos-theme}/bin/nixos-theme"} ${lib.escapeShellArg "${../wallpaper/tree.png}"} <<'EOF'
         local nixvim_lua, state_home, nixos_theme, wp = arg[1], arg[2], arg[3], arg[4]
         local sigusr1_cb = nil
         local hl_calls = {}

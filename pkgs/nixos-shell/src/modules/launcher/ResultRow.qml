@@ -105,17 +105,15 @@ Rectangle {
         color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.primary
       }
 
-      Text {
+      MaterialSymbol {
         anchors.centerIn: parent
         visible: !rowItem.isClipboard && (rowItem.launcherMode !== "apps" || String(rowItem.modelData.iconSource || "") === "")
         text: {
-          if (rowItem.launcherMode === "power") return String(rowItem.modelData.icon || "󰐥")
-          return "󰀻"
+          if (rowItem.launcherMode === "power") return String(rowItem.modelData.icon || "power_settings_new")
+          return "apps"
         }
-        textFormat: Text.PlainText
         color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.primary
-        font.family: Style.monoFamily
-        font.pixelSize: 17
+        iconSize: 19
       }
     }
 
@@ -160,7 +158,7 @@ Rectangle {
     // Clipboard item delete button
     IconButton {
       visible: rowItem.isClipboard && (rowItem.hovered || rowItem.selected)
-      iconText: "󰅖"
+      iconText: "close"
       horizontalPadding: 6
       onClicked: rowItem.deleteClipboardRequested(rowItem.modelData)
     }

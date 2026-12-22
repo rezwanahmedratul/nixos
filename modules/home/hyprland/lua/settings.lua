@@ -38,12 +38,37 @@ if cfg.softwareRender then
   hl.env("LIBGL_ALWAYS_SOFTWARE", "1")
 end
 
+-- Optional Runtime Layer overrides written by SettingsService
+local runtime_settings = {}
+do
+  local state_home = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
+  local override_path = state_home .. "/nixos-desktop/generated/hyprland-settings.lua"
+  local ok, loaded = pcall(dofile, override_path)
+  if ok and type(loaded) == "table" then
+    runtime_settings = loaded
+  end
+end
+
+local function pick_bool(override, default_val)
+  if type(override) == "boolean" then return override end
+  return default_val
+end
+
+local function pick_num(override, default_val)
+  if type(override) == "number" then return override end
+  return default_val
+end
+
+local blur_enabled = pick_bool(runtime_settings.blur_enabled, cfg.blurEnable ~= false)
+local shadow_enabled = pick_bool(runtime_settings.shadow_enabled, cfg.shadowEnable ~= false)
+local animations_enabled = pick_bool(runtime_settings.animations_enabled, cfg.animationsEnable ~= false)
+
 hl.config({
   general = {
     layout = "dwindle",
-    gaps_in = 4,
-    gaps_out = 5,
-    border_size = 1,
+    gaps_in = pick_num(runtime_settings.gaps_in, 4),
+    gaps_out = pick_num(runtime_settings.gaps_out, 4),
+    border_size = pick_num(runtime_settings.border_size, 0),
     resize_on_border = true,
     allow_tearing = false,
     col = {
@@ -63,12 +88,12 @@ hl.config({
   },
 
   decoration = {
-    rounding = 18,
+    rounding = pick_num(runtime_settings.rounding, 12),
     rounding_power = 2.5,
     active_opacity = 1.0,
     inactive_opacity = 1.0,
     blur = {
-      enabled = cfg.blurEnable ~= false,
+      enabled = blur_enabled,
       size = 10,
       passes = 3,
       xray = true,
@@ -80,11 +105,15 @@ hl.config({
       new_optimizations = true,
     },
     shadow = {
-      enabled = cfg.shadowEnable ~= false,
+      enabled = shadow_enabled,
       range = 12,
       render_power = 3,
       color = colors.shadow_color,
     },
+  },
+
+  animations = {
+    enabled = animations_enabled,
   },
 
   misc = {

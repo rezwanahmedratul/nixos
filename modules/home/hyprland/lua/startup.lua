@@ -6,7 +6,14 @@ local quickshell = cfg.quickshellBin or "quickshell"
 local desktop_shell = cfg.desktopShellPath or ""
 local nixos_theme = cfg.nixosThemeBin or "nixos-theme"
 local wallpaper_dir = cfg.wallpaperDir or ""
+local fallback_wallpaper_dir = cfg.fallbackWallpaperDir or ""
+local curl_bin = cfg.curlBin or "curl"
+local zenity_bin = cfg.zenityBin or "zenity"
+local ydotool_bin = cfg.ydotoolBin or "ydotool"
 local power_backend = cfg.powerBackend or "none"
+local blur_env = cfg.blurEnable ~= false and "1" or "0"
+local shadow_env = cfg.shadowEnable ~= false and "1" or "0"
+local anim_env = cfg.animationsEnable ~= false and "1" or "0"
 
 local function shell_quote(value)
   return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
@@ -48,6 +55,20 @@ systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE 
 export NIXOS_THEME_BIN=]] .. shell_quote(nixos_theme) .. [[
 
 export NIXOS_WALLPAPER_DIR=]] .. shell_quote(wallpaper_dir) .. [[
+
+export NIXOS_FALLBACK_WALLPAPER_DIR=]] .. shell_quote(fallback_wallpaper_dir) .. [[
+
+export NIXOS_CURL_BIN=]] .. shell_quote(curl_bin) .. [[
+
+export NIXOS_ZENITY_BIN=]] .. shell_quote(zenity_bin) .. [[
+
+export NIXOS_YDOTOOL_BIN=]] .. shell_quote(ydotool_bin) .. [[
+
+export NIXOS_HYPR_BLUR=]] .. shell_quote(blur_env) .. [[
+
+export NIXOS_HYPR_SHADOW=]] .. shell_quote(shadow_env) .. [[
+
+export NIXOS_HYPR_ANIMATIONS=]] .. shell_quote(anim_env) .. [[
 
 export NIXOS_POWER_BACKEND=]] .. shell_quote(power_backend) .. [[
 

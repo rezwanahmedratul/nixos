@@ -163,12 +163,10 @@ PanelWindow {
         Layout.fillWidth: true
         spacing: Style.spacingSm
 
-        Text {
-          text: "󰌌"
-          textFormat: Text.PlainText
+        MaterialSymbol {
+          text: "keyboard"
           color: Theme.primary
-          font.family: Style.monoFamily
-          font.pixelSize: 18
+          iconSize: 20
         }
 
         Text {
@@ -183,7 +181,7 @@ PanelWindow {
         Item { Layout.fillWidth: true }
 
         IconButton {
-          iconText: "󰅖"
+          iconText: "close"
           horizontalPadding: 8
           onClicked: ShellState.keybindsOpen = false
         }
@@ -203,12 +201,10 @@ PanelWindow {
           anchors.rightMargin: 14
           spacing: Style.spacingSm
 
-          Text {
-            text: "󰍉"
-            textFormat: Text.PlainText
+          MaterialSymbol {
+            text: "search"
             color: Theme.primary
-            font.family: Style.monoFamily
-            font.pixelSize: 15
+            iconSize: 18
           }
 
           Item {

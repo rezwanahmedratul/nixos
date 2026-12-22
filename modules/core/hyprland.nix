@@ -79,6 +79,10 @@ in {
       xwayland.enable = true;
     };
 
+    # Required for the Desktop Shell On-Screen Keyboard (works on Wayland + XWayland).
+    programs.ydotool.enable = true;
+    users.users.${config.nixos.user}.extraGroups = ["ydotool"];
+
     security.polkit.enable = true;
 
     # Hyprland NixOS module owns xdg.portal exclusively (xdg-desktop-portal-hyprland

@@ -31,8 +31,11 @@ PanelWindow {
   property bool _waitingForSync: false
 
   function fileUrl(path) {
-    if (!path) return ""
-    return path.indexOf("file://") === 0 ? path : ("file://" + path)
+    const raw = String(path || "").trim()
+    if (!raw) return ""
+    if (raw.indexOf("file://") === 0) return raw
+    const encoded = raw.split("/").map(function(seg) { return encodeURIComponent(seg) }).join("/")
+    return "file://" + encoded
   }
 
   function applyWallpaper(path, instantOverride) {
@@ -42,6 +45,7 @@ PanelWindow {
     targetWallpaper = clean
 
     if (!displayedWallpaper || instantOverride || Theme.transitionKind === "instant") {
+      syncFallbackTimer.stop()
       revealAnimation.stop()
       displayedWallpaper = clean
       incomingWallpaper = ""
@@ -64,6 +68,7 @@ PanelWindow {
     revealProgress = 0.0
     transitioning = true
     _waitingForSync = true
+    syncFallbackTimer.restart()
     _tryStartTransition()
   }
 
@@ -74,6 +79,7 @@ PanelWindow {
       return
     }
 
+    syncFallbackTimer.stop()
     _waitingForSync = false
     Theme.commitPendingPalette()
     revealAnimation.restart()
@@ -89,10 +95,41 @@ PanelWindow {
     Theme.activeBackdrops = Math.max(0, Theme.activeBackdrops - 1)
   }
 
+  Timer {
+    id: syncFallbackTimer
+    interval: 1500
+    repeat: false
+    onTriggered: {
+      if (root._waitingForSync && root.incomingWallpaper) {
+        root._waitingForSync = false
+        Theme.commitPendingPalette()
+        if (incomingFrame.status === Image.Ready) {
+          revealAnimation.restart()
+        } else {
+          root.displayedWallpaper = root.incomingWallpaper
+          root.incomingWallpaper = ""
+          root.oldWallpaper = ""
+          root.revealProgress = 1.0
+          root.transitioning = false
+        }
+      }
+    }
+  }
+
   Connections {
     target: Theme
     function onWallpaperRequested(wallpaperPath, instant) {
       root.applyWallpaper(wallpaperPath, instant)
+    }
+    function onActiveWallpaperChanged() {
+      if (!root.displayedWallpaper && Theme.activeWallpaper) {
+        root.applyWallpaper(Theme.activeWallpaper, true)
+      }
+    }
+    function onPendingWallpaperChanged() {
+      if (!root.displayedWallpaper && Theme.pendingWallpaper) {
+        root.applyWallpaper(Theme.pendingWallpaper, true)
+      }
     }
     function onPaletteStaged() {
       if (root._waitingForSync) root._tryStartTransition()
@@ -133,9 +170,14 @@ PanelWindow {
     anchors.fill: parent
     source: root.fileUrl(root.displayedWallpaper)
     fillMode: Image.PreserveAspectCrop
-    asynchronous: true
+    asynchronous: false
     cache: true
     smooth: true
+    onStatusChanged: {
+      if (status === Image.Error && root.displayedWallpaper) {
+        console.warn("BackdropCanvas failed to load wallpaper:", root.displayedWallpaper)
+      }
+    }
   }
 
   Image {
@@ -143,10 +185,10 @@ PanelWindow {
     anchors.fill: parent
     source: root.fileUrl(root.oldWallpaper)
     fillMode: Image.PreserveAspectCrop
-    asynchronous: true
+    asynchronous: false
     cache: true
     smooth: true
-    visible: root.oldWallpaper !== "" && root.revealProgress < 1.0
+    visible: root.oldWallpaper !== "" && root.revealProgress < 1.0 && status === Image.Ready
   }
 
   Item {
@@ -175,9 +217,13 @@ PanelWindow {
         if (status === Image.Ready) {
           Qt.callLater(root._tryStartTransition)
         } else if (status === Image.Error && root._waitingForSync) {
+          syncFallbackTimer.stop()
           Theme.commitPendingPalette()
           root._waitingForSync = false
           root.transitioning = false
+          root.incomingWallpaper = ""
+          root.oldWallpaper = ""
+          root.revealProgress = 1.0
         }
       }
     }

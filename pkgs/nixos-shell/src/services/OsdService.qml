@@ -39,7 +39,7 @@ QtObject {
     capsLockOn = !!isOn
     _openOsd(
       "capslock",
-      capsLockOn ? "󰪛" : "󰌌",
+      capsLockOn ? "keyboard_capslock_badge" : "keyboard",
       capsLockOn ? "Caps Lock ON" : "Caps Lock OFF",
       0,
       false

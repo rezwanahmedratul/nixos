@@ -28,6 +28,9 @@ ShellRoot {
     void OverviewService.ready
     void TodoService.count
     void PomodoroService.mode
+    void SettingsService.barHeight
+    void WeatherService.hasData
+    void OskService.shiftActive
   }
 
   // All active outputs: Wallpaper backdrop & Top Bar
@@ -62,7 +65,19 @@ ShellRoot {
       required property var modelData
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
-        if (active) setSource("modules/ScreenCorners.qml", { screen: modelData })
+        if (active) setSource("modules/WeatherPopup.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/OnScreenKeyboard.qml", { screen: modelData })
       }
     }
   }
@@ -141,6 +156,12 @@ ShellRoot {
   Loader {
     active: Quickshell.screens.length > 0
     source: "modules/SessionScreen.qml"
+  }
+
+  // Standalone Material 3 Settings Window (ii settings.qml style)
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.settingsOpen
+    source: "modules/SettingsWindow.qml"
   }
 
   // Reload status feedback popup (success/failure signals)

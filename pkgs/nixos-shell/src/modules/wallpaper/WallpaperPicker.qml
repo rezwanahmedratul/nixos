@@ -33,10 +33,10 @@ PanelWindow {
 
   readonly property int expandedWidth: Math.min(680, Math.max(360, Math.round(root.width * 0.44)))
   readonly property int expandedHeight: Math.min(410, Math.max(240, Math.round(root.height * 0.42)))
-  readonly property int sliceWidth: 96
-  readonly property int sliceHeight: Math.round(expandedHeight * 0.89)
-  readonly property int sliceSpacing: -24
-  readonly property int skewOffset: 24
+  readonly property int sliceWidth: 112
+  readonly property int sliceHeight: Math.round(expandedHeight * 0.84)
+  readonly property int sliceSpacing: 12
+  readonly property int skewOffset: 0
 
   function filteredPos(realIdx) {
     return filteredIndices.indexOf(realIdx)
@@ -57,6 +57,11 @@ PanelWindow {
   function applySelected() {
     if (selectedIndex < 0 || selectedIndex >= wallpapers.length) return
     WallpaperService.applyWallpaper(wallpapers[selectedIndex].path)
+  }
+
+  function deleteSelected() {
+    if (selectedIndex < 0 || selectedIndex >= wallpapers.length) return
+    WallpaperService.deleteWallpaper(wallpapers[selectedIndex].path)
   }
 
   onVisibleChanged: {
@@ -155,6 +160,7 @@ PanelWindow {
         }
         onStepSelectionRequested: function(delta) { root.stepSelection(delta) }
         onApplyRequested: root.applySelected()
+        onDeleteRequested: root.deleteSelected()
         onFocusStageRequested: keyStage.forceActiveFocus()
       }
 

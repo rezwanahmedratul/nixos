@@ -7,10 +7,9 @@ import "../../services"
 Rectangle {
   visible: MediaService.hasMedia
   implicitHeight: mediaRow.implicitHeight + Style.spacingMd * 2
-  radius: Style.cardRadius
+  radius: Style.roundingLg
   color: Theme.surfaceContainerLow
-  border.width: 1
-  border.color: Theme.outlineVariant
+  border.width: 0
 
   RowLayout {
     id: mediaRow
@@ -32,14 +31,12 @@ Rectangle {
         visible: MediaService.artUrl !== ""
       }
 
-      Text {
+      MaterialSymbol {
         visible: MediaService.artUrl === ""
         anchors.centerIn: parent
-        text: "󰝚"
-        textFormat: Text.PlainText
+        text: "music_note"
         color: Theme.primary
-        font.family: Style.monoFamily
-        font.pixelSize: 22
+        iconSize: 22
       }
     }
 
@@ -87,18 +84,18 @@ Rectangle {
     Row {
       spacing: 2
       IconButton {
-        iconText: "󰒮"
+        iconText: "skip_previous"
         horizontalPadding: 6
         onClicked: MediaService.previous()
       }
       IconButton {
-        iconText: MediaService.isPlaying ? "󰏤" : "󰐊"
+        iconText: MediaService.isPlaying ? "pause" : "play_arrow"
         active: MediaService.isPlaying
         horizontalPadding: 8
         onClicked: MediaService.playPause()
       }
       IconButton {
-        iconText: "󰒭"
+        iconText: "skip_next"
         horizontalPadding: 6
         onClicked: MediaService.next()
       }
