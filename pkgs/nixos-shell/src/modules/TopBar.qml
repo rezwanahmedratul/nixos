@@ -756,14 +756,137 @@ PanelWindow {
         onClicked: ShellState.toggleTodoMenu()
       }
 
-      // Wi-Fi / Network flyout icon (Omanix signal-tiered Nerd Font glyph)
-      BarIconBtn {
+      // Wi-Fi / Network flyout icon (custom solid rounded wedge; ethernet glyph when wired)
+      Rectangle {
+        id: wifiBtn
         visible: SettingsService.barShowWifi
-        nerdIcon: true
-        iconText: barWindow.networkGlyph()
-        iconPixelSize: 15
-        active: ShellState.wifiMenuOpen
-        onClicked: ShellState.toggleWifiMenu()
+        readonly property bool active: ShellState.wifiMenuOpen
+        readonly property bool isEth: SystemStatusService.ethernetConnected
+        readonly property bool isConnected: SystemStatusService.wifiConnected
+        readonly property bool isEnabled: SystemStatusService.wifiEnabled
+        readonly property color fg: active ? Theme.primary : barWindow.adaptiveFg
+
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        implicitWidth: Style.barHeight - 10
+        implicitHeight: Style.barHeight - 10
+        radius: height / 2
+        color: wifiBtn.active
+          ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+          : (wifiArea.containsMouse ? barWindow.subtleHover : "transparent")
+
+        Behavior on color {
+          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+        }
+
+        Text {
+          visible: wifiBtn.isEth
+          anchors.centerIn: parent
+          text: "󰈀"
+          textFormat: Text.PlainText
+          color: wifiBtn.fg
+          font.family: Style.monoFamily
+          font.pixelSize: 15
+          verticalAlignment: Text.AlignVCenter
+          horizontalAlignment: Text.AlignHCenter
+          renderType: Text.NativeRendering
+        }
+
+        Canvas {
+          id: wifiWedge
+          visible: !wifiBtn.isEth
+          anchors.centerIn: parent
+          width: 15
+          height: 15
+          antialiasing: true
+
+          readonly property color drawColor: wifiBtn.fg
+          readonly property bool slashed: !wifiBtn.isConnected && !wifiBtn.isEnabled
+          readonly property int signalTier: {
+            if (!wifiBtn.isConnected) return 0
+            const net = SystemStatusService.connectedWifi
+            const pct = net ? Math.max(0, Math.min(100, Math.round((Number(net.signalStrength) || 0) * 100))) : 100
+            if (pct <= 0) return 1
+            if (pct <= 25) return 1
+            if (pct <= 50) return 2
+            if (pct <= 75) return 3
+            return 4
+          }
+
+          onDrawColorChanged: requestPaint()
+          onSlashedChanged: requestPaint()
+          onSignalTierChanged: requestPaint()
+          onVisibleChanged: if (visible) requestPaint()
+          Component.onCompleted: requestPaint()
+
+          onPaint: {
+            const ctx = getContext("2d")
+            ctx.reset()
+            ctx.clearRect(0, 0, width, height)
+
+            const cx = width * 0.5
+            const cy = height * 0.81
+            const r = width * 0.62
+            const start = -Math.PI * 0.75
+            const end = -Math.PI * 0.25
+
+            const traceWedge = function(radius) {
+              ctx.beginPath()
+              ctx.moveTo(cx, cy)
+              ctx.arc(cx, cy, radius, start, end, false)
+              ctx.closePath()
+            }
+
+            // Faint translucent base wedge (remaining capacity)
+            traceWedge(r)
+            ctx.globalAlpha = slashed ? 0.24 : 0.28
+            ctx.fillStyle = drawColor
+            ctx.strokeStyle = drawColor
+            ctx.lineJoin = "round"
+            ctx.lineCap = "round"
+            ctx.lineWidth = 1.2
+            ctx.fill()
+            ctx.stroke()
+
+            // Solid signal-strength fill (4 tiers: 25%, 50%, 75%, 100%)
+            if (signalTier > 0) {
+              const ratios = [0, 0.38, 0.58, 0.79, 1.0]
+              const fillR = r * ratios[signalTier]
+
+              ctx.save()
+              traceWedge(r)
+              ctx.clip()
+              ctx.globalAlpha = 1.0
+              ctx.fillStyle = drawColor
+              ctx.strokeStyle = drawColor
+              ctx.lineJoin = "round"
+              ctx.lineCap = "round"
+              ctx.lineWidth = signalTier === 4 ? 1.2 : 0.6
+              traceWedge(fillR)
+              ctx.fill()
+              if (signalTier === 4) ctx.stroke()
+              ctx.restore()
+            }
+
+            if (slashed) {
+              ctx.globalAlpha = 0.75
+              ctx.beginPath()
+              ctx.moveTo(width * 0.22, height * 0.82)
+              ctx.lineTo(width * 0.78, height * 0.22)
+              ctx.lineWidth = 1.6
+              ctx.lineCap = "round"
+              ctx.strokeStyle = drawColor
+              ctx.stroke()
+            }
+          }
+        }
+
+        MouseArea {
+          id: wifiArea
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: ShellState.toggleWifiMenu()
+        }
       }
 
       // Bluetooth flyout icon (Omanix Nerd Font glyph)
