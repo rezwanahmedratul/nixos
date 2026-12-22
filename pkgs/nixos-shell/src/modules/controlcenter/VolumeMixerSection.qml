@@ -33,9 +33,8 @@ Rectangle {
 
   implicitHeight: mixerCol.implicitHeight + Style.spacingMd * 2
   radius: Style.roundingLg
-  color: Theme.layer1
-  border.width: 1
-  border.color: Theme.layer0Border
+  color: Theme.surfaceContainerLow
+  border.width: 0
 
   Behavior on color {
     enabled: Theme.animateColors
@@ -46,88 +45,20 @@ Rectangle {
     id: mixerCol
     anchors.fill: parent
     anchors.margins: Style.spacingMd
-    spacing: Style.spacingMd
+    spacing: Style.spacingSm
 
-    // Header row
-    RowLayout {
-      width: parent.width
-      spacing: Style.spacingSm
-
-      MaterialSymbol {
-        text: "graphic_eq"
-        iconSize: 18
-        color: Theme.primary
-      }
-
-      Text {
-        Layout.fillWidth: true
-        text: "Volume Mixer"
-        textFormat: Text.PlainText
-        color: Theme.fgSurface
-        font.family: Style.fontFamily
-        font.pixelSize: 15
-        font.weight: Font.DemiBold
-      }
-
-      Rectangle {
-        Layout.preferredWidth: Math.max(22, countTxt.implicitWidth + 12)
-        Layout.preferredHeight: 20
-        radius: Style.roundingFull
-        color: MediaService.playbackStreams.length > 0 ? Theme.primaryContainer : Theme.layer2
-
-        Text {
-          id: countTxt
-          anchors.centerIn: parent
-          text: String(MediaService.playbackStreams.length)
-          textFormat: Text.PlainText
-          color: MediaService.playbackStreams.length > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-          font.family: Style.monoFamily
-          font.pixelSize: 10
-          font.weight: Font.Bold
-        }
-      }
-    }
-
-    // Empty state
-    Rectangle {
+    // Minimal empty state
+    Text {
       visible: MediaService.playbackStreams.length === 0
       width: parent.width
-      implicitHeight: emptyCol.implicitHeight + Style.spacingLg * 2
-      radius: Style.roundingMd
-      color: Theme.layer2
-
-      Column {
-        id: emptyCol
-        anchors.centerIn: parent
-        spacing: Style.spacingXs
-
-        MaterialSymbol {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: "volume_off"
-          iconSize: 28
-          color: Theme.fgSurfaceVariant
-          opacity: 0.7
-        }
-
-        Text {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: "No active audio streams"
-          textFormat: Text.PlainText
-          color: Theme.fgSurface
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeBody
-          font.weight: Font.DemiBold
-        }
-
-        Text {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: "Playing apps will appear here for per-app mixing."
-          textFormat: Text.PlainText
-          color: Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
-        }
-      }
+      horizontalAlignment: Text.AlignHCenter
+      topPadding: Style.spacingSm
+      bottomPadding: Style.spacingSm
+      text: "—"
+      textFormat: Text.PlainText
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: Style.fontSizeSm
     }
 
     // Per-app playback streams

@@ -31,6 +31,14 @@
       networkmanager.enable = lib.mkDefault config.nixos.network.networkmanager.enable;
     };
 
+    hardware.bluetooth = {
+      enable = lib.mkDefault true;
+      powerOnBoot = lib.mkDefault true;
+      settings.General = {
+        Experimental = true;
+      };
+    };
+
     systemd.services.NetworkManager-wait-online.enable = lib.mkDefault false;
 
     services.cloudflare-warp.enable = lib.mkIf config.nixos.services.cloudflareWarp.enable true;

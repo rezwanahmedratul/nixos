@@ -20,9 +20,8 @@ Rectangle {
 
   implicitHeight: todoCol.implicitHeight + Style.spacingMd * 2
   radius: Style.roundingLg
-  color: Theme.layer1
-  border.width: 1
-  border.color: Theme.layer0Border
+  color: Theme.surfaceContainerLow
+  border.width: 0
 
   Behavior on color {
     enabled: Theme.animateColors
@@ -78,7 +77,7 @@ Rectangle {
 
       Rectangle {
         visible: TodoService.doneCount > 0
-        Layout.preferredWidth: clearDoneRow.implicitWidth + 14
+        Layout.preferredWidth: 28
         Layout.preferredHeight: 26
         radius: Style.roundingFull
         color: clearHover.hovered ? Theme.layer3 : Theme.layer2
@@ -87,27 +86,11 @@ Rectangle {
           ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
         }
 
-        Row {
-          id: clearDoneRow
+        MaterialSymbol {
           anchors.centerIn: parent
-          spacing: 4
-
-          MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "clear_all"
-            iconSize: 14
-            color: Theme.fgSurfaceVariant
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Clear done"
-            textFormat: Text.PlainText
-            color: Theme.fgSurfaceVariant
-            font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeSm
-            font.weight: Font.Medium
-          }
+          text: "clear_all"
+          iconSize: 15
+          color: Theme.fgSurfaceVariant
         }
 
         HoverHandler { id: clearHover }
@@ -178,10 +161,10 @@ Rectangle {
             anchors.fill: parent
             verticalAlignment: Text.AlignVCenter
             visible: taskInput.text === ""
-            text: "Add a task..."
+            text: "..."
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
-            opacity: 0.7
+            opacity: 0.6
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeBody
           }
@@ -233,46 +216,18 @@ Rectangle {
       }
     }
 
-    // Empty state
-    Rectangle {
+    // Minimal empty state
+    Text {
       visible: TodoService.count === 0
       width: parent.width
-      implicitHeight: emptyCol.implicitHeight + Style.spacingLg * 2
-      radius: Style.roundingMd
-      color: Theme.layer2
-
-      Column {
-        id: emptyCol
-        anchors.centerIn: parent
-        spacing: Style.spacingXs
-
-        MaterialSymbol {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: "task_alt"
-          iconSize: 28
-          color: Theme.fgSurfaceVariant
-          opacity: 0.7
-        }
-
-        Text {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: "No tasks yet"
-          textFormat: Text.PlainText
-          color: Theme.fgSurface
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeBody
-          font.weight: Font.DemiBold
-        }
-
-        Text {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: "Add a task above to keep track of your day."
-          textFormat: Text.PlainText
-          color: Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
-        }
-      }
+      horizontalAlignment: Text.AlignHCenter
+      topPadding: Style.spacingSm
+      bottomPadding: Style.spacingSm
+      text: "—"
+      textFormat: Text.PlainText
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: Style.fontSizeSm
     }
 
     // Scrollable task list

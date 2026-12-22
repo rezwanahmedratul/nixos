@@ -7,7 +7,8 @@ QtObject {
 
   // Single source of truth for mutually-exclusive transient popups.
   // Valid values: "", "controlCenter", "notifications", "launcher", "overview",
-  // "wallpaper", "keybinds", "session", "media", "weather".
+  // "wallpaper", "keybinds", "session", "media", "weather",
+  // "wifi", "bluetooth", "audio", "power", "clock", "todo".
   property string activePopup: ""
 
   readonly property bool controlCenterOpen: activePopup === "controlCenter"
@@ -19,6 +20,12 @@ QtObject {
   readonly property bool sessionOpen: activePopup === "session"
   readonly property bool mediaControlsOpen: activePopup === "media"
   readonly property bool weatherOpen: activePopup === "weather"
+  readonly property bool wifiMenuOpen: activePopup === "wifi"
+  readonly property bool bluetoothMenuOpen: activePopup === "bluetooth"
+  readonly property bool audioMenuOpen: activePopup === "audio"
+  readonly property bool powerMenuOpen: activePopup === "power"
+  readonly property bool clockMenuOpen: activePopup === "clock"
+  readonly property bool todoMenuOpen: activePopup === "todo"
 
   property bool dndEnabled: false
   property string launcherMode: "apps" // "apps" | "power" | "clipboard" | "emoji"
@@ -65,6 +72,12 @@ QtObject {
   function openMediaControls() { return openPopup("media") }
   function closeMediaControls() { return closePopup("media") }
   function toggleWeather() { return togglePopup("weather") }
+  function toggleWifiMenu() { return togglePopup("wifi") }
+  function toggleBluetoothMenu() { return togglePopup("bluetooth") }
+  function toggleAudioMenu() { return togglePopup("audio") }
+  function togglePowerMenu() { return togglePopup("power") }
+  function toggleClockMenu() { return togglePopup("clock") }
+  function toggleTodoMenu() { return togglePopup("todo") }
 
   function openLauncher(modeName) {
     const mode = modeName || "apps"
@@ -184,5 +197,47 @@ QtObject {
     function toggle(): bool { return root.toggleOsk() }
     function open(): bool { root.oskOpen = true; return true }
     function close(): bool { root.oskOpen = false; return false }
+  }
+
+  readonly property IpcHandler _wifiIpc: IpcHandler {
+    target: "wifiMenu"
+    function toggle(): bool { return root.togglePopup("wifi") }
+    function open(): bool { return root.openPopup("wifi") }
+    function close(): bool { return root.closePopup("wifi") }
+  }
+
+  readonly property IpcHandler _bluetoothIpc: IpcHandler {
+    target: "bluetoothMenu"
+    function toggle(): bool { return root.togglePopup("bluetooth") }
+    function open(): bool { return root.openPopup("bluetooth") }
+    function close(): bool { return root.closePopup("bluetooth") }
+  }
+
+  readonly property IpcHandler _audioIpc: IpcHandler {
+    target: "audioMenu"
+    function toggle(): bool { return root.togglePopup("audio") }
+    function open(): bool { return root.openPopup("audio") }
+    function close(): bool { return root.closePopup("audio") }
+  }
+
+  readonly property IpcHandler _powerIpc: IpcHandler {
+    target: "powerMenu"
+    function toggle(): bool { return root.togglePopup("power") }
+    function open(): bool { return root.openPopup("power") }
+    function close(): bool { return root.closePopup("power") }
+  }
+
+  readonly property IpcHandler _clockIpc: IpcHandler {
+    target: "clockMenu"
+    function toggle(): bool { return root.togglePopup("clock") }
+    function open(): bool { return root.openPopup("clock") }
+    function close(): bool { return root.closePopup("clock") }
+  }
+
+  readonly property IpcHandler _todoIpc: IpcHandler {
+    target: "todoMenu"
+    function toggle(): bool { return root.togglePopup("todo") }
+    function open(): bool { return root.openPopup("todo") }
+    function close(): bool { return root.closePopup("todo") }
   }
 }

@@ -21,6 +21,7 @@ ShellRoot {
     void BluetoothService.enabled
     void NotificationService.historyCount
     void SystemStatusService.volumePercent
+    void SystemStatsService.recording
     void OsdService.active
     void LauncherService.ready
     void WallpaperService.ready
@@ -102,6 +103,78 @@ ShellRoot {
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
         if (active) setSource("modules/controlcenter/ControlCenter.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/menus/WifiMenu.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/menus/BluetoothMenu.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/menus/AudioMenu.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/menus/PowerMenu.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/menus/ClockMenu.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/menus/TodoMenu.qml", { screen: modelData })
       }
     }
   }

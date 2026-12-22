@@ -1,0 +1,9 @@
+module modules.menus
+
+FlyoutMenu 1.0 FlyoutMenu.qml
+WifiMenu 1.0 WifiMenu.qml
+BluetoothMenu 1.0 BluetoothMenu.qml
+AudioMenu 1.0 AudioMenu.qml
+PowerMenu 1.0 PowerMenu.qml
+ClockMenu 1.0 ClockMenu.qml
+TodoMenu 1.0 TodoMenu.qml

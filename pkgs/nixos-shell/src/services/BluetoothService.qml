@@ -74,6 +74,20 @@ QtObject {
     return true
   }
 
+  function batteryLabel(dev) {
+    if (!dev || !dev.batteryAvailable) return ""
+    const raw = Number(dev.battery)
+    if (!isFinite(raw)) return ""
+    const pct = raw <= 1 ? raw * 100 : raw
+    return Math.max(0, Math.min(100, Math.round(pct))) + "%"
+  }
+
+  function forgetDevice(dev) {
+    if (!dev || typeof dev.forget !== "function") return false
+    dev.forget()
+    return true
+  }
+
   function toggleDevice(dev) {
     if (!dev) return false
     if (dev.connected) {

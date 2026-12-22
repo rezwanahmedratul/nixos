@@ -25,7 +25,7 @@ Rectangle {
       width: parent.width
       Text {
         Layout.fillWidth: true
-        text: BluetoothService.enabled ? "Bluetooth Devices" : "Bluetooth Disabled"
+        text: BluetoothService.enabled ? "Bluetooth" : "Off"
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
@@ -35,7 +35,6 @@ Rectangle {
       IconButton {
         visible: BluetoothService.enabled
         iconText: "bluetooth_searching"
-        labelText: BluetoothService.discovering ? "Scanning" : "Scan"
         active: BluetoothService.discovering
         onClicked: BluetoothService.setDiscovering(!BluetoothService.discovering)
       }
@@ -43,7 +42,9 @@ Rectangle {
 
     Text {
       visible: BluetoothService.enabled && BluetoothService.devices.length === 0
-      text: "No paired or discovered devices"
+      width: parent.width
+      horizontalAlignment: Text.AlignHCenter
+      text: "—"
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily

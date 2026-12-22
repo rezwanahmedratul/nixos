@@ -15,9 +15,8 @@ Rectangle {
 
   implicitHeight: pomoCol.implicitHeight + Style.spacingMd * 2
   radius: Style.roundingLg
-  color: Theme.layer1
-  border.width: 1
-  border.color: Theme.layer0Border
+  color: Theme.surfaceContainerLow
+  border.width: 0
 
   Behavior on color {
     enabled: Theme.animateColors
@@ -73,10 +72,10 @@ Rectangle {
 
           Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: PomodoroService.completedSessions + (PomodoroService.completedSessions === 1 ? " session" : " sessions")
+            text: String(PomodoroService.completedSessions)
             textFormat: Text.PlainText
             color: PomodoroService.completedSessions > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-            font.family: Style.fontFamily
+            font.family: Style.monoFamily
             font.pixelSize: Style.fontSizeSm
             font.weight: Font.DemiBold
           }
@@ -152,7 +151,7 @@ Rectangle {
         Text {
           width: parent.width
           horizontalAlignment: Text.AlignHCenter
-          text: PomodoroService.modeLabel(PomodoroService.mode) + (PomodoroService.running ? " · Running" : " · Ready")
+          text: PomodoroService.modeLabel(PomodoroService.mode)
           textFormat: Text.PlainText
           color: PomodoroService.running ? Theme.primary : Theme.fgSurfaceVariant
           font.family: Style.fontFamily

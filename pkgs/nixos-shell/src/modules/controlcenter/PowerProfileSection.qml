@@ -7,43 +7,28 @@ import "../../services"
 Rectangle {
   visible: PowerProfileService.enabled
   enabled: PowerProfileService.enabled && PowerProfileService.profiles.length > 0
-  implicitHeight: ppdCol.implicitHeight + Style.spacingMd * 2
-  radius: Style.cardRadius
+  implicitHeight: ppdRow.implicitHeight + Style.spacingSm * 2
+  radius: Style.roundingLg
   color: Theme.surfaceContainerLow
-  border.width: 1
-  border.color: Theme.outlineVariant
+  border.width: 0
 
-  Column {
-    id: ppdCol
+  RowLayout {
+    id: ppdRow
     anchors.fill: parent
-    anchors.margins: Style.spacingMd
-    spacing: Style.spacingSm
+    anchors.margins: Style.spacingSm
+    spacing: Style.spacingXs
 
-    Text {
-      text: "Power Profile"
-      textFormat: Text.PlainText
-      color: Theme.fgSurface
-      font.family: Style.fontFamily
-      font.pixelSize: Style.fontSizeBody
-      font.weight: Font.DemiBold
-    }
+    Repeater {
+      model: PowerProfileService.profiles
 
-    RowLayout {
-      width: parent.width
-      spacing: Style.spacingXs
-
-      Repeater {
-        model: PowerProfileService.profiles
-
-        delegate: IconButton {
-          required property string modelData
-          Layout.fillWidth: true
-          iconText: PowerProfileService.profileIcon(modelData)
-          labelText: PowerProfileService.profileLabel(modelData)
-          active: PowerProfileService.activeProfile === modelData
-          baseColor: active ? Theme.primaryContainer : Theme.surfaceContainerHigh
-          onClicked: PowerProfileService.setProfile(modelData)
-        }
+      delegate: IconButton {
+        required property string modelData
+        Layout.fillWidth: true
+        iconText: PowerProfileService.profileIcon(modelData)
+        labelText: PowerProfileService.profileLabel(modelData)
+        active: PowerProfileService.activeProfile === modelData
+        baseColor: active ? Theme.primaryContainer : Theme.surfaceContainerHigh
+        onClicked: PowerProfileService.setProfile(modelData)
       }
     }
   }

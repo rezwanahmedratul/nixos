@@ -37,7 +37,7 @@ Rectangle {
       width: parent.width
       Text {
         Layout.fillWidth: true
-        text: SystemStatusService.wifiEnabled ? "Wi-Fi Networks" : "Wi-Fi Disabled"
+        text: SystemStatusService.wifiEnabled ? "Wi-Fi" : "Off"
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
@@ -47,7 +47,6 @@ Rectangle {
       IconButton {
         visible: SystemStatusService.wifiEnabled
         iconText: "refresh"
-        labelText: SystemStatusService.wifiScanning ? "Scanning" : "Scan"
         active: SystemStatusService.wifiScanning
         onClicked: SystemStatusService.setWifiScanning(!SystemStatusService.wifiScanning)
       }
@@ -55,7 +54,9 @@ Rectangle {
 
     Text {
       visible: SystemStatusService.wifiEnabled && SystemStatusService.wifiNetworks.length === 0
-      text: "No nearby networks found"
+      width: parent.width
+      horizontalAlignment: Text.AlignHCenter
+      text: "—"
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily

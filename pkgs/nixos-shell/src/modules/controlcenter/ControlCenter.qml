@@ -130,28 +130,14 @@ PanelWindow {
           Layout.fillWidth: true
           spacing: 6
 
-          Column {
+          Text {
             Layout.fillWidth: true
-            spacing: 1
-
-            Text {
-              text: ccWindow.activeTabTitle()
-              textFormat: Text.PlainText
-              color: Theme.fgSurface
-              font.family: Style.fontFamily
-              font.pixelSize: 17
-              font.weight: Font.DemiBold
-            }
-
-            Text {
-              text: PowerProfileService.enabled && PowerProfileService.activeProfile
-                ? (Theme.mode + " · " + PowerProfileService.profileLabel(PowerProfileService.activeProfile))
-                : (Theme.mode + " · " + Theme.scheme)
-              textFormat: Text.PlainText
-              color: Theme.fgSurfaceVariant
-              font.family: Style.fontFamily
-              font.pixelSize: Style.fontSizeSm
-            }
+            text: ccWindow.activeTabTitle()
+            textFormat: Text.PlainText
+            color: Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: 16
+            font.weight: Font.DemiBold
           }
 
           IconButton {

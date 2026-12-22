@@ -421,6 +421,12 @@
     local has_osd_blur = false
     local required_shell_namespaces = {
       ["nixos-media-controls"] = false,
+      ["nixos-wifi"] = false,
+      ["nixos-bluetooth"] = false,
+      ["nixos-audio"] = false,
+      ["nixos-power"] = false,
+      ["nixos-clock"] = false,
+      ["nixos-todo"] = false,
       ["nixos-launcher"] = false,
       ["nixos-wallpaper"] = false,
       ["nixos-overview"] = false,

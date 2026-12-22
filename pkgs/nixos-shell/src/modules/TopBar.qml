@@ -65,7 +65,6 @@ PanelWindow {
   onWidthChanged: if (samplerCanvas._loadedUrl) samplerCanvas.requestPaint()
   Component.onCompleted: updateContrastFromWallpaper()
 
-  // Sample only the top strip behind the bar (matching PreserveAspectCrop geometry)
   Canvas {
     id: samplerCanvas
     visible: false
@@ -82,7 +81,6 @@ PanelWindow {
       const ctx = getContext("2d")
       ctx.clearRect(0, 0, width, height)
 
-      // Match the crop rectangle of PreserveAspectCrop at the top edge of the screen
       const scrW = Math.max(1, barWindow.width || 1920)
       const scrH = Math.max(1, Math.round(scrW * 0.625))
       const barFrac = Math.max(0.02, Math.min(0.15, barWindow.implicitHeight / scrH))
@@ -113,248 +111,269 @@ PanelWindow {
     precision: SystemClock.Minutes
   }
 
+  component BarIconBtn: Rectangle {
+    id: btn
+    property string iconText: ""
+    property bool active: false
+    property color iconColor: active ? Theme.primary : barWindow.adaptiveFg
+    property real iconPixelSize: 16
+    property string labelText: ""
+    signal clicked(int button)
+    signal scrolled(int deltaY)
+
+    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    implicitWidth: Math.max(Style.barHeight - 10, btnRow.implicitWidth + 12)
+    implicitHeight: Style.barHeight - 10
+    radius: height / 2
+    color: btn.active
+      ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+      : (btnArea.containsMouse ? barWindow.subtleHover : "transparent")
+
+    Behavior on color {
+      ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+    }
+
+    Row {
+      id: btnRow
+      anchors.centerIn: parent
+      spacing: btn.labelText !== "" ? 3 : 0
+
+      MaterialSymbol {
+        anchors.verticalCenter: parent.verticalCenter
+        text: btn.iconText
+        iconSize: btn.iconPixelSize
+        weight: 300
+        fill: 0
+        color: btn.iconColor
+      }
+
+      Text {
+        visible: btn.labelText !== ""
+        anchors.verticalCenter: parent.verticalCenter
+        text: btn.labelText
+        textFormat: Text.PlainText
+        color: btn.iconColor
+        font.family: Style.fontFamily
+        font.pixelSize: Style.fontSizeSm
+        font.weight: Font.Medium
+      }
+    }
+
+    MouseArea {
+      id: btnArea
+      anchors.fill: parent
+      hoverEnabled: true
+      acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+      cursorShape: Qt.PointingHandCursor
+      onClicked: function(mouse) { btn.clicked(mouse.button) }
+      onWheel: function(wheel) { btn.scrolled(wheel.angleDelta.y) }
+    }
+  }
+
   Item {
     id: barContainer
     anchors.fill: parent
     anchors.leftMargin: 12
     anchors.rightMargin: 12
 
-    // Left: Minimal workspaces + optional active app title
-    Row {
-      id: leftGroup
+    // Left: Pill-less focused workspace number + subtle dots
+    Item {
+      id: wsCluster
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 10
+      implicitWidth: wsRow.implicitWidth + 4
+      implicitHeight: Style.barHeight - 8
 
-      // Flat workspace indicator (Android / ii pill-dot style)
-      Item {
-        id: wsCluster
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: wsRow.implicitWidth + 4
-        implicitHeight: Style.barHeight - 8
-
-        MouseArea {
-          anchors.fill: parent
-          acceptedButtons: Qt.NoButton | Qt.RightButton
-          onClicked: function(mouse) {
-            if (mouse.button === Qt.RightButton) ShellState.toggleOverview()
-          }
-          onWheel: function(wheel) {
-            if (wheel.angleDelta.y > 0) HyprlandService.cycleWorkspace(-1)
-            else if (wheel.angleDelta.y < 0) HyprlandService.cycleWorkspace(1)
-          }
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton | Qt.RightButton
+        onClicked: function(mouse) {
+          if (mouse.button === Qt.RightButton) ShellState.toggleOverview()
         }
+        onWheel: function(wheel) {
+          if (wheel.angleDelta.y > 0) HyprlandService.cycleWorkspace(-1)
+          else if (wheel.angleDelta.y < 0) HyprlandService.cycleWorkspace(1)
+        }
+      }
 
-        Row {
-          id: wsRow
-          anchors.centerIn: parent
-          spacing: 5
+      Row {
+        id: wsRow
+        anchors.centerIn: parent
+        spacing: 8
 
-          Repeater {
-            model: HyprlandService.workspaceIds()
+        Repeater {
+          model: HyprlandService.workspaceIds()
 
-            delegate: Rectangle {
-              id: wsDot
-              required property int modelData
-              readonly property bool focused: barWindow.activeWsId === modelData
-              readonly property bool occupied: HyprlandService.isWorkspaceOccupied(modelData)
+          delegate: Item {
+            id: wsItem
+            required property int modelData
+            readonly property bool focused: barWindow.activeWsId === modelData
+            readonly property bool occupied: HyprlandService.isWorkspaceOccupied(modelData)
 
-              anchors.verticalCenter: parent.verticalCenter
-              width: focused ? 24 : (occupied ? 10 : 8)
-              height: focused ? 20 : (occupied ? 10 : 8)
-              radius: focused ? 10 : 5
-              color: focused
-                ? Theme.primary
-                : (wsArea.containsMouse
-                  ? barWindow.adaptiveFg
-                  : (occupied ? barWindow.adaptiveFgMuted : barWindow.adaptiveDotIdle))
+            anchors.verticalCenter: parent.verticalCenter
+            width: focused ? Math.max(12, wsNum.implicitWidth + 2) : (occupied ? 7 : 5)
+            height: 20
 
-              Behavior on width {
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-              }
-              Behavior on height {
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-              }
+            Behavior on width {
+              NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
+
+            Rectangle {
+              visible: !wsItem.focused
+              anchors.centerIn: parent
+              width: wsItem.occupied ? 6 : 4
+              height: wsItem.occupied ? 6 : 4
+              radius: width / 2
+              color: wsArea.containsMouse
+                ? barWindow.adaptiveFg
+                : (wsItem.occupied ? barWindow.adaptiveFgMuted : barWindow.adaptiveDotIdle)
+
               Behavior on color {
                 ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
               }
+            }
 
-              Text {
-                anchors.centerIn: parent
-                visible: wsDot.focused
-                text: wsDot.modelData === 10 ? "0" : String(wsDot.modelData)
-                textFormat: Text.PlainText
-                color: Theme.fgPrimary
-                font.family: Style.fontFamily
-                font.pixelSize: 11
-                font.weight: Font.DemiBold
-              }
+            Text {
+              id: wsNum
+              visible: wsItem.focused
+              anchors.centerIn: parent
+              text: wsItem.modelData === 10 ? "0" : String(wsItem.modelData)
+              textFormat: Text.PlainText
+              color: Theme.primary
+              font.family: Style.fontFamily
+              font.pixelSize: 13
+              font.weight: Font.Bold
+            }
 
-              MouseArea {
-                id: wsArea
-                anchors.fill: parent
-                anchors.margins: -4
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: HyprlandService.focusWorkspace(wsDot.modelData)
-              }
+            MouseArea {
+              id: wsArea
+              anchors.fill: parent
+              anchors.margins: -4
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: HyprlandService.focusWorkspace(wsItem.modelData)
             }
           }
         }
       }
+    }
+
+    // Center: Clean clock (opens Clock/Notifications/Timer flyout)
+    Rectangle {
+      id: clockChip
+      anchors.centerIn: parent
+      implicitWidth: clockText.implicitWidth + 18
+      implicitHeight: Style.barHeight - 10
+      radius: height / 2
+      color: ShellState.clockMenuOpen
+        ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+        : (clockArea.containsMouse ? barWindow.subtleHover : "transparent")
+
+      Behavior on color {
+        ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+      }
 
       Text {
-        anchors.verticalCenter: parent.verticalCenter
-        visible: SettingsService.barShowActiveApp && HyprlandService.activeTitle !== ""
-        width: Math.min(implicitWidth, 260)
-        text: HyprlandService.activeTitle
+        id: clockText
+        anchors.centerIn: parent
+        text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
         textFormat: Text.PlainText
-        elide: Text.ElideRight
-        color: barWindow.adaptiveFgMuted
+        color: ShellState.clockMenuOpen ? Theme.primary : barWindow.adaptiveFg
         font.family: Style.fontFamily
         font.pixelSize: Style.fontSizeBody
-        font.weight: Font.Medium
+        font.weight: Font.DemiBold
 
         Behavior on color {
           enabled: Theme.animateColors
           ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
         }
       }
-    }
 
-    // Center: Clean clock + optional compact MPRIS indicator
-    Row {
-      id: centerGroup
-      anchors.centerIn: parent
-      spacing: 8
-
-      Rectangle {
-        id: clockChip
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: clockText.implicitWidth + 18
-        implicitHeight: Style.barHeight - 10
-        radius: height / 2
-        color: clockArea.containsMouse ? barWindow.subtleHover : "transparent"
-
-        Behavior on color {
-          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-        }
-
-        Text {
-          id: clockText
-          anchors.centerIn: parent
-          text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
-          textFormat: Text.PlainText
-          color: barWindow.adaptiveFg
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeBody
-          font.weight: Font.DemiBold
-
-          Behavior on color {
-            enabled: Theme.animateColors
-            ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-          }
-        }
-
-        MouseArea {
-          id: clockArea
-          anchors.fill: parent
-          hoverEnabled: true
-          acceptedButtons: Qt.LeftButton | Qt.RightButton
-          cursorShape: Qt.PointingHandCursor
-          onClicked: function(mouse) {
-            if (mouse.button === Qt.RightButton) barWindow.showFullDate = !barWindow.showFullDate
-            else ShellState.toggleNotifications()
-          }
-        }
-      }
-
-      Rectangle {
-        id: mediaChip
-        visible: MediaService.hasMedia
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: mediaRow.implicitWidth + 14
-        implicitHeight: Style.barHeight - 10
-        radius: height / 2
-        color: ShellState.mediaControlsOpen
-          ? Theme.primaryContainer
-          : (mediaArea.containsMouse ? barWindow.subtleHover : "transparent")
-
-        Behavior on color {
-          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-        }
-
-        Row {
-          id: mediaRow
-          anchors.centerIn: parent
-          spacing: 5
-
-          MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: MediaService.isPlaying ? "pause" : "play_arrow"
-            iconSize: 15
-            fill: 1
-            color: ShellState.mediaControlsOpen ? Theme.fgPrimaryContainer : Theme.primary
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 160)
-            text: MediaService.title
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: ShellState.mediaControlsOpen ? Theme.fgPrimaryContainer : barWindow.adaptiveFg
-            font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeSm
-            font.weight: Font.Medium
-
-            Behavior on color {
-              enabled: Theme.animateColors
-              ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-            }
-          }
-        }
-
-        MouseArea {
-          id: mediaArea
-          anchors.fill: parent
-          hoverEnabled: true
-          acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-          cursorShape: Qt.PointingHandCursor
-          onClicked: function(mouse) {
-            if (mouse.button === Qt.RightButton) MediaService.playPause()
-            else if (mouse.button === Qt.MiddleButton) MediaService.next()
-            else ShellState.toggleMediaControls()
-          }
-          onWheel: function(wheel) {
-            if (wheel.angleDelta.y > 0) MediaService.previous()
-            else if (wheel.angleDelta.y < 0) MediaService.next()
-          }
+      MouseArea {
+        id: clockArea
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: function(mouse) {
+          if (mouse.button === Qt.RightButton) barWindow.showFullDate = !barWindow.showFullDate
+          else ShellState.toggleClockMenu()
         }
       }
     }
 
-    // Right: Weather + Tray + System Status (with Battery) + Power Menu button
+    // Right: Conditional indicators + Tray + Per-functionality icons + Control Center
     Row {
       id: rightGroup
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 4
+      spacing: 2
 
-      // Weather chip
-      StatusChip {
-        id: weatherChip
-        visible: SettingsService.barShowWeather
-        active: ShellState.weatherOpen
-        iconText: WeatherService.iconName
-        labelText: WeatherService.hasData ? WeatherService.tempLabel : "--"
-        maxLabelWidth: 64
-        contentColor: active ? Theme.fgPrimaryContainer : barWindow.adaptiveFg
-        hoverColor: active ? Qt.lighter(Theme.primaryContainer, 1.1) : barWindow.subtleHover
-        onClicked: function(button) {
-          if (button === Qt.RightButton) WeatherService.refresh()
-          else ShellState.toggleWeather()
-        }
+      // Recording dot (only when active)
+      Rectangle {
+        visible: SystemStatsService.recording
+        anchors.verticalCenter: parent.verticalCenter
+        width: 8
+        height: 8
+        radius: 4
+        color: Theme.error
+      }
+
+      // Mic-in-use privacy dot (only when active)
+      Rectangle {
+        visible: SystemStatusService.micInUse
+        anchors.verticalCenter: parent.verticalCenter
+        width: 7
+        height: 7
+        radius: 3.5
+        color: Theme.tertiary
+      }
+
+      // Active Pomodoro countdown (only when running)
+      BarIconBtn {
+        visible: PomodoroService.running
+        iconText: "timer"
+        labelText: PomodoroService.formattedTime
+        iconColor: Theme.primary
+        onClicked: ShellState.toggleClockMenu()
+      }
+
+      // Caps Lock indicator (only when active)
+      BarIconBtn {
+        visible: SystemStatsService.capsLock
+        iconText: "keyboard_capslock"
+        iconColor: Theme.primary
+        onClicked: {}
+      }
+
+      // Non-primary keyboard layout (only when switched)
+      Text {
+        visible: SystemStatsService.showKbLayout
+        anchors.verticalCenter: parent.verticalCenter
+        leftPadding: 4
+        rightPadding: 4
+        text: SystemStatsService.kbLayout
+        textFormat: Text.PlainText
+        color: barWindow.adaptiveFgMuted
+        font.family: Style.monoFamily
+        font.pixelSize: 10
+        font.weight: Font.DemiBold
+      }
+
+      // Stay Awake indicator (only when active)
+      BarIconBtn {
+        visible: ShellState.stayAwake
+        iconText: "coffee"
+        iconColor: Theme.primary
+        onClicked: ShellState.toggleStayAwake()
+      }
+
+      // DND indicator (only when active)
+      BarIconBtn {
+        visible: ShellState.dndEnabled
+        iconText: "notifications_off"
+        iconColor: barWindow.adaptiveFgMuted
+        onClicked: ShellState.dndEnabled = false
       }
 
       // System tray
@@ -421,122 +440,59 @@ PanelWindow {
         }
       }
 
-      // Android-style unified status cluster (clicking opens Quick Settings)
-      Rectangle {
-        id: statusCluster
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: statusInner.implicitWidth + 16
-        implicitHeight: Style.barHeight - 10
-        radius: height / 2
-        color: (ShellState.controlCenterOpen || ShellState.notificationsOpen)
-          ? Theme.primaryContainer
-          : (statusArea.containsMouse ? barWindow.subtleHover : "transparent")
+      // Todo flyout icon
+      BarIconBtn {
+        iconText: "check_circle"
+        active: ShellState.todoMenuOpen
+        onClicked: ShellState.toggleTodoMenu()
+      }
 
-        Behavior on color {
-          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+      // Wi-Fi / Network flyout icon
+      BarIconBtn {
+        iconText: SystemStatusService.networkIcon()
+        active: ShellState.wifiMenuOpen
+        onClicked: ShellState.toggleWifiMenu()
+      }
+
+      // Bluetooth flyout icon
+      BarIconBtn {
+        iconText: BluetoothService.iconGlyph()
+        active: ShellState.bluetoothMenuOpen
+        onClicked: ShellState.toggleBluetoothMenu()
+      }
+
+      // Audio flyout icon
+      BarIconBtn {
+        iconText: SystemStatusService.audioIcon()
+        active: ShellState.audioMenuOpen
+        onClicked: function(button) {
+          if (button === Qt.MiddleButton) SystemStatusService.toggleMute()
+          else ShellState.toggleAudioMenu()
         }
-
-        Row {
-          id: statusInner
-          anchors.centerIn: parent
-          spacing: 7
-
-          readonly property color iconCol: (ShellState.controlCenterOpen || ShellState.notificationsOpen)
-            ? Theme.fgPrimaryContainer
-            : barWindow.adaptiveFg
-
-          MaterialSymbol {
-            visible: NotificationService.historyCount > 0 || ShellState.dndEnabled
-            anchors.verticalCenter: parent.verticalCenter
-            text: ShellState.dndEnabled ? "notifications_off" : "notifications"
-            iconSize: 15
-            fill: ShellState.dndEnabled ? 1 : 0
-            color: statusInner.iconCol
-          }
-
-          MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: SystemStatusService.networkIcon()
-            iconSize: 15
-            color: statusInner.iconCol
-          }
-
-          MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: SystemStatusService.audioIcon()
-            iconSize: 15
-            color: statusInner.iconCol
-          }
-
-          Row {
-            visible: BatteryService.hasBattery
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-
-            MaterialSymbol {
-              anchors.verticalCenter: parent.verticalCenter
-              text: BatteryService.iconGlyph()
-              iconSize: 16
-              color: (!BatteryService.isCharging && BatteryService.percentage <= 15) ? Theme.error : statusInner.iconCol
-            }
-
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              text: BatteryService.percentage + "%"
-              textFormat: Text.PlainText
-              color: statusInner.iconCol
-              font.family: Style.fontFamily
-              font.pixelSize: Style.fontSizeSm
-              font.weight: Font.Medium
-            }
-          }
-        }
-
-        MouseArea {
-          id: statusArea
-          anchors.fill: parent
-          hoverEnabled: true
-          acceptedButtons: Qt.LeftButton | Qt.RightButton
-          cursorShape: Qt.PointingHandCursor
-          onClicked: function(mouse) {
-            if (mouse.button === Qt.RightButton) ShellState.toggleSettings()
-            else ShellState.toggleControlCenter()
-          }
-          onWheel: function(wheel) {
-            if (wheel.angleDelta.y > 0) SystemStatusService.adjustVolume(0.05)
-            else if (wheel.angleDelta.y < 0) SystemStatusService.adjustVolume(-0.05)
-          }
+        onScrolled: function(deltaY) {
+          if (deltaY > 0) SystemStatusService.adjustVolume(0.05)
+          else if (deltaY < 0) SystemStatusService.adjustVolume(-0.05)
         }
       }
 
-      // Dedicated Power Menu button (opens fullscreen SessionScreen)
-      Rectangle {
-        id: powerBtn
-        anchors.verticalCenter: parent.verticalCenter
-        width: Style.barHeight - 10
-        height: Style.barHeight - 10
-        radius: height / 2
-        color: ShellState.sessionOpen
-          ? Theme.errorContainer
-          : (powerArea.containsMouse ? barWindow.subtleHover : "transparent")
+      // Battery / Power flyout icon (+ %)
+      BarIconBtn {
+        iconText: BatteryService.iconGlyph()
+        labelText: BatteryService.hasBattery ? (BatteryService.percentage + "%") : ""
+        active: ShellState.powerMenuOpen
+        iconColor: active
+          ? Theme.primary
+          : ((!BatteryService.isCharging && BatteryService.hasBattery && BatteryService.percentage <= 15) ? Theme.error : barWindow.adaptiveFg)
+        onClicked: ShellState.togglePowerMenu()
+      }
 
-        Behavior on color {
-          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-        }
-
-        MaterialSymbol {
-          anchors.centerIn: parent
-          text: "power_settings_new"
-          iconSize: 16
-          color: ShellState.sessionOpen ? Theme.fgErrorContainer : barWindow.adaptiveFg
-        }
-
-        MouseArea {
-          id: powerArea
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: ShellState.toggleSession()
+      // Control Center hub icon
+      BarIconBtn {
+        iconText: "tune"
+        active: ShellState.controlCenterOpen
+        onClicked: function(button) {
+          if (button === Qt.RightButton) ShellState.toggleSettings()
+          else ShellState.toggleControlCenter()
         }
       }
     }

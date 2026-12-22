@@ -53,8 +53,7 @@ Rectangle {
       IconButton {
         visible: NotificationService.historyCount > 0
         iconText: "clear_all"
-        labelText: "Clear"
-        horizontalPadding: 8
+        horizontalPadding: 6
         onClicked: NotificationService.clearHistory()
       }
     }
@@ -65,7 +64,7 @@ Rectangle {
       horizontalAlignment: Text.AlignHCenter
       topPadding: Style.spacingSm
       bottomPadding: Style.spacingSm
-      text: ShellState.dndEnabled ? "Do Not Disturb is active" : "No recent notifications"
+      text: ShellState.dndEnabled ? "DND" : "—"
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily
