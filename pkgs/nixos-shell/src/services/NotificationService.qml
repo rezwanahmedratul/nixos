@@ -22,9 +22,12 @@ QtObject {
 
   function _formatTime(ts) {
     const d = new Date(ts)
-    const hh = String(d.getHours()).padStart(2, "0")
+    let h = d.getHours()
+    const ampm = h >= 12 ? "PM" : "AM"
+    h = h % 12
+    if (h === 0) h = 12
     const mm = String(d.getMinutes()).padStart(2, "0")
-    return hh + ":" + mm
+    return h + ":" + mm + " " + ampm
   }
 
   function _urgencyValue(u) {

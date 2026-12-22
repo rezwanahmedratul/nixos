@@ -55,7 +55,7 @@ PanelWindow {
         property real remainingFraction: 1.0
 
         width: toastColumn.width
-        implicitHeight: toastInner.implicitHeight + Style.spacingMd * 2
+        implicitHeight: toastInner.implicitHeight + Style.spacingMd * 2 + (toastCard.timeoutMs > 0 ? 7 : 0)
         radius: Style.roundingLg
         color: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.96)
         border.width: 0
@@ -86,7 +86,9 @@ PanelWindow {
 
         Column {
           id: toastInner
-          anchors.fill: parent
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
           anchors.margins: Style.spacingMd
           spacing: 4
 
@@ -187,12 +189,26 @@ PanelWindow {
         }
 
         Rectangle {
+          id: progressTrack
           visible: toastCard.timeoutMs > 0
           anchors.left: parent.left
+          anchors.right: parent.right
           anchors.bottom: parent.bottom
-          height: 2
-          width: parent.width * Math.max(0.0, Math.min(1.0, toastCard.remainingFraction))
-          color: toastCard.urgency === 2 ? Theme.error : Theme.primary
+          anchors.leftMargin: Style.spacingMd
+          anchors.rightMargin: Style.spacingMd
+          anchors.bottomMargin: 7
+          height: 3
+          radius: height / 2
+          color: Theme.surfaceContainerHighest
+
+          Rectangle {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            radius: parent.radius
+            width: parent.width * Math.max(0.0, Math.min(1.0, toastCard.remainingFraction))
+            color: toastCard.urgency === 2 ? Theme.error : Theme.primary
+          }
         }
       }
     }
