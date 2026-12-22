@@ -25,14 +25,13 @@ FlyoutMenu {
     width: parent.width
     spacing: 6
 
-    Text {
+    MaterialSymbol {
       text: (!BluetoothService.available || !BluetoothService.enabled)
-        ? "󰂲"
-        : (BluetoothService.connectedCount > 0 ? "󰂱" : "󰂯")
-      textFormat: Text.PlainText
+        ? "bluetooth_disabled"
+        : (BluetoothService.connectedCount > 0 ? "bluetooth_connected" : "bluetooth")
       color: BluetoothService.connectedCount > 0 ? Theme.primary : Theme.fgSurfaceVariant
-      font.family: Style.monoFamily
-      font.pixelSize: 18
+      iconSize: 20
+      fill: BluetoothService.connectedCount > 0 ? 1 : 0
       Layout.alignment: Qt.AlignVCenter
     }
 
@@ -97,12 +96,11 @@ FlyoutMenu {
           anchors.rightMargin: 10
           spacing: 8
 
-          Text {
-            text: btRow.modelData.connected ? "󰂱" : "󰂯"
-            textFormat: Text.PlainText
+          MaterialSymbol {
+            text: btRow.modelData.connected ? "bluetooth_connected" : "bluetooth"
             color: btRow.modelData.connected ? Theme.fgPrimary : Theme.primary
-            font.family: Style.monoFamily
-            font.pixelSize: 15
+            iconSize: 16
+            fill: btRow.modelData.connected ? 1 : 0
             Layout.alignment: Qt.AlignVCenter
           }
 

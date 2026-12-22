@@ -46,18 +46,14 @@ PanelWindow {
     ? (SettingsService.barClock24h ? "yyyy-MM-dd  HH:mm" : "yyyy-MM-dd  h:mm AP")
     : (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
 
-  function wifiNerdGlyph(strength) {
-    return NetworkService.wifiNerdGlyph(strength)
-  }
-
   function networkGlyph() {
-    return NetworkService.networkNerdGlyph()
+    return NetworkService.networkIcon()
   }
 
   function bluetoothGlyph() {
-    if (!BluetoothService.available || !BluetoothService.enabled) return "󰂲"
-    if (BluetoothService.connectedCount > 0) return "󰂱"
-    return "󰂯"
+    if (!BluetoothService.available || !BluetoothService.enabled) return "bluetooth_disabled"
+    if (BluetoothService.connectedCount > 0) return "bluetooth_connected"
+    return "bluetooth"
   }
 
   function isHeadphonesSink(node) {
@@ -76,13 +72,13 @@ PanelWindow {
   }
 
   function audioGlyph() {
-    if (!AudioService.hasAudio || AudioService.muted || AudioService.volumePercent === 0) return "\ueee8"
-    if (isHeadphonesSink(AudioService.sink)) return "󰋋"
+    if (!AudioService.hasAudio || AudioService.muted || AudioService.volumePercent === 0) return "volume_off"
+    if (isHeadphonesSink(AudioService.sink)) return "headphones"
     const v = AudioService.volume
-    if (v >= 0.67) return "\uf028"
-    if (v >= 0.34) return "\uf027"
-    if (v > 0) return "\uf026"
-    return "\ueee8"
+    if (v >= 0.67) return "volume_up"
+    if (v >= 0.34) return "volume_down"
+    if (v > 0) return "volume_mute"
+    return "volume_off"
   }
 
   WallpaperSampler {
@@ -261,7 +257,7 @@ PanelWindow {
       }
 
       BarIconBtn {
-        visible: SettingsService.barShowIndicators && ShellState.dndEnabled
+        visible: SettingsService.barShowIndicators && !SettingsService.barShowNotifications && ShellState.dndEnabled
         fgColor: barWindow.adaptiveFg
         hoverBg: barWindow.subtleHover
         iconText: "notifications_off"
@@ -351,9 +347,8 @@ PanelWindow {
         visible: SettingsService.barShowNotifications
         fgColor: barWindow.adaptiveFg
         hoverBg: barWindow.subtleHover
-        nerdIcon: true
-        iconText: ShellState.dndEnabled ? "󰂛" : "󰂚"
-        iconPixelSize: 15
+        iconText: ShellState.dndEnabled ? "notifications_off" : "notifications"
+        iconPixelSize: 17
         badgeDot: NotificationService.historyCount > 0 && !ShellState.notificationsOpen
         active: ShellState.notificationsOpen
         onClicked: function(button) {
@@ -367,7 +362,7 @@ PanelWindow {
         fgColor: barWindow.adaptiveFg
         hoverBg: barWindow.subtleHover
         iconText: "check_circle"
-        iconPixelSize: 16
+        iconPixelSize: 17
         active: ShellState.todoMenuOpen
         onClicked: ShellState.toggleTodoMenu()
       }
@@ -376,9 +371,8 @@ PanelWindow {
         visible: SettingsService.barShowWifi
         fgColor: barWindow.adaptiveFg
         hoverBg: barWindow.subtleHover
-        nerdIcon: true
         iconText: barWindow.networkGlyph()
-        iconPixelSize: 15
+        iconPixelSize: 17
         active: ShellState.wifiMenuOpen
         onClicked: ShellState.toggleWifiMenu()
       }
@@ -387,9 +381,8 @@ PanelWindow {
         visible: SettingsService.barShowBluetooth
         fgColor: barWindow.adaptiveFg
         hoverBg: barWindow.subtleHover
-        nerdIcon: true
         iconText: barWindow.bluetoothGlyph()
-        iconPixelSize: 15
+        iconPixelSize: 17
         active: ShellState.bluetoothMenuOpen
         onClicked: ShellState.toggleBluetoothMenu()
       }
@@ -398,9 +391,8 @@ PanelWindow {
         visible: SettingsService.barShowAudio
         fgColor: barWindow.adaptiveFg
         hoverBg: barWindow.subtleHover
-        nerdIcon: true
         iconText: barWindow.audioGlyph()
-        iconPixelSize: 15
+        iconPixelSize: 17
         active: ShellState.audioMenuOpen
         onClicked: function(button) {
           if (button === Qt.MiddleButton) AudioService.toggleMute()
@@ -423,9 +415,8 @@ PanelWindow {
         visible: SettingsService.barShowControlCenter
         fgColor: barWindow.adaptiveFg
         hoverBg: barWindow.subtleHover
-        nerdIcon: true
-        iconText: "󰒓"
-        iconPixelSize: 15
+        iconText: "settings"
+        iconPixelSize: 17
         active: ShellState.controlCenterOpen
         onClicked: function(button) {
           if (button === Qt.RightButton) ShellState.toggleSettings()

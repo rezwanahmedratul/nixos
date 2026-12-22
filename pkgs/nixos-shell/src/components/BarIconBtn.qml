@@ -4,7 +4,6 @@ import "../services"
 Rectangle {
   id: btn
   property string iconText: ""
-  property bool nerdIcon: false
   property bool active: false
   property bool badgeDot: false
   property color fgColor: Theme.fgSurface
@@ -39,7 +38,6 @@ Rectangle {
       height: btn.iconPixelSize
 
       MaterialSymbol {
-        visible: !btn.nerdIcon
         anchors.centerIn: parent
         anchors.verticalCenterOffset: btn.iconOffsetY
         text: btn.iconText
@@ -47,21 +45,6 @@ Rectangle {
         weight: btn.iconWeight
         fill: btn.iconFill
         color: btn.iconColor
-      }
-
-      Text {
-        visible: btn.nerdIcon
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: btn.iconOffsetY
-        text: btn.iconText
-        textFormat: Text.PlainText
-        color: btn.iconColor
-        font.family: Style.monoFamily
-        font.pixelSize: Math.round(btn.iconPixelSize)
-        font.weight: Font.Normal
-        verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Text.AlignHCenter
-        renderType: Text.NativeRendering
       }
 
       Rectangle {

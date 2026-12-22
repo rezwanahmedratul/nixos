@@ -14,8 +14,7 @@ Grid {
 
   QuickTile {
     width: root.tileWidth
-    nerdIcon: true
-    iconText: NetworkService.networkNerdGlyph()
+    iconText: NetworkService.networkIcon()
     titleText: "Wi-Fi"
     subtitleText: NetworkService.networkName
     active: NetworkService.wifiEnabled || NetworkService.ethernetConnected
@@ -25,10 +24,9 @@ Grid {
 
   QuickTile {
     width: root.tileWidth
-    nerdIcon: true
     iconText: (!BluetoothService.available || !BluetoothService.enabled)
-      ? "󰂲"
-      : (BluetoothService.connectedCount > 0 ? "󰂱" : "󰂯")
+      ? "bluetooth_disabled"
+      : (BluetoothService.connectedCount > 0 ? "bluetooth_connected" : "bluetooth")
     titleText: "Bluetooth"
     subtitleText: BluetoothService.statusText
     active: BluetoothService.enabled
@@ -38,8 +36,7 @@ Grid {
 
   QuickTile {
     width: root.tileWidth
-    nerdIcon: true
-    iconText: ShellState.dndEnabled ? "󰂛" : "󰂚"
+    iconText: ShellState.dndEnabled ? "notifications_off" : "notifications"
     titleText: "Do Not Disturb"
     subtitleText: ShellState.dndEnabled ? "Silenced" : "Active"
     active: ShellState.dndEnabled

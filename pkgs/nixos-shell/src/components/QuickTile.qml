@@ -5,7 +5,6 @@ Rectangle {
   id: root
 
   property string iconText: ""
-  property bool nerdIcon: false
   property string titleText: ""
   property string subtitleText: ""
   property bool active: false
@@ -45,22 +44,11 @@ Rectangle {
         spacing: Style.spacingSm
 
         MaterialSymbol {
-          visible: !root.nerdIcon
           anchors.verticalCenter: parent.verticalCenter
           text: root.iconText
           color: root.active ? Theme.fgPrimary : Theme.primary
           iconSize: 20
           fill: root.active ? 1 : 0
-        }
-
-        Text {
-          visible: root.nerdIcon
-          anchors.verticalCenter: parent.verticalCenter
-          text: root.iconText
-          textFormat: Text.PlainText
-          color: root.active ? Theme.fgPrimary : Theme.primary
-          font.family: Style.monoFamily
-          font.pixelSize: 18
         }
 
         Column {

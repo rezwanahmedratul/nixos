@@ -107,14 +107,13 @@ FlyoutMenu {
     width: parent.width
     spacing: 8
 
-    Text {
-      text: NetworkService.networkNerdGlyph()
-      textFormat: Text.PlainText
+    MaterialSymbol {
+      text: NetworkService.networkIcon()
       color: NetworkService.wifiConnected || NetworkService.ethernetConnected
         ? Theme.primary
         : Theme.fgSurfaceVariant
-      font.family: Style.monoFamily
-      font.pixelSize: 22
+      iconSize: 22
+      fill: NetworkService.wifiConnected || NetworkService.ethernetConnected ? 1 : 0
       Layout.alignment: Qt.AlignVCenter
     }
 
@@ -283,14 +282,13 @@ FlyoutMenu {
             anchors.rightMargin: 8
             spacing: 8
 
-            Text {
-              text: NetworkService.wifiNerdGlyph(wifiRowCol.modelData.signalStrength)
-              textFormat: Text.PlainText
+            MaterialSymbol {
+              text: NetworkService.wifiIcon(wifiRowCol.modelData.signalStrength)
               color: wifiRowCol.isFailed
                 ? Theme.error
                 : (wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.primary)
-              font.family: Style.monoFamily
-              font.pixelSize: 16
+              iconSize: 16
+              fill: wifiRowCol.modelData.connected ? 1 : 0
               Layout.alignment: Qt.AlignVCenter
             }
 
@@ -324,13 +322,11 @@ FlyoutMenu {
               }
             }
 
-            Text {
+            MaterialSymbol {
               visible: !!(wifiRowCol.modelData.needsPsk)
-              text: "󰌾"
-              textFormat: Text.PlainText
+              text: "lock"
               color: Theme.fgSurfaceVariant
-              font.family: Style.monoFamily
-              font.pixelSize: 13
+              iconSize: 14
             }
 
             Text {

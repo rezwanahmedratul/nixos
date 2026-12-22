@@ -65,20 +65,13 @@ QtObject {
   function bandSectionTitle(effective, current) { return NetHelpers.bandSectionTitle(effective, current) }
   function bandLabel(band) { return NetHelpers.bandLabel(band) }
   function wifiSectionTitle(rows, index) { return NetHelpers.wifiSectionTitle(rows, index) }
-  function wifiNerdGlyph(strength) { return NetHelpers.wifiNerdGlyph(strength) }
-
-  function networkNerdGlyph() {
-    if (ethernetConnected) return "󰈀"
-    if (wifiConnected) {
-      return NetHelpers.wifiNerdGlyph(connectedWifi ? connectedWifi.signalStrength : 1.0)
-    }
-    return "󰤮"
-  }
+  function wifiIcon(strength) { return NetHelpers.wifiIcon(strength) }
 
   function networkIcon() {
     if (ethernetConnected) return "lan"
-    if (wifiConnected) return "wifi"
-    if (wifiEnabled) return "wifi_find"
+    if (wifiConnected) {
+      return NetHelpers.wifiIcon(connectedWifi ? connectedWifi.signalStrength : 1.0)
+    }
     return "wifi_off"
   }
 

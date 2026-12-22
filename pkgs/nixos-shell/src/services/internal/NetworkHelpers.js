@@ -1,15 +1,8 @@
 .pragma library
 
-function wifiNerdGlyph(strength) {
-  const icons = ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
+function wifiIcon(strength) {
+  const icons = ["signal_wifi_0_bar", "network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "signal_wifi_4_bar"]
   const pct = Math.max(0, Math.min(100, Math.round((Number(strength) || 0) * 100)))
-  const index = Math.max(0, Math.min(4, Math.ceil(pct / 20) - 1))
-  return icons[index]
-}
-
-function wifiNerdGlyphPercent(percent) {
-  const icons = ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
-  const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)))
   const index = Math.max(0, Math.min(4, Math.ceil(pct / 20) - 1))
   return icons[index]
 }

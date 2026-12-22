@@ -35,12 +35,11 @@ FlyoutMenu {
       onClicked: NotificationService.clearHistory()
     }
 
-    Text {
-      text: ShellState.dndEnabled ? "󰂛" : "󰂚"
-      textFormat: Text.PlainText
+    MaterialSymbol {
+      text: ShellState.dndEnabled ? "notifications_off" : "notifications"
       color: ShellState.dndEnabled ? Theme.primary : Theme.fgSurfaceVariant
-      font.family: Style.monoFamily
-      font.pixelSize: 15
+      iconSize: 16
+      fill: ShellState.dndEnabled ? 1 : 0
       Layout.alignment: Qt.AlignVCenter
     }
 
