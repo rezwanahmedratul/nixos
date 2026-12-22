@@ -19,7 +19,7 @@ Rectangle {
   radius: Style.roundingLg
   opacity: interactive ? 1.0 : 0.45
   color: active
-    ? (mainHover.hovered ? Qt.lighter(Theme.primaryContainer, 1.08) : Theme.primaryContainer)
+    ? (mainHover.hovered ? Qt.lighter(Theme.primary, 1.08) : Theme.primary)
     : (mainHover.hovered ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh)
   border.width: 0
 
@@ -46,7 +46,7 @@ Rectangle {
         MaterialSymbol {
           anchors.verticalCenter: parent.verticalCenter
           text: root.iconText
-          color: root.active ? Theme.fgPrimaryContainer : Theme.primary
+          color: root.active ? Theme.fgPrimary : Theme.primary
           iconSize: 20
           fill: root.active ? 1 : 0
         }
@@ -61,7 +61,7 @@ Rectangle {
             text: root.titleText
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: root.active ? Theme.fgPrimaryContainer : Theme.fgSurface
+            color: root.active ? Theme.fgPrimary : Theme.fgSurface
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeBody
             font.weight: Font.DemiBold
@@ -73,7 +73,7 @@ Rectangle {
             text: root.subtitleText
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: root.active ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            color: root.active ? Theme.fgPrimary : Theme.fgSurfaceVariant
             opacity: root.active ? 0.85 : 1.0
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeSm
@@ -99,7 +99,7 @@ Rectangle {
       anchors.verticalCenter: parent.verticalCenter
       iconText: root.expanded ? "expand_less" : "expand_more"
       horizontalPadding: 6
-      contentColor: root.active ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+      contentColor: root.active ? Theme.fgPrimary : Theme.fgSurfaceVariant
       onClicked: {
         if (root.interactive) root.expandClicked()
       }

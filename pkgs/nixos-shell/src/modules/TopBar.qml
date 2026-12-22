@@ -164,7 +164,7 @@ PanelWindow {
     property bool nerdIcon: false
     property bool active: false
     property bool badgeDot: false
-    property color iconColor: active ? Theme.primary : barWindow.adaptiveFg
+    property color iconColor: active ? Theme.fgPrimary : barWindow.adaptiveFg
     property real iconPixelSize: 16
     property real iconOffsetY: 0
     property string labelText: ""
@@ -178,7 +178,7 @@ PanelWindow {
     implicitHeight: Style.barHeight - 10
     radius: height / 2
     color: btn.active
-      ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+      ? Theme.primary
       : (btnArea.containsMouse ? barWindow.subtleHover : "transparent")
 
     Behavior on color {
@@ -535,7 +535,7 @@ PanelWindow {
       implicitHeight: Style.barHeight - 10
       radius: height / 2
       color: ShellState.clockMenuOpen
-        ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+        ? Theme.primary
         : (clockArea.containsMouse ? barWindow.subtleHover : "transparent")
 
       Behavior on color {
@@ -547,7 +547,7 @@ PanelWindow {
         anchors.centerIn: parent
         text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
         textFormat: Text.PlainText
-        color: ShellState.clockMenuOpen ? Theme.primary : barWindow.adaptiveFg
+        color: ShellState.clockMenuOpen ? Theme.fgPrimary : barWindow.adaptiveFg
         font.family: Style.fontFamily
         font.pixelSize: Style.fontSizeBody
         font.weight: Font.DemiBold
