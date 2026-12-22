@@ -78,7 +78,6 @@ hl.window_rule({
   float = true,
   center = true,
   size = "80% 80%",
-  stay_focused = true,
 })
 
 hl.window_rule({

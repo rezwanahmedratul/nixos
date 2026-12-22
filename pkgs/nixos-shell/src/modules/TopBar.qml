@@ -45,6 +45,53 @@ PanelWindow {
     ? (SettingsService.barClock24h ? "yyyy-MM-dd  HH:mm" : "yyyy-MM-dd  h:mm AP")
     : (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
 
+  function wifiNerdGlyph(strength) {
+    const icons = ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
+    const pct = Math.max(0, Math.min(100, Math.round((Number(strength) || 0) * 100)))
+    const index = Math.max(0, Math.min(4, Math.ceil(pct / 20) - 1))
+    return icons[index]
+  }
+
+  function networkGlyph() {
+    if (SystemStatusService.ethernetConnected) return "󰈀"
+    if (SystemStatusService.wifiConnected) {
+      const net = SystemStatusService.connectedWifi
+      return wifiNerdGlyph(net ? net.signalStrength : 1.0)
+    }
+    return "󰤮"
+  }
+
+  function bluetoothGlyph() {
+    if (!BluetoothService.available || !BluetoothService.enabled) return "󰂲"
+    if (BluetoothService.connectedCount > 0) return "󰂱"
+    return "󰂯"
+  }
+
+  function isHeadphonesSink(node) {
+    if (!node) return false
+    const props = (node.ready && node.properties) ? node.properties : ({})
+    const blob = [
+      node.name, node.description, node.nickname,
+      props["device.icon-name"] || "",
+      props["device.product.name"] || "",
+      props["node.description"] || ""
+    ].join(" ").toLowerCase()
+    return blob.indexOf("headphone") !== -1
+      || blob.indexOf("headset") !== -1
+      || blob.indexOf("earbud") !== -1
+      || blob.indexOf("airpod") !== -1
+  }
+
+  function audioGlyph() {
+    if (!SystemStatusService.hasAudio || SystemStatusService.muted || SystemStatusService.volumePercent === 0) return "\ueee8"
+    if (isHeadphonesSink(SystemStatusService.sink)) return "󰋋"
+    const v = SystemStatusService.volume
+    if (v >= 0.67) return "\uf028"
+    if (v >= 0.34) return "\uf027"
+    if (v > 0) return "\uf026"
+    return "\ueee8"
+  }
+
   function wpFileUrl(path) {
     const raw = String(path || "").trim()
     if (!raw) return ""
@@ -122,6 +169,7 @@ PanelWindow {
   component BarIconBtn: Rectangle {
     id: btn
     property string iconText: ""
+    property bool nerdIcon: false
     property bool active: false
     property bool badgeDot: false
     property color iconColor: active ? Theme.primary : barWindow.adaptiveFg
@@ -156,6 +204,7 @@ PanelWindow {
         height: btn.iconPixelSize
 
         MaterialSymbol {
+          visible: !btn.nerdIcon
           anchors.centerIn: parent
           anchors.verticalCenterOffset: btn.iconOffsetY
           text: btn.iconText
@@ -163,6 +212,21 @@ PanelWindow {
           weight: btn.iconWeight
           fill: btn.iconFill
           color: btn.iconColor
+        }
+
+        Text {
+          visible: btn.nerdIcon
+          anchors.centerIn: parent
+          anchors.verticalCenterOffset: btn.iconOffsetY
+          text: btn.iconText
+          textFormat: Text.PlainText
+          color: btn.iconColor
+          font.family: Style.monoFamily
+          font.pixelSize: Math.round(btn.iconPixelSize)
+          font.weight: Font.Normal
+          verticalAlignment: Text.AlignVCenter
+          horizontalAlignment: Text.AlignHCenter
+          renderType: Text.NativeRendering
         }
 
         Rectangle {
@@ -216,13 +280,9 @@ PanelWindow {
       if (low) return "#ffffff"
       return barWindow.useDarkFg ? "#f5f2f7" : "#141218"
     }
-    readonly property color trackColor: barWindow.useDarkFg
-      ? Qt.rgba(0.08, 0.07, 0.09, 0.24)
-      : Qt.rgba(0.96, 0.95, 0.97, 0.28)
-    readonly property real fillWidth: Math.max(0, Math.min(1, pct / 100.0)) * batBody.width
 
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-    implicitWidth: hasBat ? (batGlyph.width + 12) : (Style.barHeight - 10)
+    implicitWidth: hasBat ? (batGlyph.width + 10) : (Style.barHeight - 10)
     implicitHeight: Style.barHeight - 10
     radius: height / 2
     color: batBtn.active
@@ -237,7 +297,7 @@ PanelWindow {
       visible: !batBtn.hasBat
       anchors.centerIn: parent
       text: "power"
-      iconSize: 16
+      iconSize: 15
       weight: Font.Normal
       fill: 1
       color: batBtn.active ? Theme.primary : barWindow.adaptiveFg
@@ -247,77 +307,39 @@ PanelWindow {
       id: batGlyph
       visible: batBtn.hasBat
       anchors.centerIn: parent
-      spacing: 2
+      spacing: 1.5
 
       Rectangle {
         id: batBody
-        width: 28
-        height: 15
-        radius: 4.5
-        color: batBtn.trackColor
-        clip: true
+        width: 24
+        height: 13
+        radius: 4
+        color: batBtn.fillColor
         anchors.verticalCenter: parent.verticalCenter
 
-        // Inner charge level fill
-        Rectangle {
-          id: batFill
-          anchors.left: parent.left
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          width: batBtn.fillWidth
-          radius: 4
-          color: batBtn.fillColor
-
-          Behavior on width {
-            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-          }
-          Behavior on color {
-            ColorAnimation { duration: 220; easing.type: Easing.OutCubic }
-          }
+        Behavior on color {
+          ColorAnimation { duration: 220; easing.type: Easing.OutCubic }
         }
 
-        // Base percentage label (visible over unfilled track)
         Text {
           anchors.centerIn: parent
           text: batBtn.charging ? (batBtn.pct + "⚡") : String(batBtn.pct)
           textFormat: Text.PlainText
-          color: barWindow.adaptiveFg
+          color: batBtn.textOverFill
           font.family: Style.fontFamily
-          font.pixelSize: batBtn.charging ? 8.5 : 9.5
+          font.pixelSize: batBtn.charging ? 7.5 : 8.5
           font.weight: Font.Bold
           renderType: Text.QtRendering
-        }
-
-        // Clipped inverted percentage label (visible over filled region)
-        Item {
-          anchors.left: parent.left
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          width: batFill.width
-          clip: true
-
-          Text {
-            x: Math.round((batBody.width - width) / 2)
-            anchors.verticalCenter: parent.verticalCenter
-            text: batBtn.charging ? (batBtn.pct + "⚡") : String(batBtn.pct)
-            textFormat: Text.PlainText
-            color: batBtn.textOverFill
-            font.family: Style.fontFamily
-            font.pixelSize: batBtn.charging ? 8.5 : 9.5
-            font.weight: Font.Bold
-            renderType: Text.QtRendering
-          }
         }
       }
 
       // iOS-style battery terminal nub
       Rectangle {
-        width: 2
-        height: 6
-        radius: 1
-        color: batBtn.pct >= 99
-          ? batBtn.fillColor
-          : (barWindow.useDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.36) : Qt.rgba(0.96, 0.95, 0.97, 0.42))
+        width: 1.5
+        height: 5
+        radius: 0.75
+        color: batBtn.fillColor
+        opacity: 0.7
         anchors.verticalCenter: parent.verticalCenter
       }
     }
@@ -711,11 +733,12 @@ PanelWindow {
         }
       }
 
-      // Notifications flyout icon
+      // Notifications flyout icon (Omanix Nerd Font glyph)
       BarIconBtn {
         visible: SettingsService.barShowNotifications
-        iconText: ShellState.dndEnabled ? "notifications_off" : "notifications"
-        iconPixelSize: 16
+        nerdIcon: true
+        iconText: ShellState.dndEnabled ? "󰂛" : "󰂚"
+        iconPixelSize: 15
         badgeDot: NotificationService.historyCount > 0 && !ShellState.notificationsOpen
         active: ShellState.notificationsOpen
         onClicked: function(button) {
@@ -733,30 +756,32 @@ PanelWindow {
         onClicked: ShellState.toggleTodoMenu()
       }
 
-      // Wi-Fi / Network flyout icon (filled minimal)
+      // Wi-Fi / Network flyout icon (Omanix signal-tiered Nerd Font glyph)
       BarIconBtn {
         visible: SettingsService.barShowWifi
-        iconText: SystemStatusService.networkIcon()
-        iconPixelSize: 16
+        nerdIcon: true
+        iconText: barWindow.networkGlyph()
+        iconPixelSize: 15
         active: ShellState.wifiMenuOpen
         onClicked: ShellState.toggleWifiMenu()
       }
 
-      // Bluetooth flyout icon (filled minimal)
+      // Bluetooth flyout icon (Omanix Nerd Font glyph)
       BarIconBtn {
         visible: SettingsService.barShowBluetooth
-        iconText: BluetoothService.iconGlyph()
-        iconPixelSize: 15.5
+        nerdIcon: true
+        iconText: barWindow.bluetoothGlyph()
+        iconPixelSize: 15
         active: ShellState.bluetoothMenuOpen
         onClicked: ShellState.toggleBluetoothMenu()
       }
 
-      // Audio flyout icon (filled minimal + optical Y alignment fix)
+      // Audio flyout icon (Omanix Nerd Font glyph with headphone detection)
       BarIconBtn {
         visible: SettingsService.barShowAudio
-        iconText: SystemStatusService.audioIcon()
-        iconPixelSize: 16.5
-        iconOffsetY: -1
+        nerdIcon: true
+        iconText: barWindow.audioGlyph()
+        iconPixelSize: 15
         active: ShellState.audioMenuOpen
         onClicked: function(button) {
           if (button === Qt.MiddleButton) SystemStatusService.toggleMute()
@@ -768,16 +793,17 @@ PanelWindow {
         }
       }
 
-      // iOS-style Battery / Power flyout indicator
+      // Compact solid iOS-style Battery / Power flyout indicator
       BatteryPill {
         visible: SettingsService.barShowBattery
       }
 
-      // Control Center hub icon
+      // Control Center hub icon (Omanix Nerd Font gear glyph)
       BarIconBtn {
         visible: SettingsService.barShowControlCenter
-        iconText: "tune"
-        iconPixelSize: 16
+        nerdIcon: true
+        iconText: "󰒓"
+        iconPixelSize: 15
         active: ShellState.controlCenterOpen
         onClicked: function(button) {
           if (button === Qt.RightButton) ShellState.toggleSettings()

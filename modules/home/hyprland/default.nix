@@ -120,4 +120,14 @@ in {
   # Neutralize Home Manager's default `hyprctl reload` onChange hook:
   # reloading a Lua config re-executes the script and desyncs __lua keybind dispatch.
   xdg.configFile."hypr/hyprland.lua".onChange = lib.mkForce "";
+
+  # Default Satty save path in ~/Pictures/Screenshots
+  xdg.configFile."satty/config.toml".text = ''
+    [general]
+    output-filename = "${config.home.homeDirectory}/Pictures/Screenshots/satty-%Y-%m-%d_%H-%M-%S.png"
+  '';
+
+  home.activation.ensureScreenshotsDir = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    run mkdir -p ${lib.escapeShellArg "${config.home.homeDirectory}/Pictures/Screenshots"}
+  '';
 }

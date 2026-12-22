@@ -24,37 +24,9 @@ PanelWindow {
   WlrLayershell.keyboardFocus: drawerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   visible: drawerOpen
 
-  property string activeTab: "quick"
-  property bool wifiExpanded: false
-  property bool btExpanded: false
-
-  readonly property var tabs: [
-    { id: "quick", icon: "tune", label: "Quick" },
-    { id: "calendar", icon: "calendar_month", label: "Calendar" },
-    { id: "timer", icon: "timer", label: "Timer" },
-    { id: "todo", icon: "check_circle", label: "Todo" },
-    { id: "mixer", icon: "graphic_eq", label: "Mixer" }
-  ]
-
-  function activeTabTitle() {
-    if (activeTab === "calendar") return "Calendar"
-    if (activeTab === "timer") return "Timer"
-    if (activeTab === "todo") return "Tasks"
-    if (activeTab === "mixer") return "Volume Mixer"
-    return "Quick Settings"
-  }
-
   onDrawerOpenChanged: {
-    if (!drawerOpen) {
-      wifiExpanded = false
-      btExpanded = false
-      SystemStatusService.setWifiScanning(false)
-      BluetoothService.setDiscovering(false)
-    } else {
-      calendarSection.refreshToday()
-      if (PowerProfileService.enabled) {
-        PowerProfileService.refresh()
-      }
+    if (drawerOpen && PowerProfileService.enabled) {
+      PowerProfileService.refresh()
     }
   }
 
@@ -71,11 +43,8 @@ PanelWindow {
     anchors.right: parent.right
     anchors.topMargin: Style.barHeight + 8
     anchors.rightMargin: 12
-    width: 404
-    height: Math.min(
-      Math.max(280, ccWindow.height - (Style.barHeight + 24)),
-      Math.max(240, headerRow.implicitHeight + tabBar.implicitHeight + contentFlick.contentHeight + footerRow.implicitHeight + 56)
-    )
+    width: 340
+    height: drawerCol.implicitHeight + 28
 
     Behavior on height {
       NumberAnimation {
@@ -105,29 +74,31 @@ PanelWindow {
       }
 
       ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 16
-        spacing: 12
+        id: drawerCol
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 14
+        spacing: 10
 
-        // Android-style header: title + theme toggle + Settings + Power
+        // Minimal header: title + theme toggle + Settings + Power
         RowLayout {
-          id: headerRow
           Layout.fillWidth: true
           spacing: 6
 
           Text {
             Layout.fillWidth: true
-            text: ccWindow.activeTabTitle()
+            text: "Control Center"
             textFormat: Text.PlainText
             color: Theme.fgSurface
             font.family: Style.fontFamily
-            font.pixelSize: 16
+            font.pixelSize: 15
             font.weight: Font.DemiBold
           }
 
           IconButton {
             iconText: Theme.isDarkMode ? "dark_mode" : "light_mode"
-            iconPixelSize: 18
+            iconPixelSize: 17
             baseColor: Theme.surfaceContainerHigh
             hoverColor: Theme.surfaceContainerHighest
             contentColor: Theme.fgSurface
@@ -136,7 +107,7 @@ PanelWindow {
 
           IconButton {
             iconText: "settings"
-            iconPixelSize: 18
+            iconPixelSize: 17
             baseColor: Theme.surfaceContainerHigh
             hoverColor: Theme.surfaceContainerHighest
             contentColor: Theme.fgSurface
@@ -148,7 +119,7 @@ PanelWindow {
 
           IconButton {
             iconText: "power_settings_new"
-            iconPixelSize: 18
+            iconPixelSize: 17
             baseColor: Theme.surfaceContainerHigh
             hoverColor: Theme.errorContainer
             contentColor: Theme.fgSurface
@@ -159,228 +130,19 @@ PanelWindow {
           }
         }
 
-        // Borderless Material 3 segmented tab bar
-        Rectangle {
-          id: tabBar
+        // 2x2 Quick Toggles
+        QuickTogglesGrid {
           Layout.fillWidth: true
-          implicitHeight: 46
-          radius: Style.roundingLg
-          color: Theme.surfaceContainerLow
-
-          RowLayout {
-            anchors.fill: parent
-            anchors.margins: 4
-            spacing: 3
-
-            Repeater {
-              model: ccWindow.tabs
-
-              delegate: Rectangle {
-                id: tabBtn
-                required property var modelData
-                readonly property bool selected: ccWindow.activeTab === modelData.id
-                readonly property bool showDot: (modelData.id === "timer" && PomodoroService.running)
-                  || (modelData.id === "todo" && TodoService.pendingCount > 0 && !selected)
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: Style.roundingMd
-                color: selected
-                  ? Theme.primaryContainer
-                  : (tabHover.hovered ? Theme.surfaceContainerHigh : "transparent")
-
-                Behavior on color {
-                  ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-                }
-
-                Column {
-                  anchors.centerIn: parent
-                  spacing: 1
-
-                  Item {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 20
-                    height: 18
-
-                    MaterialSymbol {
-                      anchors.centerIn: parent
-                      text: tabBtn.modelData.icon
-                      iconSize: 18
-                      fill: tabBtn.selected ? 1 : 0
-                      color: tabBtn.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-                    }
-
-                    Rectangle {
-                      visible: tabBtn.showDot
-                      anchors.top: parent.top
-                      anchors.right: parent.right
-                      anchors.rightMargin: -4
-                      width: 6
-                      height: 6
-                      radius: 3
-                      color: tabBtn.selected ? Theme.fgPrimaryContainer : Theme.primary
-                    }
-                  }
-
-                  Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: tabBtn.modelData.label
-                    textFormat: Text.PlainText
-                    color: tabBtn.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-                    font.family: Style.fontFamily
-                    font.pixelSize: 10
-                    font.weight: tabBtn.selected ? Font.DemiBold : Font.Medium
-                  }
-                }
-
-                HoverHandler { id: tabHover }
-                MouseArea {
-                  anchors.fill: parent
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: {
-                    ccWindow.activeTab = tabBtn.modelData.id
-                    contentFlick.contentY = 0
-                    if (tabBtn.modelData.id === "calendar") {
-                      calendarSection.refreshToday()
-                    }
-                  }
-                }
-              }
-            }
-          }
         }
 
-        // Scrollable content
-        Flickable {
-          id: contentFlick
+        // Volume & Brightness Sliders
+        SlidersSection {
           Layout.fillWidth: true
-          Layout.fillHeight: true
-          contentWidth: width
-          contentHeight: drawerCol.implicitHeight
-          boundsBehavior: Flickable.StopAtBounds
-          clip: true
-
-          Column {
-            id: drawerCol
-            width: contentFlick.width
-            spacing: 10
-
-            Column {
-              visible: ccWindow.activeTab === "quick"
-              width: parent.width
-              spacing: 10
-
-              QuickTogglesGrid {
-                width: parent.width
-                wifiExpanded: ccWindow.wifiExpanded
-                btExpanded: ccWindow.btExpanded
-                onToggleWifiExpand: {
-                  ccWindow.wifiExpanded = !ccWindow.wifiExpanded
-                  if (ccWindow.wifiExpanded) {
-                    ccWindow.btExpanded = false
-                    BluetoothService.setDiscovering(false)
-                  }
-                  SystemStatusService.setWifiScanning(ccWindow.wifiExpanded)
-                }
-                onToggleBtExpand: {
-                  ccWindow.btExpanded = !ccWindow.btExpanded
-                  if (ccWindow.btExpanded) {
-                    ccWindow.wifiExpanded = false
-                    SystemStatusService.setWifiScanning(false)
-                  }
-                  BluetoothService.setDiscovering(ccWindow.btExpanded)
-                }
-              }
-
-              WifiSection {
-                width: parent.width
-                expanded: ccWindow.wifiExpanded
-              }
-
-              BluetoothSection {
-                width: parent.width
-                expanded: ccWindow.btExpanded
-              }
-
-              PowerProfileSection {
-                width: parent.width
-              }
-
-              SlidersSection {
-                width: parent.width
-              }
-
-              MediaCard {
-                width: parent.width
-              }
-
-              NotificationsSection {
-                width: parent.width
-              }
-            }
-
-            CalendarSection {
-              id: calendarSection
-              visible: ccWindow.activeTab === "calendar"
-              width: parent.width
-            }
-
-            PomodoroSection {
-              visible: ccWindow.activeTab === "timer"
-              width: parent.width
-            }
-
-            TodoSection {
-              visible: ccWindow.activeTab === "todo"
-              width: parent.width
-            }
-
-            VolumeMixerSection {
-              visible: ccWindow.activeTab === "mixer"
-              width: parent.width
-            }
-          }
         }
 
-        // Compact footer with Wallpaper & Keyboard shortcuts
-        RowLayout {
-          id: footerRow
+        // Power Profile selector (auto-hidden when unavailable)
+        PowerProfileSection {
           Layout.fillWidth: true
-          spacing: 8
-
-          IconButton {
-            iconText: "wallpaper"
-            labelText: "Wallpapers"
-            baseColor: Theme.surfaceContainerHigh
-            hoverColor: Theme.surfaceContainerHighest
-            contentColor: Theme.fgSurface
-            horizontalPadding: 12
-            onClicked: {
-              ShellState.closeTransientPopups("")
-              ShellState.openPopup("wallpaper")
-            }
-          }
-
-          IconButton {
-            iconText: "keyboard"
-            labelText: "Keyboard"
-            active: ShellState.oskOpen
-            baseColor: ShellState.oskOpen ? Theme.primaryContainer : Theme.surfaceContainerHigh
-            hoverColor: ShellState.oskOpen ? Qt.lighter(Theme.primaryContainer, 1.1) : Theme.surfaceContainerHighest
-            contentColor: ShellState.oskOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
-            horizontalPadding: 12
-            onClicked: ShellState.toggleOsk()
-          }
-
-          Item { Layout.fillWidth: true }
-
-          IconButton {
-            iconText: "close"
-            horizontalPadding: 8
-            baseColor: Theme.surfaceContainerHigh
-            hoverColor: Theme.surfaceContainerHighest
-            onClicked: ShellState.closeTransientPopups("")
-          }
         }
       }
     }
