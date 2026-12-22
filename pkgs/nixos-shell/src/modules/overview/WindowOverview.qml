@@ -149,10 +149,10 @@ PanelWindow {
     }
   }
 
-  // Click-outside scrim
+  // Click-outside dismiss area (transparent, no dark scrim)
   Rectangle {
     anchors.fill: parent
-    color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.34)
+    color: "transparent"
 
     MouseArea {
       anchors.fill: parent

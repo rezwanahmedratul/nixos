@@ -194,11 +194,11 @@ PanelWindow {
       }
     }
 
-    // Dimmed/scrimmed backdrop (click outside card to dismiss)
+    // Click-outside dismiss area (transparent, no dark scrim)
     Rectangle {
       id: scrim
       anchors.fill: parent
-      color: Theme.applyAlpha(Theme.scrim, 0.56)
+      color: "transparent"
 
       MouseArea {
         anchors.fill: parent
