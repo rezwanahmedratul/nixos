@@ -334,11 +334,10 @@ FlyoutMenu {
             }
 
             Text {
-              text: wifiRowCol.modelData.connected
-                ? "●"
-                : (wifiRowCol.modelData.signal + "%")
+              visible: !wifiRowCol.modelData.connected
+              text: wifiRowCol.modelData.signal + "%"
               textFormat: Text.PlainText
-              color: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant
+              color: Theme.fgSurfaceVariant
               font.family: Style.monoFamily
               font.pixelSize: Style.fontSizeSm
             }

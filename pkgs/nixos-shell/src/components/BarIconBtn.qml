@@ -9,7 +9,7 @@ Rectangle {
   property bool badgeDot: false
   property color fgColor: Theme.fgSurface
   property color hoverBg: Qt.rgba(1, 1, 1, 0.12)
-  property color iconColor: active ? Theme.fgPrimary : fgColor
+  property color iconColor: fgColor
   property real iconPixelSize: 16
   property real iconOffsetY: 0
   property string labelText: ""
@@ -22,9 +22,7 @@ Rectangle {
   implicitWidth: Math.max(Style.barHeight - 10, btnRow.implicitWidth + 12)
   implicitHeight: Style.barHeight - 10
   radius: height / 2
-  color: btn.active
-    ? Theme.primary
-    : (btnArea.containsMouse ? btn.hoverBg : "transparent")
+  color: "transparent"
 
   Behavior on color {
     ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }

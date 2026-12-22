@@ -117,9 +117,7 @@ PanelWindow {
         implicitWidth: Style.barHeight - 8
         implicitHeight: Style.barHeight - 10
         radius: height / 2
-        color: ShellState.launcherOpen
-          ? Theme.primary
-          : (launcherArea.containsMouse ? barWindow.subtleHover : "transparent")
+        color: "transparent"
 
         Behavior on color {
           ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -129,7 +127,7 @@ PanelWindow {
           anchors.centerIn: parent
           text: "\uf313"
           textFormat: Text.PlainText
-          color: ShellState.launcherOpen ? Theme.fgPrimary : barWindow.adaptiveFg
+          color: barWindow.adaptiveFg
           font.family: Style.monoFamily
           font.pixelSize: 16
           font.weight: Font.Normal
@@ -161,9 +159,7 @@ PanelWindow {
       implicitWidth: clockText.implicitWidth + 18
       implicitHeight: Style.barHeight - 10
       radius: height / 2
-      color: ShellState.clockMenuOpen
-        ? Theme.primary
-        : (clockArea.containsMouse ? barWindow.subtleHover : "transparent")
+      color: "transparent"
 
       Behavior on color {
         ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -174,7 +170,7 @@ PanelWindow {
         anchors.centerIn: parent
         text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
         textFormat: Text.PlainText
-        color: ShellState.clockMenuOpen ? Theme.fgPrimary : barWindow.adaptiveFg
+        color: barWindow.adaptiveFg
         font.family: Style.fontFamily
         font.pixelSize: Style.fontSizeBody
         font.weight: Font.DemiBold

@@ -13,18 +13,14 @@ Rectangle {
   readonly property bool charging: BatteryService.isCharging
   readonly property bool low: hasBat && !charging && pct <= 20
   readonly property bool active: ShellState.powerMenuOpen
-  readonly property color fillColor: batBtn.active ? Theme.fgPrimary : batBtn.fgColor
-  readonly property color textOverFill: batBtn.active
-    ? Theme.primary
-    : (batBtn.useDarkFg ? "#f5f2f7" : "#141218")
+  readonly property color fillColor: batBtn.fgColor
+  readonly property color textOverFill: batBtn.useDarkFg ? "#f5f2f7" : "#141218"
 
   anchors.verticalCenter: parent ? parent.verticalCenter : undefined
   implicitWidth: hasBat ? (batGlyph.width + 10) : (Style.barHeight - 10)
   implicitHeight: Style.barHeight - 10
   radius: height / 2
-  color: batBtn.active
-    ? Theme.primary
-    : (batArea.containsMouse ? batBtn.hoverBg : "transparent")
+  color: "transparent"
 
   Behavior on color {
     ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -37,7 +33,7 @@ Rectangle {
     iconSize: 15
     weight: Font.Normal
     fill: 1
-    color: batBtn.active ? Theme.primary : batBtn.fgColor
+    color: batBtn.fgColor
   }
 
   Row {
