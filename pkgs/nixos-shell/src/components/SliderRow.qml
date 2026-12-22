@@ -13,7 +13,7 @@ Item {
   signal moved(real nextValue)
   signal iconClicked()
 
-  implicitHeight: 38
+  implicitHeight: 28
   opacity: interactive ? 1.0 : 0.45
 
   Row {

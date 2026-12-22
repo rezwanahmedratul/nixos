@@ -75,8 +75,8 @@ local animations_enabled = pick_bool(runtime_settings.animations_enabled, cfg.an
 hl.config({
   general = {
     layout = "dwindle",
-    gaps_in = pick_num(runtime_settings.gaps_in, visual_defaults.gaps_in or 4),
-    gaps_out = pick_num(runtime_settings.gaps_out, visual_defaults.gaps_out or 4),
+    gaps_in = pick_num(runtime_settings.gaps_in, visual_defaults.gaps_in or 1),
+    gaps_out = pick_num(runtime_settings.gaps_out, visual_defaults.gaps_out or 0),
     border_size = pick_num(runtime_settings.border_size, visual_defaults.border_size or 0),
     resize_on_border = true,
     allow_tearing = false,

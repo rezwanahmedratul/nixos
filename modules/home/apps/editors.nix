@@ -12,7 +12,7 @@ in {
       programs.vscode = {
         enable = true;
         profiles.default.userSettings = {
-          "workbench.colorTheme" = lib.mkDefault "Default Dark Modern";
+          "workbench.colorTheme" = lib.mkDefault "Dark Modern";
           "files.autoSave" = lib.mkDefault "afterDelay";
           "files.autoSaveDelay" = lib.mkDefault 1000;
         };
