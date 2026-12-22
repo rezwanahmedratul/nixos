@@ -34,10 +34,10 @@
     hyprColorsFile = stateLib.generatedPath config.xdg.stateHome "hyprland-colors.lua";
     hyprSettingsFile = stateLib.generatedPath config.xdg.stateHome stateLib.files.hyprlandSettingsLua;
     visualDefaults = {
-      gaps_in = 4;
-      gaps_out = 4;
-      border_size = 0;
-      rounding = 12;
+      gaps_in = hyprCfg.gapsIn;
+      gaps_out = hyprCfg.gapsOut;
+      border_size = hyprCfg.borderSize;
+      rounding = hyprCfg.rounding;
     };
   };
 in {

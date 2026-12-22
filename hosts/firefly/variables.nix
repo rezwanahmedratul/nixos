@@ -27,6 +27,10 @@
   hyprShadowEnable = false;
   hyprAnimationsEnable = true;
   hyprTouchpadEnable = true;
+  hyprGapsIn = 4;
+  hyprGapsOut = 4;
+  hyprBorderSize = 0;
+  hyprRounding = 12;
 
   # Opt-in applications
   antigravityEnable = true;

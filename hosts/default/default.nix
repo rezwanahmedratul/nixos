@@ -52,6 +52,10 @@ in {
       shadow.enable = vars.hyprShadowEnable;
       animations.enable = vars.hyprAnimationsEnable;
       touchpad.enable = vars.hyprTouchpadEnable;
+      gapsIn = vars.hyprGapsIn;
+      gapsOut = vars.hyprGapsOut;
+      borderSize = vars.hyprBorderSize;
+      rounding = vars.hyprRounding;
     };
 
     apps = {

@@ -37,6 +37,30 @@ in {
         default = true;
         description = "Whether to enable Hyprland touchpad settings and gestures.";
       };
+
+      gapsIn = lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = 1;
+        description = "Default Hyprland inner gap between windows (general.gaps_in).";
+      };
+
+      gapsOut = lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = 0;
+        description = "Default Hyprland outer gap to screen edges (general.gaps_out).";
+      };
+
+      borderSize = lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = 0;
+        description = "Default Hyprland window border thickness (general.border_size).";
+      };
+
+      rounding = lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = 12;
+        description = "Default Hyprland window corner radius (decoration.rounding).";
+      };
     };
 
     idle = {

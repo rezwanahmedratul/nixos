@@ -81,6 +81,10 @@ in {
       shadow.enable = (hypr.shadow or {}).enable or true;
       animations.enable = (hypr.animations or {}).enable or true;
       touchpad.enable = (hypr.touchpad or {}).enable or true;
+      gapsIn = hypr.gapsIn or 4;
+      gapsOut = hypr.gapsOut or 4;
+      borderSize = hypr.borderSize or 0;
+      rounding = hypr.rounding or 12;
       keyboardLayout = hypr.keyboardLayout or "us";
       keyboardVariant = hypr.keyboardVariant or "";
     };
