@@ -161,7 +161,14 @@ in {
     services.displayManager = {
       sddm = {
         enable = true;
-        wayland.enable = true;
+        wayland = {
+          enable = true;
+          compositor = "kwin";
+        };
+        settings.Theme = {
+          CursorTheme = "Bibata-Modern-Ice";
+          CursorSize = 24;
+        };
       };
       defaultSession = "hyprland";
       sessionPackages = lib.mkForce [
@@ -187,6 +194,7 @@ in {
     # Required system-wide for qylock video backgrounds to render on NixOS.
     environment.systemPackages = with pkgs.gst_all_1; [
       patchedQylockQuickshell
+      pkgs.bibata-cursors
       gstreamer
       gst-plugins-base
       gst-plugins-good
