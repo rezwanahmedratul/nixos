@@ -29,46 +29,11 @@ PanelWindow {
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
   readonly property var actions: [
-    {
-      id: "lock",
-      label: "Lock",
-      mnemonic: "L",
-      key: Qt.Key_L,
-      icon: "lock",
-      destructive: false
-    },
-    {
-      id: "suspend",
-      label: "Sleep",
-      mnemonic: "S",
-      key: Qt.Key_S,
-      icon: "bedtime",
-      destructive: false
-    },
-    {
-      id: "logout",
-      label: "Logout",
-      mnemonic: "E",
-      key: Qt.Key_E,
-      icon: "logout",
-      destructive: false
-    },
-    {
-      id: "reboot",
-      label: "Reboot",
-      mnemonic: "R",
-      key: Qt.Key_R,
-      icon: "restart_alt",
-      destructive: false
-    },
-    {
-      id: "poweroff",
-      label: "Shutdown",
-      mnemonic: "P",
-      key: Qt.Key_P,
-      icon: "power_settings_new",
-      destructive: true
-    }
+    { id: "lock", label: "Lock", mnemonic: "L", key: Qt.Key_L, icon: "lock", destructive: false },
+    { id: "suspend", label: "Sleep", mnemonic: "S", key: Qt.Key_S, icon: "bedtime", destructive: false },
+    { id: "logout", label: "Logout", mnemonic: "E", key: Qt.Key_E, icon: "logout", destructive: false },
+    { id: "reboot", label: "Reboot", mnemonic: "R", key: Qt.Key_R, icon: "restart_alt", destructive: false },
+    { id: "poweroff", label: "Shutdown", mnemonic: "P", key: Qt.Key_P, icon: "power_settings_new", destructive: true }
   ]
 
   function stepSelection(delta) {
@@ -139,31 +104,21 @@ PanelWindow {
     id: enterAnim
 
     NumberAnimation {
-      target: scrim
+      target: dockCard
       property: "opacity"
       from: 0
       to: 1
-      duration: Style.motionEnterMs
+      duration: 220
       easing.type: Easing.BezierSpline
       easing.bezierCurve: Style.curveEmphasizedDecel
     }
 
     NumberAnimation {
-      target: dialogCard
-      property: "opacity"
-      from: 0
-      to: 1
-      duration: Style.motionEnterMs
-      easing.type: Easing.BezierSpline
-      easing.bezierCurve: Style.curveEmphasizedDecel
-    }
-
-    NumberAnimation {
-      target: dialogCard
+      target: dockCard
       property: "scale"
-      from: 0.94
+      from: 0.92
       to: 1.0
-      duration: Style.motionEnterMs
+      duration: 260
       easing.type: Easing.BezierSpline
       easing.bezierCurve: Style.curveExpressiveDefaultSpatial
     }
@@ -194,7 +149,7 @@ PanelWindow {
       }
     }
 
-    // Click-outside dismiss area (transparent, no dark scrim)
+    // Transparent click-outside dismiss area (no dark scrim)
     Rectangle {
       id: scrim
       anchors.fill: parent
@@ -206,202 +161,134 @@ PanelWindow {
       }
     }
 
-    // Centered ii-style session card
+    // Sleek borderless Material 3 floating power dock
     Rectangle {
-      id: dialogCard
+      id: dockCard
       anchors.centerIn: parent
-      implicitWidth: Math.min(contentCol.implicitWidth + Style.spacingLg * 3, Math.max(320, root.width - 64))
-      implicitHeight: contentCol.implicitHeight + Style.spacingLg * 3
-      radius: Style.roundingXl
-      color: Theme.layer1
-      border.width: 1
-      border.color: Theme.applyAlpha(Theme.outlineVariant, 0.65)
+      implicitWidth: actionRow.implicitWidth + 32
+      implicitHeight: actionRow.implicitHeight + 32
+      radius: 32
+      color: Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.92)
       transformOrigin: Item.Center
 
-      // Absorb clicks inside the card so backdrop click-outside does not dismiss
+      Behavior on color {
+        enabled: Theme.animateColors
+        ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+      }
+
       MouseArea {
         anchors.fill: parent
         onClicked: function(mouse) { mouse.accepted = true }
       }
 
-      ColumnLayout {
-        id: contentCol
+      Row {
+        id: actionRow
         anchors.centerIn: parent
-        spacing: Style.spacingLg
+        spacing: 10
 
-        // Header
-        ColumnLayout {
-          Layout.alignment: Qt.AlignHCenter
-          spacing: Style.spacingXs
+        Repeater {
+          model: root.actions
 
-          Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: "Session"
-            textFormat: Text.PlainText
-            color: Theme.fgSurface
-            font.family: Style.fontFamily
-            font.pixelSize: 22
-            font.weight: Font.DemiBold
-          }
+          delegate: Item {
+            id: actionItem
+            required property var modelData
+            required property int index
 
-          Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: "Choose a power or session action"
-            textFormat: Text.PlainText
-            color: Theme.fgSurfaceVariant
-            font.family: Style.fontFamily
-            font.pixelSize: 13
-          }
-        }
+            readonly property bool selected: root.selectedIndex === index
+            readonly property bool hovered: tileMouse.containsMouse
+            readonly property bool destructive: modelData.destructive === true
 
-        // Action tiles grid (wraps gracefully on narrow displays)
-        Flow {
-          id: actionFlow
-          Layout.alignment: Qt.AlignHCenter
-          Layout.maximumWidth: Math.max(260, root.width - 128)
-          spacing: Style.spacingMd
+            width: 84
+            height: 104
 
-          Repeater {
-            model: root.actions
+            Column {
+              anchors.centerIn: parent
+              spacing: 8
 
-            delegate: Rectangle {
-              id: tile
-              required property var modelData
-              required property int index
-
-              readonly property bool selected: root.selectedIndex === index
-              readonly property bool hovered: tileMouse.containsMouse
-              readonly property bool destructive: modelData.destructive === true
-
-              width: 118
-              height: 128
-              radius: Style.roundingLg
-              color: {
-                if (selected) {
-                  return destructive
-                    ? Theme.applyAlpha(Theme.errorContainer, 0.90)
-                    : Theme.applyAlpha(Theme.primaryContainer, 0.90)
+              // Borderless tonal circular button
+              Rectangle {
+                id: circleBtn
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 62
+                height: 62
+                radius: 31
+                scale: tileMouse.pressed ? 0.92 : (actionItem.selected ? 1.06 : 1.0)
+                color: {
+                  if (actionItem.selected || actionItem.hovered) {
+                    return actionItem.destructive ? Theme.errorContainer : Theme.primaryContainer
+                  }
+                  return Theme.surfaceContainerHigh
                 }
-                if (hovered) return Theme.layer2Hover
-                return Theme.layer2
-              }
-              border.width: selected ? 2 : 1
-              border.color: selected ? Theme.primary : Theme.applyAlpha(Theme.outlineVariant, 0.55)
-              scale: tileMouse.pressed ? 0.96 : (selected ? 1.03 : 1.0)
 
-              Behavior on color {
-                enabled: Theme.animateColors
-                ColorAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveEffects }
-              }
+                Behavior on color {
+                  enabled: Theme.animateColors
+                  ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
 
-              Behavior on border.color {
-                enabled: Theme.animateColors
-                ColorAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveEffects }
-              }
+                Behavior on scale {
+                  NumberAnimation {
+                    duration: 180
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Style.curveExpressiveFastSpatial
+                  }
+                }
 
-              Behavior on scale {
-                NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveFastSpatial }
-              }
-
-              ColumnLayout {
-                anchors.centerIn: parent
-                spacing: Style.spacingSm
-
-                Rectangle {
-                  Layout.alignment: Qt.AlignHCenter
-                  width: 52
-                  height: 52
-                  radius: Style.roundingFull
+                MaterialSymbol {
+                  anchors.centerIn: parent
+                  text: String(actionItem.modelData.icon || "")
+                  iconSize: 26
+                  fill: actionItem.selected ? 1 : 0
                   color: {
-                    if (tile.selected) {
-                      return tile.destructive
-                        ? Theme.applyAlpha(Theme.error, 0.24)
-                        : Theme.applyAlpha(Theme.primary, 0.22)
+                    if (actionItem.selected || actionItem.hovered) {
+                      return actionItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimaryContainer
                     }
-                    return Theme.layer3
+                    return actionItem.destructive ? Theme.error : Theme.fgSurface
                   }
+                }
+              }
 
-                  MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: String(tile.modelData.icon || "")
-                    iconSize: 28
-                    fill: tile.selected ? 1 : 0
-                    color: {
-                      if (tile.selected) {
-                        return tile.destructive ? Theme.fgErrorContainer : Theme.fgPrimaryContainer
-                      }
-                      return tile.destructive ? Theme.error : Theme.fgSurface
-                    }
-                  }
+              // Clean label + subtle mnemonic hint
+              Column {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 1
+
+                Text {
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  text: String(actionItem.modelData.label || "")
+                  textFormat: Text.PlainText
+                  color: actionItem.selected
+                    ? (actionItem.destructive ? Theme.error : Theme.primary)
+                    : Theme.fgSurface
+                  font.family: Style.fontFamily
+                  font.pixelSize: 12
+                  font.weight: actionItem.selected ? Font.DemiBold : Font.Medium
                 }
 
                 Text {
-                  Layout.alignment: Qt.AlignHCenter
-                  text: String(tile.modelData.label || "")
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  text: String(actionItem.modelData.mnemonic || "")
                   textFormat: Text.PlainText
-                  color: {
-                    if (tile.selected) {
-                      return tile.destructive ? Theme.fgErrorContainer : Theme.fgPrimaryContainer
-                    }
-                    return Theme.fgSurface
-                  }
-                  font.family: Style.fontFamily
-                  font.pixelSize: 13
-                  font.weight: tile.selected ? Font.DemiBold : Font.Medium
-                }
-
-                Rectangle {
-                  Layout.alignment: Qt.AlignHCenter
-                  implicitWidth: Math.max(22, keyText.implicitWidth + 10)
-                  height: 18
-                  radius: Style.roundingXs
-                  color: tile.selected
-                    ? Theme.applyAlpha(tile.destructive ? Theme.fgErrorContainer : Theme.fgPrimaryContainer, 0.16)
-                    : Theme.applyAlpha(Theme.surfaceContainerHighest, 0.85)
-                  border.width: 1
-                  border.color: tile.selected
-                    ? Theme.applyAlpha(Theme.primary, 0.65)
-                    : Theme.applyAlpha(Theme.outlineVariant, 0.55)
-
-                  Text {
-                    id: keyText
-                    anchors.centerIn: parent
-                    text: String(tile.modelData.mnemonic || "")
-                    textFormat: Text.PlainText
-                    color: tile.selected
-                      ? (tile.destructive ? Theme.fgErrorContainer : Theme.fgPrimaryContainer)
-                      : Theme.fgSurfaceVariant
-                    font.family: Style.monoFamily
-                    font.pixelSize: 10
-                    font.weight: Font.DemiBold
-                  }
-                }
-              }
-
-              MouseArea {
-                id: tileMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.selectedIndex = tile.index
-                onClicked: function(mouse) {
-                  mouse.accepted = true
-                  root.selectedIndex = tile.index
-                  root.triggerAction(tile.modelData)
+                  color: Qt.rgba(Theme.fgSurfaceVariant.r, Theme.fgSurfaceVariant.g, Theme.fgSurfaceVariant.b, actionItem.selected ? 0.95 : 0.5)
+                  font.family: Style.monoFamily
+                  font.pixelSize: 10
+                  font.weight: Font.Medium
                 }
               }
             }
-          }
-        }
 
-        // Footer hint bar
-        Text {
-          Layout.alignment: Qt.AlignHCenter
-          text: "←→ / Tab: navigate  •  Enter: confirm  •  L / S / E / R / P: quick action  •  Esc: cancel"
-          textFormat: Text.PlainText
-          color: Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
+            MouseArea {
+              id: tileMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onEntered: root.selectedIndex = actionItem.index
+              onClicked: function(mouse) {
+                mouse.accepted = true
+                root.selectedIndex = actionItem.index
+                root.triggerAction(actionItem.modelData)
+              }
+            }
+          }
         }
       }
     }
