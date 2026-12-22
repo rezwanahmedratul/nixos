@@ -1,4 +1,12 @@
-{...}: {
+{
+  inputs,
+  pkgs,
+  ...
+}: {
+  home.packages = [
+    inputs.ghee.packages.${pkgs.stdenv.hostPlatform.system}.ghee
+  ];
+
   programs = {
     lazygit = {
       enable = true;

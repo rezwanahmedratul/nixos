@@ -110,6 +110,26 @@
         "type": "github"
       }
     },
+    "ghee": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797871290,
+        "narHash": "sha256-TiWO/Z4QT7N3Xg5v2laHYKvdR8k74LYRetdnBimjHPY=",
+        "ref": "refs/heads/main",
+        "rev": "1c1083b349b22d6baaa52f379f51feff91299d92",
+        "revCount": 44,
+        "type": "git",
+        "url": "https://codeberg.org/justaguylinux/ghee.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://codeberg.org/justaguylinux/ghee.git"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -225,6 +245,7 @@
     "root": {
       "inputs": {
         "antigravity-nix": "antigravity-nix",
+        "ghee": "ghee",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "nix-flatpak": "nix-flatpak",

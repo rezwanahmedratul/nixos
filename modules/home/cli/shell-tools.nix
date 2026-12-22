@@ -78,12 +78,26 @@
   home = {
     packages = with pkgs; [
       _7zz
+      alejandra
+      duf
+      dysk
+      fastfetch
       fd
       jq
+      killall
       libnotify
+      lm_sensors
+      mtr
+      nano
       nix-output-monitor
       nvd
+      pciutils
+      socat
+      tealdeer
+      unrar
       unzip
+      usbutils
+      wget
       wl-clipboard
     ];
 

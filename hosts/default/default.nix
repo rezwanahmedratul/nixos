@@ -1,7 +1,9 @@
 # Template Host definition — never built directly (hosts/default is excluded
 # from flake.nix auto-discovery). Copy this directory to hosts/<hostname>/ or
 # run ./install-nixos.sh to generate a real Host with hardware.nix.
-{...}: {
+{...}: let
+  vars = import ./variables.nix;
+in {
   imports = [
     # Pick one Profile:
     #   intel | amd | nvidia | nvidia-laptop | amd-nvidia-hybrid | vm
@@ -10,23 +12,23 @@
   ];
 
   nixos = {
-    host = "change-me";
-    user = "change-me";
+    host = vars.host;
+    user = vars.user;
 
     locale = {
-      timeZone = "UTC";
-      keyMap = "us";
+      timeZone = vars.timeZone;
+      keyMap = vars.consoleKeyMap;
     };
 
-    # Optional Git identity configured in Home Manager when non-null:
-    # git = {
-    #   userName = "Your Name";
-    #   userEmail = "you@example.com";
-    # };
+    git = {
+      userName = vars.gitUsername;
+      userEmail = vars.gitEmail;
+    };
 
-    # Power backend: "ppd" (laptop default for Desktop Shell), "tlp", "auto-cpufreq", or "none"
-    power.backend = "none";
-    terminal.default = "alacritty";
+    power.backend = vars.powerBackend;
+    terminal.default = vars.defaultTerminal;
+    security.fingerprint.enable = vars.fingerprintEnable;
+    idle.enable = vars.idleEnable;
 
     # Required when using nvidia-laptop or amd-nvidia-hybrid Profiles (PCI:B:D:F decimal):
     # hardware.nvidia.prime = {
@@ -36,13 +38,43 @@
     # };
 
     hyprland = {
-      monitors = [", preferred, auto, 1"];
-      keyboardLayout = "us";
-      keyboardVariant = "";
-      blur.enable = false;
-      shadow.enable = false;
-      animations.enable = true;
-      touchpad.enable = false;
+      monitors = vars.monitors;
+      keyboardLayout = vars.keyboardLayout;
+      keyboardVariant = vars.keyboardVariant;
+      blur.enable = vars.hyprBlurEnable;
+      shadow.enable = vars.hyprShadowEnable;
+      animations.enable = vars.hyprAnimationsEnable;
+      touchpad.enable = vars.hyprTouchpadEnable;
+    };
+
+    apps = {
+      antigravity.enable = vars.antigravityEnable;
+      vscode.enable = vars.vscodeEnable;
+      libreoffice.enable = vars.libreofficeEnable;
+      telegram.enable = vars.telegramEnable;
+      localsend.enable = vars.localsendEnable;
+      obsStudio.enable = vars.obsStudioEnable;
+      ai = {
+        claudeCode.enable = vars.claudeCodeEnable;
+        openCode.enable = vars.openCodeEnable;
+        geminiCli.enable = vars.geminiCliEnable;
+      };
+    };
+
+    services = {
+      openssh.enable = vars.opensshEnable;
+      cloudflareWarp.enable = vars.cloudflareWarpEnable;
+      omniroute.enable = vars.omnirouteEnable;
+      printing.enable = vars.printingEnable;
+      steam.enable = vars.steamEnable;
+      virtManager.enable = vars.virtManagerEnable;
+      nfs.enable = vars.nfsEnable;
+      syncthing.enable = vars.syncthingEnable;
+      thunar.enable = vars.thunarEnable;
+      flatpak = {
+        enable = vars.flatpakEnable;
+        packages = vars.flatpakPackages;
+      };
     };
   };
 }

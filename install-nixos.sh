@@ -418,7 +418,7 @@ fi
 
 HOST_DIR="hosts/${hostName}"
 if [ -d "$HOST_DIR" ]; then
-  read -rp "Host directory '$HOST_DIR' already exists. Overwrite default.nix and hardware.nix? [y/N]: " -n 1 overwrite_host
+  read -rp "Host directory '$HOST_DIR' already exists. Overwrite default.nix, variables.nix, and hardware.nix? [y/N]: " -n 1 overwrite_host
   echo
   if [[ ! "$overwrite_host" =~ ^[Yy]$ ]]; then
     echo "Installation cancelled."
@@ -457,51 +457,133 @@ EOF
 )"
 fi
 
-gitBlock=""
-if [ -n "$gitUsername" ] || [ -n "$gitEmail" ]; then
-  gitBlock="$(cat <<EOF
+cat > "${HOST_DIR}/variables.nix" <<EOF
+{
+  # Identity & locale
+  host = $(nix_quote "$hostName");
+  user = $(nix_quote "$installUsername");
+  timeZone = $(nix_quote "$timezone");
+  consoleKeyMap = $(nix_quote "$consoleKeyMap");
 
-    git = {
-      userName = $(nix_opt_quote "$gitUsername");
-      userEmail = $(nix_opt_quote "$gitEmail");
-    };
+  # Optional Git identity (null to skip)
+  gitUsername = $(nix_opt_quote "$gitUsername");
+  gitEmail = $(nix_opt_quote "$gitEmail");
+
+  # Power manager: "ppd" | "tlp" | "auto-cpufreq" | "none"
+  powerBackend = $(nix_quote "$powerBackend");
+
+  # Default terminal: "alacritty" | "kitty" | "ghostty"
+  defaultTerminal = "alacritty";
+
+  # Security & idle
+  fingerprintEnable = false;
+  idleEnable = false;
+
+  # Hyprland settings
+  monitors = ${monitorsExpr};
+  keyboardLayout = $(nix_quote "$keyboardLayout");
+  keyboardVariant = $(nix_quote "$keyboardVariant");
+  hyprBlurEnable = false;
+  hyprShadowEnable = false;
+  hyprAnimationsEnable = true;
+  hyprTouchpadEnable = ${touchpadEnable};
+
+  # Opt-in applications
+  antigravityEnable = false;
+  vscodeEnable = false;
+  libreofficeEnable = false;
+  telegramEnable = false;
+  localsendEnable = false;
+  obsStudioEnable = false;
+
+  # AI CLIs (via llm-agents)
+  claudeCodeEnable = false;
+  openCodeEnable = false;
+  geminiCliEnable = false;
+
+  # Services
+  opensshEnable = ${enableSsh};
+  cloudflareWarpEnable = false;
+  omnirouteEnable = false;
+  printingEnable = false;
+  steamEnable = false;
+  virtManagerEnable = false;
+  nfsEnable = false;
+  syncthingEnable = false;
+  thunarEnable = false;
+
+  # Flatpak
+  flatpakEnable = false;
+  flatpakPackages = [];
+}
 EOF
-)"
-fi
-
-sshBlock=""
-if [ "$enableSsh" = "true" ]; then
-  sshBlock="$(cat <<EOF
-
-    services.openssh.enable = true;
-EOF
-)"
-fi
 
 cat > "${HOST_DIR}/default.nix" <<EOF
-{...}: {
+{...}: let
+  vars = import ./variables.nix;
+in {
   imports = [
     ../../profiles/${profile}
     ./hardware.nix
   ];
 
   nixos = {
-    host = $(nix_quote "$hostName");
-    user = $(nix_quote "$installUsername");
+    host = vars.host;
+    user = vars.user;
 
     locale = {
-      timeZone = $(nix_quote "$timezone");
-      keyMap = $(nix_quote "$consoleKeyMap");
-    };${gitBlock}${sshBlock}
+      timeZone = vars.timeZone;
+      keyMap = vars.consoleKeyMap;
+    };
 
-    power.backend = $(nix_quote "$powerBackend");
-    terminal.default = "alacritty";${primeBlock}
+    git = {
+      userName = vars.gitUsername;
+      userEmail = vars.gitEmail;
+    };
+
+    power.backend = vars.powerBackend;
+    terminal.default = vars.defaultTerminal;
+    security.fingerprint.enable = vars.fingerprintEnable;
+    idle.enable = vars.idleEnable;${primeBlock}
 
     hyprland = {
-      monitors = ${monitorsExpr};
-      keyboardLayout = $(nix_quote "$keyboardLayout");
-      keyboardVariant = $(nix_quote "$keyboardVariant");
-      touchpad.enable = ${touchpadEnable};
+      monitors = vars.monitors;
+      keyboardLayout = vars.keyboardLayout;
+      keyboardVariant = vars.keyboardVariant;
+      blur.enable = vars.hyprBlurEnable;
+      shadow.enable = vars.hyprShadowEnable;
+      animations.enable = vars.hyprAnimationsEnable;
+      touchpad.enable = vars.hyprTouchpadEnable;
+    };
+
+    apps = {
+      antigravity.enable = vars.antigravityEnable;
+      vscode.enable = vars.vscodeEnable;
+      libreoffice.enable = vars.libreofficeEnable;
+      telegram.enable = vars.telegramEnable;
+      localsend.enable = vars.localsendEnable;
+      obsStudio.enable = vars.obsStudioEnable;
+      ai = {
+        claudeCode.enable = vars.claudeCodeEnable;
+        openCode.enable = vars.openCodeEnable;
+        geminiCli.enable = vars.geminiCliEnable;
+      };
+    };
+
+    services = {
+      openssh.enable = vars.opensshEnable;
+      cloudflareWarp.enable = vars.cloudflareWarpEnable;
+      omniroute.enable = vars.omnirouteEnable;
+      printing.enable = vars.printingEnable;
+      steam.enable = vars.steamEnable;
+      virtManager.enable = vars.virtManagerEnable;
+      nfs.enable = vars.nfsEnable;
+      syncthing.enable = vars.syncthingEnable;
+      thunar.enable = vars.thunarEnable;
+      flatpak = {
+        enable = vars.flatpakEnable;
+        packages = vars.flatpakPackages;
+      };
     };
   };
 }

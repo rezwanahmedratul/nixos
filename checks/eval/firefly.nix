@@ -41,9 +41,9 @@ in {
   assert lib.assertMsg hmFirefly.programs.alacritty.enable "firefly must enable alacritty";
   assert lib.assertMsg fireflyCfg.services.fprintd.enable "firefly must enable fprintd";
   assert lib.assertMsg fireflyCfg.nixos.apps.antigravity.enable "firefly must enable nixos.apps.antigravity";
-  assert lib.assertMsg fireflyCfg.nixos.apps.ai.geminiCli.enable "firefly must enable nixos.apps.ai.geminiCli";
   assert lib.assertMsg (hasFireflyHmPkg "google-antigravity") "firefly must install google-antigravity-ide";
-  assert lib.assertMsg (hasFireflyHmPkg "gemini-cli") "firefly must install gemini-cli";
+  assert lib.assertMsg (!fireflyCfg.nixos.apps.ai.geminiCli.enable) "firefly must disable nixos.apps.ai.geminiCli";
+  assert lib.assertMsg (!(hasFireflyHmPkg "gemini-cli")) "firefly must not install gemini-cli";
   assert lib.assertMsg (fireflyCfg.nixos.login.blur == 15 && fireflyCfg.nixos.login.brightness == -0.15 && fireflyCfg.nixos.login.enableAnimations) "firefly SilentSDDM settings mismatch";
   assert lib.assertMsg (fireflyCfg.nixos.hyprland.monitors == ["eDP-1, 1920x1200@60, 0x0, 1.20"]) "firefly monitor mismatch";
   assert lib.assertMsg (fireflyCfg.nixos.hyprland.blur.enable && fireflyCfg.nixos.hyprland.shadow.enable && fireflyCfg.nixos.hyprland.animations.enable && fireflyCfg.nixos.hyprland.touchpad.enable) "firefly Hyprland effects and touchpad must be enabled";

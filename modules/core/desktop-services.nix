@@ -20,7 +20,17 @@ in {
 
     thunar.enable = lib.mkEnableOption "Thunar file manager and archive/volume plugins";
 
-    flatpak.enable = lib.mkEnableOption "Flatpak support via nix-flatpak";
+    flatpak = {
+      enable = lib.mkEnableOption "Flatpak support via nix-flatpak";
+
+      packages = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "Declarative list of Flatpak application IDs to install.";
+      };
+    };
+
+    virtManager.enable = lib.mkEnableOption "libvirtd and virt-manager for virtual machines";
   };
 
   config = lib.mkMerge [
@@ -69,8 +79,15 @@ in {
     (lib.mkIf cfg.flatpak.enable {
       services.flatpak = {
         enable = true;
+        packages = cfg.flatpak.packages;
         update.onActivation = true;
       };
+    })
+
+    (lib.mkIf cfg.virtManager.enable {
+      virtualisation.libvirtd.enable = true;
+      programs.virt-manager.enable = true;
+      users.users.${config.nixos.user}.extraGroups = ["libvirtd"];
     })
 
     (lib.mkIf config.nixos.apps.localsend.enable {

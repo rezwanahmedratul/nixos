@@ -14,7 +14,15 @@
     gnumake
     pkg-config
     python3
+    python3Packages.black
+    python3Packages.flake8
+    python3Packages.mypy
+    python3Packages.pip
+    python3Packages.requests
+    python3Packages.setuptools
+    python3Packages.virtualenv
     rustc
     rustfmt
+    uv
   ];
 }

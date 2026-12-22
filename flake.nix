@@ -41,6 +41,11 @@
         home-manager.follows = "home-manager";
       };
     };
+
+    ghee = {
+      url = "git+https://codeberg.org/justaguylinux/ghee.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {

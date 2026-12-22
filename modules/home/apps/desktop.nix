@@ -11,16 +11,20 @@ in {
       android-tools
       brightnessctl
       file-roller
+      freerdp
       gnome-calculator
       gpu-screen-recorder
       grim
       hyprpicker
       kdePackages.kdeconnect-kde
+      kdePackages.krdc
       kdePackages.okular
       nautilus
+      pangolin-cli
       pavucontrol
       qimgv
       slurp
+      t3code
       tesseract
       typst
     ])
