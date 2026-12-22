@@ -6,4 +6,5 @@ BluetoothMenu 1.0 BluetoothMenu.qml
 AudioMenu 1.0 AudioMenu.qml
 PowerMenu 1.0 PowerMenu.qml
 ClockMenu 1.0 ClockMenu.qml
+NotificationsMenu 1.0 NotificationsMenu.qml
 TodoMenu 1.0 TodoMenu.qml

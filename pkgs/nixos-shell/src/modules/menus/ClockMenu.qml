@@ -27,7 +27,6 @@ FlyoutMenu {
     Repeater {
       model: [
         { id: "calendar", icon: "calendar_month" },
-        { id: "notifications", icon: ShellState.dndEnabled ? "notifications_off" : "notifications" },
         { id: "timer", icon: "timer" }
       ]
 
@@ -60,23 +59,11 @@ FlyoutMenu {
         }
       }
     }
-
-    IconButton {
-      iconText: ShellState.dndEnabled ? "notifications_off" : "notifications_active"
-      active: ShellState.dndEnabled
-      baseColor: ShellState.dndEnabled ? Theme.primaryContainer : Theme.surfaceContainerLow
-      onClicked: ShellState.dndEnabled = !ShellState.dndEnabled
-    }
   }
 
   CalendarSection {
     id: calendarSection
     visible: root.activeTab === "calendar"
-    width: parent.width
-  }
-
-  NotificationsSection {
-    visible: root.activeTab === "notifications"
     width: parent.width
   }
 

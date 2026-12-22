@@ -174,6 +174,18 @@ ShellRoot {
       required property var modelData
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
+        if (active) setSource("modules/menus/NotificationsMenu.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
         if (active) setSource("modules/menus/TodoMenu.qml", { screen: modelData })
       }
     }

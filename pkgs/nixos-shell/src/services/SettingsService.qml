@@ -16,10 +16,35 @@ QtObject {
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
   // Declarative host-seeded defaults
-  readonly property int defaultBarHeight: 38
-  readonly property bool defaultBarShowActiveApp: true
-  readonly property bool defaultBarShowWeather: true
-  readonly property bool defaultBarClock24h: false
+  function _envBool(name, fallback) {
+    const raw = Quickshell.env(name)
+    if (raw === undefined || raw === null || String(raw).trim() === "") return fallback
+    const s = String(raw).trim().toLowerCase()
+    return s !== "0" && s !== "false" && s !== "no"
+  }
+
+  function _envWorkspaceStyle() {
+    const raw = String(Quickshell.env("NIXOS_BAR_WORKSPACE_STYLE") || "").trim().toLowerCase()
+    return raw === "dots" ? "dots" : "omanix"
+  }
+
+  readonly property int defaultBarHeight: clampInt(Quickshell.env("NIXOS_BAR_HEIGHT") || 38, 28, 56, 38)
+  readonly property bool defaultBarShowActiveApp: false
+  readonly property bool defaultBarShowWeather: false
+  readonly property bool defaultBarClock24h: _envBool("NIXOS_BAR_CLOCK_24H", false)
+  readonly property string defaultBarWorkspaceStyle: _envWorkspaceStyle()
+  readonly property bool defaultBarShowLauncher: _envBool("NIXOS_BAR_SHOW_LAUNCHER", true)
+  readonly property bool defaultBarShowWorkspaces: _envBool("NIXOS_BAR_SHOW_WORKSPACES", true)
+  readonly property bool defaultBarShowClock: _envBool("NIXOS_BAR_SHOW_CLOCK", true)
+  readonly property bool defaultBarShowIndicators: _envBool("NIXOS_BAR_SHOW_INDICATORS", true)
+  readonly property bool defaultBarShowTray: _envBool("NIXOS_BAR_SHOW_TRAY", true)
+  readonly property bool defaultBarShowNotifications: _envBool("NIXOS_BAR_SHOW_NOTIFICATIONS", true)
+  readonly property bool defaultBarShowTodo: _envBool("NIXOS_BAR_SHOW_TODO", false)
+  readonly property bool defaultBarShowWifi: _envBool("NIXOS_BAR_SHOW_WIFI", true)
+  readonly property bool defaultBarShowBluetooth: _envBool("NIXOS_BAR_SHOW_BLUETOOTH", true)
+  readonly property bool defaultBarShowAudio: _envBool("NIXOS_BAR_SHOW_AUDIO", true)
+  readonly property bool defaultBarShowBattery: _envBool("NIXOS_BAR_SHOW_BATTERY", true)
+  readonly property bool defaultBarShowControlCenter: _envBool("NIXOS_BAR_SHOW_CONTROL_CENTER", true)
   readonly property int defaultGapsIn: 4
   readonly property int defaultGapsOut: 4
   readonly property int defaultBorderSize: 0
@@ -37,6 +62,19 @@ QtObject {
   property bool barShowActiveApp: defaultBarShowActiveApp
   property bool barShowWeather: defaultBarShowWeather
   property bool barClock24h: defaultBarClock24h
+  property string barWorkspaceStyle: defaultBarWorkspaceStyle
+  property bool barShowLauncher: defaultBarShowLauncher
+  property bool barShowWorkspaces: defaultBarShowWorkspaces
+  property bool barShowClock: defaultBarShowClock
+  property bool barShowIndicators: defaultBarShowIndicators
+  property bool barShowTray: defaultBarShowTray
+  property bool barShowNotifications: defaultBarShowNotifications
+  property bool barShowTodo: defaultBarShowTodo
+  property bool barShowWifi: defaultBarShowWifi
+  property bool barShowBluetooth: defaultBarShowBluetooth
+  property bool barShowAudio: defaultBarShowAudio
+  property bool barShowBattery: defaultBarShowBattery
+  property bool barShowControlCenter: defaultBarShowControlCenter
   property int gapsIn: defaultGapsIn
   property int gapsOut: defaultGapsOut
   property int borderSize: defaultBorderSize
@@ -67,6 +105,19 @@ QtObject {
       barShowActiveApp: root.barShowActiveApp,
       barShowWeather: root.barShowWeather,
       barClock24h: root.barClock24h,
+      barWorkspaceStyle: root.barWorkspaceStyle,
+      barShowLauncher: root.barShowLauncher,
+      barShowWorkspaces: root.barShowWorkspaces,
+      barShowClock: root.barShowClock,
+      barShowIndicators: root.barShowIndicators,
+      barShowTray: root.barShowTray,
+      barShowNotifications: root.barShowNotifications,
+      barShowTodo: root.barShowTodo,
+      barShowWifi: root.barShowWifi,
+      barShowBluetooth: root.barShowBluetooth,
+      barShowAudio: root.barShowAudio,
+      barShowBattery: root.barShowBattery,
+      barShowControlCenter: root.barShowControlCenter,
       gapsIn: root.gapsIn,
       gapsOut: root.gapsOut,
       borderSize: root.borderSize,
@@ -96,6 +147,19 @@ QtObject {
       if (typeof d.barShowActiveApp === "boolean") barShowActiveApp = d.barShowActiveApp
       if (typeof d.barShowWeather === "boolean") barShowWeather = d.barShowWeather
       if (typeof d.barClock24h === "boolean") barClock24h = d.barClock24h
+      if (d.barWorkspaceStyle === "dots" || d.barWorkspaceStyle === "omanix") barWorkspaceStyle = d.barWorkspaceStyle
+      if (typeof d.barShowLauncher === "boolean") barShowLauncher = d.barShowLauncher
+      if (typeof d.barShowWorkspaces === "boolean") barShowWorkspaces = d.barShowWorkspaces
+      if (typeof d.barShowClock === "boolean") barShowClock = d.barShowClock
+      if (typeof d.barShowIndicators === "boolean") barShowIndicators = d.barShowIndicators
+      if (typeof d.barShowTray === "boolean") barShowTray = d.barShowTray
+      if (typeof d.barShowNotifications === "boolean") barShowNotifications = d.barShowNotifications
+      if (typeof d.barShowTodo === "boolean") barShowTodo = d.barShowTodo
+      if (typeof d.barShowWifi === "boolean") barShowWifi = d.barShowWifi
+      if (typeof d.barShowBluetooth === "boolean") barShowBluetooth = d.barShowBluetooth
+      if (typeof d.barShowAudio === "boolean") barShowAudio = d.barShowAudio
+      if (typeof d.barShowBattery === "boolean") barShowBattery = d.barShowBattery
+      if (typeof d.barShowControlCenter === "boolean") barShowControlCenter = d.barShowControlCenter
       if (d.gapsIn !== undefined) gapsIn = clampInt(d.gapsIn, 0, 32, defaultGapsIn)
       if (d.gapsOut !== undefined) gapsOut = clampInt(d.gapsOut, 0, 48, defaultGapsOut)
       if (d.borderSize !== undefined) borderSize = clampInt(d.borderSize, 0, 8, defaultBorderSize)
@@ -120,6 +184,19 @@ QtObject {
       case "barShowActiveApp": barShowActiveApp = !!value; break
       case "barShowWeather": barShowWeather = !!value; break
       case "barClock24h": barClock24h = !!value; break
+      case "barWorkspaceStyle": barWorkspaceStyle = (String(value) === "dots") ? "dots" : "omanix"; break
+      case "barShowLauncher": barShowLauncher = !!value; break
+      case "barShowWorkspaces": barShowWorkspaces = !!value; break
+      case "barShowClock": barShowClock = !!value; break
+      case "barShowIndicators": barShowIndicators = !!value; break
+      case "barShowTray": barShowTray = !!value; break
+      case "barShowNotifications": barShowNotifications = !!value; break
+      case "barShowTodo": barShowTodo = !!value; break
+      case "barShowWifi": barShowWifi = !!value; break
+      case "barShowBluetooth": barShowBluetooth = !!value; break
+      case "barShowAudio": barShowAudio = !!value; break
+      case "barShowBattery": barShowBattery = !!value; break
+      case "barShowControlCenter": barShowControlCenter = !!value; break
       case "gapsIn": gapsIn = clampInt(value, 0, 32, gapsIn); break
       case "gapsOut": gapsOut = clampInt(value, 0, 48, gapsOut); break
       case "borderSize": borderSize = clampInt(value, 0, 8, borderSize); break
@@ -144,6 +221,19 @@ QtObject {
     barShowActiveApp = defaultBarShowActiveApp
     barShowWeather = defaultBarShowWeather
     barClock24h = defaultBarClock24h
+    barWorkspaceStyle = defaultBarWorkspaceStyle
+    barShowLauncher = defaultBarShowLauncher
+    barShowWorkspaces = defaultBarShowWorkspaces
+    barShowClock = defaultBarShowClock
+    barShowIndicators = defaultBarShowIndicators
+    barShowTray = defaultBarShowTray
+    barShowNotifications = defaultBarShowNotifications
+    barShowTodo = defaultBarShowTodo
+    barShowWifi = defaultBarShowWifi
+    barShowBluetooth = defaultBarShowBluetooth
+    barShowAudio = defaultBarShowAudio
+    barShowBattery = defaultBarShowBattery
+    barShowControlCenter = defaultBarShowControlCenter
     gapsIn = defaultGapsIn
     gapsOut = defaultGapsOut
     borderSize = defaultBorderSize

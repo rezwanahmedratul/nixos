@@ -20,7 +20,7 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.namespace: "nixos-control-center"
   WlrLayershell.layer: WlrLayer.Overlay
-  readonly property bool drawerOpen: HyprlandService.isFocusedScreen(ccWindow.screen) && (ShellState.controlCenterOpen || ShellState.notificationsOpen)
+  readonly property bool drawerOpen: HyprlandService.isFocusedScreen(ccWindow.screen) && ShellState.controlCenterOpen
   WlrLayershell.keyboardFocus: drawerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   visible: drawerOpen
 
@@ -37,9 +37,6 @@ PanelWindow {
   ]
 
   function activeTabTitle() {
-    if (ShellState.notificationsOpen && !ShellState.controlCenterOpen && activeTab === "quick") {
-      return "Notifications"
-    }
     if (activeTab === "calendar") return "Calendar"
     if (activeTab === "timer") return "Timer"
     if (activeTab === "todo") return "Tasks"
@@ -54,21 +51,9 @@ PanelWindow {
       SystemStatusService.setWifiScanning(false)
       BluetoothService.setDiscovering(false)
     } else {
-      if (ShellState.notificationsOpen && !ShellState.controlCenterOpen) {
-        activeTab = "quick"
-      }
       calendarSection.refreshToday()
       if (PowerProfileService.enabled) {
         PowerProfileService.refresh()
-      }
-    }
-  }
-
-  Connections {
-    target: ShellState
-    function onNotificationsOpenChanged() {
-      if (ShellState.notificationsOpen && !ShellState.controlCenterOpen) {
-        ccWindow.activeTab = "quick"
       }
     }
   }

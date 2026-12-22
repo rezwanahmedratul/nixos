@@ -154,5 +154,102 @@
         description = "Whether to enable the Ghostty terminal emulator.";
       };
     };
+
+    bar = {
+      height = lib.mkOption {
+        type = lib.types.ints.between 28 56;
+        default = 38;
+        description = "Default top bar height in logical pixels.";
+      };
+
+      clock24h = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to default the top bar clock to 24-hour format.";
+      };
+
+      workspaceStyle = lib.mkOption {
+        type = lib.types.enum [
+          "dots"
+          "omanix"
+        ];
+        default = "omanix";
+        description = "Default workspace indicator style on the top bar ('dots' or 'omanix').";
+      };
+
+      show = {
+        launcher = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the NixOS launcher button on the left side of the top bar.";
+        };
+
+        workspaces = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the workspace indicator cluster on the top bar.";
+        };
+
+        clock = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the clock chip in the center of the top bar.";
+        };
+
+        indicators = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show active conditional status indicators (recording, mic, timer, caps lock, layout, stay awake, DND).";
+        };
+
+        tray = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the system tray icons on the top bar.";
+        };
+
+        notifications = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the dedicated notifications bell icon on the top bar.";
+        };
+
+        todo = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Show the Todo flyout icon on the top bar.";
+        };
+
+        wifi = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the Wi-Fi / network flyout icon on the top bar.";
+        };
+
+        bluetooth = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the Bluetooth flyout icon on the top bar.";
+        };
+
+        audio = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the audio / volume flyout icon on the top bar.";
+        };
+
+        battery = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the iOS-style battery / power flyout indicator on the top bar.";
+        };
+
+        controlCenter = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the Control Center hub icon on the top bar.";
+        };
+      };
+    };
   };
 }

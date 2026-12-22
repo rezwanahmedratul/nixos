@@ -15,6 +15,8 @@
   idle = nixos.idle or {};
   theme = nixos.theme or {};
   term = nixos.terminal or {};
+  bar = nixos.bar or {};
+  barShow = bar.show or {};
   apps = nixos.apps or {};
   ai = apps.ai or {};
   git = nixos.git or {};
@@ -90,6 +92,26 @@ in {
       ghostty.enable = (term.ghostty or {}).enable or false;
     };
 
+    bar = {
+      height = bar.height or 38;
+      clock24h = bar.clock24h or false;
+      workspaceStyle = bar.workspaceStyle or "omanix";
+      show = {
+        launcher = barShow.launcher or true;
+        workspaces = barShow.workspaces or true;
+        clock = barShow.clock or true;
+        indicators = barShow.indicators or true;
+        tray = barShow.tray or true;
+        notifications = barShow.notifications or true;
+        todo = barShow.todo or false;
+        wifi = barShow.wifi or true;
+        bluetooth = barShow.bluetooth or true;
+        audio = barShow.audio or true;
+        battery = barShow.battery or true;
+        controlCenter = barShow.controlCenter or true;
+      };
+    };
+
     apps = {
       libreoffice.enable = (apps.libreoffice or {}).enable or false;
       telegram.enable = (apps.telegram or {}).enable or false;
@@ -107,6 +129,12 @@ in {
   config.desktop.shellEnv = let
     hostCtx = config.desktop.host;
     hyprCfg = hostCtx.hyprland;
+    barCfg = hostCtx.bar;
+    barShowCfg = barCfg.show;
+    boolFlag = b:
+      if b
+      then "1"
+      else "0";
     writableWallpaperDir =
       if hostCtx.theme.writableWallpaperDir != null
       then hostCtx.theme.writableWallpaperDir
@@ -120,17 +148,23 @@ in {
     NIXOS_CURL_BIN = "${pkgs.curl}/bin/curl";
     NIXOS_ZENITY_BIN = "${pkgs.zenity}/bin/zenity";
     NIXOS_YDOTOOL_BIN = "${pkgs.ydotool}/bin/ydotool";
-    NIXOS_HYPR_BLUR =
-      if hyprCfg.blur.enable
-      then "1"
-      else "0";
-    NIXOS_HYPR_SHADOW =
-      if hyprCfg.shadow.enable
-      then "1"
-      else "0";
-    NIXOS_HYPR_ANIMATIONS =
-      if hyprCfg.animations.enable
-      then "1"
-      else "0";
+    NIXOS_HYPR_BLUR = boolFlag hyprCfg.blur.enable;
+    NIXOS_HYPR_SHADOW = boolFlag hyprCfg.shadow.enable;
+    NIXOS_HYPR_ANIMATIONS = boolFlag hyprCfg.animations.enable;
+    NIXOS_BAR_HEIGHT = toString barCfg.height;
+    NIXOS_BAR_CLOCK_24H = boolFlag barCfg.clock24h;
+    NIXOS_BAR_WORKSPACE_STYLE = barCfg.workspaceStyle;
+    NIXOS_BAR_SHOW_LAUNCHER = boolFlag barShowCfg.launcher;
+    NIXOS_BAR_SHOW_WORKSPACES = boolFlag barShowCfg.workspaces;
+    NIXOS_BAR_SHOW_CLOCK = boolFlag barShowCfg.clock;
+    NIXOS_BAR_SHOW_INDICATORS = boolFlag barShowCfg.indicators;
+    NIXOS_BAR_SHOW_TRAY = boolFlag barShowCfg.tray;
+    NIXOS_BAR_SHOW_NOTIFICATIONS = boolFlag barShowCfg.notifications;
+    NIXOS_BAR_SHOW_TODO = boolFlag barShowCfg.todo;
+    NIXOS_BAR_SHOW_WIFI = boolFlag barShowCfg.wifi;
+    NIXOS_BAR_SHOW_BLUETOOTH = boolFlag barShowCfg.bluetooth;
+    NIXOS_BAR_SHOW_AUDIO = boolFlag barShowCfg.audio;
+    NIXOS_BAR_SHOW_BATTERY = boolFlag barShowCfg.battery;
+    NIXOS_BAR_SHOW_CONTROL_CENTER = boolFlag barShowCfg.controlCenter;
   };
 }

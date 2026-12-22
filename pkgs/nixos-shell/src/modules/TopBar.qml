@@ -32,7 +32,15 @@ PanelWindow {
   readonly property color adaptiveFg: useDarkFg ? "#141218" : "#f5f2f7"
   readonly property color adaptiveFgMuted: useDarkFg ? "#3a3642" : "#dcd6e3"
   readonly property color adaptiveDotIdle: useDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.32) : Qt.rgba(0.96, 0.95, 0.97, 0.35)
+  readonly property color adaptiveDivider: useDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.22) : Qt.rgba(0.96, 0.95, 0.97, 0.22)
   readonly property color subtleHover: useDarkFg ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12)
+  readonly property bool anyRightIconVisible: SettingsService.barShowNotifications
+    || SettingsService.barShowTodo
+    || SettingsService.barShowWifi
+    || SettingsService.barShowBluetooth
+    || SettingsService.barShowAudio
+    || SettingsService.barShowBattery
+    || SettingsService.barShowControlCenter
   readonly property string clockFormat: barWindow.showFullDate
     ? (SettingsService.barClock24h ? "yyyy-MM-dd  HH:mm" : "yyyy-MM-dd  h:mm AP")
     : (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
@@ -115,9 +123,13 @@ PanelWindow {
     id: btn
     property string iconText: ""
     property bool active: false
+    property bool badgeDot: false
     property color iconColor: active ? Theme.primary : barWindow.adaptiveFg
     property real iconPixelSize: 16
+    property real iconOffsetY: 0
     property string labelText: ""
+    property real iconFill: 1
+    property int iconWeight: Font.Normal
     signal clicked(int button)
     signal scrolled(int deltaY)
 
@@ -138,13 +150,32 @@ PanelWindow {
       anchors.centerIn: parent
       spacing: btn.labelText !== "" ? 3 : 0
 
-      MaterialSymbol {
+      Item {
         anchors.verticalCenter: parent.verticalCenter
-        text: btn.iconText
-        iconSize: btn.iconPixelSize
-        weight: 300
-        fill: 0
-        color: btn.iconColor
+        width: btn.iconPixelSize
+        height: btn.iconPixelSize
+
+        MaterialSymbol {
+          anchors.centerIn: parent
+          anchors.verticalCenterOffset: btn.iconOffsetY
+          text: btn.iconText
+          iconSize: btn.iconPixelSize
+          weight: btn.iconWeight
+          fill: btn.iconFill
+          color: btn.iconColor
+        }
+
+        Rectangle {
+          visible: btn.badgeDot
+          anchors.top: parent.top
+          anchors.right: parent.right
+          anchors.topMargin: -1
+          anchors.rightMargin: -2
+          width: 6
+          height: 6
+          radius: 3
+          color: Theme.primary
+        }
       }
 
       Text {
@@ -170,97 +201,321 @@ PanelWindow {
     }
   }
 
-  Item {
-    id: barContainer
-    anchors.fill: parent
-    anchors.leftMargin: 12
-    anchors.rightMargin: 12
+  component BatteryPill: Rectangle {
+    id: batBtn
+    readonly property int pct: BatteryService.percentage
+    readonly property bool hasBat: BatteryService.hasBattery
+    readonly property bool charging: BatteryService.isCharging
+    readonly property bool low: hasBat && !charging && pct <= 20
+    readonly property bool active: ShellState.powerMenuOpen
+    readonly property color fillColor: charging
+      ? "#34c759"
+      : (low ? "#ff453a" : barWindow.adaptiveFg)
+    readonly property color textOverFill: {
+      if (charging) return "#0b2412"
+      if (low) return "#ffffff"
+      return barWindow.useDarkFg ? "#f5f2f7" : "#141218"
+    }
+    readonly property color trackColor: barWindow.useDarkFg
+      ? Qt.rgba(0.08, 0.07, 0.09, 0.24)
+      : Qt.rgba(0.96, 0.95, 0.97, 0.28)
+    readonly property real fillWidth: Math.max(0, Math.min(1, pct / 100.0)) * batBody.width
 
-    // Left: Pill-less focused workspace number + subtle dots
-    Item {
-      id: wsCluster
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      implicitWidth: wsRow.implicitWidth + 4
-      implicitHeight: Style.barHeight - 8
+    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    implicitWidth: hasBat ? (batGlyph.width + 12) : (Style.barHeight - 10)
+    implicitHeight: Style.barHeight - 10
+    radius: height / 2
+    color: batBtn.active
+      ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+      : (batArea.containsMouse ? barWindow.subtleHover : "transparent")
 
-      MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.NoButton | Qt.RightButton
-        onClicked: function(mouse) {
-          if (mouse.button === Qt.RightButton) ShellState.toggleOverview()
+    Behavior on color {
+      ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+    }
+
+    MaterialSymbol {
+      visible: !batBtn.hasBat
+      anchors.centerIn: parent
+      text: "power"
+      iconSize: 16
+      weight: Font.Normal
+      fill: 1
+      color: batBtn.active ? Theme.primary : barWindow.adaptiveFg
+    }
+
+    Row {
+      id: batGlyph
+      visible: batBtn.hasBat
+      anchors.centerIn: parent
+      spacing: 2
+
+      Rectangle {
+        id: batBody
+        width: 28
+        height: 15
+        radius: 4.5
+        color: batBtn.trackColor
+        clip: true
+        anchors.verticalCenter: parent.verticalCenter
+
+        // Inner charge level fill
+        Rectangle {
+          id: batFill
+          anchors.left: parent.left
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          width: batBtn.fillWidth
+          radius: 4
+          color: batBtn.fillColor
+
+          Behavior on width {
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+          }
+          Behavior on color {
+            ColorAnimation { duration: 220; easing.type: Easing.OutCubic }
+          }
         }
-        onWheel: function(wheel) {
-          if (wheel.angleDelta.y > 0) HyprlandService.cycleWorkspace(-1)
-          else if (wheel.angleDelta.y < 0) HyprlandService.cycleWorkspace(1)
+
+        // Base percentage label (visible over unfilled track)
+        Text {
+          anchors.centerIn: parent
+          text: batBtn.charging ? (batBtn.pct + "⚡") : String(batBtn.pct)
+          textFormat: Text.PlainText
+          color: barWindow.adaptiveFg
+          font.family: Style.fontFamily
+          font.pixelSize: batBtn.charging ? 8.5 : 9.5
+          font.weight: Font.Bold
+          renderType: Text.QtRendering
+        }
+
+        // Clipped inverted percentage label (visible over filled region)
+        Item {
+          anchors.left: parent.left
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          width: batFill.width
+          clip: true
+
+          Text {
+            x: Math.round((batBody.width - width) / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            text: batBtn.charging ? (batBtn.pct + "⚡") : String(batBtn.pct)
+            textFormat: Text.PlainText
+            color: batBtn.textOverFill
+            font.family: Style.fontFamily
+            font.pixelSize: batBtn.charging ? 8.5 : 9.5
+            font.weight: Font.Bold
+            renderType: Text.QtRendering
+          }
         }
       }
 
-      Row {
-        id: wsRow
-        anchors.centerIn: parent
-        spacing: 8
+      // iOS-style battery terminal nub
+      Rectangle {
+        width: 2
+        height: 6
+        radius: 1
+        color: batBtn.pct >= 99
+          ? batBtn.fillColor
+          : (barWindow.useDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.36) : Qt.rgba(0.96, 0.95, 0.97, 0.42))
+        anchors.verticalCenter: parent.verticalCenter
+      }
+    }
 
-        Repeater {
-          model: HyprlandService.workspaceIds()
+    MouseArea {
+      id: batArea
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: ShellState.togglePowerMenu()
+    }
+  }
 
-          delegate: Item {
-            id: wsItem
-            required property int modelData
-            readonly property bool focused: barWindow.activeWsId === modelData
-            readonly property bool occupied: HyprlandService.isWorkspaceOccupied(modelData)
+  Item {
+    id: barContainer
+    anchors.fill: parent
+    anchors.leftMargin: 10
+    anchors.rightMargin: 10
 
-            anchors.verticalCenter: parent.verticalCenter
-            width: focused ? Math.max(12, wsNum.implicitWidth + 2) : (occupied ? 7 : 5)
-            height: 20
+    // Left: NixOS launcher button + Workspaces
+    Row {
+      id: leftGroup
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: 6
 
-            Behavior on width {
-              NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
+      // NixOS snowflake launcher trigger
+      Rectangle {
+        id: launcherBtn
+        visible: SettingsService.barShowLauncher
+        anchors.verticalCenter: parent.verticalCenter
+        implicitWidth: Style.barHeight - 8
+        implicitHeight: Style.barHeight - 10
+        radius: height / 2
+        color: ShellState.launcherOpen
+          ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+          : (launcherArea.containsMouse ? barWindow.subtleHover : "transparent")
 
-            Rectangle {
-              visible: !wsItem.focused
-              anchors.centerIn: parent
-              width: wsItem.occupied ? 6 : 4
-              height: wsItem.occupied ? 6 : 4
-              radius: width / 2
-              color: wsArea.containsMouse
-                ? barWindow.adaptiveFg
-                : (wsItem.occupied ? barWindow.adaptiveFgMuted : barWindow.adaptiveDotIdle)
+        Behavior on color {
+          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+        }
 
-              Behavior on color {
-                ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+        Text {
+          anchors.centerIn: parent
+          text: "\uf313"
+          textFormat: Text.PlainText
+          color: ShellState.launcherOpen ? Theme.primary : barWindow.adaptiveFg
+          font.family: Style.monoFamily
+          font.pixelSize: 16
+          font.weight: Font.Normal
+        }
+
+        MouseArea {
+          id: launcherArea
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: ShellState.openLauncher("apps")
+        }
+      }
+
+      // Workspace cluster ("omanix" or "dots" style)
+      Item {
+        id: wsCluster
+        visible: SettingsService.barShowWorkspaces
+        anchors.verticalCenter: parent.verticalCenter
+        implicitWidth: (SettingsService.barWorkspaceStyle === "dots" ? wsDotsRow.implicitWidth : wsOmanixRow.implicitWidth) + 4
+        implicitHeight: Style.barHeight - 8
+
+        MouseArea {
+          anchors.fill: parent
+          acceptedButtons: Qt.NoButton | Qt.RightButton
+          onClicked: function(mouse) {
+            if (mouse.button === Qt.RightButton) ShellState.toggleOverview()
+          }
+          onWheel: function(wheel) {
+            if (wheel.angleDelta.y > 0) HyprlandService.cycleWorkspace(-1)
+            else if (wheel.angleDelta.y < 0) HyprlandService.cycleWorkspace(1)
+          }
+        }
+
+        // Style 1: "dots" (original focused number + subtle dots)
+        Row {
+          id: wsDotsRow
+          visible: SettingsService.barWorkspaceStyle === "dots"
+          anchors.centerIn: parent
+          spacing: 8
+
+          Repeater {
+            model: HyprlandService.workspaceIds()
+
+            delegate: Item {
+              id: wsItem
+              required property int modelData
+              readonly property bool focused: barWindow.activeWsId === modelData
+              readonly property bool occupied: HyprlandService.isWorkspaceOccupied(modelData)
+
+              anchors.verticalCenter: parent.verticalCenter
+              width: focused ? Math.max(12, wsNum.implicitWidth + 2) : (occupied ? 7 : 5)
+              height: 20
+
+              Behavior on width {
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+              }
+
+              Rectangle {
+                visible: !wsItem.focused
+                anchors.centerIn: parent
+                width: wsItem.occupied ? 6 : 4
+                height: wsItem.occupied ? 6 : 4
+                radius: width / 2
+                color: wsArea.containsMouse
+                  ? barWindow.adaptiveFg
+                  : (wsItem.occupied ? barWindow.adaptiveFgMuted : barWindow.adaptiveDotIdle)
+
+                Behavior on color {
+                  ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+                }
+              }
+
+              Text {
+                id: wsNum
+                visible: wsItem.focused
+                anchors.centerIn: parent
+                text: wsItem.modelData === 10 ? "0" : String(wsItem.modelData)
+                textFormat: Text.PlainText
+                color: Theme.primary
+                font.family: Style.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.Bold
+              }
+
+              MouseArea {
+                id: wsArea
+                anchors.fill: parent
+                anchors.margins: -4
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: HyprlandService.focusWorkspace(wsItem.modelData)
               }
             }
+          }
+        }
 
-            Text {
-              id: wsNum
-              visible: wsItem.focused
-              anchors.centerIn: parent
-              text: wsItem.modelData === 10 ? "0" : String(wsItem.modelData)
-              textFormat: Text.PlainText
-              color: Theme.primary
-              font.family: Style.fontFamily
-              font.pixelSize: 13
-              font.weight: Font.Bold
-            }
+        // Style 2: "omanix" (numbers 1-5+, focused shows filled dot glyph, empty dimmed)
+        Row {
+          id: wsOmanixRow
+          visible: SettingsService.barWorkspaceStyle === "omanix"
+          anchors.centerIn: parent
+          spacing: 4
 
-            MouseArea {
-              id: wsArea
-              anchors.fill: parent
-              anchors.margins: -4
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: HyprlandService.focusWorkspace(wsItem.modelData)
+          Repeater {
+            model: HyprlandService.workspaceIds()
+
+            delegate: Item {
+              id: omItem
+              required property int modelData
+              readonly property bool focused: barWindow.activeWsId === modelData
+              readonly property bool occupied: HyprlandService.isWorkspaceOccupied(modelData)
+
+              anchors.verticalCenter: parent.verticalCenter
+              width: 20
+              height: 22
+
+              Text {
+                anchors.centerIn: parent
+                text: omItem.focused ? "\uDB85\uDCFB" : (omItem.modelData === 10 ? "0" : String(omItem.modelData))
+                textFormat: Text.PlainText
+                color: omItem.focused
+                  ? Theme.primary
+                  : (omArea.containsMouse ? barWindow.adaptiveFg : barWindow.adaptiveFg)
+                opacity: omItem.occupied || omItem.focused || omArea.containsMouse ? 1.0 : 0.45
+                font.family: omItem.focused ? Style.monoFamily : Style.fontFamily
+                font.pixelSize: omItem.focused ? 12 : 12
+                font.weight: omItem.occupied || omItem.focused ? Font.DemiBold : Font.Medium
+
+                Behavior on opacity {
+                  NumberAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+                }
+              }
+
+              MouseArea {
+                id: omArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: HyprlandService.focusWorkspace(omItem.modelData)
+              }
             }
           }
         }
       }
     }
 
-    // Center: Clean clock (opens Clock/Notifications/Timer flyout)
+    // Center: Clean clock (opens Calendar/Timer flyout)
     Rectangle {
       id: clockChip
+      visible: SettingsService.barShowClock
       anchors.centerIn: parent
       implicitWidth: clockText.implicitWidth + 18
       implicitHeight: Style.barHeight - 10
@@ -302,7 +557,7 @@ PanelWindow {
       }
     }
 
-    // Right: Conditional indicators + Tray + Per-functionality icons + Control Center
+    // Right: Conditional indicators + Tray + Divider + Per-functionality filled icons
     Row {
       id: rightGroup
       anchors.right: parent.right
@@ -311,7 +566,7 @@ PanelWindow {
 
       // Recording dot (only when active)
       Rectangle {
-        visible: SystemStatsService.recording
+        visible: SettingsService.barShowIndicators && SystemStatsService.recording
         anchors.verticalCenter: parent.verticalCenter
         width: 8
         height: 8
@@ -321,7 +576,7 @@ PanelWindow {
 
       // Mic-in-use privacy dot (only when active)
       Rectangle {
-        visible: SystemStatusService.micInUse
+        visible: SettingsService.barShowIndicators && SystemStatusService.micInUse
         anchors.verticalCenter: parent.verticalCenter
         width: 7
         height: 7
@@ -331,7 +586,7 @@ PanelWindow {
 
       // Active Pomodoro countdown (only when running)
       BarIconBtn {
-        visible: PomodoroService.running
+        visible: SettingsService.barShowIndicators && PomodoroService.running
         iconText: "timer"
         labelText: PomodoroService.formattedTime
         iconColor: Theme.primary
@@ -340,7 +595,7 @@ PanelWindow {
 
       // Caps Lock indicator (only when active)
       BarIconBtn {
-        visible: SystemStatsService.capsLock
+        visible: SettingsService.barShowIndicators && SystemStatsService.capsLock
         iconText: "keyboard_capslock"
         iconColor: Theme.primary
         onClicked: {}
@@ -348,7 +603,7 @@ PanelWindow {
 
       // Non-primary keyboard layout (only when switched)
       Text {
-        visible: SystemStatsService.showKbLayout
+        visible: SettingsService.barShowIndicators && SystemStatsService.showKbLayout
         anchors.verticalCenter: parent.verticalCenter
         leftPadding: 4
         rightPadding: 4
@@ -362,7 +617,7 @@ PanelWindow {
 
       // Stay Awake indicator (only when active)
       BarIconBtn {
-        visible: ShellState.stayAwake
+        visible: SettingsService.barShowIndicators && ShellState.stayAwake
         iconText: "coffee"
         iconColor: Theme.primary
         onClicked: ShellState.toggleStayAwake()
@@ -370,7 +625,7 @@ PanelWindow {
 
       // DND indicator (only when active)
       BarIconBtn {
-        visible: ShellState.dndEnabled
+        visible: SettingsService.barShowIndicators && ShellState.dndEnabled
         iconText: "notifications_off"
         iconColor: barWindow.adaptiveFgMuted
         onClicked: ShellState.dndEnabled = false
@@ -380,7 +635,7 @@ PanelWindow {
       Row {
         id: trayRow
         anchors.verticalCenter: parent.verticalCenter
-        visible: implicitWidth > 0
+        visible: SettingsService.barShowTray && implicitWidth > 0
         spacing: 6
         leftPadding: 4
         rightPadding: 4
@@ -440,30 +695,68 @@ PanelWindow {
         }
       }
 
-      // Todo flyout icon
+      // Subtle divider between system tray and core status icons
+      Item {
+        visible: trayRow.visible && barWindow.anyRightIconVisible
+        anchors.verticalCenter: parent.verticalCenter
+        width: 9
+        height: Style.barHeight - 18
+
+        Rectangle {
+          anchors.centerIn: parent
+          width: 1
+          height: parent.height
+          radius: 0.5
+          color: barWindow.adaptiveDivider
+        }
+      }
+
+      // Notifications flyout icon
       BarIconBtn {
+        visible: SettingsService.barShowNotifications
+        iconText: ShellState.dndEnabled ? "notifications_off" : "notifications"
+        iconPixelSize: 16
+        badgeDot: NotificationService.historyCount > 0 && !ShellState.notificationsOpen
+        active: ShellState.notificationsOpen
+        onClicked: function(button) {
+          if (button === Qt.MiddleButton) ShellState.dndEnabled = !ShellState.dndEnabled
+          else ShellState.toggleNotifications()
+        }
+      }
+
+      // Todo flyout icon (hidden by default; toggleable in topbar.nix or Settings)
+      BarIconBtn {
+        visible: SettingsService.barShowTodo
         iconText: "check_circle"
+        iconPixelSize: 16
         active: ShellState.todoMenuOpen
         onClicked: ShellState.toggleTodoMenu()
       }
 
-      // Wi-Fi / Network flyout icon
+      // Wi-Fi / Network flyout icon (filled minimal)
       BarIconBtn {
+        visible: SettingsService.barShowWifi
         iconText: SystemStatusService.networkIcon()
+        iconPixelSize: 16
         active: ShellState.wifiMenuOpen
         onClicked: ShellState.toggleWifiMenu()
       }
 
-      // Bluetooth flyout icon
+      // Bluetooth flyout icon (filled minimal)
       BarIconBtn {
+        visible: SettingsService.barShowBluetooth
         iconText: BluetoothService.iconGlyph()
+        iconPixelSize: 15.5
         active: ShellState.bluetoothMenuOpen
         onClicked: ShellState.toggleBluetoothMenu()
       }
 
-      // Audio flyout icon
+      // Audio flyout icon (filled minimal + optical Y alignment fix)
       BarIconBtn {
+        visible: SettingsService.barShowAudio
         iconText: SystemStatusService.audioIcon()
+        iconPixelSize: 16.5
+        iconOffsetY: -1
         active: ShellState.audioMenuOpen
         onClicked: function(button) {
           if (button === Qt.MiddleButton) SystemStatusService.toggleMute()
@@ -475,20 +768,16 @@ PanelWindow {
         }
       }
 
-      // Battery / Power flyout icon (+ %)
-      BarIconBtn {
-        iconText: BatteryService.iconGlyph()
-        labelText: BatteryService.hasBattery ? (BatteryService.percentage + "%") : ""
-        active: ShellState.powerMenuOpen
-        iconColor: active
-          ? Theme.primary
-          : ((!BatteryService.isCharging && BatteryService.hasBattery && BatteryService.percentage <= 15) ? Theme.error : barWindow.adaptiveFg)
-        onClicked: ShellState.togglePowerMenu()
+      // iOS-style Battery / Power flyout indicator
+      BatteryPill {
+        visible: SettingsService.barShowBattery
       }
 
       // Control Center hub icon
       BarIconBtn {
+        visible: SettingsService.barShowControlCenter
         iconText: "tune"
+        iconPixelSize: 16
         active: ShellState.controlCenterOpen
         onClicked: function(button) {
           if (button === Qt.RightButton) ShellState.toggleSettings()
