@@ -281,11 +281,29 @@ replay_osc() {
   fi
 }
 
+stage_console_palette() {
+  local console_dir="${NIXOS_CONSOLE_STAGE_DIR:-/var/lib/nixos-console}"
+  if [ -n "${NIX_BUILD_TOP:-}" ] && [ -z "${NIXOS_CONSOLE_STAGE_DIR:-}" ]; then
+    return 0
+  fi
+  if [ -d "$console_dir" ] && [ ! -L "$console_dir" ] && [ -w "$console_dir" ] && [ -f "$GENERATED_DIR/vtrgb" ]; then
+    local tmp_vtrgb
+    if tmp_vtrgb="$(mktemp "$console_dir/.vtrgb.XXXXXX" 2>/dev/null)"; then
+      if cp "$GENERATED_DIR/vtrgb" "$tmp_vtrgb" 2>/dev/null && chmod 0644 "$tmp_vtrgb" 2>/dev/null; then
+        mv -f "$tmp_vtrgb" "$console_dir/vtrgb" 2>/dev/null || rm -f "$tmp_vtrgb"
+      else
+        rm -f "$tmp_vtrgb"
+      fi
+    fi
+  fi
+}
+
 main() {
   trap cleanup EXIT
   parse_args "$@"
   resolve_inputs
   commit_outputs
+  stage_console_palette
 
   # Best-effort live reload hooks (no-op safely when headless or tools absent)
   notify_hyprland

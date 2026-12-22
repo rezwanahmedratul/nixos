@@ -60,6 +60,11 @@
       template = "zen-colors.css.tpl";
       output = "zen-colors.css";
     }
+    {
+      key = "vtrgb";
+      template = "vtrgb.tpl";
+      output = "vtrgb";
+    }
   ];
 
   generatedTargets = map (t: t.output) targets;

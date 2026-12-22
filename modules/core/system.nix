@@ -46,6 +46,12 @@ in {
         default = true;
         description = "Whether the bootloader may modify EFI NVRAM variables.";
       };
+
+      consoleTheme.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to theme the Boot Console (Linux virtual console 16-color palette) from the active wallpaper.";
+      };
     };
   };
 
@@ -123,7 +129,92 @@ in {
       };
     };
 
-    console.keyMap = config.nixos.locale.keyMap;
+    console = lib.mkMerge [
+      {keyMap = config.nixos.locale.keyMap;}
+      (lib.mkIf config.nixos.boot.consoleTheme.enable {
+        colors = let
+          consoleColorsTpl = pkgs.writeText "nixos-console-colors.json.tpl" ''
+            [
+              "{{colors.surface.default.hex_stripped}}",
+              "{{colors.error.default.hex_stripped}}",
+              "{{colors.tertiary.default.hex_stripped}}",
+              "{{colors.secondary.default.hex_stripped}}",
+              "{{colors.primary.default.hex_stripped}}",
+              "{{colors.on_tertiary_container.default.hex_stripped}}",
+              "{{colors.on_primary_container.default.hex_stripped}}",
+              "{{colors.on_surface_variant.default.hex_stripped}}",
+              "{{colors.outline.default.hex_stripped}}",
+              "{{colors.error.default.hex_stripped}}",
+              "{{colors.tertiary.default.hex_stripped}}",
+              "{{colors.secondary.default.hex_stripped}}",
+              "{{colors.primary.default.hex_stripped}}",
+              "{{colors.on_tertiary_container.default.hex_stripped}}",
+              "{{colors.on_primary_container.default.hex_stripped}}",
+              "{{colors.on_surface.default.hex_stripped}}"
+            ]
+          '';
+          matugenCfg = pkgs.writeText "nixos-console-matugen.toml" ''
+            [config]
+
+            [templates.console_colors]
+            input_path = "${consoleColorsTpl}"
+            output_path = "/console-colors.json"
+          '';
+          consoleColorsJson =
+            pkgs.runCommand "nixos-console-colors.json" {
+              nativeBuildInputs = [pkgs.matugen];
+            } ''
+              mkdir -p stage
+              matugen image ${lib.escapeShellArg "${config.nixos.theme.wallpaper}"} \
+                -m ${lib.escapeShellArg config.nixos.theme.mode} \
+                -t ${lib.escapeShellArg "scheme-${config.nixos.theme.scheme}"} \
+                --source-color-index 0 \
+                --config ${matugenCfg} \
+                --prefix stage \
+                --quiet
+              cp stage/console-colors.json "$out"
+            '';
+        in
+          builtins.fromJSON (builtins.readFile consoleColorsJson);
+      })
+    ];
+
+    systemd = lib.mkIf config.nixos.boot.consoleTheme.enable {
+      tmpfiles.rules = [
+        "d /var/lib/nixos-console 0755 ${config.nixos.user} users -"
+      ];
+
+      services.nixos-console-theme = {
+        description = "Apply runtime-synced Boot Console palette via setvtrgb";
+        wantedBy = ["multi-user.target"];
+        after = ["local-fs.target" "systemd-vconsole-setup.service"];
+        before = ["display-manager.service" "getty@tty1.service"];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          set -euo pipefail
+          vtrgb="/var/lib/nixos-console/vtrgb"
+          if [ ! -f "$vtrgb" ] || [ -L "$vtrgb" ]; then
+            exit 0
+          fi
+          if ${pkgs.gawk}/bin/awk -F',' '
+            NF != 16 { bad = 1 }
+            {
+              for (i = 1; i <= NF; i++) {
+                if ($i !~ /^[0-9]+$/ || $i + 0 < 0 || $i + 0 > 255) bad = 1
+              }
+            }
+            END { exit (NR == 3 && !bad ? 0 : 1) }
+          ' "$vtrgb"; then
+            ${pkgs.kbd}/bin/setvtrgb "$vtrgb"
+          else
+            echo "nixos-console-theme: ignoring invalid $vtrgb (keeping declarative console.colors)" >&2
+          fi
+        '';
+      };
+    };
 
     system.stateVersion = config.nixos.stateVersion;
   };

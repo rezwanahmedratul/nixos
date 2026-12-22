@@ -35,3 +35,7 @@ _Avoid_: Lockscreen, lock screen, login menu
 **Lockscreen**:
 The in-session Quickshell session-lock overlay provided by `qylock-lock` while a user session is active, distinct from the **Login Screen**.
 _Avoid_: Login screen, greeter, login menu
+
+**Boot Console**:
+The Linux virtual console displaying kernel, systemd, shutdown, and TTY text before and around the **Login Screen**, styled via the 16-color console palette rather than a graphical splash.
+_Avoid_: Splash screen, Plymouth, bootloader menu

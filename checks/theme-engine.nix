@@ -10,8 +10,8 @@
   targets = self.lib.state.targets;
   badTargetEval = builtins.tryEval (builtins.seq (self.lib.state.generatedPath "/tmp" "nonexistent-target") true);
 in
-  assert lib.assertMsg (builtins.length generatedTargets == 12) "lib.state.generatedTargets must list all 12 Theme Engine targets";
-  assert lib.assertMsg (builtins.length targets == 12) "lib.state.targets must declare all 12 Theme Engine targets";
+  assert lib.assertMsg (builtins.length generatedTargets == 13) "lib.state.generatedTargets must list all 13 Theme Engine targets";
+  assert lib.assertMsg (builtins.length targets == 13) "lib.state.targets must declare all 13 Theme Engine targets";
   assert lib.assertMsg (!badTargetEval.success) "lib.state.generatedPath must reject unknown targets";
     pkgs.runCommand "theme-engine-sandbox" {
       nativeBuildInputs = [
@@ -79,10 +79,16 @@ in
       jq -e --arg wp "$ALT_WP" '.wallpaper == $wp and .mode == "light" and .scheme == "tonal-spot"' "$STATE_ROOT/state.json" >/dev/null
 
       # 3. Invoking nixos-theme updates state without unlinking colors.json inode and writes valid outputs
+      CONSOLE_STAGE="$TMPDIR/nixos-console"
+      mkdir -p "$CONSOLE_STAGE"
+      export NIXOS_CONSOLE_STAGE_DIR="$CONSOLE_STAGE"
       inode_before="$(stat -c %i "$GEN_DIR/colors.json")"
       nixos-theme "$ALT_WP" light vibrant
       inode_after="$(stat -c %i "$GEN_DIR/colors.json")"
       test "$inode_before" = "$inode_after"
+      test -f "$CONSOLE_STAGE/vtrgb"
+      test ! -L "$CONSOLE_STAGE/vtrgb"
+      cmp -s "$GEN_DIR/vtrgb" "$CONSOLE_STAGE/vtrgb"
 
       jq -e --arg wp "$(readlink -f "$ALT_WP")" '.wallpaper == $wp and .mode == "light" and .scheme == "vibrant"' "$STATE_ROOT/state.json" >/dev/null
       test "$(readlink -f "$STATE_ROOT/current-wallpaper")" = "$(readlink -f "$ALT_WP")"
@@ -174,6 +180,18 @@ in
             assert all(re.match(r"^#[0-9a-fA-F]{8}$", v) for v in vals), f"{key}: invalid color"
       ' "$GEN_DIR/qt6ct-colors.conf"
       grep -q -- '--zen-colors-primary:' "$GEN_DIR/zen-colors.css"
+
+      # Validate vtrgb Boot Console palette (3 rows x 16 integers in 0..255)
+      python3 -c '
+        import sys
+        lines = [line.strip() for line in open(sys.argv[1]).read().splitlines() if line.strip()]
+        assert len(lines) == 3, f"expected 3 lines, got {len(lines)}"
+        for idx, line in enumerate(lines):
+            parts = line.split(",")
+            assert len(parts) == 16, f"line {idx}: expected 16 values, got {len(parts)}"
+            for p in parts:
+                assert p.isdigit() and 0 <= int(p) <= 255, f"line {idx}: invalid value {p!r}"
+      ' "$GEN_DIR/vtrgb"
 
       touch $out
     ''
