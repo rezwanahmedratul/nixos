@@ -86,10 +86,12 @@ Rectangle {
             anchors.rightMargin: Style.spacingSm
             spacing: Style.spacingSm
 
-            MaterialSymbol {
-              text: wifiRowCol.modelData.connected ? "wifi" : "wifi_2_bar"
+            Text {
+              text: SystemStatusService.wifiNerdGlyph(wifiRowCol.modelData.signalStrength)
+              textFormat: Text.PlainText
               color: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.primary
-              iconSize: Style.fontSizeIcon
+              font.family: Style.monoFamily
+              font.pixelSize: Style.fontSizeIcon
             }
 
             Text {

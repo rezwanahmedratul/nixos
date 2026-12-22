@@ -46,19 +46,11 @@ PanelWindow {
     : (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
 
   function wifiNerdGlyph(strength) {
-    const icons = ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
-    const pct = Math.max(0, Math.min(100, Math.round((Number(strength) || 0) * 100)))
-    const index = Math.max(0, Math.min(4, Math.ceil(pct / 20) - 1))
-    return icons[index]
+    return SystemStatusService.wifiNerdGlyph(strength)
   }
 
   function networkGlyph() {
-    if (SystemStatusService.ethernetConnected) return "󰈀"
-    if (SystemStatusService.wifiConnected) {
-      const net = SystemStatusService.connectedWifi
-      return wifiNerdGlyph(net ? net.signalStrength : 1.0)
-    }
-    return "󰤮"
+    return SystemStatusService.networkNerdGlyph()
   }
 
   function bluetoothGlyph() {
