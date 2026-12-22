@@ -10,8 +10,16 @@ in {
     host = vars.host;
     user = vars.user;
 
-    locale.timeZone = vars.timeZone;
-    network.hostId = vars.hostId;
+    locale = {
+      timeZone = vars.timeZone;
+      keyMap = vars.consoleKeyMap;
+    };
+
+    git = {
+      userName = vars.gitUsername;
+      userEmail = vars.gitEmail;
+    };
+
     power.backend = vars.powerBackend;
     terminal.default = vars.defaultTerminal;
     security.fingerprint.enable = vars.fingerprintEnable;
@@ -19,16 +27,12 @@ in {
 
     hyprland = {
       monitors = vars.monitors;
+      keyboardLayout = vars.keyboardLayout;
+      keyboardVariant = vars.keyboardVariant;
       blur.enable = vars.hyprBlurEnable;
       shadow.enable = vars.hyprShadowEnable;
       animations.enable = vars.hyprAnimationsEnable;
       touchpad.enable = vars.hyprTouchpadEnable;
-    };
-
-    login = {
-      blur = vars.loginBlur;
-      brightness = vars.loginBrightness;
-      enableAnimations = vars.loginEnableAnimations;
     };
 
     apps = {
@@ -46,6 +50,7 @@ in {
     };
 
     services = {
+      openssh.enable = vars.opensshEnable;
       cloudflareWarp.enable = vars.cloudflareWarpEnable;
       omniroute.enable = vars.omnirouteEnable;
       printing.enable = vars.printingEnable;

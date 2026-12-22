@@ -4,6 +4,7 @@
 {
   config,
   lib,
+  pkgs,
   modulesPath,
   ...
 }: {
@@ -11,29 +12,14 @@
     (modulesPath + "/installer/scan/not-detected.nix")
   ];
 
-  boot = {
-    initrd.availableKernelModules = [
-      "xhci_pci"
-      "thunderbolt"
-      "nvme"
-      "usbhid"
-      "usb_storage"
-      "sd_mod"
-    ];
-    initrd.kernelModules = [];
-    kernelModules = ["kvm-intel"];
-    extraModulePackages = [];
-  };
+  boot.initrd.availableKernelModules = ["xhci_pci" "thunderbolt" "nvme"];
+  boot.initrd.kernelModules = [];
+  boot.kernelModules = ["kvm-intel"];
+  boot.extraModulePackages = [];
 
   fileSystems."/" = {
     device = "/dev/disk/by-uuid/fa99be4c-0c2e-400b-bb31-d0fb98587532";
     fsType = "btrfs";
-  };
-
-  fileSystems."/home" = {
-    device = "/dev/disk/by-uuid/fa99be4c-0c2e-400b-bb31-d0fb98587532";
-    fsType = "btrfs";
-    options = ["subvol=home"];
   };
 
   fileSystems."/nix" = {
@@ -42,13 +28,16 @@
     options = ["subvol=nix"];
   };
 
+  fileSystems."/home" = {
+    device = "/dev/disk/by-uuid/fa99be4c-0c2e-400b-bb31-d0fb98587532";
+    fsType = "btrfs";
+    options = ["subvol=home"];
+  };
+
   fileSystems."/boot" = {
     device = "/dev/disk/by-uuid/58B0-6095";
     fsType = "vfat";
-    options = [
-      "fmask=0077"
-      "dmask=0077"
-    ];
+    options = ["fmask=0077" "dmask=0077"];
   };
 
   swapDevices = [
