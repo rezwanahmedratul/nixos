@@ -146,12 +146,7 @@ PanelWindow {
     }
   }
 
-  // Backdrop scrim matching Omanix image-picker
-  Rectangle {
-    anchors.fill: parent
-    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
-  }
-
+  // Click-outside dismiss area (transparent, no dark scrim)
   MouseArea {
     anchors.fill: parent
     onClicked: ShellState.wallpaperOpen = false

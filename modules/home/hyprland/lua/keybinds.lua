@@ -14,7 +14,7 @@ end
 
 -- Applications & utilities
 exec_bind(mod .. " + RETURN", terminal, "Terminal")
-exec_bind(mod .. " + B", "zen", "Zen Browser")
+exec_bind(mod .. " + B", "zen-beta", "Zen Browser")
 exec_bind(mod .. " + F", "nautilus", "Files (Nautilus)")
 exec_bind(mod .. " + Y", terminal .. " -e yazi", "Files (Yazi)")
 exec_bind(mod .. " + ALT + M", "pavucontrol", "Audio Control")
