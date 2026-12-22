@@ -29,21 +29,65 @@ PanelWindow {
   property int selectedIndex: 0
   property var results: []
   property int clipboardThumbRevision: 0
+  property bool clipboardEditing: false
+  property string _editingItemId: ""
   readonly property int emojiColumns: 8
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
-
-  readonly property var modeTabs: [
-    { id: "apps", label: "Apps", icon: "apps" },
-    { id: "power", label: "Power", icon: "power_settings_new" },
-    { id: "clipboard", label: "Clipboard", icon: "content_paste" },
-    { id: "emoji", label: "Emoji", icon: "sentiment_satisfied" }
-  ]
+  readonly property bool isClipboardMode: ShellState.launcherMode === "clipboard"
+  readonly property bool isEmojiMode: ShellState.launcherMode === "emoji"
+  readonly property var selectedItem: (selectedIndex >= 0 && selectedIndex < results.length) ? results[selectedIndex] : null
 
   function placeholderForMode(modeName) {
-    if (modeName === "power") return "Search power & session actions..."
-    if (modeName === "clipboard") return "Filter clipboard history..."
-    if (modeName === "emoji") return "Search emojis by keyword..."
-    return "Search applications..."
+    if (modeName === "power") return "Power & session..."
+    if (modeName === "clipboard") return "Search clipboard..."
+    if (modeName === "emoji") return "Search emoji..."
+    return "Search apps..."
+  }
+
+  function iconForMode(modeName) {
+    if (modeName === "power") return "power_settings_new"
+    if (modeName === "clipboard") return "content_paste"
+    if (modeName === "emoji") return "sentiment_satisfied"
+    return "search"
+  }
+
+  function syncClipboardSelection() {
+    if (!isClipboardMode || !selectedItem) {
+      clipboardEditing = false
+      _editingItemId = ""
+      ClipboardService.clearActiveDecode()
+      return
+    }
+    const id = String(selectedItem.id || "")
+    if (clipboardEditing && _editingItemId !== id) {
+      clipboardEditing = false
+      _editingItemId = ""
+      detailPane.resetDraft()
+    }
+    if (selectedItem.isBinary) {
+      ClipboardService.clearActiveDecode()
+    } else {
+      ClipboardService.requestDecodeText(selectedItem)
+    }
+  }
+
+  function enterClipboardEdit() {
+    if (!isClipboardMode || !selectedItem || selectedItem.isBinary) return
+    if (ClipboardService.activeDecodedId !== String(selectedItem.id || "") ||
+        ClipboardService.activeDecoding ||
+        ClipboardService.activeDecodeError !== "") {
+      return
+    }
+    _editingItemId = String(selectedItem.id || "")
+    clipboardEditing = true
+    detailPane.startEdit()
+  }
+
+  function cancelClipboardEdit() {
+    clipboardEditing = false
+    _editingItemId = ""
+    detailPane.resetDraft()
+    Qt.callLater(function() { searchInput.forceActiveFocus() })
   }
 
   function rebuildResults() {
@@ -63,12 +107,15 @@ PanelWindow {
     else if (selectedIndex >= results.length) selectedIndex = results.length - 1
     else if (selectedIndex < 0) selectedIndex = 0
     positionActiveView()
+    if (isClipboardMode) syncClipboardSelection()
   }
 
   function positionActiveView() {
     if (results.length === 0) return
-    if (ShellState.launcherMode === "emoji") {
+    if (isEmojiMode) {
       emojiGrid.positionViewAtIndex(selectedIndex, GridView.Contain)
+    } else if (isClipboardMode) {
+      clipboardList.positionViewAtIndex(selectedIndex, ListView.Contain)
     } else {
       resultList.positionViewAtIndex(selectedIndex, ListView.Contain)
     }
@@ -78,6 +125,7 @@ PanelWindow {
     if (results.length === 0) return
     selectedIndex = (selectedIndex + delta + results.length) % results.length
     positionActiveView()
+    if (isClipboardMode) syncClipboardSelection()
   }
 
   function stepGridRow(delta) {
@@ -99,11 +147,15 @@ PanelWindow {
 
   function switchMode(modeName) {
     if (ShellState.launcherMode === modeName) return
+    clipboardEditing = false
+    _editingItemId = ""
+    detailPane.resetDraft()
     ShellState.launcherMode = modeName
     searchText = ""
     searchInput.text = ""
     selectedIndex = 0
     if (modeName === "clipboard") ClipboardService.refresh()
+    else ClipboardService.clearActiveDecode()
     rebuildResults()
     Qt.callLater(function() { searchInput.forceActiveFocus() })
   }
@@ -123,18 +175,32 @@ PanelWindow {
     }
   }
 
+  onSelectedIndexChanged: {
+    if (visible && isClipboardMode) {
+      syncClipboardSelection()
+    }
+  }
+
   onVisibleChanged: {
     if (visible) {
+      clipboardEditing = false
+      _editingItemId = ""
+      detailPane.resetDraft()
       searchText = ""
       searchInput.text = ""
       selectedIndex = 0
-      if (ShellState.launcherMode === "clipboard") {
+      if (isClipboardMode) {
         ClipboardService.refresh()
+      } else {
+        ClipboardService.clearActiveDecode()
       }
       rebuildResults()
       if (hyprlandAvailable) grabTimer.restart()
       Qt.callLater(function() { searchInput.forceActiveFocus() })
     } else {
+      clipboardEditing = false
+      _editingItemId = ""
+      detailPane.resetDraft()
       grabTimer.stop()
       focusGrab.active = false
     }
@@ -144,8 +210,11 @@ PanelWindow {
     target: ShellState
     function onLauncherModeChanged() {
       if (root.visible) {
+        root.clipboardEditing = false
+        root._editingItemId = ""
         root.selectedIndex = 0
-        if (ShellState.launcherMode === "clipboard") ClipboardService.refresh()
+        if (root.isClipboardMode) ClipboardService.refresh()
+        else ClipboardService.clearActiveDecode()
         root.rebuildResults()
       }
     }
@@ -154,12 +223,12 @@ PanelWindow {
   Connections {
     target: ClipboardService
     function onItemsChanged() {
-      if (root.visible && ShellState.launcherMode === "clipboard") root.rebuildResults()
+      if (root.visible && root.isClipboardMode) root.rebuildResults()
     }
     function onThumbReady(id, path) {
       void id
       void path
-      if (root.visible && ShellState.launcherMode === "clipboard") {
+      if (root.visible && root.isClipboardMode) {
         root.clipboardThumbRevision += 1
       }
     }
@@ -194,7 +263,7 @@ PanelWindow {
     }
   }
 
-  // Click-outside dismiss area (transparent, no dark scrim)
+  // Click-outside dismiss area (transparent, no scrim)
   Rectangle {
     anchors.fill: parent
     color: "transparent"
@@ -208,11 +277,15 @@ PanelWindow {
   PillSurface {
     id: card
     anchors.centerIn: parent
-    width: Math.min(680, Math.max(360, root.width - 64))
-    height: Math.min(540, Math.max(360, root.height - 96))
-    radius: Style.cardRadius + 4
-    fillColor: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.96)
-    strokeColor: Theme.outlineVariant
+    width: root.isClipboardMode
+      ? Math.min(920, Math.max(560, root.width - 64))
+      : Math.min(520, Math.max(360, root.width - 64))
+    height: root.isClipboardMode
+      ? Math.min(560, Math.max(380, root.height - 96))
+      : Math.min(460, Math.max(300, root.height - 96))
+    radius: Style.cardRadius + 6
+    fillColor: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.95)
+    strokeColor: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.55)
 
     // Absorb clicks inside the card
     MouseArea {
@@ -225,162 +298,138 @@ PanelWindow {
       anchors.margins: Style.spacingLg
       spacing: Style.spacingMd
 
-      // Top mode tabs + clipboard wipe button
+      // Minimal search header (icon-only Wipe & Close shown only in clipboard mode)
       RowLayout {
         Layout.fillWidth: true
+        Layout.preferredHeight: 42
         spacing: Style.spacingSm
 
-        Row {
-          spacing: Style.spacingXs
+        MaterialSymbol {
+          text: root.iconForMode(ShellState.launcherMode)
+          color: Theme.primary
+          iconSize: 20
+        }
 
-          Repeater {
-            model: root.modeTabs
+        Item {
+          Layout.fillWidth: true
+          Layout.fillHeight: true
 
-            delegate: IconButton {
-              required property var modelData
-              iconText: modelData.icon
-              labelText: modelData.label
-              active: ShellState.launcherMode === modelData.id
-              horizontalPadding: 12
-              onClicked: root.switchMode(modelData.id)
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: searchInput.text.length === 0
+            text: root.placeholderForMode(ShellState.launcherMode)
+            textFormat: Text.PlainText
+            color: Qt.rgba(Theme.fgSurfaceVariant.r, Theme.fgSurfaceVariant.g, Theme.fgSurfaceVariant.b, 0.72)
+            font.family: Style.fontFamily
+            font.pixelSize: 15
+          }
+
+          TextInput {
+            id: searchInput
+            anchors.fill: parent
+            verticalAlignment: TextInput.AlignVCenter
+            color: Theme.fgSurface
+            selectionColor: Theme.primaryContainer
+            selectedTextColor: Theme.fgPrimaryContainer
+            font.family: Style.fontFamily
+            font.pixelSize: 15
+            selectByMouse: true
+            focus: true
+
+            onTextChanged: {
+              if (root.searchText !== text) {
+                root.searchText = text
+                root.selectedIndex = 0
+                root.rebuildResults()
+              }
+            }
+
+            Keys.onPressed: function(event) {
+              if (event.key === Qt.Key_Escape) {
+                if (root.clipboardEditing) {
+                  root.cancelClipboardEdit()
+                } else {
+                  ShellState.closePopup("launcher")
+                }
+                event.accepted = true
+              } else if (event.key === Qt.Key_Tab) {
+                root.cycleMode(1)
+                event.accepted = true
+              } else if (event.key === Qt.Key_Backtab) {
+                root.cycleMode(-1)
+                event.accepted = true
+              } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_1) {
+                root.switchMode("apps")
+                event.accepted = true
+              } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_2) {
+                root.switchMode("power")
+                event.accepted = true
+              } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_3) {
+                root.switchMode("clipboard")
+                event.accepted = true
+              } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_4) {
+                root.switchMode("emoji")
+                event.accepted = true
+              } else if (root.isClipboardMode && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_E) {
+                root.enterClipboardEdit()
+                event.accepted = true
+              } else if (event.key === Qt.Key_Down || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N)) {
+                if (root.isEmojiMode) root.stepGridRow(1)
+                else root.stepSelection(1)
+                event.accepted = true
+              } else if (event.key === Qt.Key_Up || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P)) {
+                if (root.isEmojiMode) root.stepGridRow(-1)
+                else root.stepSelection(-1)
+                event.accepted = true
+              } else if (root.isEmojiMode && event.key === Qt.Key_Right && (text.length === 0 || (event.modifiers & Qt.ControlModifier))) {
+                root.stepSelection(1)
+                event.accepted = true
+              } else if (root.isEmojiMode && event.key === Qt.Key_Left && (text.length === 0 || (event.modifiers & Qt.ControlModifier))) {
+                root.stepSelection(-1)
+                event.accepted = true
+              } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                root.activateItem(root.selectedIndex)
+                event.accepted = true
+              }
             }
           }
         }
 
-        Item { Layout.fillWidth: true }
-
         IconButton {
-          visible: ShellState.launcherMode === "clipboard" && ClipboardService.items.length > 0
+          visible: root.isClipboardMode && ClipboardService.items.length > 0
           iconText: "delete_sweep"
-          labelText: "Wipe"
-          horizontalPadding: 10
-          baseColor: Qt.rgba(Theme.errorContainer.r, Theme.errorContainer.g, Theme.errorContainer.b, 0.65)
-          contentColor: Theme.fgErrorContainer
+          horizontalPadding: 8
+          baseColor: "transparent"
+          contentColor: Theme.fgSurfaceVariant
           onClicked: {
+            root.clipboardEditing = false
+            root._editingItemId = ""
+            detailPane.resetDraft()
             ClipboardService.wipe()
             Qt.callLater(function() { searchInput.forceActiveFocus() })
           }
         }
 
         IconButton {
+          visible: root.isClipboardMode
           iconText: "close"
           horizontalPadding: 8
+          baseColor: "transparent"
+          contentColor: Theme.fgSurfaceVariant
           onClicked: ShellState.closePopup("launcher")
         }
       }
 
-      // Search box
+      // Subtle hairline divider under search bar
       Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 44
-        radius: 22
-        color: Theme.surfaceContainerHigh
-        border.width: 1
-        border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
-
-        RowLayout {
-          anchors.fill: parent
-          anchors.leftMargin: 14
-          anchors.rightMargin: 14
-          spacing: Style.spacingSm
-
-          MaterialSymbol {
-            text: "search"
-            color: Theme.primary
-            iconSize: 18
-          }
-
-          Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              visible: searchInput.text.length === 0
-              text: root.placeholderForMode(ShellState.launcherMode)
-              textFormat: Text.PlainText
-              color: Theme.fgSurfaceVariant
-              font.family: Style.fontFamily
-              font.pixelSize: 13
-            }
-
-            TextInput {
-              id: searchInput
-              anchors.fill: parent
-              verticalAlignment: TextInput.AlignVCenter
-              color: Theme.fgSurface
-              selectionColor: Theme.primary
-              selectedTextColor: Theme.fgPrimary
-              font.family: Style.fontFamily
-              font.pixelSize: 14
-              selectByMouse: true
-              focus: true
-
-              onTextChanged: {
-                if (root.searchText !== text) {
-                  root.searchText = text
-                  root.selectedIndex = 0
-                  root.rebuildResults()
-                }
-              }
-
-              Keys.onPressed: function(event) {
-                if (event.key === Qt.Key_Escape) {
-                  ShellState.closePopup("launcher")
-                  event.accepted = true
-                } else if (event.key === Qt.Key_Tab) {
-                  root.cycleMode(1)
-                  event.accepted = true
-                } else if (event.key === Qt.Key_Backtab) {
-                  root.cycleMode(-1)
-                  event.accepted = true
-                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_1) {
-                  root.switchMode("apps")
-                  event.accepted = true
-                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_2) {
-                  root.switchMode("power")
-                  event.accepted = true
-                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_3) {
-                  root.switchMode("clipboard")
-                  event.accepted = true
-                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_4) {
-                  root.switchMode("emoji")
-                  event.accepted = true
-                } else if (event.key === Qt.Key_Down || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N)) {
-                  if (ShellState.launcherMode === "emoji") root.stepGridRow(1)
-                  else root.stepSelection(1)
-                  event.accepted = true
-                } else if (event.key === Qt.Key_Up || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P)) {
-                  if (ShellState.launcherMode === "emoji") root.stepGridRow(-1)
-                  else root.stepSelection(-1)
-                  event.accepted = true
-                } else if (ShellState.launcherMode === "emoji" && event.key === Qt.Key_Right && (text.length === 0 || (event.modifiers & Qt.ControlModifier))) {
-                  root.stepSelection(1)
-                  event.accepted = true
-                } else if (ShellState.launcherMode === "emoji" && event.key === Qt.Key_Left && (text.length === 0 || (event.modifiers & Qt.ControlModifier))) {
-                  root.stepSelection(-1)
-                  event.accepted = true
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                  root.activateItem(root.selectedIndex)
-                  event.accepted = true
-                }
-              }
-            }
-          }
-
-          Text {
-            visible: root.results.length > 0
-            text: root.results.length + (root.results.length === 1 ? " match" : " matches")
-            textFormat: Text.PlainText
-            color: Theme.fgSurfaceVariant
-            font.family: Style.monoFamily
-            font.pixelSize: Style.fontSizeSm
-          }
-        }
+        Layout.preferredHeight: 1
+        color: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.35)
       }
 
-      // Results stage
+      // Main results stage
       Item {
+        id: contentArea
         Layout.fillWidth: true
         Layout.fillHeight: true
 
@@ -393,22 +442,22 @@ PanelWindow {
           MaterialSymbol {
             anchors.horizontalCenter: parent.horizontalCenter
             text: {
-              if (ShellState.launcherMode !== "clipboard") return "search_off"
+              if (!root.isClipboardMode) return "search_off"
               if (ClipboardService.loading) return "progress_activity"
               if (ClipboardService.error) return "content_paste_off"
               return "content_paste"
             }
-            iconSize: 28
-            color: Theme.fgSurfaceVariant
+            iconSize: 26
+            color: Qt.rgba(Theme.fgSurfaceVariant.r, Theme.fgSurfaceVariant.g, Theme.fgSurfaceVariant.b, 0.65)
           }
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: {
-              if (ShellState.launcherMode !== "clipboard") return "No matching items"
-              if (ClipboardService.loading) return "Loading clipboard history..."
+              if (!root.isClipboardMode) return "No matches"
+              if (ClipboardService.loading) return "Loading clipboard..."
               if (ClipboardService.error) return ClipboardService.error
-              return "Clipboard history is empty"
+              return "Clipboard is empty"
             }
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
@@ -417,23 +466,91 @@ PanelWindow {
           }
         }
 
-        // List view (Apps / Power / Clipboard)
+        // Single-column list view (Apps / Power)
         ListView {
           id: resultList
           anchors.fill: parent
-          visible: ShellState.launcherMode !== "emoji" && root.results.length > 0
+          visible: !root.isEmojiMode && !root.isClipboardMode && root.results.length > 0
           clip: true
-          spacing: 4
-          model: ShellState.launcherMode !== "emoji" ? root.results : []
+          spacing: 3
+          model: (!root.isEmojiMode && !root.isClipboardMode) ? root.results : []
 
           delegate: ResultRow {
             width: resultList.width
             selectedIndex: root.selectedIndex
             launcherMode: ShellState.launcherMode
-            thumbRevision: root.clipboardThumbRevision
             onHoveredIndex: function(idx) { root.selectedIndex = idx }
             onActivated: function(idx) { root.activateItem(idx) }
-            onDeleteClipboardRequested: function(item) {
+          }
+        }
+
+        // Two-pane split view (Clipboard: ~36% list / ~64% full preview & editor)
+        RowLayout {
+          anchors.fill: parent
+          visible: root.isClipboardMode && root.results.length > 0
+          spacing: Style.spacingMd
+
+          ListView {
+            id: clipboardList
+            Layout.preferredWidth: Math.round(contentArea.width * 0.36)
+            Layout.fillHeight: true
+            clip: true
+            spacing: 3
+            model: root.isClipboardMode ? root.results : []
+
+            delegate: ResultRow {
+              width: clipboardList.width
+              selectedIndex: root.selectedIndex
+              launcherMode: "clipboard"
+              thumbRevision: root.clipboardThumbRevision
+              onHoveredIndex: function(idx) {
+                if (!root.clipboardEditing) root.selectedIndex = idx
+              }
+              onActivated: function(idx) {
+                if (root.selectedIndex !== idx) {
+                  root.selectedIndex = idx
+                  root.syncClipboardSelection()
+                } else if (!root.clipboardEditing) {
+                  root.activateItem(idx)
+                }
+              }
+              onDeleteClipboardRequested: function(item) {
+                if (root.clipboardEditing && String(item.id || "") === root._editingItemId) {
+                  root.cancelClipboardEdit()
+                }
+                ClipboardService.remove(item)
+                Qt.callLater(function() { searchInput.forceActiveFocus() })
+              }
+            }
+          }
+
+          Rectangle {
+            Layout.preferredWidth: 1
+            Layout.fillHeight: true
+            color: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.35)
+          }
+
+          ClipboardDetailPane {
+            id: detailPane
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            item: root.selectedItem
+            editing: root.clipboardEditing
+            thumbRevision: root.clipboardThumbRevision
+            onEditRequested: root.enterClipboardEdit()
+            onEditCancelled: root.cancelClipboardEdit()
+            onSaveRequested: function(item, newText) {
+              root.clipboardEditing = false
+              root._editingItemId = ""
+              ClipboardService.replaceEntry(item, newText)
+            }
+            onCopyRequested: function(item) {
+              ClipboardService.select(item)
+            }
+            onDeleteRequested: function(item) {
+              if (root.clipboardEditing && String(item.id || "") === root._editingItemId) {
+                root.cancelClipboardEdit()
+              }
               ClipboardService.remove(item)
               Qt.callLater(function() { searchInput.forceActiveFocus() })
             }
@@ -444,32 +561,12 @@ PanelWindow {
         EmojiGrid {
           id: emojiGrid
           anchors.fill: parent
-          visible: ShellState.launcherMode === "emoji" && root.results.length > 0
+          visible: root.isEmojiMode && root.results.length > 0
           selectedIndex: root.selectedIndex
           emojiColumns: root.emojiColumns
-          model: ShellState.launcherMode === "emoji" ? root.results : []
+          model: root.isEmojiMode ? root.results : []
           onHoveredIndex: function(idx) { root.selectedIndex = idx }
           onActivated: function(idx) { root.activateItem(idx) }
-        }
-      }
-
-      // Footer hint bar
-      RowLayout {
-        Layout.fillWidth: true
-
-        Text {
-          Layout.fillWidth: true
-          elide: Text.ElideRight
-          text: {
-            if (ShellState.launcherMode === "emoji" && root.results[root.selectedIndex]) {
-              return String(root.results[root.selectedIndex].e + "  " + root.results[root.selectedIndex].k)
-            }
-            return "Tab: switch mode  •  ↑↓: select  •  Enter: run  •  Esc: close"
-          }
-          textFormat: Text.PlainText
-          color: Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
         }
       }
     }

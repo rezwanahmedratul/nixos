@@ -21,6 +21,7 @@ Rectangle {
   readonly property bool selected: index === selectedIndex
   readonly property bool hovered: rowMouse.containsMouse
   readonly property bool isClipboard: launcherMode === "clipboard"
+  readonly property bool isApps: launcherMode === "apps"
   readonly property bool isClipboardImage: isClipboard && Boolean(modelData && modelData.isImage)
   readonly property string clipboardThumbUrl: {
     void rowItem.thumbRevision
@@ -29,35 +30,66 @@ Rectangle {
     return ClipboardService.thumbUrl(modelData.id)
   }
   readonly property bool hasReadyThumb: clipboardThumbUrl !== "" && thumbImage.status === Image.Ready
+  readonly property string rawSubtitle: {
+    if (isClipboard) {
+      if (isClipboardImage || (modelData && modelData.isBinary)) {
+        return String(modelData.subtitle || ("Entry #" + String(modelData.id || "")))
+      }
+      return ""
+    }
+    return String((modelData && modelData.subtitle) || "")
+  }
+  readonly property bool showSubtitle: {
+    if (rawSubtitle === "") return false
+    if (isClipboardImage || (isClipboard && modelData && modelData.isBinary)) return true
+    return selected || hovered
+  }
 
-  height: (isClipboardImage && hasReadyThumb) ? 74 : 52
+  height: (isClipboardImage && hasReadyThumb) ? 58 : 46
   radius: Style.roundingMd
   color: selected
-    ? Theme.primary
-    : (hovered ? Theme.surfaceContainerHigh : "transparent")
+    ? Theme.primaryContainer
+    : (hovered ? Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, 0.45) : "transparent")
 
   Behavior on color {
     ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
   }
 
+  // Subtle leading accent indicator for the selected row
+  Rectangle {
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 3
+    height: Math.max(16, parent.height - 22)
+    radius: 2
+    color: Theme.primary
+    opacity: rowItem.selected ? 1.0 : 0.0
+
+    Behavior on opacity {
+      NumberAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+    }
+  }
+
   RowLayout {
     anchors.fill: parent
     anchors.leftMargin: 12
-    anchors.rightMargin: 12
+    anchors.rightMargin: 10
     spacing: Style.spacingMd
 
-    // Leading icon or inline clipboard image thumbnail
+    // Leading icon or compact clipboard image thumbnail
     Rectangle {
       id: thumbFrame
-      Layout.preferredWidth: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 96 : 34
-      Layout.preferredHeight: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 54 : 34
-      radius: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? Style.roundingSm : 10
-      color: rowItem.selected
-        ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
-        : Theme.surfaceContainerHighest
+      Layout.preferredWidth: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 62 : 28
+      Layout.preferredHeight: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 40 : 28
+      radius: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? Style.roundingSm : 8
+      color: rowItem.isApps
+        ? "transparent"
+        : (rowItem.selected
+          ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+          : Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, 0.55))
       border.width: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 1 : 0
       border.color: rowItem.selected
-        ? Qt.rgba(Theme.fgPrimary.r, Theme.fgPrimary.g, Theme.fgPrimary.b, 0.28)
+        ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
         : Theme.outlineVariant
 
       Item {
@@ -80,47 +112,47 @@ Rectangle {
           asynchronous: true
           cache: true
           fillMode: Image.PreserveAspectCrop
-          sourceSize.width: 192
-          sourceSize.height: 96
+          sourceSize.width: 124
+          sourceSize.height: 80
           source: rowItem.isClipboardImage ? rowItem.clipboardThumbUrl : ""
         }
       }
 
       Image {
         anchors.centerIn: parent
-        width: 22
-        height: 22
+        width: 24
+        height: 24
         fillMode: Image.PreserveAspectFit
-        sourceSize.width: 44
-        sourceSize.height: 44
-        visible: rowItem.launcherMode === "apps" && String(rowItem.modelData.iconSource || "") !== ""
-        source: rowItem.launcherMode === "apps" ? String(rowItem.modelData.iconSource || "") : ""
+        sourceSize.width: 48
+        sourceSize.height: 48
+        visible: rowItem.isApps && String(rowItem.modelData.iconSource || "") !== ""
+        source: rowItem.isApps ? String(rowItem.modelData.iconSource || "") : ""
       }
 
       MaterialSymbol {
         anchors.centerIn: parent
         visible: rowItem.isClipboard && !rowItem.hasReadyThumb
-        text: rowItem.isClipboardImage ? "image" : (rowItem.modelData.isBinary ? "draft" : "content_paste")
-        iconSize: 18
-        color: rowItem.selected ? Theme.fgPrimary : Theme.primary
+        text: rowItem.isClipboardImage ? "image" : (rowItem.modelData.isBinary ? "draft" : "subject")
+        iconSize: 16
+        color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
       }
 
       MaterialSymbol {
         anchors.centerIn: parent
-        visible: !rowItem.isClipboard && (rowItem.launcherMode !== "apps" || String(rowItem.modelData.iconSource || "") === "")
+        visible: !rowItem.isClipboard && (!rowItem.isApps || String(rowItem.modelData.iconSource || "") === "")
         text: {
           if (rowItem.launcherMode === "power") return String(rowItem.modelData.icon || "power_settings_new")
           return "apps"
         }
-        color: rowItem.selected ? Theme.fgPrimary : Theme.primary
-        iconSize: 19
+        color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.primary
+        iconSize: 17
       }
     }
 
     // Text column
     Column {
       Layout.fillWidth: true
-      spacing: 2
+      spacing: 1
 
       Text {
         width: parent.width
@@ -130,28 +162,23 @@ Rectangle {
         }
         textFormat: Text.PlainText
         elide: Text.ElideRight
-        color: rowItem.selected ? Theme.fgPrimary : Theme.fgSurface
+        color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurface
         font.family: Style.fontFamily
-        font.pixelSize: 13
-        font.weight: Font.DemiBold
+        font.pixelSize: rowItem.isClipboard ? 12.5 : 13.5
+        font.weight: rowItem.selected ? Font.DemiBold : Font.Medium
       }
 
       Text {
         width: parent.width
-        visible: text !== ""
-        text: {
-          if (rowItem.isClipboard) {
-            return String(rowItem.modelData.subtitle || ("Entry #" + String(rowItem.modelData.id || "")))
-          }
-          return String(rowItem.modelData.subtitle || "")
-        }
+        visible: rowItem.showSubtitle
+        text: rowItem.rawSubtitle
         textFormat: Text.PlainText
         elide: Text.ElideRight
         color: rowItem.selected
-          ? Qt.rgba(Theme.fgPrimary.r, Theme.fgPrimary.g, Theme.fgPrimary.b, 0.78)
+          ? Qt.rgba(Theme.fgPrimaryContainer.r, Theme.fgPrimaryContainer.g, Theme.fgPrimaryContainer.b, 0.72)
           : Theme.fgSurfaceVariant
         font.family: Style.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: 10.5
       }
     }
 
@@ -159,7 +186,9 @@ Rectangle {
     IconButton {
       visible: rowItem.isClipboard && (rowItem.hovered || rowItem.selected)
       iconText: "close"
-      horizontalPadding: 6
+      horizontalPadding: 5
+      baseColor: "transparent"
+      contentColor: rowItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
       onClicked: rowItem.deleteClipboardRequested(rowItem.modelData)
     }
   }
@@ -167,7 +196,7 @@ Rectangle {
   MouseArea {
     id: rowMouse
     anchors.fill: parent
-    anchors.rightMargin: rowItem.isClipboard ? 36 : 0
+    anchors.rightMargin: rowItem.isClipboard ? 32 : 0
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onEntered: rowItem.hoveredIndex(rowItem.index)

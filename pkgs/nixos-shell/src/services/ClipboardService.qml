@@ -17,6 +17,15 @@ QtObject {
   property var thumbs: ({})
   property int revision: 0
 
+  property string activeDecodedId: ""
+  property string activeDecodedText: ""
+  property bool activeDecoding: false
+  property string activeDecodeError: ""
+  property var _pendingDecodeItem: null
+  property string _activeDecodeJobId: ""
+  property string _activeDecodeStdout: ""
+  property string _activeDecodeStderr: ""
+
   property var _validIds: ({})
   property var _decodeQueue: []
   property var _decodeActive: null
@@ -255,6 +264,53 @@ QtObject {
     return out
   }
 
+  function clearActiveDecode() {
+    _pendingDecodeItem = null
+    activeDecodedId = ""
+    activeDecodedText = ""
+    activeDecoding = false
+    activeDecodeError = ""
+  }
+
+  function requestDecodeText(item) {
+    if (!item || !item.rawLine || item.isBinary) {
+      clearActiveDecode()
+      return
+    }
+    const id = String(item.id || "")
+    if (activeDecodedId === id && !activeDecoding && activeDecodeError === "") {
+      return
+    }
+    _pendingDecodeItem = item
+    activeDecodedId = id
+    activeDecodedText = ""
+    activeDecodeError = ""
+    activeDecoding = true
+    if (!_clipTextDecodeProc.running) {
+      _startNextTextDecode()
+    }
+  }
+
+  function _startNextTextDecode() {
+    const item = _pendingDecodeItem
+    if (!item || !item.rawLine || item.isBinary) {
+      activeDecoding = false
+      return
+    }
+    _pendingDecodeItem = null
+    _activeDecodeJobId = String(item.id || "")
+    _activeDecodeStdout = ""
+    _activeDecodeStderr = ""
+    _clipTextDecodeProc.command = [
+      "sh",
+      "-c",
+      "command -v cliphist >/dev/null 2>&1 || exit 127; printf '%s\\n' \"$1\" | cliphist decode",
+      "--",
+      String(item.rawLine)
+    ]
+    _clipTextDecodeProc.running = true
+  }
+
   function select(item) {
     if (!item || !item.rawLine) return false
     ShellState.closePopup("launcher")
@@ -262,9 +318,28 @@ QtObject {
     return true
   }
 
+  function replaceEntry(item, newText) {
+    if (!item || !item.rawLine || item.isBinary) return false
+    const id = String(item.id || "")
+    if (activeDecodedId === id) {
+      clearActiveDecode()
+    }
+    ShellState.closePopup("launcher")
+    Quickshell.execDetached([
+      "sh",
+      "-c",
+      "if command -v cliphist >/dev/null 2>&1; then printf '%s\\n' \"$1\" | cliphist delete >/dev/null 2>&1 || true; fi; printf '%s' \"$2\" | wl-copy",
+      "--",
+      String(item.rawLine),
+      String(newText)
+    ])
+    return true
+  }
+
   function remove(item) {
     if (!item || !item.rawLine) return false
     const id = String(item.id || "")
+    if (activeDecodedId === id) clearActiveDecode()
     const valid = Object.assign({}, _validIds)
     delete valid[id]
     _validIds = valid
@@ -305,6 +380,7 @@ QtObject {
   }
 
   function wipe() {
+    clearActiveDecode()
     _validIds = ({})
     _decodeQueue = []
     _thumbFailedIds = ({})
@@ -414,6 +490,45 @@ QtObject {
         }
       }
       root._pumpDecodeQueue()
+    }
+  }
+
+  readonly property Process _clipTextDecodeProc: Process {
+    id: clipTextDecodeProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._activeDecodeStdout = String(text || "")
+      }
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._activeDecodeStderr = String(text || "").trim()
+      }
+    }
+    onExited: function(exitCode) {
+      const doneId = root._activeDecodeJobId
+      const stdoutText = root._activeDecodeStdout
+      const stderrText = root._activeDecodeStderr
+      root._activeDecodeJobId = ""
+      root._activeDecodeStdout = ""
+      root._activeDecodeStderr = ""
+
+      if (root._pendingDecodeItem) {
+        root._startNextTextDecode()
+        return
+      }
+      if (root.activeDecodedId === doneId) {
+        root.activeDecoding = false
+        if (exitCode === 0) {
+          root.activeDecodedText = stdoutText
+          root.activeDecodeError = ""
+        } else {
+          root.activeDecodedText = ""
+          root.activeDecodeError = stderrText || "Could not decode clipboard entry"
+        }
+      }
     }
   }
 
