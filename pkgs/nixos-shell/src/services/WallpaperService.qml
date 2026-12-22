@@ -10,17 +10,29 @@ QtObject {
   readonly property bool ready: true
   readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
   readonly property string configuredWallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || ""
+  readonly property string wallhavenDir: Quickshell.env("NIXOS_WALLHAVEN_DIR") || ""
   readonly property string fallbackWallpaperDir: Quickshell.env("NIXOS_FALLBACK_WALLPAPER_DIR") || ""
   readonly property string zenityBin: Quickshell.env("NIXOS_ZENITY_BIN") || "zenity"
 
   property string wallpaperDir: configuredWallpaperDir || fallbackWallpaperDir
   property bool isWritable: false
+  property bool wallhavenWritable: false
   property var wallpapers: []
   property bool scanning: false
   property int selectedIndex: 0
   property string statusMessage: ""
   property bool _pendingNext: false
   property string _selectAfterScan: ""
+
+  function _normalizeDir(dir) {
+    return String(dir || "").replace(/\/+$/, "")
+  }
+
+  function _isUnderDir(path, dir) {
+    const cleanDir = _normalizeDir(dir)
+    if (!cleanDir) return false
+    return String(path || "").indexOf(cleanDir + "/") === 0
+  }
 
   function fileUrl(path) {
     return PathHelpers.fileUrl(path)
@@ -31,7 +43,7 @@ QtObject {
     scanning = true
     scanProc.command = [
       "sh", "-c",
-      "primary=\"$1\"; fallback=\"$2\"; "
+      "primary=\"$1\"; fallback=\"$2\"; wallhaven=\"$3\"; "
       + "if [ -n \"$primary\" ] && [ -d \"$primary\" ]; then "
       + "  dir=\"$primary\"; writable=1; [ -w \"$dir\" ] || writable=0; "
       + "elif [ -n \"$fallback\" ] && [ -d \"$fallback\" ]; then "
@@ -39,15 +51,38 @@ QtObject {
       + "else "
       + "  dir=\"\"; writable=0; "
       + "fi; "
-      + "printf '__META__\\t%s\\t%s\\n' \"$dir\" \"$writable\"; "
+      + "wh_writable=0; "
+      + "if [ -n \"$wallhaven\" ] && [ -d \"$wallhaven\" ] && [ -w \"$wallhaven\" ]; then "
+      + "  wh_writable=1; "
+      + "fi; "
+      + "printf '__META__\\t%s\\t%s\\t%s\\n' \"$dir\" \"$writable\" \"$wh_writable\"; "
       + "if [ -n \"$dir\" ]; then "
       + "  find \"$dir\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.avif' \\) -print; "
+      + "fi; "
+      + "if [ -n \"$wallhaven\" ] && [ -d \"$wallhaven\" ] && [ \"$wallhaven\" != \"$dir\" ]; then "
+      + "  find \"$wallhaven\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.avif' \\) -print; "
       + "fi",
       "sh",
       configuredWallpaperDir,
-      fallbackWallpaperDir
+      fallbackWallpaperDir,
+      wallhavenDir
     ]
     scanProc.running = true
+  }
+
+  function pathForWallhavenId(id) {
+    const cleanId = String(id || "").trim().toLowerCase()
+    if (!cleanId) return ""
+    const prefix = "wallhaven-" + cleanId + "."
+    for (let i = 0; i < wallpapers.length; i++) {
+      const name = String(wallpapers[i].name || "").toLowerCase()
+      if (name.indexOf(prefix) === 0) return wallpapers[i].path
+    }
+    return ""
+  }
+
+  function hasWallhavenId(id) {
+    return pathForWallhavenId(id) !== ""
   }
 
   function filteredIndices(filterText) {
@@ -154,9 +189,10 @@ QtObject {
 
   function deleteWallpaper(targetPath) {
     const clean = String(targetPath || "").trim()
-    if (!clean || !isWritable || !configuredWallpaperDir || delProc.running) return false
-    const dirPrefix = configuredWallpaperDir.replace(/\/+$/, "") + "/"
-    if (clean.indexOf(dirPrefix) !== 0) {
+    if (!clean || delProc.running) return false
+    const inPrimary = isWritable && _isUnderDir(clean, configuredWallpaperDir)
+    const inWallhaven = wallhavenWritable && _isUnderDir(clean, wallhavenDir)
+    if (!inPrimary && !inWallhaven) {
       statusMessage = "Read-only fallback wallpaper cannot be deleted"
       return false
     }
@@ -188,6 +224,7 @@ QtObject {
       onStreamFinished: {
         const lines = String(text || "").split("\n")
         const items = []
+        const seen = {}
         for (let i = 0; i < lines.length; i++) {
           const p = lines[i].trim()
           if (!p) continue
@@ -195,11 +232,23 @@ QtObject {
             const parts = p.split("\t")
             root.wallpaperDir = parts[1] || ""
             root.isWritable = parts[2] === "1"
+            root.wallhavenWritable = parts[3] === "1"
             continue
           }
+          if (seen[p]) continue
+          seen[p] = true
           const slash = p.lastIndexOf("/")
           const name = slash >= 0 ? p.slice(slash + 1) : p
-          items.push({ path: p, name: name })
+          const fromWallhaven = root._isUnderDir(p, root.wallhavenDir)
+          const deletable = fromWallhaven
+            ? root.wallhavenWritable
+            : (root.isWritable && root._isUnderDir(p, root.configuredWallpaperDir))
+          items.push({
+            path: p,
+            name: name,
+            source: fromWallhaven ? "wallhaven" : "local",
+            deletable: deletable
+          })
         }
         items.sort(function(a, b) {
           const al = a.name.toLowerCase()

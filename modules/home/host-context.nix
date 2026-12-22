@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  self,
   osConfig ? null,
   ...
 }: let
@@ -147,6 +148,7 @@ in {
     NIXOS_THEME_BIN = "${pkgs.nixos-theme}/bin/nixos-theme";
     NIXOS_SHELL_PATH = "${pkgs.nixos-shell}/share/nixos/shell";
     NIXOS_WALLPAPER_DIR = writableWallpaperDir;
+    NIXOS_WALLHAVEN_DIR = "${config.xdg.stateHome}/nixos/${self.lib.state.subdirs.wallpapers}";
     NIXOS_FALLBACK_WALLPAPER_DIR = hostCtx.theme.wallpaperDir;
     NIXOS_POWER_BACKEND = hostCtx.power.backend;
     NIXOS_CURL_BIN = "${pkgs.curl}/bin/curl";

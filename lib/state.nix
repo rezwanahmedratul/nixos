@@ -86,6 +86,7 @@ in {
   subdirs = {
     generated = "generated";
     cleanupLogs = "cleanup-logs";
+    wallpapers = "wallpapers";
   };
 
   files = {
