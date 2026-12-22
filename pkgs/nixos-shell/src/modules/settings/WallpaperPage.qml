@@ -271,7 +271,6 @@ ColumnLayout {
         width: 1
         height: 20
         color: Theme.outlineVariant
-        anchors.verticalCenter: undefined
       }
 
       StatusChip {
