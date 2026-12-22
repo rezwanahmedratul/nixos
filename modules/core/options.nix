@@ -157,7 +157,7 @@
 
     bar = {
       height = lib.mkOption {
-        type = lib.types.ints.between 28 56;
+        type = lib.types.ints.between 22 56;
         default = 38;
         description = "Default top bar height in logical pixels.";
       };

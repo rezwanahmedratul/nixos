@@ -674,7 +674,7 @@ FloatingWindow {
               title: "Bar height"
               subtitle: "Top bar thickness in logical pixels"
               value: SettingsService.barHeight
-              minValue: 28
+              minValue: 22
               maxValue: 56
               step: 2
               unit: "px"

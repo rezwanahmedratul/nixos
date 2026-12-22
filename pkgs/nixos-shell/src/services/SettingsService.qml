@@ -28,7 +28,7 @@ QtObject {
     return raw === "dots" ? "dots" : "omanix"
   }
 
-  readonly property int defaultBarHeight: clampInt(Quickshell.env("NIXOS_BAR_HEIGHT") || 38, 28, 56, 38)
+  readonly property int defaultBarHeight: clampInt(Quickshell.env("NIXOS_BAR_HEIGHT") || 38, 22, 56, 38)
   readonly property bool defaultBarShowActiveApp: false
   readonly property bool defaultBarShowWeather: false
   readonly property bool defaultBarClock24h: _envBool("NIXOS_BAR_CLOCK_24H", false)
@@ -143,7 +143,7 @@ QtObject {
       const d = JSON.parse(txt)
       if (!d || typeof d !== "object") return
       hasOverrides = Object.keys(d).length > 0
-      if (d.barHeight !== undefined) barHeight = clampInt(d.barHeight, 28, 56, defaultBarHeight)
+      if (d.barHeight !== undefined) barHeight = clampInt(d.barHeight, 22, 56, defaultBarHeight)
       if (typeof d.barShowActiveApp === "boolean") barShowActiveApp = d.barShowActiveApp
       if (typeof d.barShowWeather === "boolean") barShowWeather = d.barShowWeather
       if (typeof d.barClock24h === "boolean") barClock24h = d.barClock24h
@@ -180,7 +180,7 @@ QtObject {
 
   function setValue(key, value) {
     switch (String(key)) {
-      case "barHeight": barHeight = clampInt(value, 28, 56, barHeight); break
+      case "barHeight": barHeight = clampInt(value, 22, 56, barHeight); break
       case "barShowActiveApp": barShowActiveApp = !!value; break
       case "barShowWeather": barShowWeather = !!value; break
       case "barClock24h": barClock24h = !!value; break

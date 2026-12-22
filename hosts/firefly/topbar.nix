@@ -3,7 +3,7 @@
 # Changes can also be tested live in Settings → Top Bar (saved to settings.json);
 # use "Reset to defaults" there to snap back to this file.
 {
-  height = 38;
+  height = 25;
   clock24h = false;
 
   # Workspace indicator style: "dots" | "omanix"
