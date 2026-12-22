@@ -37,6 +37,10 @@ in {
     #   nvidiaBusId = "PCI:1:0:0";
     # };
 
+    login = {
+      profileIcons.${vars.user} = ./profile.jpg;
+    };
+
     hyprland = {
       monitors = vars.monitors;
       keyboardLayout = vars.keyboardLayout;
@@ -72,7 +76,7 @@ in {
       syncthing.enable = vars.syncthingEnable;
       thunar.enable = vars.thunarEnable;
       flatpak = {
-        enable = vars.flatpakEnable;
+          enable = vars.flatpakEnable;
         packages = vars.flatpakPackages;
       };
     };
