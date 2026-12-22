@@ -6,7 +6,7 @@
   hostId = "5ab03f50";
 
   # Power manager: "ppd" | "tlp" | "auto-cpufreq" | "none"
-  powerBackend = "ppd";
+  powerBackend = "auto-cpufreq";
 
   # Default terminal: "alacritty" | "kitty" | "ghostty"
   defaultTerminal = "alacritty";
@@ -29,9 +29,9 @@
 
   # Opt-in applications
   antigravityEnable = true;
-  vscodeEnable = false;
+  vscodeEnable = true;
   libreofficeEnable = false;
-  telegramEnable = false;
+  telegramEnable = true;
   localsendEnable = false;
   obsStudioEnable = false;
 
