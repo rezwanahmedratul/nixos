@@ -87,81 +87,92 @@ Item {
     spacing: Style.spacingSm
 
     // Header: metadata + actions
-    RowLayout {
+    Item {
       Layout.fillWidth: true
-      spacing: Style.spacingXs
+      Layout.fillHeight: false
+      Layout.preferredHeight: 36
+      Layout.minimumHeight: 36
+      Layout.maximumHeight: 36
 
-      Text {
-        Layout.fillWidth: true
-        elide: Text.ElideRight
-        text: {
-          if (!detailPane.item) return ""
-          if (detailPane.isImage) return String(detailPane.item.subtitle || ("Image · #" + detailPane.item.id))
-          if (detailPane.item.isBinary) return String(detailPane.item.subtitle || ("Binary · #" + detailPane.item.id))
-          const parts = ["#" + String(detailPane.item.id || "")]
-          if (detailPane.isDecodedForCurrent || detailPane.editing) {
-            parts.push(detailPane.charCount + (detailPane.charCount === 1 ? " char" : " chars"))
-            parts.push(detailPane.lineCount + (detailPane.lineCount === 1 ? " line" : " lines"))
+      RowLayout {
+        anchors.fill: parent
+        spacing: Style.spacingXs
+
+        Text {
+          Layout.fillWidth: true
+          elide: Text.ElideRight
+          text: {
+            if (!detailPane.item) return ""
+            if (detailPane.isImage) return String(detailPane.item.subtitle || ("Image · #" + detailPane.item.id))
+            if (detailPane.item.isBinary) return String(detailPane.item.subtitle || ("Binary · #" + detailPane.item.id))
+            const parts = ["#" + String(detailPane.item.id || "")]
+            if (detailPane.isDecodedForCurrent || detailPane.editing) {
+              parts.push(detailPane.charCount + (detailPane.charCount === 1 ? " char" : " chars"))
+              parts.push(detailPane.lineCount + (detailPane.lineCount === 1 ? " line" : " lines"))
+            }
+            return parts.join(" · ")
           }
-          return parts.join(" · ")
+          textFormat: Text.PlainText
+          color: Theme.fgSurfaceVariant
+          font.family: Style.monoFamily
+          font.pixelSize: Style.fontSizeSm
         }
-        textFormat: Text.PlainText
-        color: Theme.fgSurfaceVariant
-        font.family: Style.monoFamily
-        font.pixelSize: Style.fontSizeSm
-      }
 
-      // Read-only actions
-      IconButton {
-        visible: !detailPane.editing
-        iconText: "content_copy"
-        labelText: "Copy"
-        horizontalPadding: 10
-        baseColor: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.9)
-        onClicked: detailPane.copyRequested(detailPane.item)
-      }
+        // Read-only actions
+        IconButton {
+          visible: !detailPane.editing
+          iconText: "content_copy"
+          labelText: "Copy"
+          horizontalPadding: 10
+          baseColor: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.9)
+          onClicked: detailPane.copyRequested(detailPane.item)
+        }
 
-      IconButton {
-        visible: !detailPane.editing && detailPane.isText && detailPane.isDecodedForCurrent
-        iconText: "edit"
-        labelText: "Edit"
-        horizontalPadding: 10
-        baseColor: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.9)
-        onClicked: detailPane.editRequested()
-      }
+        IconButton {
+          visible: !detailPane.editing && detailPane.isText && detailPane.isDecodedForCurrent
+          iconText: "edit"
+          labelText: "Edit"
+          horizontalPadding: 10
+          baseColor: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.9)
+          onClicked: detailPane.editRequested()
+        }
 
-      IconButton {
-        visible: !detailPane.editing
-        iconText: "delete"
-        horizontalPadding: 8
-        baseColor: "transparent"
-        contentColor: Theme.fgSurfaceVariant
-        onClicked: detailPane.deleteRequested(detailPane.item)
-      }
+        IconButton {
+          visible: !detailPane.editing
+          iconText: "delete"
+          horizontalPadding: 8
+          baseColor: "transparent"
+          contentColor: Theme.fgSurfaceVariant
+          onClicked: detailPane.deleteRequested(detailPane.item)
+        }
 
-      // Edit mode actions
-      IconButton {
-        visible: detailPane.editing
-        iconText: "close"
-        labelText: "Cancel"
-        horizontalPadding: 10
-        baseColor: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.9)
-        onClicked: detailPane.editCancelled()
-      }
+        // Edit mode actions
+        IconButton {
+          visible: detailPane.editing
+          iconText: "close"
+          labelText: "Cancel"
+          horizontalPadding: 10
+          baseColor: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.9)
+          onClicked: detailPane.editCancelled()
+        }
 
-      IconButton {
-        visible: detailPane.editing
-        iconText: "check"
-        labelText: "Save & Copy"
-        horizontalPadding: 10
-        active: true
-        onClicked: detailPane.saveRequested(detailPane.item, editor.text)
+        IconButton {
+          visible: detailPane.editing
+          iconText: "check"
+          labelText: "Save & Copy"
+          horizontalPadding: 10
+          active: true
+          onClicked: detailPane.saveRequested(detailPane.item, editor.text)
+        }
       }
     }
 
     Rectangle {
       Layout.fillWidth: true
+      Layout.fillHeight: false
       Layout.preferredHeight: 1
+      Layout.minimumHeight: 1
+      Layout.maximumHeight: 1
       color: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.35)
     }
 

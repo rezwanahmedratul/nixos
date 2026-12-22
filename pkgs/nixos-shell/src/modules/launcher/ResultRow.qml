@@ -164,7 +164,7 @@ Rectangle {
         elide: Text.ElideRight
         color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurface
         font.family: Style.fontFamily
-        font.pixelSize: rowItem.isClipboard ? 12.5 : 13.5
+        font.pixelSize: rowItem.isClipboard ? 12 : 14
         font.weight: rowItem.selected ? Font.DemiBold : Font.Medium
       }
 
@@ -178,7 +178,7 @@ Rectangle {
           ? Qt.rgba(Theme.fgPrimaryContainer.r, Theme.fgPrimaryContainer.g, Theme.fgPrimaryContainer.b, 0.72)
           : Theme.fgSurfaceVariant
         font.family: Style.fontFamily
-        font.pixelSize: 10.5
+        font.pixelSize: 11
       }
     }
 
