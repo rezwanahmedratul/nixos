@@ -119,7 +119,7 @@ in {
           align = "center";
           format = "h:mm AP";
           font-family = "RedHatDisplay";
-          font-size = 56;
+          font-size = 42;
           font-weight = 800;
           color = "#f5f0ec";
         };
@@ -128,10 +128,10 @@ in {
           format = "dddd, MMMM d";
           locale = "en_US";
           font-family = "RedHatDisplay";
-          font-size = 13;
+          font-size = 11;
           font-weight = 500;
           color = "#dfd7d0";
-          margin-top = -6;
+          margin-top = -4;
         };
         "LockScreen.Message" = {
           display = true;
@@ -156,8 +156,8 @@ in {
         };
         "LoginScreen.LoginArea.Avatar" = {
           shape = "circle";
-          active-size = 96;
-          inactive-size = 64;
+          active-size = 68;
+          inactive-size = 44;
           inactive-opacity = 0.45;
           active-border-size = 2;
           inactive-border-size = 0;
@@ -166,25 +166,25 @@ in {
         };
         "LoginScreen.LoginArea.Username" = {
           font-family = "RedHatDisplay";
-          font-size = 14;
+          font-size = 12;
           font-weight = 600;
           color = "#f5f0ec";
-          margin = 10;
+          margin = 8;
         };
         "LoginScreen.LoginArea.PasswordInput" = {
-          width = 190;
-          height = 32;
+          width = 150;
+          height = 24;
           display-icon = true;
           font-family = "RedHatDisplay";
-          font-size = 11;
+          font-size = 10;
           content-color = "#f5f0ec";
           background-color = "#1f1916";
           background-opacity = 0.72;
           border-size = 1;
           border-color = "#d6c3b7";
-          border-radius-left = 16;
-          border-radius-right = 16;
-          margin-top = 8;
+          border-radius-left = 12;
+          border-radius-right = 12;
+          margin-top = 6;
         };
         "LoginScreen.LoginArea.LoginButton" = {
           background-color = "#1f1916";
@@ -195,30 +195,30 @@ in {
           active-content-color = "#1f1916";
           border-size = 1;
           border-color = "#d6c3b7";
-          border-radius-left = 16;
-          border-radius-right = 16;
-          margin-left = 6;
+          border-radius-left = 12;
+          border-radius-right = 12;
+          margin-left = 4;
         };
         "LoginScreen.LoginArea.Spinner" = {
           display-text = true;
           text = "Signing in";
           font-family = "RedHatDisplay";
-          font-size = 11;
+          font-size = 10;
           color = "#f5f0ec";
         };
         "LoginScreen.LoginArea.WarningMessage" = {
           font-family = "RedHatDisplay";
-          font-size = 10;
+          font-size = 9;
           normal-color = "#f0dfd6";
           warning-color = "#f5c97a";
           error-color = "#f2a29d";
-          margin-top = 8;
+          margin-top = 6;
         };
         "LoginScreen.MenuArea.Buttons" = {
-          margin-bottom = 32;
-          size = 26;
-          border-radius = 13;
-          spacing = 12;
+          margin-bottom = 24;
+          size = 22;
+          border-radius = 11;
+          spacing = 10;
           font-family = "RedHatDisplay";
         };
         "LoginScreen.MenuArea.Popups" = {
