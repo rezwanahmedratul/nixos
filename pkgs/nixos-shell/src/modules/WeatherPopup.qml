@@ -26,7 +26,7 @@ PanelWindow {
 
   MouseArea {
     anchors.fill: parent
-    onClicked: ShellState.weatherOpen = false
+    onClicked: ShellState.closePopup("weather")
   }
 
   FocusScope {
@@ -38,7 +38,7 @@ PanelWindow {
     width: 312
     height: cardCol.implicitHeight + 32
 
-    Keys.onEscapePressed: ShellState.weatherOpen = false
+    Keys.onEscapePressed: ShellState.closePopup("weather")
 
     Rectangle {
       anchors.fill: parent
@@ -94,7 +94,7 @@ PanelWindow {
             iconText: "settings"
             iconPixelSize: 18
             onClicked: {
-              ShellState.weatherOpen = false
+              ShellState.closePopup("weather")
               ShellState.settingsOpen = true
             }
           }

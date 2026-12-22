@@ -84,7 +84,7 @@ PanelWindow {
     active: false
     onCleared: {
       if (!active && ShellState.sessionOpen) {
-        ShellState.sessionOpen = false
+        ShellState.closePopup("session")
       }
     }
   }
@@ -131,7 +131,7 @@ PanelWindow {
 
     Keys.onPressed: function(event) {
       if (event.key === Qt.Key_Escape) {
-        ShellState.sessionOpen = false
+        ShellState.closePopup("session")
         event.accepted = true
       } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
         root.stepSelection(1)
@@ -157,7 +157,7 @@ PanelWindow {
 
       MouseArea {
         anchors.fill: parent
-        onClicked: ShellState.sessionOpen = false
+        onClicked: ShellState.closePopup("session")
       }
     }
 

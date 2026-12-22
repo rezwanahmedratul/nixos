@@ -5,20 +5,26 @@ import Quickshell.Io
 QtObject {
   id: root
 
-  property bool controlCenterOpen: false
-  property bool notificationsOpen: false
+  // Single source of truth for mutually-exclusive transient popups.
+  // Valid values: "", "controlCenter", "notifications", "launcher", "overview",
+  // "wallpaper", "keybinds", "session", "media", "weather".
+  property string activePopup: ""
+
+  readonly property bool controlCenterOpen: activePopup === "controlCenter"
+  readonly property bool notificationsOpen: activePopup === "notifications"
+  readonly property bool launcherOpen: activePopup === "launcher"
+  readonly property bool overviewOpen: activePopup === "overview"
+  readonly property bool wallpaperOpen: activePopup === "wallpaper"
+  readonly property bool keybindsOpen: activePopup === "keybinds"
+  readonly property bool sessionOpen: activePopup === "session"
+  readonly property bool mediaControlsOpen: activePopup === "media"
+  readonly property bool weatherOpen: activePopup === "weather"
+
   property bool dndEnabled: false
-  property bool launcherOpen: false
   property string launcherMode: "apps" // "apps" | "power" | "clipboard" | "emoji"
-  property bool overviewOpen: false
-  property bool wallpaperOpen: false
   // Synced by LockService.syncShellState(); call LockService.beginLock() instead of mutating directly.
   property bool lockActive: false
   property bool stayAwake: false
-  property bool keybindsOpen: false
-  property bool sessionOpen: false
-  property bool mediaControlsOpen: false
-  property bool weatherOpen: false
   property bool settingsOpen: false
   property bool oskOpen: false
 
@@ -28,94 +34,47 @@ QtObject {
   signal wallpaperNextRequested()
 
   function closeTransientPopups(exceptName) {
-    if (exceptName !== "controlCenter") controlCenterOpen = false
-    if (exceptName !== "notifications") notificationsOpen = false
-    if (exceptName !== "launcher") launcherOpen = false
-    if (exceptName !== "overview") overviewOpen = false
-    if (exceptName !== "wallpaper") wallpaperOpen = false
-    if (exceptName !== "keybinds") keybindsOpen = false
-    if (exceptName !== "session") sessionOpen = false
-    if (exceptName !== "media") mediaControlsOpen = false
-    if (exceptName !== "weather") weatherOpen = false
+    if (exceptName && activePopup === exceptName) return
+    activePopup = ""
   }
 
-  function toggleControlCenter() {
-    const next = !controlCenterOpen
-    if (next) closeTransientPopups("controlCenter")
-    controlCenterOpen = next
-    return next
+  function openPopup(name) {
+    activePopup = String(name || "")
+    return activePopup !== ""
   }
 
-  function toggleNotifications() {
-    const next = !notificationsOpen
-    if (next) closeTransientPopups("notifications")
-    notificationsOpen = next
-    return next
-  }
-
-  function openLauncher(modeName) {
-    const mode = modeName || "apps"
-    if (launcherOpen && launcherMode === mode) {
-      launcherOpen = false
-      return false
-    }
-    closeTransientPopups("launcher")
-    launcherMode = mode
-    launcherOpen = true
-    return true
-  }
-
-  function toggleOverview() {
-    const next = !overviewOpen
-    if (next) closeTransientPopups("overview")
-    overviewOpen = next
-    return next
-  }
-
-  function toggleWallpaper() {
-    const next = !wallpaperOpen
-    if (next) closeTransientPopups("wallpaper")
-    wallpaperOpen = next
-    return next
-  }
-
-  function toggleKeybinds() {
-    const next = !keybindsOpen
-    if (next) closeTransientPopups("keybinds")
-    keybindsOpen = next
-    return next
-  }
-
-  function toggleSession() {
-    const next = !sessionOpen
-    if (next) closeTransientPopups("session")
-    sessionOpen = next
-    return next
-  }
-
-  function toggleMediaControls() {
-    const next = !mediaControlsOpen
-    if (next) closeTransientPopups("media")
-    mediaControlsOpen = next
-    return next
-  }
-
-  function openMediaControls() {
-    closeTransientPopups("media")
-    mediaControlsOpen = true
-    return true
-  }
-
-  function closeMediaControls() {
-    mediaControlsOpen = false
+  function closePopup(name) {
+    if (!name || activePopup === name) activePopup = ""
     return false
   }
 
-  function toggleWeather() {
-    const next = !weatherOpen
-    if (next) closeTransientPopups("weather")
-    weatherOpen = next
+  function togglePopup(name) {
+    const target = String(name || "")
+    const next = activePopup !== target
+    activePopup = next ? target : ""
     return next
+  }
+
+  function toggleControlCenter() { return togglePopup("controlCenter") }
+  function toggleNotifications() { return togglePopup("notifications") }
+  function toggleOverview() { return togglePopup("overview") }
+  function toggleWallpaper() { return togglePopup("wallpaper") }
+  function toggleKeybinds() { return togglePopup("keybinds") }
+  function toggleSession() { return togglePopup("session") }
+  function toggleMediaControls() { return togglePopup("media") }
+  function openMediaControls() { return openPopup("media") }
+  function closeMediaControls() { return closePopup("media") }
+  function toggleWeather() { return togglePopup("weather") }
+
+  function openLauncher(modeName) {
+    const mode = modeName || "apps"
+    if (activePopup === "launcher" && launcherMode === mode) {
+      activePopup = ""
+      return false
+    }
+    launcherMode = mode
+    activePopup = "launcher"
+    return true
   }
 
   function toggleSettings() {
@@ -163,9 +122,9 @@ QtObject {
 
   readonly property IpcHandler _controlCenterIpc: IpcHandler {
     target: "controlCenter"
-    function toggle(): bool { return root.toggleControlCenter() }
-    function open(): bool { root.closeTransientPopups("controlCenter"); root.controlCenterOpen = true; return true }
-    function close(): bool { root.controlCenterOpen = false; return false }
+    function toggle(): bool { return root.togglePopup("controlCenter") }
+    function open(): bool { return root.openPopup("controlCenter") }
+    function close(): bool { return root.closePopup("controlCenter") }
   }
 
   readonly property IpcHandler _launcherIpc: IpcHandler {
@@ -174,21 +133,21 @@ QtObject {
     function power(): bool { return root.openLauncher("power") }
     function clipboard(): bool { return root.openLauncher("clipboard") }
     function emoji(): bool { return root.openLauncher("emoji") }
-    function close(): bool { root.launcherOpen = false; return false }
+    function close(): bool { return root.closePopup("launcher") }
   }
 
   readonly property IpcHandler _overviewIpc: IpcHandler {
     target: "overview"
-    function toggle(): bool { return root.toggleOverview() }
-    function open(): bool { root.closeTransientPopups("overview"); root.overviewOpen = true; return true }
-    function close(): bool { root.overviewOpen = false; return false }
+    function toggle(): bool { return root.togglePopup("overview") }
+    function open(): bool { return root.openPopup("overview") }
+    function close(): bool { return root.closePopup("overview") }
   }
 
   readonly property IpcHandler _wallpaperIpc: IpcHandler {
     target: "wallpaper"
-    function toggle(): bool { return root.toggleWallpaper() }
-    function open(): bool { root.closeTransientPopups("wallpaper"); root.wallpaperOpen = true; return true }
-    function close(): bool { root.wallpaperOpen = false; return false }
+    function toggle(): bool { return root.togglePopup("wallpaper") }
+    function open(): bool { return root.openPopup("wallpaper") }
+    function close(): bool { return root.closePopup("wallpaper") }
     function next(): string { root.wallpaperNextRequested(); return "ok" }
   }
 
@@ -201,23 +160,23 @@ QtObject {
 
   readonly property IpcHandler _keybindsIpc: IpcHandler {
     target: "keybinds"
-    function toggle(): bool { return root.toggleKeybinds() }
-    function open(): bool { root.closeTransientPopups("keybinds"); root.keybindsOpen = true; return true }
-    function close(): bool { root.keybindsOpen = false; return false }
+    function toggle(): bool { return root.togglePopup("keybinds") }
+    function open(): bool { return root.openPopup("keybinds") }
+    function close(): bool { return root.closePopup("keybinds") }
   }
 
   readonly property IpcHandler _sessionIpc: IpcHandler {
     target: "session"
-    function toggle(): bool { return root.toggleSession() }
-    function open(): bool { root.closeTransientPopups("session"); root.sessionOpen = true; return true }
-    function close(): bool { root.sessionOpen = false; return false }
+    function toggle(): bool { return root.togglePopup("session") }
+    function open(): bool { return root.openPopup("session") }
+    function close(): bool { return root.closePopup("session") }
   }
 
   readonly property IpcHandler _weatherIpc: IpcHandler {
     target: "weather"
-    function toggle(): bool { return root.toggleWeather() }
-    function open(): bool { root.closeTransientPopups("weather"); root.weatherOpen = true; return true }
-    function close(): bool { root.weatherOpen = false; return false }
+    function toggle(): bool { return root.togglePopup("weather") }
+    function open(): bool { return root.openPopup("weather") }
+    function close(): bool { return root.closePopup("weather") }
   }
 
   readonly property IpcHandler _oskIpc: IpcHandler {

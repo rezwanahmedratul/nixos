@@ -53,14 +53,14 @@ QtObject {
   }
 
   function focusWorkspace(wsId) {
-    ShellState.overviewOpen = false
+    ShellState.closePopup("overview")
     HyprlandService.focusWorkspace(wsId)
   }
 
   function focusWindow(address) {
     const addr = String(address || "").trim()
     if (!addr) return
-    ShellState.overviewOpen = false
+    ShellState.closePopup("overview")
     HyprlandService.dispatchCmd("hl.dsp.exec_raw(\"focuswindow address:" + addr + "\")", "focuswindow address:" + addr)
   }
 

@@ -226,7 +226,7 @@
     assert(joined_exec:find("cliphist", 1) and joined_exec:find("wl%-paste", 1), "startup hook must start wl-paste --watch cliphist store")
     assert(joined_exec:find("quickshell", 1), "startup hook must launch wrapped quickshell Desktop Shell")
     assert(joined_exec:find("NIXOS_POWER_BACKEND", 1), "startup hook must export NIXOS_POWER_BACKEND")
-    assert(joined_exec:find("WAYLAND_DISPLAY", 1) and joined_exec:find("nixos%-desktop%-hypr%-start", 1), "startup hook must include socket readiness and session marker guard")
+    assert(joined_exec:find("WAYLAND_DISPLAY", 1) and joined_exec:find("nixos%-hypr%-start", 1), "startup hook must include socket readiness and session marker guard")
 
     -- Exercise any function-valued keybinds (e.g. ALT+TAB) to catch runtime Lua errors
     for _, b in ipairs(state.binds) do
@@ -237,9 +237,10 @@
     assert(#dispatched >= 4, "function-valued keybinds should invoke hl.dispatch")
 
     -- Verify profile-specific assertions
-    local function assert_ii_blur(profile)
+    local function assert_ii_blur(profile, expected_enabled)
       local b = state.config.decoration.blur
-      assert(b.enabled == true, profile .. " must enable blur")
+      if expected_enabled == nil then expected_enabled = true end
+      assert(b.enabled == expected_enabled, profile .. " blur.enabled mismatch (expected " .. tostring(expected_enabled) .. ", got " .. tostring(b.enabled) .. ")")
       assert(b.size == 10, "blur.size must be 10")
       assert(b.passes == 3, "blur.passes must be 3")
       assert(b.xray == true, "blur.xray must be true")
@@ -265,8 +266,16 @@
       end
       assert(found_mon, "vm must configure Virtual-1, 1920x1080@60, auto, 1")
     elseif expect_profile == "physical" then
-      assert_ii_blur("physical")
-      assert(state.config.decoration.shadow.enabled == true, "physical must enable shadow")
+      assert_ii_blur("physical", ${
+      if physicalCfg.nixos.hyprland.blur.enable
+      then "true"
+      else "false"
+    })
+      assert(state.config.decoration.shadow.enabled == ${
+      if physicalCfg.nixos.hyprland.shadow.enable
+      then "true"
+      else "false"
+    }, "physical shadow.enabled mismatch")
       assert(state.config.decoration.shadow.range == 12, "shadow.range must be 12")
       assert(state.config.decoration.shadow.render_power == 3, "shadow.render_power must be 3")
       assert(state.config.input.touchpad and state.config.input.touchpad.natural_scroll == true, "touchpad.natural_scroll must be true")

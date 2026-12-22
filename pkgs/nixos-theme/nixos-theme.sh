@@ -2,9 +2,10 @@
 set -euo pipefail
 
 SHARE_DIR="${NIXOS_THEME_SHARE_DIR:-@shareDir@}"
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nixos"
-GENERATED_DIR="$STATE_DIR/generated"
-STATE_JSON="$STATE_DIR/state.json"
+STATE_DIR="@stateRootExpr@"
+GENERATED_DIR="$STATE_DIR/@generatedSubdir@"
+STATE_JSON="$STATE_DIR/@stateJsonFile@"
+CURRENT_WALLPAPER_LINK="$STATE_DIR/@currentWallpaperFile@"
 
 TARGETS=(@generatedTargets@)
 
@@ -214,7 +215,7 @@ commit_outputs() {
   done
 
   write_target "$stage_dir/state.json" "$STATE_JSON"
-  ln -sfn "$wallpaper" "$STATE_DIR/current-wallpaper"
+  ln -sfn "$wallpaper" "$CURRENT_WALLPAPER_LINK"
 
   flock -u 9
 }

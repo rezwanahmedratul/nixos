@@ -57,5 +57,4 @@
   flatpakPackages = [
     "com.rustdesk.RustDesk"
   ];
-
 }

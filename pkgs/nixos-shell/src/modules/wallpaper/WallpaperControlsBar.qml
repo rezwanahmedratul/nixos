@@ -70,7 +70,7 @@ Row {
           Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Escape) {
               if (text.length > 0) text = ""
-              else ShellState.wallpaperOpen = false
+              else ShellState.closePopup("wallpaper")
               event.accepted = true
             } else if (event.key === Qt.Key_Left && (text.length === 0 || (event.modifiers & Qt.ControlModifier))) {
               controlsRow.stepSelectionRequested(-1)
@@ -156,7 +156,7 @@ Row {
       IconButton {
         iconText: "close"
         horizontalPadding: 8
-        onClicked: ShellState.wallpaperOpen = false
+        onClicked: ShellState.closePopup("wallpaper")
       }
     }
   }

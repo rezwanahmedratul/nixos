@@ -174,7 +174,7 @@ PanelWindow {
     active: false
     onCleared: {
       if (!active && ShellState.launcherOpen) {
-        ShellState.launcherOpen = false
+        ShellState.closePopup("launcher")
       }
     }
   }
@@ -197,7 +197,7 @@ PanelWindow {
 
     MouseArea {
       anchors.fill: parent
-      onClicked: ShellState.launcherOpen = false
+      onClicked: ShellState.closePopup("launcher")
     }
   }
 
@@ -261,7 +261,7 @@ PanelWindow {
         IconButton {
           iconText: "close"
           horizontalPadding: 8
-          onClicked: ShellState.launcherOpen = false
+          onClicked: ShellState.closePopup("launcher")
         }
       }
 
@@ -322,7 +322,7 @@ PanelWindow {
 
               Keys.onPressed: function(event) {
                 if (event.key === Qt.Key_Escape) {
-                  ShellState.launcherOpen = false
+                  ShellState.closePopup("launcher")
                   event.accepted = true
                 } else if (event.key === Qt.Key_Tab) {
                   root.cycleMode(1)

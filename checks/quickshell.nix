@@ -40,23 +40,31 @@ in
         test -d "${shellRoot}/services"
         test -d "${shellRoot}/modules"
         test -d "${shellRoot}/components"
-        for svc in Theme BarService ShellState LockService HyprlandService MediaService BatteryService PowerProfileService BrightnessService BluetoothService NotificationService SystemStatusService OsdService LauncherService WallpaperService OverviewService TodoService PomodoroService SettingsService WeatherService OskService; do
-          test -f "${shellRoot}/services/$svc.qml"
-        done
-        for mod in BackdropCanvas LockView TopBar WeatherPopup OnScreenKeyboard SettingsWindow MediaControls NotificationToasts OsdOverlay KeybindsModal ReloadPopup SessionScreen \
-          controlcenter/ControlCenter controlcenter/CalendarSection controlcenter/PomodoroSection controlcenter/TodoSection controlcenter/VolumeMixerSection \
-          launcher/LauncherModal wallpaper/WallpaperPicker overview/WindowOverview; do
-          test -f "${shellRoot}/modules/$mod.qml"
-        done
+        # Derive service & module file checks directly from qmldir manifests
+        verify_qmldir() {
+          local dir="$1"
+          test -f "$dir/qmldir"
+          local count=0
+          while read -r f; do
+            test -f "$dir/$f" || { echo "FAIL: $dir/qmldir references missing file $f" >&2; exit 1; }
+            count=$((count + 1))
+          done < <(awk '$1 == "singleton" { print $4 } $1 != "module" && $1 != "singleton" && NF >= 3 { print $3 }' "$dir/qmldir")
+          test "$count" -gt 0 || { echo "FAIL: $dir/qmldir declares zero QML files" >&2; exit 1; }
+        }
+        verify_qmldir "${shellRoot}/services"
+        verify_qmldir "${shellRoot}/services/internal"
+        verify_qmldir "${shellRoot}/modules"
+        test ! -e "${shellRoot}/services/BarService.qml"
         test ! -e "${shellRoot}/modules/ScreenCorners.qml"
         test -f "${shellRoot}/components/MaterialSymbol.qml"
         for subdir in controlcenter launcher wallpaper overview; do
           test -d "${shellRoot}/modules/$subdir"
-          test -f "${shellRoot}/modules/$subdir/qmldir"
-          test -n "$(find "${shellRoot}/modules/$subdir" -maxdepth 1 -name '*.qml' -print -quit)"
+          verify_qmldir "${shellRoot}/modules/$subdir"
         done
         test -f "${shellRoot}/services/internal/ThemePalette.js"
         test -f "${shellRoot}/services/internal/LockSystemBridge.qml"
+        test -f "${shellRoot}/services/internal/RuntimeState.qml"
+        test -f "${shellRoot}/modules/KeybindsFallback.js"
         test ! -e "${shellRoot}/services/PluginRegistry.qml"
 
         if grep -rnE 'PluginRegistry|OMANIX_PATH|colors\.toml' "${shellRoot}"; then
@@ -224,14 +232,7 @@ in
 
         test "$(qs_ipc controlCenter toggle)" = "true"
         test "$(qs_ipc controlCenter toggle)" = "false"
-
-        # Verify BarService IPC reports always-transparent top bar
         STATE_JSON="$XDG_STATE_HOME/nixos/state.json"
-        bar_status="$(qs_ipc bar status)"
-        printf '%s\n' "$bar_status" | jq -e '
-          .transparent == true
-          and .alwaysTransparent == true
-        ' >/dev/null || { echo "FAIL initial bar_status=$bar_status" >&2; exit 1; }
         test "$(qs_ipc notifications toggle)" = "true"
         test "$(qs_ipc notifications toggleDnd)" = "true"
         test "$(qs_ipc notifications toggleDnd)" = "false"
@@ -540,7 +541,6 @@ in
         qs_ipc settings status | jq -e '.rounding == 16 and .barClock24h == true and .hasOverrides == true' >/dev/null
         test "$(qs_ipc settings reset)" = "ok"
         qs_ipc settings status | jq -e '.rounding == 12 and .barClock24h == false and .hasOverrides == false' >/dev/null
-        qs_ipc bar status | jq -e '.transparent == true' >/dev/null
         test "$(qs_ipc settings close)" = "false"
         test "$(qs_ipc weather toggle)" = "true"
         test "$(qs_ipc weather close)" = "false"
@@ -680,55 +680,7 @@ in
           exit 1
         fi
 
-        # 6. Verify NIXOS_BAR_TRANSPARENT=1 seeds BarService.transparent when barTransparent is absent
-        kill "$qs_pid" 2>/dev/null || true
-        wait "$qs_pid" 2>/dev/null || true
-
-        BAR_STATE_HOME="$TMPDIR/bar-seed-state"
-        BAR_RUNTIME_DIR="$TMPDIR/bar-seed-runtime"
-        mkdir -p "$BAR_STATE_HOME/nixos" "$BAR_RUNTIME_DIR"
-        jq -n --arg wp "$WALLPAPER_DIR/01-alpha.png" '{wallpaper: $wp, mode: "dark", scheme: "tonal-spot"}' > "$BAR_STATE_HOME/nixos/state.json"
-
-        QS_BAR_LOG="$TMPDIR/quickshell-bar-seed.log"
-        env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
-          HOME="$HOME" \
-          XDG_STATE_HOME="$BAR_STATE_HOME" \
-          XDG_RUNTIME_DIR="$BAR_RUNTIME_DIR" \
-          NIXOS_THEME_BIN="${pkgsWithOverlay.nixos-theme}/bin/nixos-theme" \
-          NIXOS_BAR_TRANSPARENT="1" \
-          QT_QPA_PLATFORM=offscreen \
-          "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_BAR_LOG" 2>&1 &
-        qs_pid=$!
-
-        loaded=0
-        for _ in $(seq 1 80); do
-          if grep -q "INFO: Configuration Loaded" "$QS_BAR_LOG" 2>/dev/null; then
-            loaded=1
-            break
-          fi
-          if ! kill -0 "$qs_pid" 2>/dev/null; then
-            break
-          fi
-          sleep 0.1
-        done
-        test "$loaded" -eq 1
-
-        seeded_bar_status="$(
-          env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
-            HOME="$HOME" \
-            XDG_STATE_HOME="$BAR_STATE_HOME" \
-            XDG_RUNTIME_DIR="$BAR_RUNTIME_DIR" \
-            LC_ALL="C.UTF-8" \
-            QT_QPA_PLATFORM=offscreen \
-            "${quickshellPkg}/bin/qs" ipc -p "${shellRoot}/shell.qml" call bar status
-        )"
-        # 6. Verify BarService remains always-transparent regardless of state.json
-        printf '%s\n' "$seeded_bar_status" | jq -e '
-          .transparent == true
-          and .alwaysTransparent == true
-        ' >/dev/null || { echo "FAIL seeded_bar_status=$seeded_bar_status" >&2; exit 1; }
-
-        # 7. Verify LauncherService clipboard text + image preview decoding, prune, delete, and wipe with mock cliphist
+        # 6. Verify LauncherService clipboard text + image preview decoding, prune, delete, and wipe with mock cliphist
         kill "$qs_pid" 2>/dev/null || true
         wait "$qs_pid" 2>/dev/null || true
 

@@ -2,16 +2,17 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "internal"
 import "internal/ThemePalette.js" as ThemePalette
 
 QtObject {
   id: root
 
-  readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
-  readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (homeDir + "/.local/state")
-  readonly property string stateRoot: stateHome + "/nixos"
-  readonly property string stateJsonPath: stateRoot + "/state.json"
-  readonly property string colorsJsonPath: stateRoot + "/generated/colors.json"
+  readonly property string homeDir: RuntimeState.homeDir
+  readonly property string stateHome: RuntimeState.stateHome
+  readonly property string stateRoot: RuntimeState.stateRoot
+  readonly property string stateJsonPath: RuntimeState.stateJsonPath
+  readonly property string colorsJsonPath: RuntimeState.colorsJsonPath
   readonly property string nixosThemeBin: Quickshell.env("NIXOS_THEME_BIN") || "nixos-theme"
   readonly property string defaultWallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || ""
 

@@ -80,15 +80,19 @@ in {
 
   subdirs = {
     generated = "generated";
+    cleanupLogs = "cleanup-logs";
   };
 
   files = {
     stateJson = "state.json";
+    settingsJson = "settings.json";
+    todoJson = "todo.json";
     currentWallpaper = "current-wallpaper";
+    hyprlandSettingsLua = "hyprland-settings.lua";
   };
 
   # Absolute Runtime Layer path derived from a Home Manager xdg.stateHome value.
   generatedPath = stateHome: file:
-    assert lib.assertMsg (builtins.elem file generatedTargets)
+    assert lib.assertMsg (builtins.elem file generatedTargets || file == "hyprland-settings.lua")
     "lib.state.generatedPath: unknown Runtime Layer target '${file}'"; "${stateHome}/nixos/generated/${file}";
 }

@@ -1,6 +1,11 @@
-{pkgs, ...}: let
+{
+  lib,
+  pkgs,
+  ...
+}: let
+  stateLib = import ../../../lib/state.nix {inherit lib;};
   backupFiles = [".config/mimeapps.list.backup"];
-  backupFilesInit = pkgs.lib.concatMapStringsSep " " (f: "\"${f}\"") backupFiles;
+  backupFilesInit = lib.concatMapStringsSep " " (f: "\"${f}\"") backupFiles;
 
   nixcli = pkgs.writeShellApplication {
     name = "nixcli";
@@ -256,7 +261,7 @@
             fi
           fi
 
-          log_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/nixos/cleanup-logs"
+          log_dir="${stateLib.rootExpr}/${stateLib.subdirs.cleanupLogs}"
           mkdir -p "$log_dir"
           log_file="$log_dir/nixcli-cleanup-$(date +%Y-%m-%d_%H-%M-%S).log"
           echo "Cleanup completed at $(date -Iseconds)" >> "$log_file"

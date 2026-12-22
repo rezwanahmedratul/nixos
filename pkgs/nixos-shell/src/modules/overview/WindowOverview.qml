@@ -133,7 +133,7 @@ PanelWindow {
     active: false
     onCleared: {
       if (!active && ShellState.overviewOpen) {
-        ShellState.overviewOpen = false
+        ShellState.closePopup("overview")
       }
     }
   }
@@ -156,7 +156,7 @@ PanelWindow {
 
     MouseArea {
       anchors.fill: parent
-      onClicked: ShellState.overviewOpen = false
+      onClicked: ShellState.closePopup("overview")
     }
   }
 
@@ -167,7 +167,7 @@ PanelWindow {
 
     Keys.onPressed: function(event) {
       if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-        ShellState.overviewOpen = false
+        ShellState.closePopup("overview")
         event.accepted = true
       } else if (
         event.key === Qt.Key_Left || event.key === Qt.Key_Right

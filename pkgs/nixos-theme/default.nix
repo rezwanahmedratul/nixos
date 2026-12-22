@@ -54,6 +54,10 @@ in
 
       substitute nixos-theme.sh "$out/bin/nixos-theme" \
         --replace-fail "@shareDir@" "$shareDir" \
+        --replace-fail "@stateRootExpr@" ${lib.escapeShellArg stateLib.rootExpr} \
+        --replace-fail "@generatedSubdir@" ${lib.escapeShellArg stateLib.subdirs.generated} \
+        --replace-fail "@stateJsonFile@" ${lib.escapeShellArg stateLib.files.stateJson} \
+        --replace-fail "@currentWallpaperFile@" ${lib.escapeShellArg stateLib.files.currentWallpaper} \
         --replace-fail "@generatedTargets@" ${lib.escapeShellArg (lib.concatStringsSep " " (map lib.escapeShellArg generatedTargets))}
       chmod 0755 "$out/bin/nixos-theme"
 

@@ -1,7 +1,6 @@
 module services
 
 singleton Theme 1.0 Theme.qml
-singleton BarService 1.0 BarService.qml
 singleton ShellState 1.0 ShellState.qml
 singleton LockService 1.0 LockService.qml
 singleton HyprlandService 1.0 HyprlandService.qml

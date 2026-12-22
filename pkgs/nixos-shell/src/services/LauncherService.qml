@@ -103,7 +103,7 @@ QtObject {
   function launchApp(row) {
     if (!row) return false
     const entry = row.entry || row
-    ShellState.launcherOpen = false
+    ShellState.closePopup("launcher")
     if (entry && typeof entry.execute === "function") {
       entry.execute()
       return true
@@ -392,7 +392,7 @@ QtObject {
 
   function selectClipboardItem(item) {
     if (!item || !item.rawLine) return false
-    ShellState.launcherOpen = false
+    ShellState.closePopup("launcher")
     Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" | cliphist decode | wl-copy", "--", String(item.rawLine)])
     return true
   }
@@ -462,7 +462,7 @@ QtObject {
     const glyph = item && item.e ? String(item.e) : ""
     if (!glyph) return false
     lastCopiedEmoji = glyph
-    ShellState.launcherOpen = false
+    ShellState.closePopup("launcher")
     Quickshell.execDetached(["wl-copy", "--", glyph])
     return true
   }

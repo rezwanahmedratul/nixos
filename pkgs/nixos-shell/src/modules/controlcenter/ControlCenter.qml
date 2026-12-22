@@ -183,7 +183,7 @@ PanelWindow {
             contentColor: Theme.fgSurface
             onClicked: {
               ShellState.closeTransientPopups("")
-              ShellState.sessionOpen = true
+              ShellState.openPopup("session")
             }
           }
         }
@@ -386,7 +386,7 @@ PanelWindow {
             horizontalPadding: 12
             onClicked: {
               ShellState.closeTransientPopups("")
-              ShellState.wallpaperOpen = true
+              ShellState.openPopup("wallpaper")
             }
           }
 

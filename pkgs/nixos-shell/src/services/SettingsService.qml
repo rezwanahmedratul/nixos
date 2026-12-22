@@ -2,16 +2,17 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "internal"
 
 QtObject {
   id: root
 
-  readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
-  readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (homeDir + "/.local/state")
-  readonly property string stateRoot: stateHome + "/nixos"
-  readonly property string settingsPath: stateRoot + "/settings.json"
-  readonly property string generatedDir: stateRoot + "/generated"
-  readonly property string hyprOverridePath: generatedDir + "/hyprland-settings.lua"
+  readonly property string homeDir: RuntimeState.homeDir
+  readonly property string stateHome: RuntimeState.stateHome
+  readonly property string stateRoot: RuntimeState.stateRoot
+  readonly property string settingsPath: RuntimeState.settingsJsonPath
+  readonly property string generatedDir: RuntimeState.generatedDir
+  readonly property string hyprOverridePath: RuntimeState.hyprOverridePath
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
   // Declarative host-seeded defaults
@@ -51,8 +52,6 @@ QtObject {
   property bool loaded: false
   property bool hasOverrides: false
   property string lastError: ""
-  property bool _pendingWrite: false
-  property bool _pendingHyprApply: false
 
   signal settingsChanged()
 
@@ -185,40 +184,28 @@ QtObject {
   }
 
   function _persist(isReset) {
-    if (writeProc.running) {
-      _pendingWrite = true
-      _pendingHyprApply = isReset
-      return
-    }
-    const jsonText = JSON.stringify(root._snapshot(), null, 2) + "\n"
-    const luaText = root._hyprOverrideFileContent()
     const evalExpr = root._hyprLuaSnippet()
+    const postCmd = root.hyprlandAvailable
+      ? "hyprctl eval " + JSON.stringify(evalExpr) + " >/dev/null 2>&1 || true"
+      : ""
 
-    if (isReset) {
-      writeProc.command = [
-        "sh", "-c",
-        "rm -f \"$1\" \"$2\"" + (root.hyprlandAvailable ? " && hyprctl eval \"$3\" >/dev/null 2>&1 || true" : ""),
-        "sh",
-        root.settingsPath,
-        root.hyprOverridePath,
-        evalExpr
-      ]
-    } else {
-      writeProc.command = [
-        "sh", "-c",
-        "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$3.tmp\" && mv -f \"$3.tmp\" \"$3\" && chmod 0644 \"$3\""
-        + " && printf '%s' \"$4\" > \"$5.tmp\" && mv -f \"$5.tmp\" \"$5\" && chmod 0644 \"$5\""
-        + (root.hyprlandAvailable ? " && hyprctl eval \"$6\" >/dev/null 2>&1 || true" : ""),
-        "sh",
-        root.generatedDir,
-        jsonText,
-        root.settingsPath,
-        luaText,
-        root.hyprOverridePath,
-        evalExpr
-      ]
-    }
-    writeProc.running = true
+    const ops = isReset
+      ? [
+          { kind: "remove", path: root.settingsPath },
+          { kind: "remove", path: root.hyprOverridePath }
+        ]
+      : [
+          { kind: "write", dir: root.stateRoot, path: root.settingsPath, content: JSON.stringify(root._snapshot(), null, 2) + "\n" },
+          { kind: "write", dir: root.generatedDir, path: root.hyprOverridePath, content: root._hyprOverrideFileContent() }
+        ]
+
+    RuntimeState.runBatch(ops, postCmd, function(exitCode) {
+      if (exitCode !== 0) {
+        root.lastError = "Failed saving settings (code " + exitCode + ")"
+      } else {
+        root.lastError = ""
+      }
+    })
   }
 
   readonly property FileView _settingsFile: FileView {
@@ -231,23 +218,6 @@ QtObject {
     onLoadFailed: {
       root.loaded = true
       root.hasOverrides = false
-    }
-  }
-
-  readonly property Process _writeProc: Process {
-    id: writeProc
-    onExited: function(exitCode) {
-      if (exitCode !== 0) {
-        root.lastError = "Failed saving settings (code " + exitCode + ")"
-      } else {
-        root.lastError = ""
-      }
-      if (root._pendingWrite) {
-        const isReset = root._pendingHyprApply
-        root._pendingWrite = false
-        root._pendingHyprApply = false
-        root._persist(isReset)
-      }
     }
   }
 

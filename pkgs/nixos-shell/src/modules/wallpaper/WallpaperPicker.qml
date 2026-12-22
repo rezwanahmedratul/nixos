@@ -130,7 +130,7 @@ PanelWindow {
     active: false
     onCleared: {
       if (!active && ShellState.wallpaperOpen) {
-        ShellState.wallpaperOpen = false
+        ShellState.closePopup("wallpaper")
       }
     }
   }
@@ -149,7 +149,7 @@ PanelWindow {
   // Click-outside dismiss area (transparent, no dark scrim)
   MouseArea {
     anchors.fill: parent
-    onClicked: ShellState.wallpaperOpen = false
+    onClicked: ShellState.closePopup("wallpaper")
   }
 
   Item {
@@ -183,7 +183,7 @@ PanelWindow {
           if (root.filterText) {
             root.updateFilter("")
           } else {
-            ShellState.wallpaperOpen = false
+            ShellState.closePopup("wallpaper")
           }
           event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {

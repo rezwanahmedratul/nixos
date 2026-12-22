@@ -4,6 +4,7 @@
   pkgs,
   ...
 }: let
+  stateLib = import ../../../lib/state.nix {inherit lib;};
   toLua = lib.generators.toLua {};
   hostCtx = config.desktop.host;
   hyprCfg = hostCtx.hyprland;
@@ -11,12 +12,6 @@
   softwareRender = hostCtx.hardware.vm.softwareRender;
   noHardwareCursors = hostCtx.hardware.gpu.noHardwareCursors;
   defaultTerminal = hostCtx.terminal.default;
-  fallbackWallpaperDir = hostCtx.theme.wallpaperDir;
-  writableWallpaperDir =
-    if hostCtx.theme.writableWallpaperDir != null
-    then hostCtx.theme.writableWallpaperDir
-    else "${config.home.homeDirectory}/nixos/wallpaper";
-  powerBackend = hostCtx.power.backend;
 
   nixosHyprVars = {
     isVm = hardwareProfile == "vm";
@@ -34,14 +29,16 @@
     wlPasteBin = "${pkgs.wl-clipboard}/bin/wl-paste";
     cliphistBin = "${pkgs.cliphist}/bin/cliphist";
     quickshellBin = "${pkgs.quickshell}/bin/quickshell";
-    desktopShellPath = "${pkgs.nixos-shell}/share/nixos/shell";
-    nixosThemeBin = "${pkgs.nixos-theme}/bin/nixos-theme";
-    wallpaperDir = writableWallpaperDir;
-    fallbackWallpaperDir = fallbackWallpaperDir;
-    curlBin = "${pkgs.curl}/bin/curl";
-    zenityBin = "${pkgs.zenity}/bin/zenity";
-    ydotoolBin = "${pkgs.ydotool}/bin/ydotool";
-    powerBackend = powerBackend;
+    desktopShellPath = config.desktop.shellEnv.NIXOS_SHELL_PATH;
+    shellEnv = config.desktop.shellEnv;
+    hyprColorsFile = stateLib.generatedPath config.xdg.stateHome "hyprland-colors.lua";
+    hyprSettingsFile = stateLib.generatedPath config.xdg.stateHome stateLib.files.hyprlandSettingsLua;
+    visualDefaults = {
+      gaps_in = 4;
+      gaps_out = 4;
+      border_size = 0;
+      rounding = 12;
+    };
   };
 in {
   services.hyprpolkitagent.enable = true;

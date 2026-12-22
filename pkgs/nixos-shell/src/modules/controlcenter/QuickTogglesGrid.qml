@@ -74,7 +74,7 @@ Column {
       active: ShellState.keybindsOpen
       onClicked: {
         ShellState.closeTransientPopups("")
-        ShellState.keybindsOpen = true
+        ShellState.openPopup("keybinds")
       }
     }
 

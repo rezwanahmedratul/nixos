@@ -277,11 +277,11 @@ QtObject {
     function toggle(): bool { return ShellState.toggleNotifications() }
     function open(): bool {
       ShellState.closeTransientPopups("notifications")
-      ShellState.notificationsOpen = true
+      ShellState.openPopup("notifications")
       return true
     }
     function close(): bool {
-      ShellState.notificationsOpen = false
+      ShellState.closePopup("notifications")
       return false
     }
     function toggleDnd(): bool {

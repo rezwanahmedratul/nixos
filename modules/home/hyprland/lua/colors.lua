@@ -1,9 +1,14 @@
 -- Load Runtime Layer Material You colors with safe fallback when unseeded.
-local state_home = os.getenv("XDG_STATE_HOME")
-if not state_home or state_home == "" then
-  state_home = (os.getenv("HOME") or "") .. "/.local/state"
+local cfg = NIXOS_HYPR or {}
+local env_state_home = os.getenv("XDG_STATE_HOME")
+local colors_path
+if env_state_home and env_state_home ~= "" then
+  colors_path = env_state_home .. "/nixos/generated/hyprland-colors.lua"
+elseif cfg.hyprColorsFile and cfg.hyprColorsFile ~= "" then
+  colors_path = cfg.hyprColorsFile
+else
+  colors_path = (os.getenv("HOME") or "") .. "/.local/state/nixos/generated/hyprland-colors.lua"
 end
-local state_dir = state_home .. "/nixos"
 
 local fallback = {
   mode = "dark",
@@ -23,7 +28,7 @@ local fallback = {
   shadow_color = "rgba(000000ee)",
 }
 
-local ok, loaded = pcall(dofile, state_dir .. "/generated/hyprland-colors.lua")
+local ok, loaded = pcall(dofile, colors_path)
 if not ok or type(loaded) ~= "table" then
   return fallback
 end

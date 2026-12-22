@@ -41,13 +41,22 @@ end
 -- Optional Runtime Layer overrides written by SettingsService
 local runtime_settings = {}
 do
-  local state_home = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
-  local override_path = state_home .. "/nixos/generated/hyprland-settings.lua"
+  local env_state_home = os.getenv("XDG_STATE_HOME")
+  local override_path
+  if env_state_home and env_state_home ~= "" then
+    override_path = env_state_home .. "/nixos/generated/hyprland-settings.lua"
+  elseif cfg.hyprSettingsFile and cfg.hyprSettingsFile ~= "" then
+    override_path = cfg.hyprSettingsFile
+  else
+    override_path = (os.getenv("HOME") or "") .. "/.local/state/nixos/generated/hyprland-settings.lua"
+  end
   local ok, loaded = pcall(dofile, override_path)
   if ok and type(loaded) == "table" then
     runtime_settings = loaded
   end
 end
+
+local visual_defaults = cfg.visualDefaults or {}
 
 local function pick_bool(override, default_val)
   if type(override) == "boolean" then return override end
@@ -66,9 +75,9 @@ local animations_enabled = pick_bool(runtime_settings.animations_enabled, cfg.an
 hl.config({
   general = {
     layout = "dwindle",
-    gaps_in = pick_num(runtime_settings.gaps_in, 4),
-    gaps_out = pick_num(runtime_settings.gaps_out, 4),
-    border_size = pick_num(runtime_settings.border_size, 0),
+    gaps_in = pick_num(runtime_settings.gaps_in, visual_defaults.gaps_in or 4),
+    gaps_out = pick_num(runtime_settings.gaps_out, visual_defaults.gaps_out or 4),
+    border_size = pick_num(runtime_settings.border_size, visual_defaults.border_size or 0),
     resize_on_border = true,
     allow_tearing = false,
     col = {
@@ -88,7 +97,7 @@ hl.config({
   },
 
   decoration = {
-    rounding = pick_num(runtime_settings.rounding, 12),
+    rounding = pick_num(runtime_settings.rounding, visual_defaults.rounding or 12),
     rounding_power = 2.5,
     active_opacity = 1.0,
     inactive_opacity = 1.0,

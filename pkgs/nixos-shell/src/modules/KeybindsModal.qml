@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../components"
 import "../services"
+import "KeybindsFallback.js" as KeybindsFallback
 
 PanelWindow {
   id: root
@@ -31,44 +32,21 @@ PanelWindow {
   property bool usingLiveBindings: false
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
-  // Fallback list mirroring modules/home/hyprland/lua/keybinds.lua when Hyprland IPC is unavailable
-  readonly property var fallbackBindings: [
-    { category: "Desktop Shell", chord: "ALT + SPACE", desc: "Unified Launcher (Apps)" },
-    { category: "Desktop Shell", chord: "SUPER + SHIFT + RETURN", desc: "Unified Launcher (Apps)" },
-    { category: "Desktop Shell", chord: "SUPER + ESCAPE", desc: "Session / Power Screen" },
-    { category: "Desktop Shell", chord: "SUPER + V", desc: "Clipboard History" },
-    { category: "Desktop Shell", chord: "SUPER + E", desc: "Emoji Picker" },
-    { category: "Desktop Shell", chord: "SUPER + TAB", desc: "Window Overview" },
-    { category: "Desktop Shell", chord: "SUPER + C", desc: "Control Center" },
-    { category: "Desktop Shell", chord: "SUPER + COMMA", desc: "Desktop Settings" },
-    { category: "Desktop Shell", chord: "SUPER + M", desc: "Notifications" },
-    { category: "Desktop Shell", chord: "SUPER + SHIFT + N", desc: "Toggle Do Not Disturb" },
-    { category: "Desktop Shell", chord: "SUPER + SHIFT + W", desc: "Wallpaper Picker" },
-    { category: "Desktop Shell", chord: "SUPER + CTRL + W", desc: "Next Wallpaper" },
-    { category: "Desktop Shell", chord: "SUPER + CTRL + L", desc: "Lockscreen" },
-    { category: "Desktop Shell", chord: "SUPER + CTRL + I", desc: "Stay Awake Toggle" },
-    { category: "Desktop Shell", chord: "SUPER + CTRL + K", desc: "Keybindings Cheatsheet" },
-    { category: "Applications", chord: "SUPER + RETURN", desc: "Terminal" },
-    { category: "Applications", chord: "SUPER + B", desc: "Zen Browser" },
-    { category: "Applications", chord: "SUPER + F", desc: "Files (Nautilus)" },
-    { category: "Applications", chord: "SUPER + Y", desc: "Files (Yazi)" },
-    { category: "Applications", chord: "SUPER + ALT + M", desc: "Audio Control" },
-    { category: "Applications", chord: "SUPER + ALT + C", desc: "Color Picker" },
-    { category: "Capture", chord: "PRINT / SUPER + S", desc: "Screenshot Region (Satty)" },
-    { category: "Capture", chord: "SUPER + SHIFT + S", desc: "Screenshot Output (Satty)" },
-    { category: "Capture", chord: "SUPER + SHIFT + A", desc: "OCR Region" },
-    { category: "Capture", chord: "SUPER + CTRL + R", desc: "Screen Recorder Toggle" },
-    { category: "Windows", chord: "SUPER + X", desc: "Close Active Window" },
-    { category: "Windows", chord: "SUPER + SHIFT + F", desc: "Fullscreen" },
-    { category: "Windows", chord: "SUPER + CTRL + F", desc: "Toggle Floating" },
-    { category: "Windows", chord: "SUPER + H / J / K / L", desc: "Focus Left / Down / Up / Right (or Arrows)" },
-    { category: "Workspaces", chord: "SUPER + 1..0", desc: "Switch to Workspace 1..10" },
-    { category: "Workspaces", chord: "SUPER + SHIFT + 1..0", desc: "Move Window to Workspace 1..10" },
-    { category: "Workspaces", chord: "SUPER + SPACE", desc: "Toggle Special Workspace" },
-    { category: "System", chord: "SUPER + ALT + P / R", desc: "Power Off / Reboot" },
-    { category: "System", chord: "SUPER + SHIFT + C", desc: "Exit Hyprland" },
-    { category: "Media", chord: "XF86Audio* / XF86MonBrightness*", desc: "Volume, Mute, Media, Brightness (1% step)" }
-  ]
+  // Fallback generated at build time from modules/home/hyprland/lua/keybinds.lua
+  readonly property var fallbackBindings: {
+    const raw = KeybindsFallback.bindings || []
+    const out = []
+    for (let i = 0; i < raw.length; i++) {
+      const b = raw[i]
+      if (!b || !b.chord) continue
+      out.push({
+        category: categorizeBind(b.desc, "", "", b.chord),
+        chord: String(b.chord),
+        desc: String(b.desc || "")
+      })
+    }
+    return out
+  }
 
   readonly property var allBindings: (usingLiveBindings && liveBindings.length > 0) ? liveBindings : fallbackBindings
 
@@ -203,7 +181,7 @@ PanelWindow {
     active: false
     onCleared: {
       if (!active && ShellState.keybindsOpen) {
-        ShellState.keybindsOpen = false
+        ShellState.closePopup("keybinds")
       }
     }
   }
@@ -226,7 +204,7 @@ PanelWindow {
 
     MouseArea {
       anchors.fill: parent
-      onClicked: ShellState.keybindsOpen = false
+      onClicked: ShellState.closePopup("keybinds")
     }
   }
 
@@ -290,7 +268,7 @@ PanelWindow {
         IconButton {
           iconText: "close"
           horizontalPadding: 8
-          onClicked: ShellState.keybindsOpen = false
+          onClicked: ShellState.closePopup("keybinds")
         }
       }
 
@@ -341,7 +319,7 @@ PanelWindow {
               focus: true
 
               onTextChanged: root.filterText = text
-              Keys.onEscapePressed: ShellState.keybindsOpen = false
+              Keys.onEscapePressed: ShellState.closePopup("keybinds")
             }
           }
 

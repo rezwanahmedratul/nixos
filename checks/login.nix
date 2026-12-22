@@ -66,7 +66,7 @@ in
     for label, pkg, exp_blur, exp_anim, exp_bg in [
         ("vm", vm_pkg, "0", "false", "tree.png"),
         ("physical", phys_pkg, "15", "true", "tree.png"),
-        ("override", ovr_pkg, "0", "false", "moon.png"),
+        ("override", ovr_pkg, "0", "false", "granite_waves.png"),
     ]:
         theme_dir, cp = load_theme(pkg)
         assert float(val(cp, "General", "scale")) == 1.0, f"{label}: unexpected scale {val(cp, 'General', 'scale')}"

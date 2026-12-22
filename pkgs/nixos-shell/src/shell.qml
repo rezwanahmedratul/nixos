@@ -11,7 +11,6 @@ ShellRoot {
     // Eagerly instantiate all service singletons (including IPC handlers and
     // FileView watchers) even when zero Wayland outputs are attached.
     void Theme.mode
-    void BarService.transparent
     void ShellState.controlCenterOpen
     void LockService.locked
     void HyprlandService.focusedWorkspaceId

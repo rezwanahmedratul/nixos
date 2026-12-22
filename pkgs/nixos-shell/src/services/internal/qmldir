@@ -1,3 +1,4 @@
 module internal
 
 LockSystemBridge 1.0 LockSystemBridge.qml
+singleton RuntimeState 1.0 RuntimeState.qml

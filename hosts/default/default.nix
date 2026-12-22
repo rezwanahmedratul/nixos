@@ -77,7 +77,7 @@ in {
       syncthing.enable = vars.syncthingEnable;
       thunar.enable = vars.thunarEnable;
       flatpak = {
-          enable = vars.flatpakEnable;
+        enable = vars.flatpakEnable;
         packages = vars.flatpakPackages;
       };
     };

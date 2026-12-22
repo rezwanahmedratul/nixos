@@ -2,14 +2,15 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "internal"
 
 QtObject {
   id: root
 
-  readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
-  readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (homeDir + "/.local/state")
-  readonly property string stateRoot: stateHome + "/nixos"
-  readonly property string todoPath: stateRoot + "/todo.json"
+  readonly property string homeDir: RuntimeState.homeDir
+  readonly property string stateHome: RuntimeState.stateHome
+  readonly property string stateRoot: RuntimeState.stateRoot
+  readonly property string todoPath: RuntimeState.todoJsonPath
 
   property var items: []
   property int nextId: 1
@@ -25,7 +26,7 @@ QtObject {
   }
   readonly property int pendingCount: Math.max(0, count - doneCount)
 
-  property bool _writeDirty: false
+  property bool _writing: false
 
   function _normalizeItems(rawItems, rawNextId) {
     const out = []
@@ -68,7 +69,7 @@ QtObject {
   }
 
   function _parseTodoJson(rawText) {
-    if (writeProc.running || _writeDirty) return
+    if (_writing) return
     const text = String(rawText || "").trim()
     if (!text) {
       items = []
@@ -101,30 +102,21 @@ QtObject {
   }
 
   function _schedulePersist() {
-    if (writeProc.running) {
-      _writeDirty = true
-      return
-    }
-    _writeDirty = false
+    _writing = true
     const payload = JSON.stringify({
       version: 1,
       nextId: nextId,
       items: items
     }, null, 2) + "\n"
-    const script = [
-      "set -eu",
-      "dir=\"$1\"",
-      "target=\"$2\"",
-      "payload=\"$3\"",
-      "mkdir -p \"$dir\"",
-      "tmp=\"$(mktemp \"$dir/.todo.json.XXXXXX\")\"",
-      "trap 'rm -f \"$tmp\"' EXIT",
-      "printf '%s' \"$payload\" > \"$tmp\"",
-      "chmod 0644 \"$tmp\"",
-      "mv -f \"$tmp\" \"$target\""
-    ].join("\n")
-    writeProc.command = ["sh", "-c", script, "_", stateRoot, todoPath, payload]
-    writeProc.running = true
+    RuntimeState.writeAtomic(todoPath, payload, function(exitCode, stderrText) {
+      root._writing = false
+      if (exitCode !== 0) {
+        root.lastError = stderrText || ("todo.json write exited with code " + exitCode)
+      } else {
+        root.lastError = ""
+      }
+      todoFile.reload()
+    })
   }
 
   function addTask(rawText) {
@@ -222,30 +214,6 @@ QtObject {
     })
   }
 
-  readonly property Process _writeProc: Process {
-    id: writeProc
-    stderr: StdioCollector {
-      onStreamFinished: {
-        const err = String(text || "").trim()
-        if (err) root.lastError = err
-      }
-    }
-    onExited: function(exitCode) {
-      if (exitCode !== 0 && !root.lastError) {
-        root.lastError = "todo.json write exited with code " + exitCode
-      } else if (exitCode === 0) {
-        root.lastError = ""
-      }
-
-      if (root._writeDirty) {
-        root._writeDirty = false
-        root._schedulePersist()
-      } else {
-        todoFile.reload()
-      }
-    }
-  }
-
   readonly property FileView _todoFile: FileView {
     id: todoFile
     path: root.todoPath
@@ -255,7 +223,7 @@ QtObject {
     onFileChanged: reload()
     onLoaded: root._parseTodoJson(text())
     onLoadFailed: {
-      if (writeProc.running || root._writeDirty) return
+      if (root._writing) return
       root.items = []
       root.nextId = 1
       root.lastError = "todo.json not found"
