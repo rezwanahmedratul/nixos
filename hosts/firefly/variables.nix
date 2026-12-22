@@ -2,7 +2,7 @@
   # Identity & locale
   host = "firefly";
   user = "ratul";
-  timeZone = "UTC";
+  timeZone = "Asia/Dhaka";
   consoleKeyMap = "us";
 
   # Optional Git identity (null to skip)
@@ -16,8 +16,8 @@
   defaultTerminal = "alacritty";
 
   # Security & idle
-  fingerprintEnable = false;
-  idleEnable = false;
+  fingerprintEnable = true;
+  idleEnable = true;
 
   # Hyprland settings
   monitors = [", preferred, auto, 1"];
@@ -29,11 +29,11 @@
   hyprTouchpadEnable = true;
 
   # Opt-in applications
-  antigravityEnable = false;
-  vscodeEnable = false;
-  libreofficeEnable = false;
-  telegramEnable = false;
-  localsendEnable = false;
+  antigravityEnable = true;
+  vscodeEnable = true;
+  libreofficeEnable = true;
+  telegramEnable = true;
+  localsendEnable = true;
   obsStudioEnable = false;
 
   # AI CLIs (via llm-agents)
@@ -43,7 +43,7 @@
 
   # Services
   opensshEnable = false;
-  cloudflareWarpEnable = false;
+  cloudflareWarpEnable = true;
   omnirouteEnable = false;
   printingEnable = false;
   steamEnable = false;
@@ -53,6 +53,9 @@
   thunarEnable = false;
 
   # Flatpak
-  flatpakEnable = false;
-  flatpakPackages = [];
+  flatpakEnable = true;
+  flatpakPackages = [
+    "com.rustdesk.RustDesk"
+  ];
+
 }
