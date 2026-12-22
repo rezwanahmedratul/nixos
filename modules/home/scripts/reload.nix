@@ -19,10 +19,13 @@
       pkgs.quickshell
     ];
     text = ''
+      # Match Nix-wrapped quickshell binaries whose /proc/*/comm is truncated to ".quickshell-wra".
+      qs_pattern='(^|/)(\.)?quickshell(-wrapped)?( |$)'
+
       hypr_ok=1
       hypr_err=""
       if command -v hyprctl >/dev/null 2>&1; then
-        lua_reload='local mods = { "nixos.vars", "nixos.colors", "nixos.settings", "nixos.animations", "nixos.rules" }; for _, m in ipairs(mods) do package.loaded[m] = nil end; for _, m in ipairs(mods) do require(m) end'
+        lua_reload='_G.NIXOS_HYPR_RELOADING = true; local ok, err = pcall(function() local mods = { "nixos.vars", "nixos.colors", "nixos.settings", "nixos.animations", "nixos.rules" }; for _, m in ipairs(mods) do package.loaded[m] = nil end; for _, m in ipairs(mods) do require(m) end end); _G.NIXOS_HYPR_RELOADING = false; if not ok then error(err) end'
         if ! eval_out="$(hyprctl eval "$lua_reload" 2>&1)"; then
           hypr_ok=0
           hypr_err="Hyprland eval failed: ''${eval_out}"
@@ -33,16 +36,16 @@
       fi
 
       # Stop existing Quickshell cleanly so bars/overlays never double-spawn.
-      if pgrep -x quickshell >/dev/null 2>&1; then
-        pkill -TERM -x quickshell >/dev/null 2>&1 || true
+      if pgrep -f "$qs_pattern" >/dev/null 2>&1; then
+        pkill -TERM -f "$qs_pattern" >/dev/null 2>&1 || true
         for _ in $(seq 1 30); do
-          pgrep -x quickshell >/dev/null 2>&1 || break
+          pgrep -f "$qs_pattern" >/dev/null 2>&1 || break
           sleep 0.1
         done
-        if pgrep -x quickshell >/dev/null 2>&1; then
-          pkill -KILL -x quickshell >/dev/null 2>&1 || true
+        if pgrep -f "$qs_pattern" >/dev/null 2>&1; then
+          pkill -KILL -f "$qs_pattern" >/dev/null 2>&1 || true
           for _ in $(seq 1 10); do
-            pgrep -x quickshell >/dev/null 2>&1 || break
+            pgrep -f "$qs_pattern" >/dev/null 2>&1 || break
             sleep 0.1
           done
         fi
@@ -64,7 +67,7 @@
       if [ "$qs_ok" -eq 1 ]; then
         qs_up=0
         for _ in $(seq 1 20); do
-          if pgrep -x quickshell >/dev/null 2>&1; then
+          if pgrep -f "$qs_pattern" >/dev/null 2>&1; then
             qs_up=1
             break
           fi
@@ -93,6 +96,7 @@
           msg="$qs_err"
         fi
       fi
+      printf '%s\n' "$msg" >&2
       notify-send -u critical "Desktop Shell Reload Failed" "$msg" || true
       exit 1
     '';

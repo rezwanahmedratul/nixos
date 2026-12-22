@@ -170,33 +170,35 @@ if cfg.touchpadEnable then
     },
   })
 
-  hl.gesture({
-    fingers = 3,
-    direction = "horizontal",
-    action = "workspace",
-  })
+  if not _G.NIXOS_HYPR_RELOADING then
+    hl.gesture({
+      fingers = 3,
+      direction = "horizontal",
+      action = "workspace",
+    })
 
-  hl.gesture({
-    fingers = 3,
-    direction = "pinch",
-    action = "fullscreen",
-  })
+    hl.gesture({
+      fingers = 3,
+      direction = "pinch",
+      action = "fullscreen",
+    })
 
-  hl.gesture({
-    fingers = 4,
-    direction = "up",
-    action = function()
-      hl.dispatch(hl.dsp.exec_cmd("qs ipc call overview toggle"))
-    end,
-  })
+    hl.gesture({
+      fingers = 4,
+      direction = "up",
+      action = function()
+        hl.dispatch(hl.dsp.exec_cmd("qs ipc call overview toggle"))
+      end,
+    })
 
-  hl.gesture({
-    fingers = 4,
-    direction = "down",
-    action = function()
-      hl.dispatch(hl.dsp.exec_cmd("qs ipc call overview toggle"))
-    end,
-  })
+    hl.gesture({
+      fingers = 4,
+      direction = "down",
+      action = function()
+        hl.dispatch(hl.dsp.exec_cmd("qs ipc call overview toggle"))
+      end,
+    })
+  end
 end
 
 if cfg.isVm then
