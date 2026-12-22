@@ -48,6 +48,17 @@ QtObject {
     return focusedWorkspaceId
   }
 
+  function logicalHeightForScreen(screen, fallbackWidth) {
+    if (screen && Hyprland.monitorFor) {
+      const mon = Hyprland.monitorFor(screen)
+      if (mon && mon.height > 0) {
+        const s = (mon.scale && mon.scale > 0) ? mon.scale : 1
+        return Math.max(1, Math.round(mon.height / s))
+      }
+    }
+    return Math.max(1, Math.round((fallbackWidth || 1920) * 0.625))
+  }
+
   readonly property var focusedOutput: {
     const screens = Quickshell.screens
     if (!screens || screens.length === 0) return null

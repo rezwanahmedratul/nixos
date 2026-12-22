@@ -26,15 +26,31 @@ PanelWindow {
 
   property bool showFullDate: false
   readonly property bool useDarkFg: sampler.useDarkFg
+  readonly property bool leftUseDarkFg: sampler.leftUseDarkFg
+  readonly property bool centerUseDarkFg: sampler.centerUseDarkFg
+  readonly property bool rightUseDarkFg: sampler.rightUseDarkFg
   readonly property real topStripLuminance: sampler.topStripLuminance
 
   readonly property int activeWsId: HyprlandService.activeWorkspaceIdForScreen(barWindow.screen)
   readonly property string activeWpPath: Theme.pendingWallpaper || Theme.activeWallpaper
-  readonly property color adaptiveFg: useDarkFg ? "#141218" : "#f5f2f7"
-  readonly property color adaptiveFgMuted: useDarkFg ? "#3a3642" : "#dcd6e3"
-  readonly property color adaptiveDotIdle: useDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.32) : Qt.rgba(0.96, 0.95, 0.97, 0.35)
-  readonly property color adaptiveDivider: useDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.22) : Qt.rgba(0.96, 0.95, 0.97, 0.22)
-  readonly property color subtleHover: useDarkFg ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12)
+
+  readonly property color leftFg: leftUseDarkFg ? "#141218" : "#f5f2f7"
+  readonly property color leftFgMuted: leftUseDarkFg ? "#3a3642" : "#dcd6e3"
+  readonly property color leftDotIdle: leftUseDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.32) : Qt.rgba(0.96, 0.95, 0.97, 0.35)
+
+  readonly property color centerFg: centerUseDarkFg ? "#141218" : "#f5f2f7"
+
+  readonly property color rightFg: rightUseDarkFg ? "#141218" : "#f5f2f7"
+  readonly property color rightFgMuted: rightUseDarkFg ? "#3a3642" : "#dcd6e3"
+  readonly property color rightDivider: rightUseDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.22) : Qt.rgba(0.96, 0.95, 0.97, 0.22)
+  readonly property color rightSubtleHover: rightUseDarkFg ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12)
+
+  // Keep adaptiveFg alias for any external readers.
+  readonly property color adaptiveFg: rightFg
+  readonly property color adaptiveFgMuted: rightFgMuted
+  readonly property color adaptiveDotIdle: leftDotIdle
+  readonly property color adaptiveDivider: rightDivider
+  readonly property color subtleHover: rightSubtleHover
   readonly property bool anyRightIconVisible: SettingsService.barShowNotifications
     || SettingsService.barShowTodo
     || SettingsService.barShowWifi
@@ -85,7 +101,12 @@ PanelWindow {
     id: sampler
     wallpaperPath: barWindow.activeWpPath
     sampleWidth: barWindow.width
+    sampleHeight: HyprlandService.logicalHeightForScreen(barWindow.screen, barWindow.width)
     stripHeight: barWindow.implicitHeight
+    leftEndFrac: barWindow.width > 0 ? Math.min(0.45, Math.max(0.10, (leftGroup.x + leftGroup.width + 16) / barWindow.width)) : 0.28
+    centerStartFrac: barWindow.width > 0 ? Math.max(0.25, Math.min(0.48, (clockChip.x - 8) / barWindow.width)) : 0.36
+    centerEndFrac: barWindow.width > 0 ? Math.min(0.75, Math.max(0.52, (clockChip.x + clockChip.width + 8) / barWindow.width)) : 0.64
+    rightStartFrac: barWindow.width > 0 ? Math.max(0.55, Math.min(0.90, (rightGroup.x - 16) / barWindow.width)) : 0.68
   }
 
   SystemClock {
@@ -123,10 +144,15 @@ PanelWindow {
           anchors.centerIn: parent
           text: "\uf313"
           textFormat: Text.PlainText
-          color: barWindow.adaptiveFg
+          color: barWindow.leftFg
           font.family: Style.monoFamily
           font.pixelSize: 16
           font.weight: Font.Normal
+
+          Behavior on color {
+            enabled: Theme.animateColors
+            ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+          }
         }
 
         MouseArea {
@@ -141,9 +167,9 @@ PanelWindow {
       WorkspaceStrip {
         visible: SettingsService.barShowWorkspaces
         activeWsId: barWindow.activeWsId
-        adaptiveFg: barWindow.adaptiveFg
-        adaptiveFgMuted: barWindow.adaptiveFgMuted
-        adaptiveDotIdle: barWindow.adaptiveDotIdle
+        adaptiveFg: barWindow.leftFg
+        adaptiveFgMuted: barWindow.leftFgMuted
+        adaptiveDotIdle: barWindow.leftDotIdle
       }
     }
 
@@ -166,7 +192,7 @@ PanelWindow {
         anchors.centerIn: parent
         text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
         textFormat: Text.PlainText
-        color: barWindow.adaptiveFg
+        color: barWindow.centerFg
         font.family: Style.fontFamily
         font.pixelSize: Style.fontSizeBody
         font.weight: Font.DemiBold
@@ -408,7 +434,7 @@ PanelWindow {
         visible: SettingsService.barShowBattery
         fgColor: barWindow.adaptiveFg
         hoverBg: barWindow.subtleHover
-        useDarkFg: barWindow.useDarkFg
+        useDarkFg: barWindow.rightUseDarkFg
       }
 
       BarIconBtn {
