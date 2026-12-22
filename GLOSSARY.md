@@ -27,3 +27,11 @@ _Avoid_: Static config, Nix layer
 **Runtime Layer**:
 Mutable user-state and generated theme files stored outside the Nix store so wallpaper switches re-theme the **Desktop Shell** and applications live.
 _Avoid_: Ephemeral state, cache config
+
+**Login Screen**:
+The SilentSDDM Wayland boot and logout greeter (`modules/core/login.nix`) shown before a user session starts, distinct from the in-session **Lockscreen**.
+_Avoid_: Lockscreen, lock screen, login menu
+
+**Lockscreen**:
+The in-session `WlSessionLock` overlay provided by the **Desktop Shell** (`LockView.qml`) while a user session is active, distinct from the **Login Screen**.
+_Avoid_: Login screen, greeter, login menu

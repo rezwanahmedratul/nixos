@@ -14,11 +14,11 @@ Item {
   readonly property bool inputEnabled: LockService.lockRequested
   readonly property bool authenticatingPassword: LockService.authenticatingPassword
   readonly property bool fingerprintConfigured: LockService.fingerprintConfigured
-  readonly property int fieldWidth: 380
-  readonly property int fieldHeight: 62
-  readonly property int fieldFontSize: 16
-  readonly property int passwordDotFontSize: 20
-  readonly property int passwordDotLetterSpacing: 3
+  readonly property int fieldWidth: 280
+  readonly property int fieldHeight: 44
+  readonly property int fieldFontSize: 12
+  readonly property int passwordDotFontSize: 16
+  readonly property int passwordDotLetterSpacing: 2
   readonly property real fingerprintReserve: fingerprintConfigured ? Math.round(fingerprintIcon.implicitWidth + 14) : 0
   readonly property real passwordDotScale: dotMetrics.advanceWidth > 0
     ? Math.min(1, (passwordInput.width - 4) / dotMetrics.advanceWidth)
@@ -114,7 +114,7 @@ Item {
 
     Column {
       anchors.centerIn: parent
-      spacing: 24
+      spacing: 16
 
       Column {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -136,7 +136,7 @@ Item {
           textFormat: Text.PlainText
           color: Theme.fgSurfaceVariant
           font.family: Style.fontFamily
-          font.pixelSize: 16
+          font.pixelSize: 12
           font.weight: Font.Medium
         }
       }
@@ -146,10 +146,10 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.fieldWidth
         height: root.fieldHeight
-        radius: 31
+        radius: 22
         clip: true
         color: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.88)
-        border.width: 2
+        border.width: 1
         border.color: root.hasError ? Theme.error : Theme.primary
 
         Behavior on border.color {
@@ -162,8 +162,8 @@ Item {
           anchors.fill: parent
           anchors.topMargin: 4
           anchors.bottomMargin: 4
-          anchors.leftMargin: 22 + root.fingerprintReserve
-          anchors.rightMargin: 22 + root.fingerprintReserve
+          anchors.leftMargin: 16 + root.fingerprintReserve
+          anchors.rightMargin: 16 + root.fingerprintReserve
           verticalAlignment: TextInput.AlignVCenter
           horizontalAlignment: TextInput.AlignHCenter
           activeFocusOnPress: true
@@ -231,12 +231,12 @@ Item {
           id: fingerprintIcon
           objectName: "fingerprintIndicator"
           anchors.right: parent.right
-          anchors.rightMargin: 18
+          anchors.rightMargin: 14
           anchors.verticalCenter: parent.verticalCenter
           visible: root.fingerprintConfigured
           text: "fingerprint"
           color: LockService.fingerprintAuthenticating ? Theme.primary : Theme.fgSurfaceVariant
-          iconSize: 22
+          iconSize: 18
         }
       }
 
@@ -249,7 +249,7 @@ Item {
         textFormat: Text.PlainText
         color: Theme.fgSurfaceVariant
         font.family: Style.fontFamily
-        font.pixelSize: Style.fontSizeSm
+        font.pixelSize: 9
       }
     }
   }

@@ -27,8 +27,6 @@ in {
     idle.enable = vars.idleEnable;
     bar = topbar;
 
-    theme.sddmWallpaper = ../../wallpaper/smoky.jpg;
-
     login = {
       profileIcons.${vars.user} = ./profile.jpg;
     };

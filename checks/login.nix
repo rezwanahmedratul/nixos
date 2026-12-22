@@ -71,19 +71,31 @@ in
         theme_dir, cp = load_theme(pkg)
         assert float(val(cp, "General", "scale")) == 1.0, f"{label}: unexpected scale {val(cp, 'General', 'scale')}"
         assert val(cp, "General", "enable-animations") == exp_anim, f"{label}: expected enable-animations={exp_anim}"
-        assert val(cp, "LockScreen", "display") == "true", f"{label}: LockScreen.display must be true"
+        assert val(cp, "LockScreen", "display") == "false", f"{label}: LockScreen.display must be false for unified login screen"
+        assert val(cp, "LockScreen.Clock", "font-size") == "42", f"{label}: Clock font-size must remain 42"
+        assert val(cp, "LockScreen.Message", "display") == "false", f"{label}: LockScreen.Message.display must be false"
         assert val(cp, "LoginScreen", "background") == exp_bg, f"{label}: expected background={exp_bg}, got {val(cp, 'LoginScreen', 'background')}"
         assert val(cp, "LoginScreen", "use-background-color") == "false", f"{label}: use-background-color must be false"
         assert val(cp, "LoginScreen", "blur") == exp_blur, f"{label}: expected blur={exp_blur}"
         assert abs(float(val(cp, "LoginScreen", "brightness")) - (-0.15)) < 1e-6, f"{label}: expected brightness=-0.15, got {val(cp, 'LoginScreen', 'brightness')}"
         assert val(cp, "LoginScreen.LoginArea", "position") == "center", f"{label}: LoginArea.position must be center"
+        assert val(cp, "LoginScreen.LoginArea", "margin") == "-1", f"{label}: LoginArea.margin must be -1"
         assert val(cp, "LoginScreen.LoginArea.Avatar", "shape") == "circle", f"{label}: Avatar.shape must be circle"
+        assert val(cp, "LoginScreen.LoginArea.Avatar", "active-size") == "48", f"{label}: Avatar active-size must be 48"
+        assert val(cp, "LoginScreen.LoginArea.PasswordInput", "width") == "120", f"{label}: PasswordInput width must be 120"
+        assert val(cp, "LoginScreen.LoginArea.PasswordInput", "height") == "20", f"{label}: PasswordInput height must be 20"
         assert val(cp, "LoginScreen.MenuArea.Session", "display") == "false", f"{label}: MenuArea.Session.display must be false"
         assert val(cp, "LoginScreen.MenuArea.Power", "display") == "true", f"{label}: MenuArea.Power.display must be true"
         assert val(cp, "LoginScreen.MenuArea.Keyboard", "display") == "true", f"{label}: MenuArea.Keyboard.display must be true"
         assert val(cp, "LoginScreen.MenuArea.Layout", "display") == "true", f"{label}: MenuArea.Layout.display must be true"
         assert val(cp, "LoginScreen.LoginArea.Username", "font-family") == "RedHatDisplay", f"{label}: Username font must be RedHatDisplay"
         assert val(cp, "LoginScreen.LoginArea.PasswordInput", "font-family") == "RedHatDisplay", f"{label}: PasswordInput font must be RedHatDisplay"
+        main_qml = (theme_dir / "Main.qml").read_text(encoding="utf-8")
+        assert "file:///var/lib/nixos-login/current-wallpaper" in main_qml, f"{label}: Main.qml missing live wallpaper path"
+        assert "liveWallpaperFailed" in main_qml, f"{label}: Main.qml missing declarative wallpaper fallback"
+        assert "Qt.callLater(loginScreen.resetFocus)" in main_qml, f"{label}: Main.qml missing auto-focus"
+        login_qml = (theme_dir / "components/LoginScreen.qml").read_text(encoding="utf-8")
+        assert "id: clockHeader" in login_qml, f"{label}: LoginScreen.qml missing unified clockHeader"
         bg_file = theme_dir / "backgrounds" / exp_bg
         assert bg_file.is_file(), f"{label}: missing background file {bg_file}"
     PY
