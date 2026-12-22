@@ -40,13 +40,13 @@ in {
 
       gapsIn = lib.mkOption {
         type = lib.types.ints.unsigned;
-        default = 1;
+        default = 4;
         description = "Default Hyprland inner gap between windows (general.gaps_in).";
       };
 
       gapsOut = lib.mkOption {
         type = lib.types.ints.unsigned;
-        default = 0;
+        default = 4;
         description = "Default Hyprland outer gap to screen edges (general.gaps_out).";
       };
 

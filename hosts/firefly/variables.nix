@@ -27,8 +27,8 @@
   hyprShadowEnable = false;
   hyprAnimationsEnable = true;
   hyprTouchpadEnable = true;
-  hyprGapsIn = 4;
-  hyprGapsOut = 4;
+  hyprGapsIn = 1;
+  hyprGapsOut = 0;
   hyprBorderSize = 0;
   hyprRounding = 12;
 
