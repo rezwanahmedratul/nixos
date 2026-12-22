@@ -120,8 +120,8 @@ hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, descripti
 exec_bind("Caps_Lock", "sleep 0.05 && " .. shell_ipc("osd", "showCapsLock") .. " >/dev/null 2>&1 || true", "Caps Lock OSD", { locked = true, release = true, non_consuming = true })
 exec_bind("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Up", { locked = true, repeating = true })
 exec_bind("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Down", { locked = true, repeating = true })
-exec_bind("XF86MonBrightnessUp", "brightnessctl -c backlight -e4 -n2 set 5%+ && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Up", { locked = true, repeating = true })
-exec_bind("XF86MonBrightnessDown", "brightnessctl -c backlight -e4 -n2 set 5%- && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Down", { locked = true, repeating = true })
+exec_bind("XF86MonBrightnessUp", "brightnessctl -c backlight -n1 set 1%+ && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Up", { locked = true, repeating = true })
+exec_bind("XF86MonBrightnessDown", "brightnessctl -c backlight -n1 set 1%- && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Down", { locked = true, repeating = true })
 
 exec_bind("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Mute Toggle", { locked = true })
 exec_bind("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "Mic Mute Toggle", { locked = true })

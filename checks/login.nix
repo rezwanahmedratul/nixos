@@ -71,7 +71,7 @@ in
         theme_dir, cp = load_theme(pkg)
         assert float(val(cp, "General", "scale")) == 1.0, f"{label}: unexpected scale {val(cp, 'General', 'scale')}"
         assert val(cp, "General", "enable-animations") == exp_anim, f"{label}: expected enable-animations={exp_anim}"
-        assert val(cp, "LockScreen", "display") == "false", f"{label}: LockScreen.display must be false"
+        assert val(cp, "LockScreen", "display") == "true", f"{label}: LockScreen.display must be true"
         assert val(cp, "LoginScreen", "background") == exp_bg, f"{label}: expected background={exp_bg}, got {val(cp, 'LoginScreen', 'background')}"
         assert val(cp, "LoginScreen", "use-background-color") == "false", f"{label}: use-background-color must be false"
         assert val(cp, "LoginScreen", "blur") == exp_blur, f"{label}: expected blur={exp_blur}"

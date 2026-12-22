@@ -29,10 +29,6 @@ in {
     NIXOS_CURL_BIN = "${pkgs.curl}/bin/curl";
     NIXOS_ZENITY_BIN = "${pkgs.zenity}/bin/zenity";
     NIXOS_YDOTOOL_BIN = "${pkgs.ydotool}/bin/ydotool";
-    NIXOS_BAR_TRANSPARENT =
-      if hostCtx.shell.bar.transparent
-      then "1"
-      else "0";
     NIXOS_HYPR_BLUR =
       if hyprCfg.blur.enable
       then "1"

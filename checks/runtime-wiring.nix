@@ -6,16 +6,6 @@
   vmCfg,
 }: let
   hmUser = vmCfg.home-manager.users.${vmCfg.nixos.user};
-  hmBarTransparent =
-    (self.nixosConfigurations.vm.extendModules {
-      modules = [
-        {
-          nixos.shell.bar.transparent = true;
-        }
-      ];
-    }).config.home-manager.users.${
-      vmCfg.nixos.user
-    };
   hmAllTerminals =
     (self.nixosConfigurations.vm.extendModules {
       modules = [
@@ -30,9 +20,6 @@
       vmCfg.nixos.user
     };
 in
-  assert lib.assertMsg (!vmCfg.nixos.shell.bar.transparent) "nixos.shell.bar.transparent must default to false";
-  assert lib.assertMsg (hmUser.home.sessionVariables.NIXOS_BAR_TRANSPARENT == "0") "NIXOS_BAR_TRANSPARENT must default to 0";
-  assert lib.assertMsg (hmBarTransparent.home.sessionVariables.NIXOS_BAR_TRANSPARENT == "1") "NIXOS_BAR_TRANSPARENT must be 1 when nixos.shell.bar.transparent = true";
     pkgs.runCommand "runtime-wiring" {
       nativeBuildInputs = [
         pkgsWithOverlay.nixos-theme

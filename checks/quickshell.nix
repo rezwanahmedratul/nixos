@@ -225,51 +225,13 @@ in
         test "$(qs_ipc controlCenter toggle)" = "true"
         test "$(qs_ipc controlCenter toggle)" = "false"
 
-        # Exercise BarService IPC & state.json persistence (preserving theme keys)
+        # Verify BarService IPC reports always-transparent top bar
         STATE_JSON="$XDG_STATE_HOME/nixos-desktop/state.json"
         bar_status="$(qs_ipc bar status)"
-        printf '%s\n' "$bar_status" | jq -e \
-          --arg state_path "$STATE_JSON" '
-          .transparent == false
-          and .declarativeDefault == false
-          and .hasOverride == false
-          and .statePath == $state_path
+        printf '%s\n' "$bar_status" | jq -e '
+          .transparent == true
+          and .alwaysTransparent == true
         ' >/dev/null || { echo "FAIL initial bar_status=$bar_status" >&2; exit 1; }
-
-        test "$(qs_ipc bar toggleTransparent)" = "true"
-        qs_ipc bar status | jq -e '.transparent == true and .hasOverride == true' >/dev/null
-        persisted=0
-        for _ in $(seq 1 40); do
-          if jq -e '.barTransparent == true and has("wallpaper") and has("mode") and has("scheme")' "$STATE_JSON" >/dev/null 2>&1; then
-            persisted=1
-            break
-          fi
-          sleep 0.1
-        done
-        test "$persisted" -eq 1 || { echo "FAIL state.json after toggleTransparent: $(cat "$STATE_JSON")" >&2; exit 1; }
-
-        test "$(qs_ipc bar setTransparent false)" = "false"
-        qs_ipc bar status | jq -e '.transparent == false and .hasOverride == true' >/dev/null
-        persisted=0
-        for _ in $(seq 1 40); do
-          if jq -e '.barTransparent == false and has("wallpaper") and has("mode") and has("scheme")' "$STATE_JSON" >/dev/null 2>&1; then
-            persisted=1
-            break
-          fi
-          sleep 0.1
-        done
-        test "$persisted" -eq 1 || { echo "FAIL state.json after setTransparent false: $(cat "$STATE_JSON")" >&2; exit 1; }
-
-        test "$(qs_ipc bar setTransparent true)" = "true"
-        persisted=0
-        for _ in $(seq 1 40); do
-          if jq -e '.barTransparent == true' "$STATE_JSON" >/dev/null 2>&1; then
-            persisted=1
-            break
-          fi
-          sleep 0.1
-        done
-        test "$persisted" -eq 1 || { echo "FAIL state.json after setTransparent true: $(cat "$STATE_JSON")" >&2; exit 1; }
         test "$(qs_ipc notifications toggle)" = "true"
         test "$(qs_ipc notifications toggleDnd)" = "true"
         test "$(qs_ipc notifications toggleDnd)" = "false"
@@ -570,18 +532,15 @@ in
           .activeWallpaper == $wp and .reloadCount >= 3
         ' >/dev/null || { echo "FAIL next_status=$next_status expected_next_wp=$expected_next_wp" >&2; exit 1; }
 
-        # Verify nixos-theme runs preserved barTransparent in state.json
-        jq -e '.barTransparent == true' "$STATE_JSON" >/dev/null || { echo "FAIL nixos-theme clobbered barTransparent: $(cat "$STATE_JSON")" >&2; exit 1; }
-        qs_ipc bar status | jq -e '.transparent == true and .hasOverride == true' >/dev/null
-
-        # Exercise Settings, Weather, and OSK IPC handlers (including reset restoring declarative bar default)
-        qs_ipc settings status | jq -e '.borderSize == 0 and .rounding == 12 and .gapsIn == 4 and .gapsOut == 4 and .open == false' >/dev/null
+        # Exercise Settings, Weather, and OSK IPC handlers (bar remains always transparent; clock defaults to 12h)
+        qs_ipc settings status | jq -e '.borderSize == 0 and .rounding == 12 and .gapsIn == 4 and .gapsOut == 4 and .barClock24h == false and .open == false' >/dev/null
         test "$(qs_ipc settings toggle)" = "true"
         test "$(qs_ipc settings set rounding 16)" = "ok"
-        qs_ipc settings status | jq -e '.rounding == 16 and .hasOverrides == true' >/dev/null
+        test "$(qs_ipc settings set barClock24h true)" = "ok"
+        qs_ipc settings status | jq -e '.rounding == 16 and .barClock24h == true and .hasOverrides == true' >/dev/null
         test "$(qs_ipc settings reset)" = "ok"
-        qs_ipc settings status | jq -e '.rounding == 12 and .hasOverrides == false' >/dev/null
-        qs_ipc bar status | jq -e '.transparent == false' >/dev/null
+        qs_ipc settings status | jq -e '.rounding == 12 and .barClock24h == false and .hasOverrides == false' >/dev/null
+        qs_ipc bar status | jq -e '.transparent == true' >/dev/null
         test "$(qs_ipc settings close)" = "false"
         test "$(qs_ipc weather toggle)" = "true"
         test "$(qs_ipc weather close)" = "false"
@@ -763,10 +722,10 @@ in
             QT_QPA_PLATFORM=offscreen \
             "${quickshellPkg}/bin/qs" ipc -p "${shellRoot}/shell.qml" call bar status
         )"
+        # 6. Verify BarService remains always-transparent regardless of state.json
         printf '%s\n' "$seeded_bar_status" | jq -e '
           .transparent == true
-          and .declarativeDefault == true
-          and .hasOverride == false
+          and .alwaysTransparent == true
         ' >/dev/null || { echo "FAIL seeded_bar_status=$seeded_bar_status" >&2; exit 1; }
 
         # 7. Verify LauncherService clipboard text + image preview decoding, prune, delete, and wipe with mock cliphist

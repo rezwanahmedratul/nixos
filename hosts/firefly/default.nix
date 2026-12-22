@@ -25,6 +25,12 @@ in {
     security.fingerprint.enable = vars.fingerprintEnable;
     idle.enable = vars.idleEnable;
 
+    theme.sddmWallpaper = ../../wallpaper/smoky.jpg;
+
+    login = {
+      profileIcons.${vars.user} = ./profile.jpg;
+    };
+
     hyprland = {
       monitors = vars.monitors;
       keyboardLayout = vars.keyboardLayout;

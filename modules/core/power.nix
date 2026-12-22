@@ -19,6 +19,8 @@ in {
   };
 
   config.services = {
+    upower.enable = true;
+
     power-profiles-daemon.enable = backend == "ppd";
 
     tlp = {

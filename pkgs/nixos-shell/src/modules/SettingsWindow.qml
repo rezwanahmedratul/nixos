@@ -581,10 +581,10 @@ FloatingWindow {
 
           SectionCard {
             SettingToggleRow {
-              title: "Transparent bar"
-              subtitle: "Hide the flat top bar surface background"
-              checked: BarService.transparent
-              onToggled: function(on) { BarService.setTransparent(on) }
+              title: "24-hour clock"
+              subtitle: "Display time in 24-hour format instead of 12-hour AM/PM"
+              checked: SettingsService.barClock24h
+              onToggled: function(on) { SettingsService.setValue("barClock24h", on) }
             }
 
             SettingToggleRow {

@@ -24,27 +24,93 @@ PanelWindow {
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
   property bool showFullDate: false
+  property bool useDarkFg: !Theme.isDarkMode
+  property real topStripLuminance: Theme.isDarkMode ? 0.15 : 0.85
+
   readonly property int activeWsId: HyprlandService.activeWorkspaceIdForScreen(barWindow.screen)
-  readonly property color stripColor: BarService.transparent
-    ? Qt.rgba(0, 0, 0, 0)
-    : Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.92)
-  readonly property color subtleHover: Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.08)
+  readonly property string activeWpPath: Theme.pendingWallpaper || Theme.activeWallpaper
+  readonly property color adaptiveFg: useDarkFg ? "#141218" : "#f5f2f7"
+  readonly property color adaptiveFgMuted: useDarkFg ? "#3a3642" : "#dcd6e3"
+  readonly property color adaptiveDotIdle: useDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.32) : Qt.rgba(0.96, 0.95, 0.97, 0.35)
+  readonly property color subtleHover: useDarkFg ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12)
+  readonly property string clockFormat: barWindow.showFullDate
+    ? (SettingsService.barClock24h ? "yyyy-MM-dd  HH:mm" : "yyyy-MM-dd  h:mm AP")
+    : (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
+
+  function wpFileUrl(path) {
+    const raw = String(path || "").trim()
+    if (!raw) return ""
+    if (raw.indexOf("file://") === 0) return raw
+    return "file://" + raw.split("/").map(function(seg) { return encodeURIComponent(seg) }).join("/")
+  }
+
+  function updateContrastFromWallpaper() {
+    const url = wpFileUrl(activeWpPath)
+    if (!url) {
+      useDarkFg = !Theme.isDarkMode
+      return
+    }
+    if (samplerCanvas._loadedUrl === url) {
+      samplerCanvas.requestPaint()
+      return
+    }
+    if (samplerCanvas._loadedUrl) {
+      samplerCanvas.unloadImage(samplerCanvas._loadedUrl)
+    }
+    samplerCanvas._loadedUrl = url
+    samplerCanvas.loadImage(url)
+  }
+
+  onActiveWpPathChanged: updateContrastFromWallpaper()
+  onWidthChanged: if (samplerCanvas._loadedUrl) samplerCanvas.requestPaint()
+  Component.onCompleted: updateContrastFromWallpaper()
+
+  // Sample only the top strip behind the bar (matching PreserveAspectCrop geometry)
+  Canvas {
+    id: samplerCanvas
+    visible: false
+    width: 48
+    height: 6
+    renderStrategy: Canvas.Cooperative
+
+    property string _loadedUrl: ""
+
+    onImageLoaded: requestPaint()
+
+    onPaint: {
+      if (!_loadedUrl || !isImageLoaded(_loadedUrl)) return
+      const ctx = getContext("2d")
+      ctx.clearRect(0, 0, width, height)
+
+      // Match the crop rectangle of PreserveAspectCrop at the top edge of the screen
+      const scrW = Math.max(1, barWindow.width || 1920)
+      const scrH = Math.max(1, Math.round(scrW * 0.625))
+      const barFrac = Math.max(0.02, Math.min(0.15, barWindow.implicitHeight / scrH))
+
+      ctx.drawImage(_loadedUrl, 0, 0, width, height / barFrac)
+
+      try {
+        const imgData = ctx.getImageData(0, 0, width, height).data
+        let sum = 0
+        const count = width * height
+        for (let i = 0; i < imgData.length; i += 4) {
+          const r = imgData[i] / 255.0
+          const g = imgData[i + 1] / 255.0
+          const b = imgData[i + 2] / 255.0
+          sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const lum = count > 0 ? (sum / count) : 0.2
+        barWindow.topStripLuminance = lum
+        barWindow.useDarkFg = lum > 0.56
+      } catch (e) {
+        barWindow.useDarkFg = !Theme.isDarkMode
+      }
+    }
+  }
 
   SystemClock {
     id: sysClock
     precision: SystemClock.Minutes
-  }
-
-  // Flat edge-to-edge Android/Material 3 surface (zero borders, zero curved corners)
-  Rectangle {
-    id: barStrip
-    anchors.fill: parent
-    color: barWindow.stripColor
-
-    Behavior on color {
-      enabled: Theme.animateColors
-      ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-    }
   }
 
   Item {
@@ -100,8 +166,8 @@ PanelWindow {
               color: focused
                 ? Theme.primary
                 : (wsArea.containsMouse
-                  ? Theme.fgSurfaceVariant
-                  : (occupied ? Theme.fgSurfaceVariant : Qt.rgba(Theme.fgSurfaceVariant.r, Theme.fgSurfaceVariant.g, Theme.fgSurfaceVariant.b, 0.35)))
+                  ? barWindow.adaptiveFg
+                  : (occupied ? barWindow.adaptiveFgMuted : barWindow.adaptiveDotIdle))
 
               Behavior on width {
                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -144,10 +210,15 @@ PanelWindow {
         text: HyprlandService.activeTitle
         textFormat: Text.PlainText
         elide: Text.ElideRight
-        color: Theme.fgSurfaceVariant
+        color: barWindow.adaptiveFgMuted
         font.family: Style.fontFamily
         font.pixelSize: Style.fontSizeBody
         font.weight: Font.Medium
+
+        Behavior on color {
+          enabled: Theme.animateColors
+          ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+        }
       }
     }
 
@@ -172,12 +243,17 @@ PanelWindow {
         Text {
           id: clockText
           anchors.centerIn: parent
-          text: Qt.formatDateTime(sysClock.date, barWindow.showFullDate ? "yyyy-MM-dd  HH:mm" : "ddd, MMM d  ·  HH:mm")
+          text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
           textFormat: Text.PlainText
-          color: Theme.fgSurface
+          color: barWindow.adaptiveFg
           font.family: Style.fontFamily
           font.pixelSize: Style.fontSizeBody
           font.weight: Font.DemiBold
+
+          Behavior on color {
+            enabled: Theme.animateColors
+            ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+          }
         }
 
         MouseArea {
@@ -227,10 +303,15 @@ PanelWindow {
             text: MediaService.title
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: ShellState.mediaControlsOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
+            color: ShellState.mediaControlsOpen ? Theme.fgPrimaryContainer : barWindow.adaptiveFg
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeSm
             font.weight: Font.Medium
+
+            Behavior on color {
+              enabled: Theme.animateColors
+              ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+            }
           }
         }
 
@@ -253,7 +334,7 @@ PanelWindow {
       }
     }
 
-    // Right: Weather + Tray + System Status (Android clean icon row) + Quick Settings
+    // Right: Weather + Tray + System Status (with Battery) + Power Menu button
     Row {
       id: rightGroup
       anchors.right: parent.right
@@ -268,6 +349,8 @@ PanelWindow {
         iconText: WeatherService.iconName
         labelText: WeatherService.hasData ? WeatherService.tempLabel : "--"
         maxLabelWidth: 64
+        contentColor: active ? Theme.fgPrimaryContainer : barWindow.adaptiveFg
+        hoverColor: active ? Qt.lighter(Theme.primaryContainer, 1.1) : barWindow.subtleHover
         onClicked: function(button) {
           if (button === Qt.RightButton) WeatherService.refresh()
           else ShellState.toggleWeather()
@@ -316,7 +399,7 @@ PanelWindow {
               source: trayImg
               visible: trayDelegate.isSymbolic
               colorization: 1.0
-              colorizationColor: Theme.fgSurface
+              colorizationColor: barWindow.adaptiveFg
             }
 
             MouseArea {
@@ -360,7 +443,7 @@ PanelWindow {
 
           readonly property color iconCol: (ShellState.controlCenterOpen || ShellState.notificationsOpen)
             ? Theme.fgPrimaryContainer
-            : Theme.fgSurface
+            : barWindow.adaptiveFg
 
           MaterialSymbol {
             visible: NotificationService.historyCount > 0 || ShellState.dndEnabled
@@ -423,6 +506,37 @@ PanelWindow {
             if (wheel.angleDelta.y > 0) SystemStatusService.adjustVolume(0.05)
             else if (wheel.angleDelta.y < 0) SystemStatusService.adjustVolume(-0.05)
           }
+        }
+      }
+
+      // Dedicated Power Menu button (opens fullscreen SessionScreen)
+      Rectangle {
+        id: powerBtn
+        anchors.verticalCenter: parent.verticalCenter
+        width: Style.barHeight - 10
+        height: Style.barHeight - 10
+        radius: height / 2
+        color: ShellState.sessionOpen
+          ? Theme.errorContainer
+          : (powerArea.containsMouse ? barWindow.subtleHover : "transparent")
+
+        Behavior on color {
+          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+        }
+
+        MaterialSymbol {
+          anchors.centerIn: parent
+          text: "power_settings_new"
+          iconSize: 16
+          color: ShellState.sessionOpen ? Theme.fgErrorContainer : barWindow.adaptiveFg
+        }
+
+        MouseArea {
+          id: powerArea
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: ShellState.toggleSession()
         }
       }
     }

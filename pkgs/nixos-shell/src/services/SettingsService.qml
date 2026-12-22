@@ -18,6 +18,7 @@ QtObject {
   readonly property int defaultBarHeight: 38
   readonly property bool defaultBarShowActiveApp: true
   readonly property bool defaultBarShowWeather: true
+  readonly property bool defaultBarClock24h: false
   readonly property int defaultGapsIn: 4
   readonly property int defaultGapsOut: 4
   readonly property int defaultBorderSize: 0
@@ -34,6 +35,7 @@ QtObject {
   property int barHeight: defaultBarHeight
   property bool barShowActiveApp: defaultBarShowActiveApp
   property bool barShowWeather: defaultBarShowWeather
+  property bool barClock24h: defaultBarClock24h
   property int gapsIn: defaultGapsIn
   property int gapsOut: defaultGapsOut
   property int borderSize: defaultBorderSize
@@ -65,6 +67,7 @@ QtObject {
       barHeight: root.barHeight,
       barShowActiveApp: root.barShowActiveApp,
       barShowWeather: root.barShowWeather,
+      barClock24h: root.barClock24h,
       gapsIn: root.gapsIn,
       gapsOut: root.gapsOut,
       borderSize: root.borderSize,
@@ -93,6 +96,7 @@ QtObject {
       if (d.barHeight !== undefined) barHeight = clampInt(d.barHeight, 28, 56, defaultBarHeight)
       if (typeof d.barShowActiveApp === "boolean") barShowActiveApp = d.barShowActiveApp
       if (typeof d.barShowWeather === "boolean") barShowWeather = d.barShowWeather
+      if (typeof d.barClock24h === "boolean") barClock24h = d.barClock24h
       if (d.gapsIn !== undefined) gapsIn = clampInt(d.gapsIn, 0, 32, defaultGapsIn)
       if (d.gapsOut !== undefined) gapsOut = clampInt(d.gapsOut, 0, 48, defaultGapsOut)
       if (d.borderSize !== undefined) borderSize = clampInt(d.borderSize, 0, 8, defaultBorderSize)
@@ -116,6 +120,7 @@ QtObject {
       case "barHeight": barHeight = clampInt(value, 28, 56, barHeight); break
       case "barShowActiveApp": barShowActiveApp = !!value; break
       case "barShowWeather": barShowWeather = !!value; break
+      case "barClock24h": barClock24h = !!value; break
       case "gapsIn": gapsIn = clampInt(value, 0, 32, gapsIn); break
       case "gapsOut": gapsOut = clampInt(value, 0, 48, gapsOut); break
       case "borderSize": borderSize = clampInt(value, 0, 8, borderSize); break
@@ -139,6 +144,7 @@ QtObject {
     barHeight = defaultBarHeight
     barShowActiveApp = defaultBarShowActiveApp
     barShowWeather = defaultBarShowWeather
+    barClock24h = defaultBarClock24h
     gapsIn = defaultGapsIn
     gapsOut = defaultGapsOut
     borderSize = defaultBorderSize
@@ -151,7 +157,6 @@ QtObject {
     weatherIntervalMin = defaultWeatherIntervalMin
     oskPinned = defaultOskPinned
     hasOverrides = false
-    BarService.setTransparent(BarService.declarativeDefault)
     _persist(true)
     settingsChanged()
     return true

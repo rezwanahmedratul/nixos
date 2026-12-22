@@ -68,11 +68,14 @@ Column {
 
     QuickTile {
       width: root.tileWidth
-      iconText: BarService.transparent ? "blur_on" : "web_asset"
-      titleText: "Transparent Bar"
-      subtitleText: BarService.transparent ? "Overlay strip" : "Solid strip"
-      active: BarService.transparent
-      onClicked: BarService.toggleTransparent()
+      iconText: "shortcut"
+      titleText: "Keybindings"
+      subtitleText: "Search shortcuts"
+      active: ShellState.keybindsOpen
+      onClicked: {
+        ShellState.closeTransientPopups("")
+        ShellState.keybindsOpen = true
+      }
     }
 
     QuickTile {

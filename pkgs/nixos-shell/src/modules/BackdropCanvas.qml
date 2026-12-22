@@ -133,7 +133,7 @@ PanelWindow {
     }
     function onPaletteStaged() {
       if (root._waitingForSync) root._tryStartTransition()
-      else if (!root.transitioning) Theme.commitPendingPalette()
+      else Theme.commitPendingPalette()
     }
     function onRunningThemeChanged() {
       if (!Theme.runningTheme) root._tryStartTransition()
@@ -153,6 +153,7 @@ PanelWindow {
       root.incomingWallpaper = ""
       root.oldWallpaper = ""
       root.transitioning = false
+      Theme.commitPendingPalette()
     }
   }
 

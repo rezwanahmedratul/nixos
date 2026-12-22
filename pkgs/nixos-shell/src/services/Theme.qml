@@ -352,13 +352,16 @@ QtObject {
     }
 
     if (syncMode === "immediate" || activeBackdrops === 0 || !activeWallpaper) {
+      commitFallbackTimer.stop()
       commitPendingPalette()
     } else {
       paletteStaged()
+      commitFallbackTimer.restart()
     }
   }
 
   function commitPendingPalette() {
+    commitFallbackTimer.stop()
     if (!_pendingPalette) return
     const p = _pendingPalette
     _pendingPalette = null
@@ -369,6 +372,17 @@ QtObject {
     else if (pendingWallpaper) activeWallpaper = pendingWallpaper
 
     paletteCommitted()
+  }
+
+  readonly property Timer _commitFallbackTimer: Timer {
+    id: commitFallbackTimer
+    interval: 600
+    repeat: false
+    onTriggered: {
+      if (root.hasPendingPalette) {
+        root.commitPendingPalette()
+      }
+    }
   }
 
   readonly property Process _themeProc: Process {
