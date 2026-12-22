@@ -46,6 +46,7 @@ exec_bind(mod .. " + CTRL + I", shell_ipc("idle", "toggleStayAwake"), "Stay Awak
 exec_bind(mod .. " + CTRL + K", shell_ipc("keybinds", "toggle"), "Keybindings Cheatsheet")
 
 -- Power / Session actions
+exec_bind(mod .. " + ALT + 0", "nixos-reload-shell", "Reload Desktop Shell & Hyprland")
 exec_bind(mod .. " + ALT + P", "systemctl poweroff", "Power Off")
 exec_bind(mod .. " + ALT + R", "systemctl reboot", "Reboot")
 
