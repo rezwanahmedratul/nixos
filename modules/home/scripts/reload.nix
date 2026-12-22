@@ -17,10 +17,15 @@
       pkgs.libnotify
       pkgs.procps
       pkgs.quickshell
+      pkgs.systemd
     ];
     text = ''
       # Match Nix-wrapped quickshell binaries whose /proc/*/comm is truncated to ".quickshell-wra".
       qs_pattern='(^|/)(\.)?quickshell(-wrapped)?( |$)'
+
+      qs_running() {
+        ps -eo stat=,args= | awk -v pat="$qs_pattern" '$1 !~ /^Z/ && $0 ~ pat { found=1 } END { exit !found }'
+      }
 
       hypr_ok=1
       hypr_err=""
@@ -36,16 +41,16 @@
       fi
 
       # Stop existing Quickshell cleanly so bars/overlays never double-spawn.
-      if pgrep -f "$qs_pattern" >/dev/null 2>&1; then
+      if qs_running; then
         pkill -TERM -f "$qs_pattern" >/dev/null 2>&1 || true
         for _ in $(seq 1 30); do
-          pgrep -f "$qs_pattern" >/dev/null 2>&1 || break
+          qs_running || break
           sleep 0.1
         done
-        if pgrep -f "$qs_pattern" >/dev/null 2>&1; then
+        if qs_running; then
           pkill -KILL -f "$qs_pattern" >/dev/null 2>&1 || true
           for _ in $(seq 1 10); do
-            pgrep -f "$qs_pattern" >/dev/null 2>&1 || break
+            qs_running || break
             sleep 0.1
           done
         fi
@@ -64,18 +69,25 @@
         qs_err="Quickshell shell.qml not found"
       fi
 
+      notif_ready=0
       if [ "$qs_ok" -eq 1 ]; then
         qs_up=0
         for _ in $(seq 1 20); do
-          if pgrep -f "$qs_pattern" >/dev/null 2>&1; then
+          if qs_running; then
             qs_up=1
             break
           fi
           sleep 0.1
         done
         if [ "$qs_up" -eq 1 ]; then
-          # Give the restarted shell a brief moment to claim the notification bus.
-          sleep 0.5
+          # Wait up to 5s for Quickshell to claim org.freedesktop.Notifications on D-Bus.
+          for _ in $(seq 1 50); do
+            if busctl --user status org.freedesktop.Notifications >/dev/null 2>&1; then
+              notif_ready=1
+              break
+            fi
+            sleep 0.1
+          done
         else
           qs_ok=0
           qs_err="Quickshell failed to stay running"
@@ -83,7 +95,9 @@
       fi
 
       if [ "$hypr_ok" -eq 1 ] && [ "$qs_ok" -eq 1 ]; then
-        notify-send "Desktop Shell" "Reloaded Hyprland config and restarted Quickshell" || true
+        if [ "$notif_ready" -eq 1 ]; then
+          notify-send "Desktop Shell" "Reloaded Hyprland config and restarted Quickshell" 2>/dev/null || true
+        fi
         exit 0
       fi
 
@@ -97,7 +111,9 @@
         fi
       fi
       printf '%s\n' "$msg" >&2
-      notify-send -u critical "Desktop Shell Reload Failed" "$msg" || true
+      if [ "$notif_ready" -eq 1 ]; then
+        notify-send -u critical "Desktop Shell Reload Failed" "$msg" 2>/dev/null || true
+      fi
       exit 1
     '';
   };
