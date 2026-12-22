@@ -26,6 +26,15 @@ FlyoutMenu {
       font.weight: Font.DemiBold
     }
 
+    IconButton {
+      visible: NotificationService.historyCount > 0
+      iconText: "clear_all"
+      iconPixelSize: 16
+      horizontalPadding: 6
+      baseColor: "transparent"
+      onClicked: NotificationService.clearHistory()
+    }
+
     Text {
       text: ShellState.dndEnabled ? "󰂛" : "󰂚"
       textFormat: Text.PlainText

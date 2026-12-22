@@ -4,67 +4,21 @@ import QtQuick.Layouts
 import "../../components"
 import "../../services"
 
-Rectangle {
-  implicitHeight: notifCol.implicitHeight + Style.spacingMd * 2
-  radius: Style.roundingLg
-  color: Theme.surfaceContainerLow
-  border.width: 0
+Item {
+  implicitHeight: notifCol.implicitHeight
 
   Column {
     id: notifCol
-    anchors.fill: parent
-    anchors.margins: Style.spacingMd
-    spacing: Style.spacingSm
-
-    RowLayout {
-      width: parent.width
-      spacing: Style.spacingSm
-
-      Text {
-        text: "Notifications"
-        textFormat: Text.PlainText
-        color: Theme.fgSurface
-        font.family: Style.fontFamily
-        font.pixelSize: Style.fontSizeBody
-        font.weight: Font.DemiBold
-      }
-
-      Rectangle {
-        visible: NotificationService.historyCount > 0
-        Layout.preferredWidth: Math.max(20, countTxt.implicitWidth + 10)
-        Layout.preferredHeight: 18
-        radius: 9
-        color: Theme.primary
-
-        Text {
-          id: countTxt
-          anchors.centerIn: parent
-          text: String(NotificationService.historyCount)
-          textFormat: Text.PlainText
-          color: Theme.fgPrimary
-          font.family: Style.monoFamily
-          font.pixelSize: 10
-          font.weight: Font.Bold
-        }
-      }
-
-      Item { Layout.fillWidth: true }
-
-      IconButton {
-        visible: NotificationService.historyCount > 0
-        iconText: "clear_all"
-        horizontalPadding: 6
-        onClicked: NotificationService.clearHistory()
-      }
-    }
+    width: parent.width
+    spacing: 6
 
     Text {
       visible: NotificationService.historyCount === 0
       width: parent.width
       horizontalAlignment: Text.AlignHCenter
-      topPadding: Style.spacingSm
-      bottomPadding: Style.spacingSm
-      text: ShellState.dndEnabled ? "DND" : "—"
+      topPadding: Style.spacingMd
+      bottomPadding: Style.spacingMd
+      text: ShellState.dndEnabled ? "Silenced" : "No notifications"
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily
@@ -86,57 +40,59 @@ Rectangle {
         required property string actionsJson
 
         width: notifCol.width
-        implicitHeight: histCardCol.implicitHeight + Style.spacingSm * 2
+        implicitHeight: histCardCol.implicitHeight + 18
         radius: Style.roundingMd
-        color: Theme.surfaceContainer
+        color: Theme.surfaceContainerLow
         border.width: 0
 
         Column {
           id: histCardCol
           anchors.fill: parent
-          anchors.margins: Style.spacingSm
-          spacing: 4
+          anchors.leftMargin: 12
+          anchors.rightMargin: 8
+          anchors.topMargin: 9
+          anchors.bottomMargin: 9
+          spacing: 3
 
           RowLayout {
             width: parent.width
-            spacing: Style.spacingXs
+            spacing: 6
 
             Text {
               Layout.fillWidth: true
-              text: histCard.appName + " · " + histCard.timeLabel
+              text: histCard.summary !== "" ? histCard.summary : histCard.appName
               textFormat: Text.PlainText
               elide: Text.ElideRight
-              color: histCard.urgency === 2 ? Theme.error : Theme.primary
+              color: histCard.urgency === 2 ? Theme.error : Theme.fgSurface
+              font.family: Style.fontFamily
+              font.pixelSize: Style.fontSizeBody
+              font.weight: Font.DemiBold
+            }
+
+            Text {
+              visible: histCard.timeLabel !== ""
+              text: histCard.timeLabel
+              textFormat: Text.PlainText
+              color: Theme.fgSurfaceVariant
               font.family: Style.fontFamily
               font.pixelSize: 10
-              font.weight: Font.DemiBold
+              opacity: 0.75
             }
 
             IconButton {
               iconText: "close"
-              iconPixelSize: 12
-              horizontalPadding: 4
+              iconPixelSize: 13
+              horizontalPadding: 3
+              baseColor: "transparent"
+              contentColor: Theme.fgSurfaceVariant
               onClicked: NotificationService.dismissHistoryItem(histCard.notifId)
             }
           }
 
           Text {
-            visible: histCard.summary !== ""
-            width: parent.width
-            text: histCard.summary
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            color: Theme.fgSurface
-            font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeBody
-            font.weight: Font.DemiBold
-          }
-
-          Text {
             visible: histCard.body !== ""
             width: parent.width
+            rightPadding: 20
             text: histCard.body
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
@@ -150,6 +106,7 @@ Rectangle {
           Row {
             readonly property var parsedActions: NotificationService.parseActions(histCard.actionsJson)
             visible: parsedActions.length > 0
+            topPadding: 4
             spacing: Style.spacingXs
 
             Repeater {
