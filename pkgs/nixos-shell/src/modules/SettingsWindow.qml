@@ -822,16 +822,6 @@ FloatingWindow {
             Text { text: "Geometry (applies live)"; textFormat: Text.PlainText; color: Theme.primary; font.family: Style.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
 
             SettingStepperRow {
-              title: "Window border size"
-              subtitle: "0 for completely borderless windows"
-              value: SettingsService.borderSize
-              minValue: 0
-              maxValue: 8
-              unit: "px"
-              onValueEdited: function(v) { SettingsService.setValue("borderSize", v) }
-            }
-
-            SettingStepperRow {
               title: "Window rounding"
               subtitle: "Corner radius for application windows"
               value: SettingsService.rounding
@@ -840,26 +830,6 @@ FloatingWindow {
               step: 2
               unit: "px"
               onValueEdited: function(v) { SettingsService.setValue("rounding", v) }
-            }
-
-            SettingStepperRow {
-              title: "Inner gaps"
-              subtitle: "Space between tiled windows"
-              value: SettingsService.gapsIn
-              minValue: 0
-              maxValue: 32
-              unit: "px"
-              onValueEdited: function(v) { SettingsService.setValue("gapsIn", v) }
-            }
-
-            SettingStepperRow {
-              title: "Outer gaps"
-              subtitle: "Space between windows and screen edges"
-              value: SettingsService.gapsOut
-              minValue: 0
-              maxValue: 48
-              unit: "px"
-              onValueEdited: function(v) { SettingsService.setValue("gapsOut", v) }
             }
           }
 

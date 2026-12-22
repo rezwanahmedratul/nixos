@@ -253,7 +253,6 @@ QtObject {
 
   function _hyprLuaSnippet() {
     return "hl.config({"
-      + "general={gaps_in=" + root.gapsIn + ",gaps_out=" + root.gapsOut + ",border_size=" + root.borderSize + "},"
       + "decoration={rounding=" + root.rounding
       + ",blur={enabled=" + (root.blurEnabled ? "true" : "false") + "}"
       + ",shadow={enabled=" + (root.shadowEnabled ? "true" : "false") + "}},"
@@ -263,9 +262,6 @@ QtObject {
 
   function _hyprOverrideFileContent() {
     return "return {\n"
-      + "  gaps_in = " + root.gapsIn + ",\n"
-      + "  gaps_out = " + root.gapsOut + ",\n"
-      + "  border_size = " + root.borderSize + ",\n"
       + "  rounding = " + root.rounding + ",\n"
       + "  blur_enabled = " + (root.blurEnabled ? "true" : "false") + ",\n"
       + "  shadow_enabled = " + (root.shadowEnabled ? "true" : "false") + ",\n"
