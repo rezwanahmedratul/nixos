@@ -21,7 +21,7 @@ Previously, `TopBar.qml`, `QuickTogglesGrid.qml`, `WifiSection.qml`, `WifiMenu.q
 4. **Canonical glyph mapping & API cleanup**:
    - Remove the `nerdIcon` branch from `BarIconBtn.qml` and `QuickTile.qml`, and replace `wifiNerdGlyph` / `networkNerdGlyph` with `wifiIcon` / `networkIcon` in `NetworkHelpers.js` and `NetworkService.qml`.
    - **Notifications**: `notifications` / `notifications_off`
-   - **Network**: `lan` (ethernet), `wifi_off` (disconnected/off), and 5 signal levels (`signal_wifi_0_bar`, `network_wifi_1_bar`, `network_wifi_2_bar`, `network_wifi_3_bar`, `signal_wifi_4_bar`)
+   - **Network**: `lan` (ethernet), `signal_wifi_off` (disconnected/off), and 5 signal levels (`signal_wifi_0_bar`, `network_wifi_1_bar`, `network_wifi_2_bar`, `network_wifi_3_bar`, `signal_wifi_4_bar`)
    - **Wi-Fi security**: `lock`
    - **Bluetooth**: `bluetooth_disabled`, `bluetooth`, `bluetooth_connected`
    - **Audio**: `volume_off`, `headphones`, `volume_mute` (1–33%), `volume_down` (34–66%), `volume_up` (67–100%)

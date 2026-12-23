@@ -72,7 +72,7 @@ QtObject {
     if (wifiConnected) {
       return NetHelpers.wifiIcon(connectedWifi ? connectedWifi.signalStrength : 1.0)
     }
-    return "wifi_off"
+    return "signal_wifi_off"
   }
 
   function resetNetworkTelemetry() {
