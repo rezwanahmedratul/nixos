@@ -16,7 +16,17 @@ QtObject {
   readonly property string barShape: StyleConfig.lucidBarShape
   readonly property string barPosition: StyleConfig.lucidBarPosition
   readonly property bool barIsBottom: StyleConfig.isLucid && barPosition === "bottom"
-  readonly property int barEdgeMargin: (StyleConfig.isLucid && barShape === "islands") ? 6 : 0
+  readonly property int barTopMargin: (StyleConfig.isLucid && barShape === "islands") ? StyleConfig.lucidBarTopMargin : 0
+  readonly property int barSideMargin: StyleConfig.isLucid ? StyleConfig.lucidBarSideMargin : 0
+  readonly property int barSpacing: StyleConfig.isLucid ? StyleConfig.lucidBarSpacing : 0
+  readonly property int barNotchFlare: StyleConfig.isLucid ? StyleConfig.lucidBarNotchFlare : 0
+  readonly property int barFullCorner: StyleConfig.isLucid ? StyleConfig.lucidBarFullCorner : 0
+  readonly property int barHoverGrow: StyleConfig.isLucid ? StyleConfig.lucidBarHoverGrow : 0
+  readonly property real barContentScale: StyleConfig.isLucid ? StyleConfig.lucidBarContentScale : 1.0
+  readonly property bool barJoinDividers: StyleConfig.isLucid && StyleConfig.lucidBarJoinDividers
+  readonly property bool barPopupNotched: StyleConfig.isLucid && StyleConfig.lucidBarPopupNotched
+  readonly property int barPopupGap: StyleConfig.isLucid ? StyleConfig.lucidBarPopupGap : 8
+  readonly property int barEdgeMargin: barTopMargin
   readonly property int barMarginHorizontal: 0
   readonly property int barMarginTop: 0
   readonly property int pillHeight: Math.max(26, barHeight - 8)

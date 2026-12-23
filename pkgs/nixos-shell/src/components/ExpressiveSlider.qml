@@ -1,0 +1,271 @@
+import QtQuick
+import QtQuick.Shapes
+import "../services"
+
+// Material 3 Expressive slider supporting all 4 Lucid looks:
+// "bold" | "plain" | "thin" | "wavy"
+Item {
+  id: root
+
+  property string icon: ""
+  property real value: 0 // 0..100
+  property real from: 0
+  property real to: 100
+  property bool muted: false
+  property bool iconClickable: false
+  property string footIcon: ""
+  property string look: "bold"
+  property color activeColor: root.muted ? Theme.outline : Theme.primary
+  property color inactiveColor: Theme.applyAlpha(Theme.fgSurface, 0.14)
+  property color activeIconColor: root.muted ? Theme.fgSurface : Theme.fgPrimary
+
+  signal moved(real val)
+  signal iconClicked()
+  signal footClicked()
+
+  readonly property bool isBold: root.look === "bold"
+  readonly property bool isThin: root.look === "thin"
+  readonly property bool isWavy: root.look === "wavy"
+  readonly property bool isOutside: root.isThin || root.isWavy
+  readonly property real norm: {
+    const span = root.to - root.from
+    if (span <= 0) return 0
+    return Math.max(0, Math.min(1, (root.value - root.from) / span))
+  }
+  readonly property real trackHeight: root.isBold ? 44 : (root.isThin ? 8 : (root.isWavy ? 14 : 34))
+  readonly property real trackRadius: root.isBold ? 14 : (root.isOutside ? root.trackHeight / 2 : 12)
+  readonly property int gapWidth: 6
+  readonly property int handleWidth: root.isBold ? 4 : 4
+  readonly property int valueColWidth: root.isBold ? 44 : 40
+  readonly property int leadingWidth: root.isOutside ? 32 : 0
+  readonly property int footWidth: root.footIcon !== "" ? (root.isBold ? 44 : 36) : 0
+
+  property real _phase: 0
+  property bool _dragging: false
+
+  implicitWidth: 320
+  implicitHeight: root.isBold ? 44 : 36
+
+  FrameAnimation {
+    running: root.isWavy && !root.muted && root.visible && root.norm > 0.01
+    onTriggered: root._phase = (root._phase + frameTime * 3.8) % (Math.PI * 2)
+  }
+
+  function _setFromX(localX) {
+    const w = Math.max(1, trackHost.width)
+    const n = Math.max(0, Math.min(1, localX / w))
+    const v = root.from + n * (root.to - root.from)
+    root.moved(Math.round(v))
+  }
+
+  Row {
+    anchors.fill: parent
+    spacing: 8
+
+    // Outside leading icon (thin & wavy)
+    Item {
+      visible: root.isOutside
+      anchors.verticalCenter: parent.verticalCenter
+      width: root.leadingWidth
+      height: root.leadingWidth
+
+      Rectangle {
+        anchors.fill: parent
+        radius: width / 2
+        color: leadMouse.containsMouse ? Theme.applyAlpha(Theme.fgSurface, 0.08) : "transparent"
+      }
+
+      MaterialSymbol {
+        anchors.centerIn: parent
+        text: root.icon
+        iconSize: 20
+        color: root.muted ? Theme.fgSurfaceVariant : Theme.primary
+        fill: root.muted ? 0 : 1
+      }
+
+      MouseArea {
+        id: leadMouse
+        visible: root.iconClickable
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.iconClicked()
+      }
+    }
+
+    // Track host
+    Item {
+      id: trackHost
+      anchors.verticalCenter: parent.verticalCenter
+      width: Math.max(
+        60,
+        parent.width
+        - (root.isOutside ? root.leadingWidth + 8 : 0)
+        - (root.valueColWidth + 8)
+        - (root.footWidth > 0 ? root.footWidth + 8 : 0)
+      )
+      height: Math.max(root.trackHeight, 32)
+
+      readonly property real handleX: Math.max(0, Math.min(width, width * root.norm))
+      readonly property real activeW: Math.max(0, handleX - (root.norm < 0.99 ? root.gapWidth / 2 : 0))
+      readonly property real inactiveX: Math.min(width, handleX + (root.norm > 0.01 ? root.gapWidth / 2 : 0))
+      readonly property real inactiveW: Math.max(0, width - inactiveX)
+
+      // Inactive right track
+      Rectangle {
+        visible: trackHost.inactiveW > 2
+        x: trackHost.inactiveX
+        y: (parent.height - root.trackHeight) / 2
+        width: trackHost.inactiveW
+        height: root.isWavy ? 6 : root.trackHeight
+        anchors.verticalCenter: root.isWavy ? parent.verticalCenter : undefined
+        radius: root.isWavy ? 3 : root.trackRadius
+        color: root.inactiveColor
+
+        // End dot for bold/plain M3 Expressive look
+        Rectangle {
+          visible: !root.isOutside && parent.width > 12
+          anchors.right: parent.right
+          anchors.rightMargin: 6
+          anchors.verticalCenter: parent.verticalCenter
+          width: 4
+          height: 4
+          radius: 2
+          color: Theme.applyAlpha(Theme.primary, 0.7)
+        }
+      }
+
+      // Active left bar (bold, plain, thin)
+      Rectangle {
+        visible: !root.isWavy && trackHost.activeW > 1
+        x: 0
+        y: (parent.height - root.trackHeight) / 2
+        width: trackHost.activeW
+        height: root.trackHeight
+        radius: root.trackRadius
+        color: root.activeColor
+      }
+
+      // Wavy active track
+      Shape {
+        visible: root.isWavy && trackHost.activeW > 4
+        x: 0
+        y: 0
+        width: trackHost.activeW
+        height: parent.height
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+          strokeColor: root.activeColor
+          strokeWidth: 4
+          fillColor: "transparent"
+          capStyle: ShapePath.RoundCap
+          joinStyle: ShapePath.RoundJoin
+
+          PathPolyline {
+            path: {
+              const w = trackHost.activeW
+              if (w <= 4) return []
+              const midY = trackHost.height / 2
+              const amp = root.muted ? 0 : 4.2
+              const step = 4
+              const pts = []
+              for (let px = 0; px <= w; px += step) {
+                const y = midY + Math.sin(px * 0.24 - root._phase) * amp
+                pts.push(Qt.point(px, y))
+              }
+              pts.push(Qt.point(w, midY + Math.sin(w * 0.24 - root._phase) * amp))
+              return pts
+            }
+          }
+        }
+      }
+
+      // M3 vertical pill handle separator
+      Rectangle {
+        x: Math.max(0, Math.min(parent.width - width, trackHost.handleX - width / 2))
+        anchors.verticalCenter: parent.verticalCenter
+        width: root.handleWidth
+        height: root.isBold ? root.trackHeight + 4 : (root.isOutside ? 22 : root.trackHeight + 2)
+        radius: width / 2
+        color: root.isBold ? Theme.primary : root.activeColor
+        visible: root.isOutside || root._dragging || (root.norm > 0.02 && root.norm < 0.98)
+      }
+
+      // Inside leading icon (bold & plain)
+      Item {
+        visible: !root.isOutside && root.icon !== ""
+        x: 10
+        anchors.verticalCenter: parent.verticalCenter
+        width: 24
+        height: 24
+        z: 2
+
+        MaterialSymbol {
+          anchors.centerIn: parent
+          text: root.icon
+          iconSize: root.isBold ? 20 : 18
+          color: trackHost.activeW > 22 ? root.activeIconColor : Theme.fgSurfaceVariant
+          fill: 1
+        }
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onPressed: function(mouse) {
+          if (!root.isOutside && root.iconClickable && mouse.x <= 38) {
+            root.iconClicked()
+            return
+          }
+          root._dragging = true
+          root._setFromX(mouse.x)
+        }
+        onPositionChanged: function(mouse) {
+          if (root._dragging && pressed) root._setFromX(mouse.x)
+        }
+        onReleased: root._dragging = false
+        onCanceled: root._dragging = false
+      }
+    }
+
+    // Trailing tabular percentage readout
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      width: root.valueColWidth
+      horizontalAlignment: Text.AlignRight
+      text: Math.round(root.value) + "%"
+      font.family: Style.fontFamily
+      font.pixelSize: 12
+      font.weight: Font.DemiBold
+      color: root.muted ? Theme.fgSurfaceVariant : Theme.fgSurface
+    }
+
+    // Optional foot button (e.g. output selector / mute)
+    Rectangle {
+      visible: root.footIcon !== ""
+      anchors.verticalCenter: parent.verticalCenter
+      width: root.footWidth
+      height: root.isBold ? 44 : 34
+      radius: root.isOutside ? height / 2 : (root.isBold ? 14 : 11)
+      color: footMouse.containsMouse
+        ? Theme.applyAlpha(Theme.fgSurface, 0.2)
+        : Theme.applyAlpha(Theme.fgSurface, 0.12)
+
+      MaterialSymbol {
+        anchors.centerIn: parent
+        text: root.footIcon
+        iconSize: 18
+        color: Theme.fgSurfaceVariant
+      }
+
+      MouseArea {
+        id: footMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.footClicked()
+      }
+    }
+  }
+}
