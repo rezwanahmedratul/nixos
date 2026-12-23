@@ -10,6 +10,7 @@ QtObject {
   // "wallpaper", "keybinds", "session", "media", "weather",
   // "wifi", "bluetooth", "audio", "power", "clock", "todo".
   property string activePopup: ""
+  property real popupAnchorX: -1
 
   readonly property bool controlCenterOpen: activePopup === "controlCenter"
   readonly property bool notificationsOpen: activePopup === "notifications"
@@ -41,21 +42,35 @@ QtObject {
   function closeTransientPopups(exceptName) {
     if (exceptName && activePopup === exceptName) return
     activePopup = ""
+    popupAnchorX = -1
   }
 
   function openPopup(name) {
     activePopup = String(name || "")
+    popupAnchorX = -1
     return activePopup !== ""
   }
 
   function closePopup(name) {
-    if (!name || activePopup === name) activePopup = ""
+    if (!name || activePopup === name) {
+      activePopup = ""
+      popupAnchorX = -1
+    }
     return false
   }
 
   function togglePopup(name) {
     const target = String(name || "")
     const next = activePopup !== target
+    activePopup = next ? target : ""
+    popupAnchorX = -1
+    return next
+  }
+
+  function toggleAnchoredPopup(name, anchorX) {
+    const target = String(name || "")
+    const next = activePopup !== target
+    popupAnchorX = (next && isFinite(anchorX) && anchorX >= 0) ? anchorX : -1
     activePopup = next ? target : ""
     return next
   }

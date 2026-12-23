@@ -16,6 +16,7 @@ QtObject {
   property string weatherCode: "113"
   property string iconName: "partly_cloudy_day"
   property string tempLabel: ""
+  readonly property string shortTempLabel: tempLabel.replace(/[CF]$/i, "")
   property string feelsLikeLabel: ""
   property string humidityLabel: ""
   property string windLabel: ""

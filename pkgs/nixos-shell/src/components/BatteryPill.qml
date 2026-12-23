@@ -5,13 +5,12 @@ Rectangle {
   id: batBtn
 
   property color fgColor: Theme.fgSurface
-  property color hoverBg: Qt.rgba(1, 1, 1, 0.12)
   property bool useDarkFg: !Theme.isDarkMode
+  signal clicked(int button)
 
   readonly property int pct: BatteryService.percentage
   readonly property bool hasBat: BatteryService.hasBattery
   readonly property bool charging: BatteryService.isCharging
-  readonly property bool low: hasBat && !charging && pct <= 20
   readonly property bool active: ShellState.powerMenuOpen
   readonly property color fillColor: batBtn.fgColor
   readonly property color textOverFill: batBtn.useDarkFg ? "#f5f2f7" : "#141218"
@@ -21,10 +20,6 @@ Rectangle {
   implicitHeight: Style.barHeight - 10
   radius: height / 2
   color: "transparent"
-
-  Behavior on color {
-    ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-  }
 
   MaterialSymbol {
     visible: !batBtn.hasBat
@@ -49,10 +44,6 @@ Rectangle {
       radius: 4
       color: batBtn.fillColor
       anchors.verticalCenter: parent.verticalCenter
-
-      Behavior on color {
-        ColorAnimation { duration: 220; easing.type: Easing.OutCubic }
-      }
 
       Text {
         anchors.centerIn: parent
@@ -90,8 +81,8 @@ Rectangle {
   MouseArea {
     id: batArea
     anchors.fill: parent
-    hoverEnabled: true
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: Qt.PointingHandCursor
-    onClicked: ShellState.togglePowerMenu()
+    onClicked: function(mouse) { batBtn.clicked(mouse.button) }
   }
 }

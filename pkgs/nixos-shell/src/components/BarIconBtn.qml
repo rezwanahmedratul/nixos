@@ -8,7 +8,6 @@ Rectangle {
   property bool badgeDot: false
   property int badgeCount: 0
   property color fgColor: Theme.fgSurface
-  property color hoverBg: Qt.rgba(1, 1, 1, 0.12)
   property color iconColor: fgColor
   property real iconPixelSize: 16
   property real iconOffsetY: 0
@@ -19,14 +18,10 @@ Rectangle {
   signal scrolled(int deltaY)
 
   anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-  implicitWidth: Math.max(Style.barHeight - 10, btnRow.implicitWidth + 12)
+  implicitWidth: Math.max(Style.barHeight - 10, btnRow.implicitWidth + 10)
   implicitHeight: Style.barHeight - 10
   radius: height / 2
   color: "transparent"
-
-  Behavior on color {
-    ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-  }
 
   Row {
     id: btnRow
@@ -96,7 +91,6 @@ Rectangle {
   MouseArea {
     id: btnArea
     anchors.fill: parent
-    hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
     cursorShape: Qt.PointingHandCursor
     onClicked: function(mouse) { btn.clicked(mouse.button) }
