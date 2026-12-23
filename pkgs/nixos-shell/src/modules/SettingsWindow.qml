@@ -14,7 +14,7 @@ FloatingWindow {
   implicitWidth: 940
   implicitHeight: 650
   minimumSize: Qt.size(720, 480)
-  color: Theme.surfaceContainerLowest
+  color: Style.isLucid ? Theme.lucidShellBg : Theme.surfaceContainerLowest
 
   onClosed: ShellState.settingsOpen = false
 
@@ -36,9 +36,18 @@ FloatingWindow {
 
     // Left Navigation Rail
     Rectangle {
-      Layout.preferredWidth: 232
+      Layout.preferredWidth: Style.isLucid ? 244 : 232
       Layout.fillHeight: true
-      color: Theme.surfaceContainerLow
+      color: Style.isLucid ? Theme.lucidCardBg : Theme.surfaceContainerLow
+
+      Rectangle {
+        visible: Style.isLucid
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: 1
+        color: Theme.lucidDivider
+      }
 
       ColumnLayout {
         anchors.fill: parent
@@ -100,8 +109,8 @@ FloatingWindow {
             implicitHeight: 42
             radius: 21
             color: selected
-              ? Theme.primary
-              : (navArea.containsMouse ? Theme.surfaceContainerHigh : "transparent")
+              ? (Style.isLucid ? Theme.primaryContainer : Theme.primary)
+              : (navArea.containsMouse ? (Style.isLucid ? Theme.lucidTileHover : Theme.surfaceContainerHigh) : "transparent")
 
             Behavior on color {
               ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
@@ -118,14 +127,18 @@ FloatingWindow {
                 text: navBtn.modelData.icon
                 iconSize: 19
                 fill: navBtn.selected ? 1 : 0
-                color: navBtn.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
+                color: navBtn.selected
+                  ? (Style.isLucid ? Theme.fgPrimaryContainer : Theme.fgPrimary)
+                  : Theme.fgSurfaceVariant
               }
 
               Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: navBtn.modelData.label
                 textFormat: Text.PlainText
-                color: navBtn.selected ? Theme.fgPrimary : Theme.fgSurface
+                color: navBtn.selected
+                  ? (Style.isLucid ? Theme.fgPrimaryContainer : Theme.fgPrimary)
+                  : Theme.fgSurface
                 font.family: Style.fontFamily
                 font.pixelSize: 13
                 font.weight: navBtn.selected ? Font.DemiBold : Font.Medium
