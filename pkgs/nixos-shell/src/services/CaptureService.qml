@@ -1,0 +1,373 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// LucidShot-inspired screenshot & capture coordinator.
+// Freezes the focused output via `grim -o <output> -l 0`, loads Hyprland window
+// geometry for click-to-snap, and executes region/window/screen shots, Satty
+// markup, Tesseract OCR, color picking, or screen recording.
+QtObject {
+  id: root
+
+  readonly property string homeDir: Quickshell.env("HOME") || "/tmp"
+  readonly property string runtimeDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/nixos-capture"
+  readonly property string shotsDir: homeDir + "/Pictures/Screenshots"
+
+  property bool open: false
+  property bool countdownActive: false
+  property int countdownRemaining: 0
+  property string mode: "shot"       // "shot" | "record" | "text" | "colour"
+  property string target: "region"   // "region" | "window"
+  property string format: "hex"      // "hex" | "rgb" | "hsl"
+  property bool markup: false
+  property int timerSeconds: 0       // 0 | 3 | 5 | 10
+
+  property string freezePath: ""
+  property string outputName: ""
+  property real outputX: 0
+  property real outputY: 0
+  property real outputScale: 1.0
+  property var windows: []
+
+  // Stored request while settling/counting down before live grim capture
+  property var _pendingAction: null
+  property bool _busyFreeze: false
+  property bool _wantWholeOnShow: false
+
+  function _stamp() {
+    return Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss")
+  }
+
+  function cycleTimer() {
+    const seq = [0, 3, 5, 10]
+    let idx = seq.indexOf(root.timerSeconds)
+    idx = (idx + 1) % seq.length
+    root.timerSeconds = seq[idx]
+    return root.timerSeconds
+  }
+
+  function setMode(nextMode) {
+    const m = String(nextMode || "shot")
+    if (["shot", "record", "text", "colour"].indexOf(m) >= 0) {
+      root.mode = m
+    }
+  }
+
+  function setTarget(nextTarget) {
+    const t = String(nextTarget || "region")
+    if (t === "region" || t === "window") {
+      root.target = t
+    }
+  }
+
+  function toggle() {
+    if (root.open || root.countdownActive) {
+      root.cancel()
+      return false
+    }
+    root.begin("shot", "region")
+    return true
+  }
+
+  function begin(nextMode, nextTarget) {
+    if (root._busyFreeze || root.countdownActive) return false
+    ShellState.closeTransientPopups("")
+
+    if (nextMode) root.setMode(nextMode)
+    if (nextTarget === "screen") {
+      root._wantWholeOnShow = true
+      root.target = "region"
+    } else {
+      root._wantWholeOnShow = false
+      if (nextTarget) root.setTarget(nextTarget)
+    }
+
+    const focused = HyprlandService.focusedOutput
+    root.outputName = focused ? String(focused.name || "") : ""
+    root.outputX = focused ? Number(focused.x || 0) : 0
+    root.outputY = focused ? Number(focused.y || 0) : 0
+    root.outputScale = 1.0
+    root._busyFreeze = true
+    root.freezePath = root.runtimeDir + "/freeze-" + Date.now() + ".png"
+
+    _settleBeforeFreeze.restart()
+    return true
+  }
+
+  function cancel() {
+    _settleBeforeFreeze.stop()
+    _countdownTimer.stop()
+    _captureSettleTimer.stop()
+    root.countdownActive = false
+    root.countdownRemaining = 0
+    root._pendingAction = null
+    root._busyFreeze = false
+    root._wantWholeOnShow = false
+    root.open = false
+  }
+
+  function _startFreeze() {
+    const outArg = root.outputName !== "" ? ("-o " + _shellQuote(root.outputName) + " ") : ""
+    _freezeProc.command = [
+      "sh", "-c",
+      "mkdir -p \"$1\" && chmod 700 \"$1\" && rm -f \"$1\"/freeze-*.png && grim " + outArg + "-l 0 \"$2\"",
+      "sh", root.runtimeDir, root.freezePath
+    ]
+    _freezeProc.running = true
+    _windowsProc.running = true
+  }
+
+  function _shellQuote(s) {
+    return "'" + String(s || "").replace(/'/g, "'\\''") + "'"
+  }
+
+  function _parseWindows(rawJson) {
+    let data = null
+    try {
+      data = JSON.parse(String(rawJson || ""))
+    } catch (e) {
+      root.windows = []
+      return
+    }
+    const mons = Array.isArray(data.monitors) ? data.monitors : []
+    let mon = null
+    for (let i = 0; i < mons.length; i++) {
+      if (mons[i] && String(mons[i].name || "") === root.outputName) {
+        mon = mons[i]
+        break
+      }
+    }
+    if (!mon && mons.length > 0) mon = mons[0]
+    if (!mon) {
+      root.windows = []
+      return
+    }
+
+    const scale = Number(mon.scale || 1.0)
+    root.outputScale = (isFinite(scale) && scale > 0) ? scale : 1.0
+    const mx = Number(mon.x || 0)
+    const my = Number(mon.y || 0)
+    const mw = Math.round(Number(mon.width || 0) / root.outputScale)
+    const mh = Math.round(Number(mon.height || 0) / root.outputScale)
+    const activeWs = mon.activeWorkspace ? Number(mon.activeWorkspace.id) : -999
+    const specialWs = mon.specialWorkspace ? Number(mon.specialWorkspace.id) : 0
+
+    const clients = Array.isArray(data.clients) ? data.clients : []
+    const list = []
+    for (let j = 0; j < clients.length; j++) {
+      const c = clients[j]
+      if (!c || c.hidden || !c.mapped) continue
+      const wsId = c.workspace ? Number(c.workspace.id) : -999
+      if (specialWs !== 0) {
+        if (wsId !== specialWs && wsId !== activeWs) continue
+      } else if (wsId !== activeWs) {
+        continue
+      }
+      const at = c.at || [0, 0]
+      const sz = c.size || [0, 0]
+      let x = Number(at[0] || 0) - mx
+      let y = Number(at[1] || 0) - my
+      let w = Number(sz[0] || 0)
+      let h = Number(sz[1] || 0)
+      if (w < 8 || h < 8) continue
+      if (mw > 0 && mh > 0) {
+        const x1 = Math.max(0, x)
+        const y1 = Math.max(0, y)
+        const x2 = Math.min(mw, x + w)
+        const y2 = Math.min(mh, y + h)
+        if (x2 - x1 < 8 || y2 - y1 < 8) continue
+        x = x1
+        y = y1
+        w = x2 - x1
+        h = y2 - y1
+      }
+      list.push({
+        x: x,
+        y: y,
+        w: w,
+        h: h,
+        title: String(c.title || ""),
+        cls: String(c["class"] || ""),
+        floating: !!c.floating,
+        special: wsId === specialWs && specialWs !== 0,
+        focus: Number(c.focusHistoryID !== undefined ? c.focusHistoryID : 999)
+      })
+    }
+
+    list.sort(function(a, b) {
+      if (a.special !== b.special) return a.special ? -1 : 1
+      if (a.floating !== b.floating) return a.floating ? -1 : 1
+      return a.focus - b.focus
+    })
+    root.windows = list
+  }
+
+  function _geometryFor(rect) {
+    if (!rect || rect.w < 2 || rect.h < 2) {
+      return ""
+    }
+    const gx = Math.round(root.outputX + rect.x)
+    const gy = Math.round(root.outputY + rect.y)
+    const gw = Math.max(2, Math.round(rect.w))
+    const gh = Math.max(2, Math.round(rect.h))
+    return gx + "," + gy + " " + gw + "x" + gh
+  }
+
+  function submitRect(rect) {
+    const geom = root._geometryFor(rect)
+    const useMode = root.mode
+    if (useMode === "record") {
+      root.open = false
+      Quickshell.execDetached(["nixos-record"])
+      return
+    }
+
+    root._pendingAction = {
+      mode: useMode,
+      geom: geom,
+      outputName: root.outputName,
+      markup: root.markup
+    }
+
+    if (useMode === "shot" && root.timerSeconds > 0) {
+      root.open = false
+      root.countdownRemaining = root.timerSeconds
+      root.countdownActive = true
+      _countdownTimer.restart()
+    } else {
+      root.open = false
+      _captureSettleTimer.restart()
+    }
+  }
+
+  function copyColor(formatted, rawHex) {
+    root.open = false
+    Quickshell.execDetached(["wl-copy", "--", String(formatted || rawHex || "")])
+    NotificationService.pushSynthetic("Colour copied", String(formatted || rawHex || ""), "Capture")
+  }
+
+  function _executePending() {
+    const act = root._pendingAction
+    root._pendingAction = null
+    root.countdownActive = false
+    if (!act) return
+
+    const targetArg = act.geom !== ""
+      ? ("-g " + _shellQuote(act.geom))
+      : (act.outputName !== "" ? ("-o " + _shellQuote(act.outputName)) : "")
+
+    if (act.mode === "text") {
+      _ocrProc.command = [
+        "sh", "-c",
+        "txt=\"$(grim " + targetArg + " - | tesseract - - 2>/dev/null | sed -e 's/[[:space:]]*$//')\"; "
+        + "if [ -n \"$txt\" ]; then printf '%s' \"$txt\" | wl-copy; printf '%s' \"$txt\"; fi"
+      ]
+      _ocrProc.running = true
+      return
+    }
+
+    const filename = root.shotsDir + "/screenshot_" + root._stamp() + ".png"
+    const openSatty = act.markup ? (" && satty -f " + _shellQuote(filename) + " &") : ""
+    Quickshell.execDetached([
+      "sh", "-c",
+      "mkdir -p " + _shellQuote(root.shotsDir)
+      + " && grim " + targetArg + " " + _shellQuote(filename)
+      + " && wl-copy --type image/png < " + _shellQuote(filename)
+      + openSatty
+    ])
+    NotificationService.pushSynthetic(
+      act.markup ? "Opening in Satty" : "Screenshot saved",
+      "Copied to clipboard · " + filename.split("/").pop(),
+      "Capture"
+    )
+  }
+
+  readonly property Timer _settleBeforeFreeze: Timer {
+    interval: 140
+    repeat: false
+    onTriggered: root._startFreeze()
+  }
+
+  readonly property Timer _captureSettleTimer: Timer {
+    interval: 160
+    repeat: false
+    onTriggered: root._executePending()
+  }
+
+  readonly property Timer _countdownTimer: Timer {
+    interval: 1000
+    repeat: true
+    onTriggered: {
+      root.countdownRemaining -= 1
+      if (root.countdownRemaining <= 0) {
+        _countdownTimer.stop()
+        _captureSettleTimer.restart()
+      }
+    }
+  }
+
+  readonly property Process _freezeProc: Process {
+    onExited: function(exitCode) {
+      root._busyFreeze = false
+      if (exitCode !== 0) {
+        NotificationService.pushSynthetic("Capture failed", "Could not freeze display with grim.", "Capture")
+        return
+      }
+      if (root._wantWholeOnShow) {
+        root._wantWholeOnShow = false
+        root.submitRect(null)
+        return
+      }
+      root.open = true
+    }
+  }
+
+  readonly property Process _windowsProc: Process {
+    command: ["sh", "-c", "printf '{\"monitors\":%s,\"clients\":%s}' \"$(hyprctl -j monitors 2>/dev/null || echo '[]')\" \"$(hyprctl -j clients 2>/dev/null || echo '[]')\""]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root._parseWindows(text)
+    }
+  }
+
+  readonly property Process _ocrProc: Process {
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        const txt = String(text || "").trim()
+        if (txt !== "") {
+          const preview = txt.length > 80 ? (txt.slice(0, 77) + "...") : txt
+          NotificationService.pushSynthetic("Text copied", preview, "Capture")
+        } else {
+          NotificationService.pushSynthetic("OCR", "No text detected in selected region.", "Capture")
+        }
+      }
+    }
+  }
+
+  readonly property IpcHandler _ipc: IpcHandler {
+    target: "capture"
+
+    function toggle(): bool { return root.toggle() }
+    function region(): bool { return root.begin("shot", "region") }
+    function window(): bool { return root.begin("shot", "window") }
+    function screen(): bool { return root.begin("shot", "screen") }
+    function text(): bool { return root.begin("text", "region") }
+    function color(): bool { return root.begin("colour", "region") }
+    function open(mode: string, target: string): bool { return root.begin(mode, target) }
+    function close(): bool {
+      root.cancel()
+      return false
+    }
+    function status(): string {
+      return JSON.stringify({
+        open: root.open,
+        mode: root.mode,
+        target: root.target,
+        markup: root.markup,
+        timerSeconds: root.timerSeconds
+      })
+    }
+  }
+}
