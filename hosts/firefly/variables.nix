@@ -1,5 +1,6 @@
+# Host variables for firefly (consumed by hosts/firefly/default.nix).
 {
-  # Identity & locale
+  # ── Identity & Locale ───────────────────────────────────────────────────────
   host = "firefly";
   user = "ratul";
   userFullName = "Rezwan Ahmed Ratul";
@@ -10,6 +11,7 @@
   gitUsername = "Rezwan Ahmed Ratul";
   gitEmail = "rezwanahmedratul007@gmail.com";
 
+  # ── System Defaults ─────────────────────────────────────────────────────────
   # Power manager: "ppd" | "tlp" | "auto-cpufreq" | "none"
   powerBackend = "auto-cpufreq";
 
@@ -25,14 +27,15 @@
   loginTheme = "field"; # any directory under qylock's themes/
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
-  # Desktop Shell declarative config (hard-gated from settings.json)
+  # ── Desktop Shell (hard-gated from settings.json) ───────────────────────────
   desktopShell = {
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
+
     bar = {
       topMargin = 0;
       sideMargin = 4;
       spacing = 3;
-      contentScale = 1.0;
+      contentScale = 1.0; # 0.75 – 1.5
       popupGap = 8;
       joinedGroups = [
         ["wifi" "bluetooth" "audio" "battery"]
@@ -43,6 +46,7 @@
         notifications = "dot"; # "dot" | "badge"
       };
     };
+
     controlCenter = {
       layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"
       cardBehindBlocks = true;
@@ -53,6 +57,7 @@
         gauges = "tiles"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
       };
     };
+
     launcher = {
       modes = true;
       width = "wide"; # "compact" | "standard" | "wide"
@@ -60,6 +65,7 @@
       searchPosition = "bottom"; # "top" | "bottom"
       modeBar = false;
     };
+
     notifications = {
       showIcons = true;
       progress = false;
@@ -67,20 +73,22 @@
     };
   };
 
-  # Hyprland settings
+  # ── Hyprland ────────────────────────────────────────────────────────────────
   monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
   keyboardLayout = "us";
   keyboardVariant = "";
+
   hyprBlurEnable = false;
   hyprShadowEnable = false;
   hyprAnimationsEnable = true;
   hyprTouchpadEnable = true;
+
   hyprGapsIn = 1;
   hyprGapsOut = 0;
   hyprBorderSize = 0;
   hyprRounding = 12;
 
-  # Opt-in applications
+  # ── Applications ────────────────────────────────────────────────────────────
   antigravityEnable = true;
   vscodeEnable = true;
   libreofficeEnable = true;
@@ -93,7 +101,7 @@
   openCodeEnable = false;
   geminiCliEnable = false;
 
-  # Services
+  # ── Services ────────────────────────────────────────────────────────────────
   opensshEnable = false;
   cloudflareWarpEnable = true;
   omnirouteEnable = false;
@@ -104,7 +112,7 @@
   syncthingEnable = false;
   thunarEnable = false;
 
-  # Flatpak
+  # ── Flatpak ─────────────────────────────────────────────────────────────────
   flatpakEnable = true;
   flatpakPackages = [
     "com.rustdesk.RustDesk"
