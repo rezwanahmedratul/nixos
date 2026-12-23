@@ -6,6 +6,7 @@ Rectangle {
   property string iconText: ""
   property bool active: false
   property bool badgeDot: false
+  property int badgeCount: 0
   property color fgColor: Theme.fgSurface
   property color hoverBg: Qt.rgba(1, 1, 1, 0.12)
   property color iconColor: fgColor
@@ -30,7 +31,7 @@ Rectangle {
   Row {
     id: btnRow
     anchors.centerIn: parent
-    spacing: btn.labelText !== "" ? 3 : 0
+    spacing: (btn.labelText !== "" || btn.badgeCount > 0) ? 4 : 0
 
     Item {
       anchors.verticalCenter: parent.verticalCenter
@@ -48,7 +49,7 @@ Rectangle {
       }
 
       Rectangle {
-        visible: btn.badgeDot
+        visible: btn.badgeDot && btn.badgeCount <= 0
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: -1
@@ -57,6 +58,26 @@ Rectangle {
         height: 6
         radius: 3
         color: Theme.primary
+      }
+    }
+
+    Rectangle {
+      visible: btn.badgeCount > 0
+      anchors.verticalCenter: parent.verticalCenter
+      implicitWidth: Math.max(16, badgeTxt.implicitWidth + 8)
+      height: 16
+      radius: 8
+      color: Theme.primary
+
+      Text {
+        id: badgeTxt
+        anchors.centerIn: parent
+        text: btn.badgeCount > 99 ? "99+" : String(btn.badgeCount)
+        textFormat: Text.PlainText
+        color: Theme.fgPrimary
+        font.family: Style.fontFamily
+        font.pixelSize: 10
+        font.weight: Font.Bold
       }
     }
 

@@ -19,7 +19,8 @@ PanelWindow {
     right: true
   }
 
-  implicitHeight: Style.barHeight + Style.barEdgeMargin
+  readonly property int extraCornerSpace: (Style.barShape === "full" && Style.barFullCorner > 0) ? Style.barFullCorner : 0
+  implicitHeight: Style.barHeight + Style.barTopMargin + barWindow.extraCornerSpace
   color: "transparent"
   exclusionMode: ExclusionMode.Auto
   WlrLayershell.namespace: "nixos-bar"
@@ -27,6 +28,7 @@ PanelWindow {
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
   property bool showFullDate: false
+  property bool trayExpanded: false
   readonly property bool useDarkFg: sampler.useDarkFg
   readonly property bool leftUseDarkFg: sampler.leftUseDarkFg
   readonly property bool centerUseDarkFg: sampler.centerUseDarkFg
@@ -44,22 +46,35 @@ PanelWindow {
     : (leftUseDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.32) : Qt.rgba(0.96, 0.95, 0.97, 0.35))
 
   readonly property color centerFg: barWindow.useSurfaceFg ? Theme.fgSurface : (centerUseDarkFg ? "#141218" : "#f5f2f7")
+  readonly property color centerFgMuted: barWindow.useSurfaceFg ? Theme.fgSurfaceVariant : (centerUseDarkFg ? "#3a3642" : "#dcd6e3")
 
   readonly property color rightFg: barWindow.useSurfaceFg ? Theme.fgSurface : (rightUseDarkFg ? "#141218" : "#f5f2f7")
   readonly property color rightFgMuted: barWindow.useSurfaceFg ? Theme.fgSurfaceVariant : (rightUseDarkFg ? "#3a3642" : "#dcd6e3")
   readonly property color rightDivider: barWindow.useSurfaceFg
-    ? Theme.outlineVariant
+    ? Theme.lucidDivider
     : (rightUseDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.22) : Qt.rgba(0.96, 0.95, 0.97, 0.22))
   readonly property color rightSubtleHover: barWindow.useSurfaceFg
     ? Theme.layer2Hover
     : (rightUseDarkFg ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12))
 
-  // Keep adaptiveFg alias for any external readers.
   readonly property color adaptiveFg: rightFg
   readonly property color adaptiveFgMuted: rightFgMuted
   readonly property color adaptiveDotIdle: leftDotIdle
   readonly property color adaptiveDivider: rightDivider
   readonly property color subtleHover: rightSubtleHover
+
+  readonly property string clockStyle: Style.isLucid ? StyleConfig.lucidBarStyleClock : "inline"
+  readonly property string trayStyle: Style.isLucid ? StyleConfig.lucidBarStyleTray : "icons"
+  readonly property string notifStyle: Style.isLucid ? StyleConfig.lucidBarStyleNotifications : "dot"
+
+  readonly property int activeTrayCount: {
+    let count = 0
+    for (let i = 0; i < trayRepeater.count; i++) {
+      const item = trayRepeater.itemAt(i)
+      if (item && item.objectName === "active") count += 1
+    }
+    return count
+  }
 
   readonly property bool anyIndicatorVisible: SettingsService.barShowIndicators && (
     SystemStatsService.recording
@@ -70,7 +85,7 @@ PanelWindow {
     || ShellState.stayAwake
     || (!SettingsService.barShowNotifications && ShellState.dndEnabled)
   )
-  readonly property bool trayItemVisible: SettingsService.barShowTray && trayRow.implicitWidth > 0
+  readonly property bool trayItemVisible: SettingsService.barShowTray && barWindow.activeTrayCount > 0
   readonly property bool anyRightIconVisible: SettingsService.barShowNotifications
     || SettingsService.barShowTodo
     || SettingsService.barShowWifi
@@ -111,6 +126,8 @@ PanelWindow {
   readonly property string clockFormat: barWindow.showFullDate
     ? (SettingsService.barClock24h ? "yyyy-MM-dd  HH:mm" : "yyyy-MM-dd  h:mm AP")
     : (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
+  readonly property string clockTimeText: Qt.formatDateTime(sysClock.date, SettingsService.barClock24h ? "HH:mm" : "h:mm AP")
+  readonly property string clockDateText: Qt.formatDateTime(sysClock.date, barWindow.showFullDate ? "yyyy-MM-dd" : "ddd, dd/MM")
 
   function networkGlyph() {
     return NetworkService.networkIcon()
@@ -164,7 +181,7 @@ PanelWindow {
     precision: SystemClock.Minutes
   }
 
-  // Lucid "full" bar background strip (hidden for clean, islands, notches)
+  // Lucid "full" bar background strip + optional screen-corner concave fillets
   Rectangle {
     id: fullStripBg
     visible: Style.barShape === "full"
@@ -173,7 +190,7 @@ PanelWindow {
     anchors.top: Style.barIsBottom ? undefined : parent.top
     anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
     height: Style.barHeight
-    color: Theme.glassSurface(Theme.layer1Base, 0.94)
+    color: Theme.lucidShellBg
 
     Rectangle {
       anchors.left: parent.left
@@ -190,16 +207,38 @@ PanelWindow {
     }
   }
 
+  BarFlare {
+    visible: Style.barShape === "full" && barWindow.extraCornerSpace > 0
+    x: 0
+    y: Style.barIsBottom ? 0 : Style.barHeight
+    size: barWindow.extraCornerSpace
+    depth: barWindow.extraCornerSpace
+    mirrored: true
+    flipped: !Style.barIsBottom
+    fillColor: Theme.lucidShellBg
+  }
+
+  BarFlare {
+    visible: Style.barShape === "full" && barWindow.extraCornerSpace > 0
+    x: barWindow.width - barWindow.extraCornerSpace
+    y: Style.barIsBottom ? 0 : Style.barHeight
+    size: barWindow.extraCornerSpace
+    depth: barWindow.extraCornerSpace
+    mirrored: false
+    flipped: !Style.barIsBottom
+    fillColor: Theme.lucidShellBg
+  }
+
   Item {
     id: barContainer
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: Style.barIsBottom ? undefined : parent.top
     anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
-    anchors.topMargin: Style.barIsBottom ? 0 : Style.barEdgeMargin
-    anchors.bottomMargin: Style.barIsBottom ? Style.barEdgeMargin : 0
-    anchors.leftMargin: Style.barShape === "notches" ? 0 : 10
-    anchors.rightMargin: Style.barShape === "notches" ? 0 : 10
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barTopMargin
+    anchors.bottomMargin: Style.barIsBottom ? Style.barTopMargin : 0
+    anchors.leftMargin: Style.barShape === "notches" ? 0 : (Style.isLucid ? Style.barSideMargin : 10)
+    anchors.rightMargin: Style.barShape === "notches" ? 0 : (Style.isLucid ? Style.barSideMargin : 10)
     height: Style.barHeight
 
     // Left: NixOS launcher button + Workspaces
@@ -222,7 +261,9 @@ PanelWindow {
           implicitWidth: Style.barHeight - 8
           implicitHeight: Style.barHeight - 10
           radius: height / 2
-          color: "transparent"
+          color: launcherArea.containsMouse && Style.isLucid
+            ? Theme.applyAlpha(Theme.primary, 0.14)
+            : "transparent"
 
           Behavior on color {
             ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -269,28 +310,63 @@ PanelWindow {
       }
     }
 
-    // Center: Clean clock (opens Calendar/Timer flyout)
+    // Center: Clock (accent | inline | stacked)
     BarItemShell {
       id: clockShell
       anchors.centerIn: parent
       activeItem: SettingsService.barShowClock
-      padLeft: 8
-      padRight: 8
+      padLeft: barWindow.clockStyle === "accent" ? 10 : 8
+      padRight: barWindow.clockStyle === "accent" ? 6 : 8
 
-      Rectangle {
-        id: clockChip
+      Item {
+        id: clockHost
         anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: clockText.implicitWidth + 18
-        implicitHeight: Style.barHeight - 10
-        radius: height / 2
-        color: "transparent"
+        implicitWidth: barWindow.clockStyle === "accent"
+          ? clockAccentRow.implicitWidth
+          : (barWindow.clockStyle === "stacked" ? clockStackedCol.implicitWidth + 12 : clockInlineText.implicitWidth + 16)
+        implicitHeight: Style.barHeight - 8
 
-        Behavior on color {
-          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+        // Accent face (date + time on saturated Theme.primary pill)
+        Row {
+          id: clockAccentRow
+          visible: barWindow.clockStyle === "accent"
+          anchors.centerIn: parent
+          spacing: 8
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: barWindow.clockDateText
+            textFormat: Text.PlainText
+            color: barWindow.centerFg
+            font.family: Style.fontFamily
+            font.pixelSize: 12
+            font.weight: Font.Medium
+          }
+
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: accentTimeTxt.implicitWidth + 16
+            height: Math.max(20, Style.barHeight - 12)
+            radius: height / 2
+            color: Theme.primary
+
+            Text {
+              id: accentTimeTxt
+              anchors.centerIn: parent
+              text: barWindow.clockTimeText
+              textFormat: Text.PlainText
+              color: Theme.fgPrimary
+              font.family: Style.fontFamily
+              font.pixelSize: 12
+              font.weight: Font.Bold
+            }
+          }
         }
 
+        // Inline face
         Text {
-          id: clockText
+          id: clockInlineText
+          visible: barWindow.clockStyle === "inline"
           anchors.centerIn: parent
           text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
           textFormat: Text.PlainText
@@ -302,6 +378,34 @@ PanelWindow {
           Behavior on color {
             enabled: Theme.animateColors
             ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+          }
+        }
+
+        // Stacked face
+        Column {
+          id: clockStackedCol
+          visible: barWindow.clockStyle === "stacked"
+          anchors.centerIn: parent
+          spacing: -2
+
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: barWindow.clockTimeText
+            textFormat: Text.PlainText
+            color: barWindow.centerFg
+            font.family: Style.fontFamily
+            font.pixelSize: 12
+            font.weight: Font.Bold
+          }
+
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: barWindow.clockDateText
+            textFormat: Text.PlainText
+            color: barWindow.centerFgMuted
+            font.family: Style.fontFamily
+            font.pixelSize: 9
+            font.weight: Font.Medium
           }
         }
 
@@ -417,22 +521,26 @@ PanelWindow {
         Row {
           id: trayRow
           anchors.verticalCenter: parent.verticalCenter
-          spacing: 6
+          spacing: (barWindow.trayStyle === "collapsed" && !barWindow.trayExpanded) ? -4 : 6
           leftPadding: 4
           rightPadding: 4
 
           Repeater {
+            id: trayRepeater
             model: SystemTray.items
 
             delegate: Item {
               id: trayDelegate
               required property SystemTrayItem modelData
+              required property int index
               readonly property bool activeItem: modelData && modelData.status !== Status.Passive
+              readonly property bool hiddenByCollapse: barWindow.trayStyle === "collapsed" && !barWindow.trayExpanded && index >= 3
               readonly property string iconSource: modelData ? String(modelData.icon || "") : ""
               readonly property bool isSymbolic: iconSource.split("?")[0].slice(-9) === "-symbolic"
 
-              visible: activeItem
-              width: activeItem ? 20 : 0
+              visible: activeItem && !hiddenByCollapse
+              objectName: activeItem ? "active" : "passive"
+              width: (activeItem && !hiddenByCollapse) ? 20 : 0
               height: 20
               anchors.verticalCenter: parent.verticalCenter
 
@@ -474,12 +582,38 @@ PanelWindow {
               }
             }
           }
+
+          Rectangle {
+            visible: barWindow.trayStyle === "collapsed" && barWindow.activeTrayCount > 3
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: trayMoreTxt.implicitWidth + 10
+            height: 18
+            radius: 9
+            color: Theme.applyAlpha(Theme.primary, 0.22)
+
+            Text {
+              id: trayMoreTxt
+              anchors.centerIn: parent
+              text: barWindow.trayExpanded ? "‹" : ("+" + (barWindow.activeTrayCount - 3))
+              textFormat: Text.PlainText
+              color: barWindow.adaptiveFg
+              font.family: Style.fontFamily
+              font.pixelSize: 10
+              font.weight: Font.Bold
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: barWindow.trayExpanded = !barWindow.trayExpanded
+            }
+          }
         }
       }
 
       Item {
         visible: barWindow.trayItemVisible && barWindow.anyRightIconVisible
-          && (Style.barShape === "clean" || Style.barShape === "full" || barWindow.rightJoin("tray").right)
+          && (Style.barShape === "clean" || Style.barShape === "full")
         anchors.verticalCenter: parent.verticalCenter
         width: 9
         height: Style.barHeight - 18
@@ -505,7 +639,8 @@ PanelWindow {
           hoverBg: barWindow.subtleHover
           iconText: ShellState.dndEnabled ? "notifications_off" : "notifications"
           iconPixelSize: 17
-          badgeDot: NotificationService.historyCount > 0 && !ShellState.notificationsOpen
+          badgeDot: barWindow.notifStyle === "dot" && NotificationService.historyCount > 0 && !ShellState.notificationsOpen
+          badgeCount: barWindow.notifStyle === "badge" && !ShellState.notificationsOpen ? NotificationService.historyCount : 0
           active: ShellState.notificationsOpen
           onClicked: function(button) {
             if (button === Qt.MiddleButton) ShellState.dndEnabled = !ShellState.dndEnabled
