@@ -102,7 +102,7 @@ in {
   assert lib.assertMsg (!(vmEnv ? NIXOS_BAR_SHOW_CONTROL_CENTER)) "NIXOS_BAR_SHOW_CONTROL_CENTER must not be exported";
   assert lib.assertMsg (defaultVars ? desktopShell && !(defaultVars ? shellStyle) && !(defaultVars ? lucid)) "hosts/default/variables.nix must use desktopShell only";
   assert lib.assertMsg (defaultVars.bar.show.weather or false) "hosts/default/variables.nix must enable bar.show.weather";
-  assert lib.assertMsg (fireflyEnv.NIXOS_BAR_SHOW_WEATHER == "1") "firefly NIXOS_BAR_SHOW_WEATHER must be 1";
+  assert lib.assertMsg (fireflyEnv.NIXOS_BAR_SHOW_WEATHER == "0") "firefly NIXOS_BAR_SHOW_WEATHER must be 0";
   assert lib.assertMsg (vmEnv.NIXOS_BAR_SHOW_WEATHER == "1") "vm NIXOS_BAR_SHOW_WEATHER must be 1";
   assert lib.assertMsg (vmEnv.NIXOS_SHELL_FONT == "Google Sans Flex") "default NIXOS_SHELL_FONT mismatch";
   assert lib.assertMsg (fireflyEnv.NIXOS_SHELL_CC_LAYOUT == "two-columns") "firefly CC layout must be two-columns";
