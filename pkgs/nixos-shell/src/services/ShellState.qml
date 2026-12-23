@@ -8,7 +8,7 @@ QtObject {
   // Single source of truth for mutually-exclusive transient popups.
   readonly property var popupNames: [
     "controlCenter", "notifications", "launcher", "overview",
-    "wallpaper", "keybinds", "session", "media", "weather",
+    "wallpaper", "wallhaven", "keybinds", "session", "media", "weather",
     "wifi", "bluetooth", "brightness", "audio", "power", "clock", "todo"
   ]
   property string activePopup: ""
@@ -23,6 +23,7 @@ QtObject {
   readonly property bool launcherOpen: activePopup === "launcher"
   readonly property bool overviewOpen: activePopup === "overview"
   readonly property bool wallpaperOpen: activePopup === "wallpaper"
+  readonly property bool wallhavenOpen: activePopup === "wallhaven"
   readonly property bool keybindsOpen: activePopup === "keybinds"
   readonly property bool sessionOpen: activePopup === "session"
   readonly property bool mediaControlsOpen: activePopup === "media"
@@ -85,6 +86,7 @@ QtObject {
   function toggleNotifications() { return togglePopup("notifications") }
   function toggleOverview() { return togglePopup("overview") }
   function toggleWallpaper() { return togglePopup("wallpaper") }
+  function toggleWallhaven() { return togglePopup("wallhaven") }
   function toggleKeybinds() { return togglePopup("keybinds") }
   function toggleSession() { return togglePopup("session") }
   function toggleMediaControls() { return togglePopup("media") }
@@ -177,6 +179,13 @@ QtObject {
     function open(): bool { return root.openPopup("wallpaper") }
     function close(): bool { return root.closePopup("wallpaper") }
     function next(): string { root.wallpaperNextRequested(); return "ok" }
+  }
+
+  readonly property IpcHandler _wallhavenIpc: IpcHandler {
+    target: "wallhaven"
+    function toggle(): bool { return root.togglePopup("wallhaven") }
+    function open(): bool { return root.openPopup("wallhaven") }
+    function close(): bool { return root.closePopup("wallhaven") }
   }
 
   readonly property IpcHandler _idleIpc: IpcHandler {

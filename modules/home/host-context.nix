@@ -71,6 +71,8 @@ in {
       writableWallpaperDir = theme.writableWallpaperDir or null;
       mode = theme.mode or "dark";
       scheme = theme.scheme or "tonal-spot";
+      transparencyEnabled = theme.transparencyEnabled or true;
+      transitionKind = theme.transitionKind or "slanted";
     };
 
     idle = {
@@ -153,6 +155,10 @@ in {
     NIXOS_YDOTOOL_BIN = "${pkgs.ydotool}/bin/ydotool";
     NIXOS_SHELL_STYLE_JSON = builtins.toJSON {
       font = dsCfg.font;
+      themeMode = hostCtx.theme.mode;
+      themeScheme = hostCtx.theme.scheme;
+      themeTransparencyEnabled = hostCtx.theme.transparencyEnabled;
+      themeTransitionKind = hostCtx.theme.transitionKind;
       barTopMargin = barCfg.topMargin;
       barSideMargin = barCfg.sideMargin;
       barSpacing = barCfg.spacing;

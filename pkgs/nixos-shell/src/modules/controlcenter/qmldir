@@ -10,7 +10,6 @@ PomodoroSection 1.0 PomodoroSection.qml
 PowerProfileSection 1.0 PowerProfileSection.qml
 QuickTogglesGrid 1.0 QuickTogglesGrid.qml
 SlidersSection 1.0 SlidersSection.qml
-ThemeSection 1.0 ThemeSection.qml
 TodoSection 1.0 TodoSection.qml
 VolumeMixerSection 1.0 VolumeMixerSection.qml
 WifiSection 1.0 WifiSection.qml

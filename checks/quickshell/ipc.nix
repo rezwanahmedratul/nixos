@@ -327,24 +327,10 @@ in
         qs_ipc powerProfile status | jq -e '.enabled == false and (.profiles | length == 0)' >/dev/null
         test "$(qs_ipc powerProfile set balanced)" = "disabled"
 
-        # Exercise live Theme Engine round-trip (toggleMode -> nixos-theme -> FileView reload -> light palette)
-        test "$(qs_ipc theme toggleMode)" = "light"
-        light_status=""
-        for _ in $(seq 1 60); do
-          light_status="$(qs_ipc theme status 2>/dev/null || true)"
-          if printf '%s\n' "$light_status" | jq -e '.reloadCount >= 2 and .mode == "light" and .isDarkMode == false and .runningTheme == false' >/dev/null 2>&1; then
-            break
-          fi
-          sleep 0.1
-        done
-        expected_light_surface="$(jq -r '.colors.surface' "$COLORS_JSON")"
-        printf '%s\n' "$light_status" | jq -e \
-          --arg surf "$expected_light_surface" '
-          .mode == "light"
-          and .isDarkMode == false
-          and .reloadCount >= 2
-          and (.surface | ascii_downcase) == ($surf | ascii_downcase)
-        ' >/dev/null
+        # Verify Theme Engine declarative properties and wallhaven popup IPC
+        qs_ipc theme status | jq -e '.mode == "dark" and .isDarkMode == true and .scheme == "tonal-spot" and .transitionKind == "slanted"' >/dev/null
+        test "$(qs_ipc wallhaven open)" = "true"
+        test "$(qs_ipc wallhaven close)" = "false"
 
         # Exercise wallpaper next cycling via WallpaperService -> Theme.requestTheme
         test "$(qs_ipc wallpaper next)" = "ok"

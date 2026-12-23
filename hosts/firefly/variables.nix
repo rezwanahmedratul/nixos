@@ -81,6 +81,14 @@
     intervalMin = 15;
   };
 
+  # ── Theme Engine (strictly declarative; wallpaper stays live) ───────────────
+  theme = {
+    mode = "dark"; # "dark" | "light"
+    scheme = "tonal-spot"; # "tonal-spot" | "vibrant" | "expressive" | "fidelity" | "content" | "neutral" | "monochrome" | "rainbow" | "fruit-salad"
+    transparencyEnabled = true;
+    transitionKind = "slanted"; # "slanted" | "crossfade" | "instant"
+  };
+
   # ── Desktop Shell (strictly declarative) ────────────────────────────────────
   desktopShell = {
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"

@@ -127,25 +127,6 @@ QtObject {
     return false
   }
 
-  readonly property var themeItems: {
-    const items = [
-      { kind: "theme-mode", id: "dark", name: "Dark Mode", subtitle: "Switch theme polarity to dark", icon: "dark_mode" },
-      { kind: "theme-mode", id: "light", name: "Light Mode", subtitle: "Switch theme polarity to light", icon: "light_mode" }
-    ]
-    const schemes = Theme.availableSchemes || []
-    for (let i = 0; i < schemes.length; i++) {
-      const s = String(schemes[i])
-      items.push({
-        kind: "theme-scheme",
-        id: s,
-        name: "Scheme: " + s,
-        subtitle: "Matugen Material You scheme from active wallpaper",
-        icon: "palette"
-      })
-    }
-    return items
-  }
-
   // Safe recursive-descent arithmetic evaluator (no eval).
   function evaluateMath(expr) {
     const s = String(expr || "").trim()
@@ -243,18 +224,6 @@ QtObject {
     const raw = String(rawQuery || "")
     const trimmed = raw.trim()
     if (!trimmed) return { kind: "none", badge: "", rows: [] }
-
-    if (trimmed.indexOf(">theme") === 0) {
-      const q = trimmed.slice(6).trim().toLowerCase()
-      const rows = []
-      for (let i = 0; i < themeItems.length; i++) {
-        const it = themeItems[i]
-        if (!q || (it.name + " " + it.id + " " + it.subtitle).toLowerCase().indexOf(q) >= 0) {
-          rows.push(it)
-        }
-      }
-      return { kind: "theme", badge: "THEME", rows: rows }
-    }
 
     if (trimmed.indexOf(">wallpaper") === 0 || trimmed === ">wp") {
       return {
@@ -363,21 +332,6 @@ QtObject {
     if (item.kind === "open-wallpaper") {
       ShellState.closePopup("launcher")
       ShellState.openPopup("wallpaper")
-      return true
-    }
-    if (item.kind === "theme-toggle") {
-      Theme.toggleMode()
-      ShellState.closePopup("launcher")
-      return true
-    }
-    if (item.kind === "theme-mode") {
-      Theme.requestTheme(Theme.pendingWallpaper || Theme.activeWallpaper, item.id, Theme.scheme)
-      ShellState.closePopup("launcher")
-      return true
-    }
-    if (item.kind === "theme-scheme") {
-      Theme.requestTheme(Theme.pendingWallpaper || Theme.activeWallpaper, Theme.mode, String(item.id))
-      ShellState.closePopup("launcher")
       return true
     }
     if (item.kind === "url") {

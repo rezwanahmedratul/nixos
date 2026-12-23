@@ -27,6 +27,7 @@ in {
     idle.enable = vars.idleEnable;
     bar = vars.bar;
     weather = vars.weather;
+    theme = vars.theme;
     desktopShell = vars.desktopShell;
 
     login = {

@@ -10,6 +10,7 @@ NotificationToasts 1.0 NotificationToasts.qml
 OsdOverlay 1.0 OsdOverlay.qml
 LauncherModal 1.0 launcher/LauncherModal.qml
 WallpaperPicker 1.0 wallpaper/WallpaperPicker.qml
+WallhavenModal 1.0 wallpaper/WallhavenModal.qml
 WindowOverview 1.0 overview/WindowOverview.qml
 KeybindsModal 1.0 KeybindsModal.qml
 ReloadPopup 1.0 ReloadPopup.qml

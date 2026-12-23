@@ -14,9 +14,6 @@ Column {
   id: gridRoot
 
   property string layoutPreset: "column"
-  property bool themeMenuOpen: false
-
-  signal themeMenuRequested()
 
   readonly property bool cardBehind: StyleConfig.ccCardBehindBlocks
   readonly property string sliderStyle: StyleConfig.ccStyleSliders
@@ -38,12 +35,6 @@ Column {
       label: "Awake",
       icon: "coffee",
       active: ShellState.stayAwake
-    },
-    {
-      key: "theme",
-      label: Theme.isDarkMode ? "Dark" : "Light",
-      icon: Theme.isDarkMode ? "dark_mode" : "light_mode",
-      active: !Theme.isDarkMode
     },
     {
       key: "mic",
@@ -76,22 +67,16 @@ Column {
       active: PomodoroService.running
     },
     {
-      key: "themeMenu",
-      label: "Theme",
-      icon: "palette",
-      active: gridRoot.themeMenuOpen
+      key: "wallpaper",
+      label: "Wallpaper",
+      icon: "wallpaper",
+      active: ShellState.wallhavenOpen
     },
     {
       key: "keyboard",
       label: "Keyboard",
       icon: "keyboard",
       active: ShellState.oskOpen
-    },
-    {
-      key: "session",
-      label: "Session",
-      icon: "power_settings_new",
-      active: false
     }
   ]
 
@@ -100,8 +85,6 @@ Column {
       ShellState.dndEnabled = !ShellState.dndEnabled
     } else if (key === "awake") {
       ShellState.toggleStayAwake()
-    } else if (key === "theme") {
-      Theme.toggleMode()
     } else if (key === "mic") {
       AudioService.toggleMicMute()
     } else if (key === "clipboard") {
@@ -115,14 +98,12 @@ Column {
       CaptureService.toggleRecord()
     } else if (key === "timer") {
       ShellState.toggleClockMenu()
-    } else if (key === "themeMenu") {
-      gridRoot.themeMenuRequested()
+    } else if (key === "wallpaper") {
+      ShellState.closeTransientPopups("")
+      ShellState.openPopup("wallhaven")
     } else if (key === "keyboard") {
       ShellState.closeTransientPopups("")
       ShellState.toggleOsk()
-    } else if (key === "session") {
-      ShellState.closeTransientPopups("")
-      ShellState.openPopup("session")
     }
   }
 

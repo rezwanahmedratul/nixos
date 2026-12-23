@@ -22,7 +22,6 @@ PanelWindow {
   WlrLayershell.namespace: "nixos-control-center"
   WlrLayershell.layer: WlrLayer.Overlay
   readonly property bool drawerOpen: ShellState.controlCenterOpen
-  property bool themeMenuOpen: false
   readonly property string ccLayout: StyleConfig.ccLayout
   readonly property bool useGridLayout: ccLayout !== "classic"
   readonly property int gap: Style.barPopupGap
@@ -42,7 +41,6 @@ PanelWindow {
       SystemStatsService.refreshStats()
       ccJelly.kick(0.03)
     } else {
-      ccWindow.themeMenuOpen = false
       ccJelly.rest()
     }
   }
@@ -154,7 +152,7 @@ PanelWindow {
           id: layoutLoader
           width: parent.width
           active: ccWindow.drawerOpen
-          sourceComponent: ccWindow.themeMenuOpen ? themeComp : (ccWindow.useGridLayout ? gridComp : classicComp)
+          sourceComponent: ccWindow.useGridLayout ? gridComp : classicComp
         }
       }
     }
@@ -182,22 +180,11 @@ PanelWindow {
   }
 
   Component {
-    id: themeComp
-
-    ThemeSection {
-      width: drawerBody.width
-      onBackRequested: ccWindow.themeMenuOpen = false
-    }
-  }
-
-  Component {
     id: gridComp
 
     ControlCenterGrid {
       width: drawerBody.width
       layoutPreset: ccWindow.ccLayout
-      themeMenuOpen: ccWindow.themeMenuOpen
-      onThemeMenuRequested: ccWindow.themeMenuOpen = !ccWindow.themeMenuOpen
     }
   }
 }

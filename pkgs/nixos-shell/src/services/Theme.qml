@@ -16,9 +16,9 @@ QtObject {
   readonly property string nixosThemeBin: Quickshell.env("NIXOS_THEME_BIN") || "nixos-theme"
   readonly property string defaultWallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || ""
 
-  property string mode: "dark"
+  readonly property string mode: StyleConfig.themeMode
   readonly property bool isDarkMode: mode === "dark"
-  property string scheme: "tonal-spot"
+  readonly property string scheme: StyleConfig.themeScheme
   readonly property var availableSchemes: [
     "tonal-spot",
     "vibrant",
@@ -32,7 +32,7 @@ QtObject {
   ]
 
   property string syncMode: "reveal-synced" // "reveal-synced" | "immediate"
-  property string transitionKind: "slanted" // "slanted" | "crossfade" | "instant"
+  readonly property string transitionKind: StyleConfig.themeTransitionKind
   property bool animateColors: true
 
   property string activeWallpaper: ""
@@ -111,7 +111,7 @@ QtObject {
   property color altFgSurface: "#1d1b20"
 
   // ii-inspired wallpaper-vibrancy-aware adaptive translucency
-  property bool transparencyEnabled: true
+  readonly property bool transparencyEnabled: StyleConfig.themeTransparencyEnabled
   property bool automaticTransparency: true
   property bool extraBackgroundTint: false
   property real manualBackgroundTransparency: 0.12
@@ -272,16 +272,14 @@ QtObject {
     return raw.indexOf("scheme-") === 0 ? raw.slice(7) : raw
   }
 
-  function requestTheme(wallpaperPath, nextMode, nextScheme) {
+  function requestTheme(wallpaperPath, _ignoredMode, _ignoredScheme) {
     const wp = String(wallpaperPath || pendingWallpaper || activeWallpaper || "").trim()
     if (!wp) return false
 
-    const m = nextMode === "light" ? "light" : (nextMode === "dark" ? "dark" : mode)
-    const s = normalizeScheme(nextScheme || scheme)
+    const m = root.mode
+    const s = root.scheme
     const wallpaperChanged = wp !== activeWallpaper
 
-    mode = m
-    scheme = s
     pendingWallpaper = wp
     if (wallpaperChanged || !activeWallpaper) {
       wallpaperRequested(wp, !activeWallpaper)
@@ -299,21 +297,6 @@ QtObject {
     return true
   }
 
-  function toggleMode() {
-    const next = mode === "dark" ? "light" : "dark"
-    requestTheme(pendingWallpaper || activeWallpaper, next, scheme)
-    return next
-  }
-
-  function cycleScheme(delta) {
-    let idx = availableSchemes.indexOf(scheme)
-    if (idx < 0) idx = 0
-    const nextIdx = (idx + (delta || 1) + availableSchemes.length) % availableSchemes.length
-    const next = availableSchemes[nextIdx]
-    requestTheme(pendingWallpaper || activeWallpaper, mode, next)
-    return next
-  }
-
   function _launchNixosTheme(wp, m, s) {
     _hasQueued = false
     runningTheme = true
@@ -327,8 +310,6 @@ QtObject {
     if (!text) return
     try {
       const data = JSON.parse(text)
-      if (data.mode === "dark" || data.mode === "light") mode = data.mode
-      if (data.scheme) scheme = normalizeScheme(data.scheme)
       if (data.wallpaper && !activeWallpaper) {
         pendingWallpaper = String(data.wallpaper)
         wallpaperRequested(pendingWallpaper, true)
@@ -492,35 +473,8 @@ QtObject {
       })
     }
 
-    function toggleMode(): string {
-      return root.toggleMode()
-    }
-
-    function setMode(nextMode: string): string {
-      if (nextMode !== "dark" && nextMode !== "light") return "invalid"
-      root.requestTheme(root.pendingWallpaper || root.activeWallpaper, nextMode, root.scheme)
-      return nextMode
-    }
-
     function setWallpaper(path: string): string {
       return root.requestTheme(path, root.mode, root.scheme) ? "ok" : "empty"
-    }
-
-    function setScheme(nextScheme: string): string {
-      const normalized = root.normalizeScheme(nextScheme)
-      if (root.availableSchemes.indexOf(normalized) < 0) return "invalid"
-      root.requestTheme(root.pendingWallpaper || root.activeWallpaper, root.mode, normalized)
-      return normalized
-    }
-
-    function cycleScheme(): string {
-      return root.cycleScheme(1)
-    }
-
-    function setTransition(kind: string): string {
-      if (kind !== "slanted" && kind !== "crossfade" && kind !== "instant") return "invalid"
-      root.transitionKind = kind
-      return kind
     }
 
     function reload(): string {

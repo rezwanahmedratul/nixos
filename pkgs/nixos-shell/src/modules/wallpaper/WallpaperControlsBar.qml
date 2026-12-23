@@ -129,31 +129,6 @@ Row {
       }
 
       IconButton {
-        iconText: Theme.isDarkMode ? "dark_mode" : "light_mode"
-        labelText: Theme.isDarkMode ? "Dark" : "Light"
-        horizontalPadding: 10
-        onClicked: Theme.toggleMode()
-      }
-
-      IconButton {
-        iconText: "palette"
-        labelText: Theme.scheme
-        horizontalPadding: 10
-        onClicked: Theme.cycleScheme(1)
-      }
-
-      IconButton {
-        iconText: "animation"
-        labelText: Theme.transitionKind
-        horizontalPadding: 10
-        onClicked: {
-          const kinds = ["slanted", "crossfade", "instant"]
-          const cur = kinds.indexOf(Theme.transitionKind)
-          Theme.transitionKind = kinds[(cur + 1) % kinds.length]
-        }
-      }
-
-      IconButton {
         iconText: "close"
         horizontalPadding: 8
         onClicked: ShellState.closePopup("wallpaper")

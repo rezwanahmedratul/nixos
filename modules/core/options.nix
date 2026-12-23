@@ -71,7 +71,7 @@
           "light"
         ];
         default = "dark";
-        description = "Initial color polarity mode seeded into the Runtime Layer.";
+        description = "Declarative color polarity mode enforced by the Desktop Shell.";
       };
 
       scheme = lib.mkOption {
@@ -87,7 +87,23 @@
           "fruit-salad"
         ];
         default = "tonal-spot";
-        description = "Initial matugen scheme type seeded into the Runtime Layer.";
+        description = "Declarative matugen scheme type enforced by the Desktop Shell.";
+      };
+
+      transparencyEnabled = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Declarative adaptive transparency toggle for the Desktop Shell.";
+      };
+
+      transitionKind = lib.mkOption {
+        type = lib.types.enum [
+          "slanted"
+          "crossfade"
+          "instant"
+        ];
+        default = "slanted";
+        description = "Declarative wallpaper transition style for the Desktop Shell.";
       };
 
       wallpaperDir = lib.mkOption {

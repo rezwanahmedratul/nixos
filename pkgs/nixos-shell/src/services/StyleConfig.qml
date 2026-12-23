@@ -68,6 +68,15 @@ QtObject {
   // Hard-gated from the Declarative Layer (never read from settings.json)
   readonly property string font: _pickEnum("font", ["Google Sans Flex", "Inter"], "Google Sans Flex")
 
+  // Theme Engine (strictly declarative; wallpaper path stays live in Runtime Layer)
+  readonly property string themeMode: _pickEnum("themeMode", ["dark", "light"], "dark")
+  readonly property string themeScheme: _pickEnum("themeScheme", [
+    "tonal-spot", "vibrant", "expressive", "fidelity", "content",
+    "neutral", "monochrome", "rainbow", "fruit-salad"
+  ], "tonal-spot")
+  readonly property bool themeTransparencyEnabled: _pickBool("themeTransparencyEnabled", true)
+  readonly property string themeTransitionKind: _pickEnum("themeTransitionKind", ["slanted", "crossfade", "instant"], "slanted")
+
   // Bar geometry & per-module styles
   readonly property int barTopMargin: _pickInt("barTopMargin", 0, 48, 0)
   readonly property int barSideMargin: _pickInt("barSideMargin", 0, 64, 4)
@@ -102,6 +111,10 @@ QtObject {
   function snapshot() {
     return {
       font: root.font,
+      themeMode: root.themeMode,
+      themeScheme: root.themeScheme,
+      themeTransparencyEnabled: root.themeTransparencyEnabled,
+      themeTransitionKind: root.themeTransitionKind,
       barTopMargin: root.barTopMargin,
       barSideMargin: root.barSideMargin,
       barSpacing: root.barSpacing,

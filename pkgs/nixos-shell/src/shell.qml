@@ -242,6 +242,11 @@ ShellRoot {
 
   Loader {
     active: Quickshell.screens.length > 0
+    source: "modules/wallpaper/WallhavenModal.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0
     source: "modules/overview/WindowOverview.qml"
   }
 

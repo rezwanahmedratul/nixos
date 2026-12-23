@@ -42,6 +42,47 @@
     '';
   };
 
+  idleDim = pkgs.writeShellApplication {
+    name = "nixos-idle-dim";
+    runtimeInputs = [
+      pkgs.brightnessctl
+      pkgs.coreutils
+    ];
+    text = ''
+      marker="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nixos-idle-dimmed"
+      has_backlight=0
+      for d in /sys/class/backlight/*; do
+        if [ -e "$d" ]; then
+          has_backlight=1
+          break
+        fi
+      done
+      [ "$has_backlight" -eq 1 ] || exit 0
+
+      cur="$(brightnessctl -c backlight g 2>/dev/null || echo 0)"
+      max="$(brightnessctl -c backlight m 2>/dev/null || echo 0)"
+      if [ "$max" -gt 0 ] && [ "$((cur * 100))" -gt "$((max * 10))" ]; then
+        brightnessctl -c backlight -s set 10% >/dev/null 2>&1 && touch "$marker"
+      else
+        rm -f "$marker"
+      fi
+    '';
+  };
+
+  idleRestore = pkgs.writeShellApplication {
+    name = "nixos-idle-restore";
+    runtimeInputs = [
+      pkgs.brightnessctl
+      pkgs.coreutils
+    ];
+    text = ''
+      marker="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nixos-idle-dimmed"
+      [ -e "$marker" ] || exit 0
+      rm -f "$marker"
+      brightnessctl -c backlight -r >/dev/null 2>&1 || true
+    '';
+  };
+
   lockBeforeSleep = pkgs.writeShellApplication {
     name = "nixos-lock-before-sleep";
     runtimeInputs = [
@@ -61,15 +102,15 @@ in {
       general = {
         lock_cmd = "pgrep -f 'qylock/lock_shell\\.qml' >/dev/null 2>&1 || qylock-lock";
         before_sleep_cmd = "";
-        after_sleep_cmd = "brightnessctl -r >/dev/null 2>&1 || true";
+        after_sleep_cmd = "${idleRestore}/bin/nixos-idle-restore";
         ignore_dbus_inhibit = false;
       };
 
       listener = [
         {
           timeout = idleCfg.dimTimeout;
-          on-timeout = "for d in /sys/class/backlight/*; do [ -e \"$d\" ] && exec ${pkgs.brightnessctl}/bin/brightnessctl -c backlight -s set 10%; done";
-          on-resume = "for d in /sys/class/backlight/*; do [ -e \"$d\" ] && exec ${pkgs.brightnessctl}/bin/brightnessctl -c backlight -r; done";
+          on-timeout = "${idleDim}/bin/nixos-idle-dim";
+          on-resume = "${idleRestore}/bin/nixos-idle-restore";
         }
         {
           timeout = idleCfg.lockTimeout;
