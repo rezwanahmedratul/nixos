@@ -12,13 +12,14 @@
       pkgs.coreutils
       pkgs.dbus
       pkgs.procps
+      pkgs.systemd
     ];
     text = ''
       while read -r line; do
         case "$line" in
           *"boolean true"*)
-            if ! pgrep -f 'qylock-lock' >/dev/null 2>&1; then
-              qylock-lock >/dev/null 2>&1 &
+            if ! pgrep -f 'qylock/lock_shell\.qml' >/dev/null 2>&1; then
+              systemd-run --user --quiet --collect --unit=nixos-qylock-lock qylock-lock >/dev/null 2>&1 || true
               sleep 1
             fi
             break
@@ -46,7 +47,7 @@ in {
     enable = idleEnabled;
     settings = {
       general = {
-        lock_cmd = "pgrep -f qylock-lock >/dev/null 2>&1 || qylock-lock";
+        lock_cmd = "pgrep -f 'qylock/lock_shell\\.qml' >/dev/null 2>&1 || qylock-lock";
         before_sleep_cmd = "";
         after_sleep_cmd = "hyprctl dispatch dpms on && brightnessctl -r || true";
         ignore_dbus_inhibit = false;
@@ -60,7 +61,7 @@ in {
         }
         {
           timeout = idleCfg.lockTimeout;
-          on-timeout = "pgrep -f qylock-lock >/dev/null 2>&1 || qylock-lock";
+          on-timeout = "pgrep -f 'qylock/lock_shell\\.qml' >/dev/null 2>&1 || qylock-lock";
         }
         {
           timeout = idleCfg.dpmsTimeout;
