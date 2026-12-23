@@ -2,6 +2,8 @@ module modules.menus
 
 FlyoutMenu 1.0 FlyoutMenu.qml
 FlyoutHeader 1.0 FlyoutHeader.qml
+PresetChipStrip 1.0 PresetChipStrip.qml
+SelectableNodeRow 1.0 SelectableNodeRow.qml
 WifiMenu 1.0 WifiMenu.qml
 BluetoothMenu 1.0 BluetoothMenu.qml
 BrightnessMenu 1.0 BrightnessMenu.qml

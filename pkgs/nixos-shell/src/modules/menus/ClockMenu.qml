@@ -19,7 +19,14 @@ FlyoutMenu {
     calendarSection.refreshToday()
   }
 
-  // Compact icon-only segmented tabs
+  FlyoutHeader {
+    iconName: root.activeTab === "calendar" ? "calendar_month" : "timer"
+    iconActive: root.activeTab === "timer" && PomodoroService.running
+    titleText: root.activeTab === "calendar" ? "Calendar" : "Focus timer"
+    subtitleText: root.activeTab === "timer" ? PomodoroService.formattedTime : Qt.formatDate(new Date(), "dddd, MMM d")
+  }
+
+  // Compact icon-only segmented tabs aligned with tonal primaryContainer
   RowLayout {
     width: parent.width
     spacing: 4
@@ -39,15 +46,15 @@ FlyoutMenu {
         implicitHeight: 34
         radius: Style.roundingMd
         color: selected
-          ? Theme.primary
-          : (tabMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
+          ? Theme.primaryContainer
+          : (tabMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
 
         MaterialSymbol {
           anchors.centerIn: parent
           text: tabItem.modelData.icon
           iconSize: 18
           fill: tabItem.selected ? 1 : 0
-          color: tabItem.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
+          color: tabItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
         }
 
         MouseArea {

@@ -3,10 +3,348 @@ import QtQuick
 import QtQuick.Layouts
 import "../../components"
 import "../../services"
-import "wifi"
 
 FlyoutMenu {
   id: root
+
+  component WifiTelemetryCard: Rectangle {
+    visible: NetworkService.networkIface !== "" || NetworkService.ipAddress !== ""
+    width: parent ? parent.width : 340
+    implicitHeight: telemetryGrid.implicitHeight + 18
+    radius: Style.roundingMd
+    color: Theme.surfaceContainerLow
+
+    GridLayout {
+      id: telemetryGrid
+      anchors.fill: parent
+      anchors.margins: 10
+      columns: 4
+      columnSpacing: 10
+      rowSpacing: 5
+
+      Text { text: "Ping"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignRight
+        text: NetworkService.formatPingLatency(NetworkService.internetPingLatency, NetworkService.hasInternetPing)
+        textFormat: Text.PlainText
+        color: NetworkService.internetPingPacketLoss > 0 ? Theme.error : Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
+      Text { text: "Loss"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignRight
+        text: NetworkService.formatPacketLoss(NetworkService.internetPingPacketLoss, NetworkService.hasInternetPing)
+        textFormat: Text.PlainText
+        color: NetworkService.internetPingPacketLoss > 0 ? Theme.error : Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
+
+      Text { text: "Down"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignRight
+        text: NetworkService.hasTransferStats ? NetworkService.formatRate(NetworkService.downloadRate) : "--"
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
+      Text { text: "Up"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignRight
+        text: NetworkService.hasTransferStats ? NetworkService.formatRate(NetworkService.uploadRate) : "--"
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
+
+      Text { text: "Total RX"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignRight
+        text: NetworkService.hasTransferStats ? NetworkService.formatBytes(NetworkService.rxBytes) : "--"
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
+      Text { text: "Total TX"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignRight
+        text: NetworkService.hasTransferStats ? NetworkService.formatBytes(NetworkService.txBytes) : "--"
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
+
+      Text { text: "IP"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Item {
+        Layout.fillWidth: true
+        implicitHeight: ipTxt.implicitHeight
+
+        Text {
+          id: ipTxt
+          anchors.right: parent.right
+          text: NetworkService.copiedField === "ip" ? "Copied" : (NetworkService.ipAddress || "--")
+          textFormat: Text.PlainText
+          color: NetworkService.copiedField === "ip" ? Theme.primary : Theme.fgSurface
+          font.family: Style.monoFamily
+          font.pixelSize: 11
+        }
+        MouseArea {
+          anchors.fill: parent
+          enabled: NetworkService.ipAddress !== ""
+          cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+          onClicked: NetworkService.copyText(NetworkService.ipAddress, "ip")
+        }
+      }
+      Text { text: "Gateway"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Item {
+        Layout.fillWidth: true
+        implicitHeight: gwTxt.implicitHeight
+
+        Text {
+          id: gwTxt
+          anchors.right: parent.right
+          text: NetworkService.copiedField === "gw" ? "Copied" : (NetworkService.gateway || "--")
+          textFormat: Text.PlainText
+          color: NetworkService.copiedField === "gw" ? Theme.primary : Theme.fgSurface
+          font.family: Style.monoFamily
+          font.pixelSize: 11
+        }
+        MouseArea {
+          anchors.fill: parent
+          enabled: NetworkService.gateway !== ""
+          cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+          onClicked: NetworkService.copyText(NetworkService.gateway, "gw")
+        }
+      }
+    }
+  }
+
+  component WifiBandControls: Column {
+    id: controls
+    width: parent ? parent.width : 340
+    spacing: 6
+
+    readonly property string bandEffective: NetworkService.pendingBand !== ""
+      ? NetworkService.pendingBand
+      : NetworkService.bandSelected
+    readonly property bool bandPinned: bandEffective !== "auto"
+    readonly property bool canSelectBand: (NetworkService.networkType === "wifi" || NetworkService.pendingBand !== "")
+      && (NetworkService.bandAvailable.length > 1 || bandPinned)
+    readonly property bool bandPillsVisible: canSelectBand && bandPinned
+
+    visible: controls.canSelectBand
+
+    function toggleBandAuto() {
+      if (NetworkService.bandSelected !== "auto") {
+        NetworkService.setWifiBand("auto")
+      } else if (NetworkService.bandCurrent) {
+        NetworkService.setWifiBand(NetworkService.bandCurrent)
+      }
+    }
+
+    RowLayout {
+      width: parent.width
+      spacing: 6
+
+      Text {
+        Layout.fillWidth: true
+        text: NetworkService.bandSectionTitle(controls.bandEffective, NetworkService.bandCurrent)
+        textFormat: Text.PlainText
+        color: Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: 10
+        font.weight: Font.Bold
+        font.letterSpacing: 0.8
+      }
+
+      Rectangle {
+        implicitWidth: autoLabel.implicitWidth + 16
+        implicitHeight: 22
+        radius: height / 2
+        color: !controls.bandPinned
+          ? Theme.primary
+          : (autoMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
+
+        Text {
+          id: autoLabel
+          anchors.centerIn: parent
+          text: NetworkService.pendingBand !== "" ? "Switching…" : "Auto"
+          textFormat: Text.PlainText
+          color: !controls.bandPinned ? Theme.fgPrimary : Theme.fgSurfaceVariant
+          font.family: Style.fontFamily
+          font.pixelSize: 10
+          font.weight: Font.DemiBold
+        }
+
+        MouseArea {
+          id: autoMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          enabled: NetworkService.pendingBand === ""
+          onClicked: controls.toggleBandAuto()
+        }
+      }
+    }
+
+    Row {
+      id: bandRow
+      visible: controls.bandPillsVisible
+      width: parent.width
+      spacing: 6
+
+      readonly property int count: Math.max(1, NetworkService.bandAvailable.length)
+      readonly property real cellWidth: (width - spacing * (count - 1)) / count
+
+      Repeater {
+        model: NetworkService.bandAvailable
+
+        delegate: Rectangle {
+          id: bandPill
+          required property string modelData
+          readonly property bool isActive: NetworkService.bandCurrent === modelData || controls.bandEffective === modelData
+
+          width: bandRow.cellWidth
+          height: 28
+          radius: Style.roundingMd
+          color: isActive
+            ? Theme.primary
+            : (bandMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
+
+          Text {
+            anchors.centerIn: parent
+            text: NetworkService.bandLabel(bandPill.modelData)
+            textFormat: Text.PlainText
+            color: bandPill.isActive ? Theme.fgPrimary : Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: Style.fontSizeSm
+            font.weight: bandPill.isActive ? Font.DemiBold : Font.Normal
+          }
+
+          MouseArea {
+            id: bandMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            enabled: NetworkService.pendingBand === ""
+            onClicked: NetworkService.setWifiBand(bandPill.modelData)
+          }
+        }
+      }
+    }
+  }
+
+  component WifiCredentialsPrompt: Column {
+    id: promptCol
+
+    property bool enterprise: false
+    property string identityValue: ""
+    property string passwordValue: ""
+    property bool showPassword: false
+
+    signal identityEdited(string value)
+    signal passwordEdited(string value)
+    signal toggleShowPassword()
+    signal submitted()
+    signal cancelled()
+
+    width: parent ? parent.width : 340
+    spacing: 5
+
+    Rectangle {
+      visible: promptCol.enterprise
+      width: parent.width
+      height: 32
+      radius: Style.roundingMd
+      color: Theme.surfaceContainerHigh
+
+      TextInput {
+        id: idInput
+        anchors.fill: parent
+        anchors.leftMargin: 10
+        anchors.rightMargin: 10
+        verticalAlignment: TextInput.AlignVCenter
+        color: Theme.fgSurface
+        font.family: Style.fontFamily
+        font.pixelSize: Style.fontSizeBody
+        text: promptCol.identityValue
+        onTextChanged: promptCol.identityEdited(text)
+        onAccepted: pwInput.forceActiveFocus()
+        Keys.onEscapePressed: promptCol.cancelled()
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          visible: !idInput.text
+          text: "Identity (user@domain)"
+          color: Theme.fgSurfaceVariant
+          font: idInput.font
+        }
+      }
+    }
+
+    RowLayout {
+      width: parent.width
+      spacing: 6
+
+      Rectangle {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 32
+        radius: Style.roundingMd
+        color: Theme.surfaceContainerHigh
+
+        TextInput {
+          id: pwInput
+          anchors.fill: parent
+          anchors.leftMargin: 10
+          anchors.rightMargin: 30
+          verticalAlignment: TextInput.AlignVCenter
+          echoMode: promptCol.showPassword ? TextInput.Normal : TextInput.Password
+          color: Theme.fgSurface
+          font.family: Style.fontFamily
+          font.pixelSize: Style.fontSizeBody
+          text: promptCol.passwordValue
+          onTextChanged: promptCol.passwordEdited(text)
+          onAccepted: promptCol.submitted()
+          Keys.onEscapePressed: promptCol.cancelled()
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !pwInput.text
+            text: "Password"
+            color: Theme.fgSurfaceVariant
+            font: pwInput.font
+          }
+        }
+
+        IconButton {
+          anchors.right: parent.right
+          anchors.rightMargin: 2
+          anchors.verticalCenter: parent.verticalCenter
+          iconText: promptCol.showPassword ? "visibility_off" : "visibility"
+          iconPixelSize: 15
+          baseColor: "transparent"
+          onClicked: promptCol.toggleShowPassword()
+        }
+      }
+
+      IconButton {
+        iconText: "arrow_forward"
+        active: promptCol.passwordValue.length > 0 && (!promptCol.enterprise || promptCol.identityValue.length > 0)
+        onClicked: promptCol.submitted()
+      }
+    }
+  }
 
   popupName: "wifi"
   layerNamespace: "nixos-wifi"

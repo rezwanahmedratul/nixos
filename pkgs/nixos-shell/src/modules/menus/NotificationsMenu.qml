@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import "../../components"
 import "../../services"
 import "../controlcenter"
@@ -12,34 +11,25 @@ FlyoutMenu {
   layerNamespace: "nixos-notifications"
   panelWidth: 356
 
-  // Minimal header row: title + DND toggle + clear action
-  RowLayout {
-    width: parent.width
-    height: 30
-    spacing: 6
-
-    Text {
-      Layout.fillWidth: true
-      leftPadding: 4
-      text: "Notifications"
-      textFormat: Text.PlainText
-      color: Theme.fgSurface
-      font.family: Style.fontFamily
-      font.pixelSize: 15
-      font.weight: Font.DemiBold
-    }
+  FlyoutHeader {
+    iconName: ShellState.dndEnabled ? "notifications_off" : "notifications"
+    iconActive: !ShellState.dndEnabled && NotificationService.historyCount > 0
+    titleText: "Notifications"
+    subtitleText: ShellState.dndEnabled
+      ? "Do Not Disturb"
+      : (NotificationService.historyCount > 0 ? (NotificationService.historyCount + " notifications") : "All caught up")
 
     Rectangle {
       visible: NotificationService.historyCount > 0
-      Layout.preferredWidth: 28
-      Layout.preferredHeight: 28
-      radius: 14
-      color: clearMouse.containsMouse ? Theme.lucidTileHover : "transparent"
+      width: 30
+      height: 30
+      radius: 15
+      color: clearMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg
 
       MaterialSymbol {
         anchors.centerIn: parent
         text: "clear_all"
-        iconSize: 17
+        iconSize: 16
         color: clearMouse.containsMouse ? Theme.fgSurface : Theme.fgSurfaceVariant
       }
 
@@ -53,12 +43,12 @@ FlyoutMenu {
     }
 
     Rectangle {
-      Layout.preferredWidth: 28
-      Layout.preferredHeight: 28
-      radius: 14
+      width: 30
+      height: 30
+      radius: 15
       color: ShellState.dndEnabled
         ? Theme.primaryContainer
-        : (dndMouse.containsMouse ? Theme.lucidTileHover : "transparent")
+        : (dndMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
 
       MaterialSymbol {
         anchors.centerIn: parent

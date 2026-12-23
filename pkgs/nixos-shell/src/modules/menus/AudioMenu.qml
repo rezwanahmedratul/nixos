@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import "../../components"
 import "../../services"
 import "../controlcenter"
@@ -47,44 +46,12 @@ FlyoutMenu {
         onMoved: function(val) { AudioService.setVolume(val / 100.0) }
       }
 
-      RowLayout {
+      PresetChipStrip {
         width: parent.width
-        spacing: 6
-
-        Repeater {
-          model: [10, 15, 25, 50, 75]
-
-          delegate: Rectangle {
-            id: presetChip
-            required property int modelData
-            readonly property bool isActive: AudioService.hasAudio && !AudioService.muted && AudioService.volumePercent === modelData
-
-            Layout.fillWidth: true
-            Layout.preferredHeight: 30
-            radius: 15
-            color: isActive
-              ? Theme.primaryContainer
-              : (presetMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
-
-            Text {
-              anchors.centerIn: parent
-              text: presetChip.modelData + "%"
-              textFormat: Text.PlainText
-              color: presetChip.isActive ? Theme.fgPrimaryContainer : Theme.fgSurface
-              font.family: Style.monoFamily
-              font.pixelSize: 11
-              font.weight: presetChip.isActive ? Font.Bold : Font.Medium
-            }
-
-            MouseArea {
-              id: presetMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: AudioService.setVolume(presetChip.modelData / 100.0)
-            }
-          }
-        }
+        presets: [10, 15, 25, 50, 75]
+        activeEnabled: AudioService.hasAudio && !AudioService.muted
+        activeValue: AudioService.volumePercent
+        onPresetSelected: function(v) { AudioService.setVolume(v / 100.0) }
       }
 
       ExpressiveSlider {
@@ -123,50 +90,13 @@ FlyoutMenu {
     Repeater {
       model: AudioService.outputSinks
 
-      delegate: Rectangle {
-        id: sinkRow
+      delegate: SelectableNodeRow {
         required property var modelData
-        readonly property bool isCurrent: AudioService.sink && modelData.id === AudioService.sink.id
-
         width: parent.width
-        height: 40
-        radius: 14
-        color: isCurrent
-          ? Theme.primaryContainer
-          : (sinkMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
-
-        RowLayout {
-          anchors.fill: parent
-          anchors.leftMargin: 12
-          anchors.rightMargin: 12
-          spacing: 10
-
-          MaterialSymbol {
-            text: sinkRow.isCurrent ? "check_circle" : "speaker"
-            iconSize: 17
-            fill: sinkRow.isCurrent ? 1 : 0
-            color: sinkRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-          }
-
-          Text {
-            Layout.fillWidth: true
-            text: AudioService.sinkLabel(sinkRow.modelData)
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: sinkRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurface
-            font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeBody
-            font.weight: sinkRow.isCurrent ? Font.DemiBold : Font.Normal
-          }
-        }
-
-        MouseArea {
-          id: sinkMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: AudioService.setDefaultSink(sinkRow.modelData)
-        }
+        iconName: "speaker"
+        labelText: AudioService.sinkLabel(modelData)
+        isCurrent: !!(AudioService.sink && modelData.id === AudioService.sink.id)
+        onActivated: AudioService.setDefaultSink(modelData)
       }
     }
   }
@@ -191,50 +121,13 @@ FlyoutMenu {
     Repeater {
       model: AudioService.inputSources
 
-      delegate: Rectangle {
-        id: srcRow
+      delegate: SelectableNodeRow {
         required property var modelData
-        readonly property bool isCurrent: AudioService.source && modelData.id === AudioService.source.id
-
         width: parent.width
-        height: 40
-        radius: 14
-        color: isCurrent
-          ? Theme.primaryContainer
-          : (srcMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
-
-        RowLayout {
-          anchors.fill: parent
-          anchors.leftMargin: 12
-          anchors.rightMargin: 12
-          spacing: 10
-
-          MaterialSymbol {
-            text: srcRow.isCurrent ? "check_circle" : "mic"
-            iconSize: 17
-            fill: srcRow.isCurrent ? 1 : 0
-            color: srcRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-          }
-
-          Text {
-            Layout.fillWidth: true
-            text: AudioService.sinkLabel(srcRow.modelData)
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: srcRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurface
-            font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeBody
-            font.weight: srcRow.isCurrent ? Font.DemiBold : Font.Normal
-          }
-        }
-
-        MouseArea {
-          id: srcMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: AudioService.setDefaultSink(srcRow.modelData)
-        }
+        iconName: "mic"
+        labelText: AudioService.sinkLabel(modelData)
+        isCurrent: !!(AudioService.source && modelData.id === AudioService.source.id)
+        onActivated: AudioService.setDefaultSource(modelData)
       }
     }
   }

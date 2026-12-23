@@ -288,9 +288,7 @@ Column {
 
         MaterialSymbol {
           anchors.verticalCenter: parent.verticalCenter
-          text: (BluetoothService.available && BluetoothService.enabled)
-            ? (BluetoothService.connectedCount > 0 ? "bluetooth_connected" : "bluetooth")
-            : "bluetooth_disabled"
+          text: BluetoothService.iconGlyph()
           iconSize: 20
           color: gridRoot.bigTileStyle === "outline"
             ? (btTile.active ? Theme.primary : Theme.fgSurfaceVariant)
@@ -317,11 +315,7 @@ Column {
 
           Text {
             width: parent.width
-            text: !BluetoothService.available ? "Unavailable"
-              : (!BluetoothService.enabled ? "Off"
-              : (BluetoothService.connectedCount > 0
-                ? (BluetoothService.connectedCount + " connected")
-                : "Not connected"))
+            text: BluetoothService.statusText
             textFormat: Text.PlainText
             elide: Text.ElideRight
             color: gridRoot.bigTileStyle === "outline"

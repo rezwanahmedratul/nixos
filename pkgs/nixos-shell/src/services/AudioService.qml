@@ -102,11 +102,19 @@ QtObject {
     return String(node.description || node.nickname || node.name || "")
   }
 
-  function setDefaultSink(node) {
+  function _setDefaultNode(node) {
     if (!node || !node.id) return false
     _wpctlProc.command = ["wpctl", "set-default", String(node.id)]
     _wpctlProc.running = true
     return true
+  }
+
+  function setDefaultSink(node) {
+    return _setDefaultNode(node)
+  }
+
+  function setDefaultSource(node) {
+    return _setDefaultNode(node)
   }
 
   function toggleMute() {

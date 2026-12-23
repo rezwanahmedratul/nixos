@@ -1,5 +1,0 @@
-module wifi
-
-WifiTelemetryCard 1.0 WifiTelemetryCard.qml
-WifiBandControls 1.0 WifiBandControls.qml
-WifiCredentialsPrompt 1.0 WifiCredentialsPrompt.qml

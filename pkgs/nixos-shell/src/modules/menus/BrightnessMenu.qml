@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import "../../components"
 import "../../services"
 
@@ -47,44 +46,12 @@ FlyoutMenu {
         onMoved: function(val) { BrightnessService.setPercent(val, false) }
       }
 
-      RowLayout {
+      PresetChipStrip {
         width: parent.width
-        spacing: 6
-
-        Repeater {
-          model: root.presets
-
-          delegate: Rectangle {
-            id: presetChip
-            required property int modelData
-            readonly property bool isActive: BrightnessService.available && BrightnessService.percent === modelData
-
-            Layout.fillWidth: true
-            Layout.preferredHeight: 30
-            radius: 15
-            color: isActive
-              ? Theme.primaryContainer
-              : (presetMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
-
-            Text {
-              anchors.centerIn: parent
-              text: presetChip.modelData + "%"
-              textFormat: Text.PlainText
-              color: presetChip.isActive ? Theme.fgPrimaryContainer : Theme.fgSurface
-              font.family: Style.monoFamily
-              font.pixelSize: 11
-              font.weight: presetChip.isActive ? Font.Bold : Font.Medium
-            }
-
-            MouseArea {
-              id: presetMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: BrightnessService.setPercent(presetChip.modelData, false)
-            }
-          }
-        }
+        presets: root.presets
+        activeEnabled: BrightnessService.available
+        activeValue: BrightnessService.percent
+        onPresetSelected: function(v) { BrightnessService.setPercent(v, false) }
       }
     }
   }
