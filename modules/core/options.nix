@@ -71,7 +71,7 @@
           "light"
         ];
         default = "dark";
-        description = "Declarative color polarity mode enforced by the Desktop Shell.";
+        description = "Initial color polarity mode seeded into the Runtime Layer.";
       };
 
       scheme = lib.mkOption {

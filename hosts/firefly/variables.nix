@@ -81,9 +81,9 @@
     intervalMin = 15;
   };
 
-  # ── Theme Engine (strictly declarative; wallpaper stays live) ───────────────
+  # ── Theme Engine (scheme/transparency/transition declarative; wallpaper & mode stay live) ─
   theme = {
-    mode = "dark"; # "dark" | "light"
+    mode = "dark"; # initial seed ("dark" | "light"); mutable at runtime
     scheme = "tonal-spot"; # "tonal-spot" | "vibrant" | "expressive" | "fidelity" | "content" | "neutral" | "monochrome" | "rainbow" | "fruit-salad"
     transparencyEnabled = true;
     transitionKind = "slanted"; # "slanted" | "crossfade" | "instant"

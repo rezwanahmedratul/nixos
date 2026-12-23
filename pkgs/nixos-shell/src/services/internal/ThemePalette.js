@@ -81,7 +81,6 @@ function buildPalette(data, currentTarget, modeFallback, schemeFallback, wallpap
 
 function applyPalette(target, palette) {
   target.mode = palette.mode;
-  target.scheme = palette.scheme;
   for (var i = 0; i < COLOR_KEYS.length; i++) {
     var key = COLOR_KEYS[i];
     target[key] = palette[key];

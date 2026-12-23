@@ -16,7 +16,7 @@ QtObject {
   readonly property string nixosThemeBin: Quickshell.env("NIXOS_THEME_BIN") || "nixos-theme"
   readonly property string defaultWallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || ""
 
-  readonly property string mode: StyleConfig.themeMode
+  property string mode: StyleConfig.themeMode
   readonly property bool isDarkMode: mode === "dark"
   readonly property string scheme: StyleConfig.themeScheme
   readonly property var availableSchemes: [
@@ -272,14 +272,15 @@ QtObject {
     return raw.indexOf("scheme-") === 0 ? raw.slice(7) : raw
   }
 
-  function requestTheme(wallpaperPath, _ignoredMode, _ignoredScheme) {
+  function requestTheme(wallpaperPath, nextMode, _ignoredScheme) {
     const wp = String(wallpaperPath || pendingWallpaper || activeWallpaper || "").trim()
     if (!wp) return false
 
-    const m = root.mode
+    const m = nextMode === "light" ? "light" : (nextMode === "dark" ? "dark" : root.mode)
     const s = root.scheme
     const wallpaperChanged = wp !== activeWallpaper
 
+    mode = m
     pendingWallpaper = wp
     if (wallpaperChanged || !activeWallpaper) {
       wallpaperRequested(wp, !activeWallpaper)
@@ -297,6 +298,12 @@ QtObject {
     return true
   }
 
+  function toggleMode() {
+    const next = mode === "dark" ? "light" : "dark"
+    requestTheme(pendingWallpaper || activeWallpaper, next, scheme)
+    return next
+  }
+
   function _launchNixosTheme(wp, m, s) {
     _hasQueued = false
     runningTheme = true
@@ -310,6 +317,7 @@ QtObject {
     if (!text) return
     try {
       const data = JSON.parse(text)
+      if (data.mode === "dark" || data.mode === "light") mode = data.mode
       if (data.wallpaper && !activeWallpaper) {
         pendingWallpaper = String(data.wallpaper)
         wallpaperRequested(pendingWallpaper, true)
@@ -471,6 +479,16 @@ QtObject {
         contentTransparency: root.contentTransparency,
         lastError: root.lastError
       })
+    }
+
+    function toggleMode(): string {
+      return root.toggleMode()
+    }
+
+    function setMode(nextMode: string): string {
+      if (nextMode !== "dark" && nextMode !== "light") return "invalid"
+      root.requestTheme(root.pendingWallpaper || root.activeWallpaper, nextMode, root.scheme)
+      return nextMode
     }
 
     function setWallpaper(path: string): string {
