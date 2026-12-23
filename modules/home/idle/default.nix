@@ -11,6 +11,7 @@
     runtimeInputs = [
       pkgs.coreutils
       pkgs.dbus
+      pkgs.hyprland
       pkgs.procps
       pkgs.systemd
     ];
@@ -34,6 +35,9 @@
               sleep 0.1
               i=$((i + 1))
             done
+            # Turn DPMS off so the screen cuts to black immediately and Hyprland
+            # tracks dpmsStatus=false across s2idle suspend/resume.
+            hyprctl eval "hl.dispatch(hl.dsp.dpms('off'))" >/dev/null 2>&1 || true
             break
             ;;
         esac
@@ -61,7 +65,7 @@ in {
       general = {
         lock_cmd = "pgrep -f 'qylock/lock_shell\\.qml' >/dev/null 2>&1 || qylock-lock";
         before_sleep_cmd = "";
-        after_sleep_cmd = "hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\" && brightnessctl -r || true";
+        after_sleep_cmd = "sleep 0.3 && hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\" && (brightnessctl -r >/dev/null 2>&1 || true)";
         ignore_dbus_inhibit = false;
       };
 
