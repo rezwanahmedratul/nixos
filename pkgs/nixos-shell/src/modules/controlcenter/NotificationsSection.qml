@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import "../../components"
 import "../../services"
 
@@ -9,41 +8,24 @@ Item {
   implicitHeight: notifCol.implicitHeight
 
   property var expandedGroups: ({})
-  property bool allExpanded: false
 
   readonly property bool showIcons: StyleConfig.notificationsShowIcons
   readonly property bool showProgress: StyleConfig.notificationsProgress
   readonly property bool showInlineReply: StyleConfig.notificationsInlineReply
 
-  readonly property var bucketedList: {
+  readonly property var groupedList: {
     void NotificationService.historyCount
-    return NotificationService.groupHistoryByBucket()
-  }
-
-  readonly property bool hasMultiGroup: {
-    void NotificationService.historyCount
-    const groups = NotificationService.groupHistory()
-    for (let i = 0; i < groups.length; i++) {
-      if (groups[i].items && groups[i].items.length > 1) return true
-    }
-    return false
+    return NotificationService.groupHistory()
   }
 
   function isGroupExpanded(appName) {
-    return sectionRoot.allExpanded || sectionRoot.expandedGroups[appName] === true
+    return sectionRoot.expandedGroups[appName] === true
   }
 
   function toggleGroup(appName) {
     const next = Object.assign({}, sectionRoot.expandedGroups)
-    const cur = sectionRoot.isGroupExpanded(appName)
-    if (sectionRoot.allExpanded) sectionRoot.allExpanded = false
-    next[appName] = !cur
+    next[appName] = !sectionRoot.isGroupExpanded(appName)
     sectionRoot.expandedGroups = next
-  }
-
-  function toggleAllGroups() {
-    sectionRoot.allExpanded = !sectionRoot.allExpanded
-    sectionRoot.expandedGroups = ({})
   }
 
   function appInitial(name) {
@@ -54,519 +36,353 @@ Item {
   Column {
     id: notifCol
     width: parent.width
-    spacing: 10
+    spacing: 6
 
-    Text {
+    // Quiet empty state
+    Column {
       visible: NotificationService.historyCount === 0
       width: parent.width
-      horizontalAlignment: Text.AlignHCenter
-      topPadding: 18
-      bottomPadding: 18
-      text: ShellState.dndEnabled ? "Notifications silenced" : "All caught up"
-      textFormat: Text.PlainText
-      color: Theme.fgSurfaceVariant
-      font.family: Style.fontFamily
-      font.pixelSize: 12
+      topPadding: 28
+      bottomPadding: 28
+      spacing: 8
+
+      MaterialSymbol {
+        anchors.horizontalCenter: parent.horizontalCenter
+        text: ShellState.dndEnabled ? "notifications_off" : "notifications_none"
+        iconSize: 24
+        color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.55)
+      }
+
+      Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        text: ShellState.dndEnabled ? "Silenced" : "No notifications"
+        textFormat: Text.PlainText
+        color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.75)
+        font.family: Style.fontFamily
+        font.pixelSize: 12
+      }
     }
 
-    // Time-bucketed grouped notifications (New / Earlier today / Earlier)
+    // Grouped notification cards (borderless, calm tonal surface)
     Repeater {
-      model: sectionRoot.bucketedList
+      model: sectionRoot.groupedList
 
-      delegate: Column {
-        id: bucketCol
+      delegate: Rectangle {
+        id: groupCard
         required property var modelData
-        readonly property bool isNewBucket: !!modelData.isNew
+        readonly property string appName: String(modelData.appName || "System")
+        readonly property var items: (modelData && modelData.items && modelData.items.length !== undefined) ? modelData.items : []
+        readonly property bool multi: items.length > 1
+        readonly property bool expanded: !multi || sectionRoot.isGroupExpanded(appName)
+        readonly property var leadItem: items.length > 0 ? items[0] : ({})
+
         width: notifCol.width
-        spacing: 8
+        implicitHeight: groupCol.implicitHeight
+        height: groupCol.implicitHeight
+        radius: 14
+        color: Theme.lucidCardBg
+        clip: true
 
-        Text {
-          text: String(bucketCol.modelData.label || "")
-          textFormat: Text.PlainText
-          color: bucketCol.isNewBucket ? Theme.primary : Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: 12
-          font.weight: Font.Bold
-          leftPadding: 4
-        }
+        Column {
+          id: groupCol
+          width: parent.width
+          spacing: 0
 
-        Repeater {
-          model: bucketCol.modelData.groups || []
+          Repeater {
+            model: groupCard.expanded ? groupCard.items : (groupCard.items.length > 0 ? [groupCard.leadItem] : [])
 
-          delegate: Rectangle {
-            id: groupCard
-            required property var modelData
-            readonly property string appName: String(modelData.appName || "System")
-            readonly property var items: (modelData && modelData.items && modelData.items.length !== undefined) ? modelData.items : []
-            readonly property bool multi: items.length > 1
-            readonly property bool expanded: !multi || sectionRoot.isGroupExpanded(appName)
-            readonly property var leadItem: items.length > 0 ? items[0] : ({})
-            readonly property var peekItem: (!expanded && items.length > 1) ? items[1] : null
+            delegate: Item {
+              id: entryCard
+              required property var modelData
+              required property int index
+              readonly property int notifId: Number(modelData.notifId || 0)
+              readonly property int progressVal: modelData.progress !== undefined ? Number(modelData.progress) : -1
+              readonly property bool replySupported: Boolean(modelData.hasReply)
+              readonly property var parsedActions: NotificationService.parseActions(String(modelData.actionsJson || "[]"))
+              readonly property bool isLead: index === 0
+              readonly property bool isUrgent: entryCard.modelData.urgency === 2
 
-            width: bucketCol.width
-            implicitHeight: groupCol.implicitHeight
-            height: groupCol.implicitHeight
-            radius: 20
-            color: bucketCol.isNewBucket
-              ? Theme.applyAlpha(Theme.primaryContainer, 0.55)
-              : Theme.lucidCardBg
-            border.width: 1
-            border.color: bucketCol.isNewBucket
-              ? Theme.applyAlpha(Theme.primary, 0.25)
-              : Theme.lucidDivider
-            clip: true
+              width: groupCol.width
+              implicitHeight: entryRow.implicitHeight + 20
+              height: entryRow.implicitHeight + 20
 
-            Column {
-              id: groupCol
-              width: parent.width
-              spacing: 0
+              // Hairline divider between expanded items inside the same app group
+              Rectangle {
+                visible: entryCard.index > 0
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                height: 1
+                color: Theme.applyAlpha(Theme.fgSurface, 0.06)
+              }
 
-              // Visible notification entries (top item when collapsed, all when expanded)
-              Repeater {
-                model: groupCard.expanded ? groupCard.items : (groupCard.items.length > 0 ? [groupCard.leadItem] : [])
+              MouseArea {
+                id: cardHover
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.NoButton
+              }
 
-                delegate: Item {
-                  id: entryCard
-                  required property var modelData
-                  required property int index
-                  readonly property int notifId: Number(modelData.notifId || 0)
-                  readonly property int progressVal: modelData.progress !== undefined ? Number(modelData.progress) : -1
-                  readonly property bool replySupported: Boolean(modelData.hasReply)
-                  readonly property var parsedActions: NotificationService.parseActions(String(modelData.actionsJson || "[]"))
-                  readonly property bool isLead: index === 0
+              Row {
+                id: entryRow
+                x: 12
+                y: 10
+                width: parent.width - 24
+                spacing: 10
 
-                  width: groupCol.width
-                  implicitHeight: entryRow.implicitHeight + 22
-                  height: entryRow.implicitHeight + 22
+                // Restrained initial avatar (no stacked corner badge)
+                Rectangle {
+                  visible: sectionRoot.showIcons && entryCard.isLead
+                  width: 28
+                  height: 28
+                  radius: 14
+                  anchors.top: parent.top
+                  anchors.topMargin: 2
+                  color: Theme.applyAlpha(Theme.primary, 0.14)
 
-                  // Hairline divider between expanded items
-                  Rectangle {
-                    visible: entryCard.index > 0
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 14
-                    height: 1
-                    color: Theme.lucidDivider
+                  Text {
+                    anchors.centerIn: parent
+                    text: sectionRoot.appInitial(groupCard.appName)
+                    textFormat: Text.PlainText
+                    font.family: Style.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    color: Theme.primary
                   }
+                }
 
-                  Row {
-                    id: entryRow
-                    x: 12
-                    y: 11
-                    width: parent.width - 24
-                    spacing: 10
+                Column {
+                  width: Math.max(80, parent.width - (sectionRoot.showIcons && entryCard.isLead ? 38 : 0))
+                  spacing: 2
 
-                    // Optional leading app avatar / badge
-                    Item {
-                      visible: sectionRoot.showIcons && entryCard.isLead
-                      width: 38
-                      height: 38
+                  // App name + age + optional count toggle + dismiss
+                  Item {
+                    width: parent.width
+                    height: 18
 
+                    Row {
+                      anchors.left: parent.left
+                      anchors.right: headerControls.left
+                      anchors.rightMargin: 6
+                      anchors.verticalCenter: parent.verticalCenter
+                      spacing: 5
+
+                      Text {
+                        text: groupCard.appName
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.85)
+                        font.family: Style.fontFamily
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                      }
+
+                      Text {
+                        text: String(entryCard.modelData.ageLabel || entryCard.modelData.timeLabel || "")
+                        visible: text !== ""
+                        textFormat: Text.PlainText
+                        color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.55)
+                        font.family: Style.fontFamily
+                        font.pixelSize: 10
+                      }
+                    }
+
+                    Row {
+                      id: headerControls
+                      anchors.right: parent.right
+                      anchors.verticalCenter: parent.verticalCenter
+                      spacing: 4
+
+                      // Minimal count pill when app has multiple notifications
                       Rectangle {
-                        anchors.fill: parent
-                        radius: 19
-                        color: bucketCol.isNewBucket ? Theme.primary : Theme.lucidTileBg
+                        visible: entryCard.isLead && groupCard.multi
+                        implicitWidth: countRow.implicitWidth + 10
+                        height: 18
+                        radius: 9
+                        color: countMouse.containsMouse
+                          ? Theme.applyAlpha(Theme.fgSurface, 0.16)
+                          : Theme.applyAlpha(Theme.fgSurface, 0.08)
 
-                        Text {
+                        Row {
+                          id: countRow
                           anchors.centerIn: parent
-                          text: sectionRoot.appInitial(groupCard.appName)
-                          textFormat: Text.PlainText
-                          font.family: Style.fontFamily
-                          font.pixelSize: 15
-                          font.weight: Font.Bold
-                          color: bucketCol.isNewBucket ? Theme.fgPrimary : Theme.primary
+                          spacing: 1
+
+                          Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: String(groupCard.items.length)
+                            textFormat: Text.PlainText
+                            color: Theme.fgSurfaceVariant
+                            font.family: Style.fontFamily
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                          }
+
+                          MaterialSymbol {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: groupCard.expanded ? "expand_less" : "expand_more"
+                            iconSize: 12
+                            color: Theme.fgSurfaceVariant
+                          }
+                        }
+
+                        MouseArea {
+                          id: countMouse
+                          anchors.fill: parent
+                          hoverEnabled: true
+                          cursorShape: Qt.PointingHandCursor
+                          onClicked: sectionRoot.toggleGroup(groupCard.appName)
                         }
                       }
 
+                      // Close button (subtle, brighter on hover)
                       Rectangle {
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        width: 14
-                        height: 14
-                        radius: 7
-                        color: Theme.tertiary
+                        width: 18
+                        height: 18
+                        radius: 9
+                        opacity: (cardHover.containsMouse || closeMouse.containsMouse) ? 1.0 : 0.45
+                        color: closeMouse.containsMouse ? Theme.applyAlpha(Theme.fgSurface, 0.14) : "transparent"
+
+                        Behavior on opacity {
+                          NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                        }
 
                         MaterialSymbol {
                           anchors.centerIn: parent
-                          text: "notifications"
-                          iconSize: 8
-                          fill: 1
-                          color: Theme.fgTertiary
-                        }
-                      }
-                    }
-
-                    Column {
-                      width: Math.max(80, parent.width - (sectionRoot.showIcons && entryCard.isLead ? 48 : 0))
-                      spacing: 3
-
-                      // App name + age + count pill ("2 v") + dismiss
-                      Item {
-                        width: parent.width
-                        height: 20
-
-                        Row {
-                          anchors.left: parent.left
-                          anchors.right: headerControls.left
-                          anchors.rightMargin: 6
-                          anchors.verticalCenter: parent.verticalCenter
-                          spacing: 4
-
-                          Text {
-                            text: groupCard.appName
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            color: Theme.fgSurfaceVariant
-                            font.family: Style.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                          }
-
-                          Text {
-                            text: "· " + String(entryCard.modelData.ageLabel || entryCard.modelData.timeLabel || "now")
-                            textFormat: Text.PlainText
-                            color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.75)
-                            font.family: Style.fontFamily
-                            font.pixelSize: 11
-                          }
+                          text: "close"
+                          iconSize: 12
+                          color: Theme.fgSurfaceVariant
                         }
 
-                        Row {
-                          id: headerControls
-                          anchors.right: parent.right
-                          anchors.verticalCenter: parent.verticalCenter
-                          spacing: 4
-
-                          // Group count toggle pill ("2 ⌄")
-                          Rectangle {
-                            visible: entryCard.isLead && groupCard.multi
-                            implicitWidth: pillRow.implicitWidth + 12
-                            height: 20
-                            radius: 10
-                            color: Theme.applyAlpha(Theme.fgSurface, 0.14)
-
-                            Row {
-                              id: pillRow
-                              anchors.centerIn: parent
-                              spacing: 2
-
-                              Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: String(groupCard.items.length)
-                                textFormat: Text.PlainText
-                                color: Theme.fgSurface
-                                font.family: Style.fontFamily
-                                font.pixelSize: 10
-                                font.weight: Font.Bold
-                              }
-
-                              MaterialSymbol {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: groupCard.expanded ? "expand_less" : "expand_more"
-                                iconSize: 13
-                                color: Theme.fgSurface
-                              }
-                            }
-
-                            MouseArea {
-                              anchors.fill: parent
-                              cursorShape: Qt.PointingHandCursor
-                              onClicked: sectionRoot.toggleGroup(groupCard.appName)
-                            }
-                          }
-
-                          // Close single or whole group
-                          Rectangle {
-                            width: 20
-                            height: 20
-                            radius: 10
-                            color: closeMouse.containsMouse ? Theme.applyAlpha(Theme.fgSurface, 0.14) : "transparent"
-
-                            MaterialSymbol {
-                              anchors.centerIn: parent
-                              text: "close"
-                              iconSize: 13
-                              color: Theme.fgSurfaceVariant
-                            }
-
-                            MouseArea {
-                              id: closeMouse
-                              anchors.fill: parent
-                              hoverEnabled: true
-                              cursorShape: Qt.PointingHandCursor
-                              onClicked: {
-                                if (entryCard.isLead && groupCard.multi && !groupCard.expanded) {
-                                  NotificationService.dismissAppGroup(groupCard.appName)
-                                } else {
-                                  NotificationService.dismissHistoryItem(entryCard.notifId)
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-
-                      // Summary title
-                      Text {
-                        width: parent.width
-                        text: String(entryCard.modelData.summary || groupCard.appName)
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: entryCard.modelData.urgency === 2 ? Theme.error : Theme.fgSurface
-                        font.family: Style.fontFamily
-                        font.pixelSize: 13
-                        font.weight: Font.Bold
-                      }
-
-                      // Body text
-                      Text {
-                        visible: String(entryCard.modelData.body || "") !== ""
-                        width: parent.width
-                        text: String(entryCard.modelData.body || "")
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
-                        color: Theme.fgSurfaceVariant
-                        font.family: Style.fontFamily
-                        font.pixelSize: 12
-                      }
-
-                      // Progress bar
-                      Rectangle {
-                        visible: sectionRoot.showProgress && entryCard.progressVal >= 0
-                        width: parent.width
-                        height: 6
-                        radius: 3
-                        color: Theme.applyAlpha(Theme.fgSurface, 0.16)
-
-                        Rectangle {
-                          width: Math.max(0, Math.min(parent.width, parent.width * (entryCard.progressVal / 100.0)))
-                          height: parent.height
-                          radius: 3
-                          color: Theme.primary
-                        }
-                      }
-
-                      // Action buttons
-                      Row {
-                        visible: entryCard.parsedActions.length > 0
-                        topPadding: 3
-                        spacing: 6
-
-                        Repeater {
-                          model: entryCard.parsedActions
-
-                          delegate: IconButton {
-                            required property var modelData
-                            labelText: String(modelData.text || "Open")
-                            labelPixelSize: 11
-                            horizontalPadding: 10
-                            baseColor: Theme.lucidTileBg
-                            onClicked: NotificationService.invokeAction(entryCard.notifId, modelData.identifier)
-                          }
-                        }
-                      }
-
-                      // Inline reply
-                      Row {
-                        visible: sectionRoot.showInlineReply && entryCard.replySupported
-                        width: parent.width
-                        topPadding: 4
-                        spacing: 6
-
-                        Rectangle {
-                          width: Math.max(80, parent.width - 34)
-                          height: 28
-                          radius: 14
-                          color: Theme.applyAlpha(Theme.fgSurface, 0.10)
-
-                          TextInput {
-                            id: replyInput
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.fgSurface
-                            font.family: Style.fontFamily
-                            font.pixelSize: 11
-                            clip: true
-                            onAccepted: {
-                              if (NotificationService.invokeInlineReply(entryCard.notifId, text)) {
-                                text = ""
-                              }
-                            }
-                          }
-                        }
-
-                        IconButton {
-                          iconText: "send"
-                          iconPixelSize: 14
-                          horizontalPadding: 6
-                          baseColor: Theme.primary
-                          contentColor: Theme.fgPrimary
+                        MouseArea {
+                          id: closeMouse
+                          anchors.fill: parent
+                          hoverEnabled: true
+                          cursorShape: Qt.PointingHandCursor
                           onClicked: {
-                            if (NotificationService.invokeInlineReply(entryCard.notifId, replyInput.text)) {
-                              replyInput.text = ""
+                            if (entryCard.isLead && groupCard.multi && !groupCard.expanded) {
+                              NotificationService.dismissAppGroup(groupCard.appName)
+                            } else {
+                              NotificationService.dismissHistoryItem(entryCard.notifId)
                             }
                           }
                         }
                       }
                     }
                   }
-                }
-              }
 
-              // Stacked bottom preview strip when collapsed with 2+ notifications
-              Rectangle {
-                visible: groupCard.peekItem !== null
-                width: groupCol.width
-                height: 30
-                color: Theme.applyAlpha(Theme.fgSurface, 0.05)
-
-                Rectangle {
-                  anchors.top: parent.top
-                  anchors.left: parent.left
-                  anchors.right: parent.right
-                  height: 1
-                  color: Theme.lucidDivider
-                }
-
-                Row {
-                  anchors.fill: parent
-                  anchors.leftMargin: 14
-                  anchors.rightMargin: 14
-                  spacing: 6
-
+                  // Summary
                   Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: groupCard.peekItem ? String(groupCard.peekItem.summary || "") : ""
+                    width: parent.width
+                    text: String(entryCard.modelData.summary || groupCard.appName)
                     textFormat: Text.PlainText
-                    color: Theme.fgSurface
+                    elide: Text.ElideRight
+                    color: entryCard.isUrgent ? Theme.error : Theme.fgSurface
                     font.family: Style.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                     font.weight: Font.DemiBold
                   }
 
+                  // Body
                   Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(20, parent.width - 120)
+                    visible: String(entryCard.modelData.body || "") !== ""
+                    width: parent.width
+                    text: String(entryCard.modelData.body || "")
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
                     elide: Text.ElideRight
-                    text: groupCard.peekItem ? String(groupCard.peekItem.body || "") : ""
-                    textFormat: Text.PlainText
-                    color: Theme.fgSurfaceVariant
+                    color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.85)
                     font.family: Style.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                   }
 
-                  Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: groupCard.peekItem ? String(groupCard.peekItem.ageLabel || "") : ""
-                    textFormat: Text.PlainText
-                    color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.7)
-                    font.family: Style.fontFamily
-                    font.pixelSize: 10
-                  }
-                }
+                  // Slim progress bar
+                  Rectangle {
+                    visible: sectionRoot.showProgress && entryCard.progressVal >= 0
+                    width: parent.width
+                    height: 4
+                    radius: 2
+                    color: Theme.applyAlpha(Theme.fgSurface, 0.12)
 
-                MouseArea {
-                  anchors.fill: parent
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: sectionRoot.toggleGroup(groupCard.appName)
+                    Rectangle {
+                      width: Math.max(0, Math.min(parent.width, parent.width * (entryCard.progressVal / 100.0)))
+                      height: parent.height
+                      radius: 2
+                      color: Theme.primary
+                    }
+                  }
+
+                  // Actions
+                  Row {
+                    visible: entryCard.parsedActions.length > 0
+                    topPadding: 6
+                    spacing: 6
+
+                    Repeater {
+                      model: entryCard.parsedActions
+
+                      delegate: IconButton {
+                        required property var modelData
+                        labelText: String(modelData.text || "Open")
+                        labelPixelSize: 11
+                        horizontalPadding: 10
+                        baseColor: Theme.lucidTileBg
+                        onClicked: NotificationService.invokeAction(entryCard.notifId, modelData.identifier)
+                      }
+                    }
+                  }
+
+                  // Inline reply
+                  Row {
+                    visible: sectionRoot.showInlineReply && entryCard.replySupported
+                    width: parent.width
+                    topPadding: 6
+                    spacing: 6
+
+                    Rectangle {
+                      width: Math.max(80, parent.width - 34)
+                      height: 28
+                      radius: 14
+                      color: Theme.applyAlpha(Theme.fgSurface, 0.08)
+
+                      TextInput {
+                        id: replyInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.fgSurface
+                        font.family: Style.fontFamily
+                        font.pixelSize: 11
+                        clip: true
+                        onAccepted: {
+                          if (NotificationService.invokeInlineReply(entryCard.notifId, text)) {
+                            text = ""
+                          }
+                        }
+                      }
+                    }
+
+                    IconButton {
+                      iconText: "send"
+                      iconPixelSize: 14
+                      horizontalPadding: 6
+                      baseColor: Theme.primary
+                      contentColor: Theme.fgPrimary
+                      onClicked: {
+                        if (NotificationService.invokeInlineReply(entryCard.notifId, replyInput.text)) {
+                          replyInput.text = ""
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
           }
-        }
-      }
-    }
-
-    // Bottom Lucid action pills: Expand all / Clear all
-    Item {
-      visible: NotificationService.historyCount > 0
-      width: notifCol.width
-      height: 38
-
-      Rectangle {
-        visible: sectionRoot.hasMultiGroup
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: expRow.implicitWidth + 24
-        height: 34
-        radius: 17
-        color: expMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg
-
-        Row {
-          id: expRow
-          anchors.centerIn: parent
-          spacing: 5
-
-          MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: sectionRoot.allExpanded ? "expand_less" : "expand_more"
-            iconSize: 16
-            color: Theme.fgSurface
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: sectionRoot.allExpanded ? "Collapse all" : "Expand all"
-            textFormat: Text.PlainText
-            color: Theme.fgSurface
-            font.family: Style.fontFamily
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
-          }
-        }
-
-        MouseArea {
-          id: expMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: sectionRoot.toggleAllGroups()
-        }
-      }
-
-      Rectangle {
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: clrRow.implicitWidth + 24
-        height: 34
-        radius: 17
-        color: clrMouse.containsMouse ? Theme.primary : Theme.primaryContainer
-
-        Row {
-          id: clrRow
-          anchors.centerIn: parent
-          spacing: 5
-
-          MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "clear_all"
-            iconSize: 16
-            color: clrMouse.containsMouse ? Theme.fgPrimary : Theme.fgPrimaryContainer
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Clear all"
-            textFormat: Text.PlainText
-            color: clrMouse.containsMouse ? Theme.fgPrimary : Theme.fgPrimaryContainer
-            font.family: Style.fontFamily
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
-          }
-        }
-
-        MouseArea {
-          id: clrMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: NotificationService.clearHistory()
         }
       }
     }
