@@ -1,7 +1,5 @@
 # Desktop Shell (`desktopShell`)
 
-> **Target Architecture** — describes the consolidated single-style **Desktop Shell** specified in [ADR-0016](adr/0016-single-shell-transparent-bar-and-flyouts.md) using terms from [GLOSSARY.md](../GLOSSARY.md). Replaces `docs/lucid-style.md` once the refactor plan in [`docs/plans/single-shell-transparent-bar.md`](plans/single-shell-transparent-bar.md) lands.
-
 `nixos-shell` uses a single Material 3 Expressive aesthetic with live `matugen` wallpaper colors across the entire system. All `desktopShell.*` options are hard-gated by the **Declarative Layer** (`NIXOS_SHELL_*` environment variables exported by `modules/home/host-context.nix`) and excluded from `SettingsSchema.js`, so `$XDG_STATE_HOME/nixos/settings.json` cannot read, write, or shadow them.
 
 ## Configuration Split
