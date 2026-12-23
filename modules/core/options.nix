@@ -198,19 +198,6 @@
         description = "Surface opacity (0.0 to 1.0) used when shellStyle is 'lucid' and glassEnable is true.";
       };
 
-      palette = lib.mkOption {
-        type = lib.types.enum [
-          "matugen"
-          "catppuccin-mocha"
-          "gruvbox"
-          "nightfox"
-          "nord"
-          "tokyo-night"
-        ];
-        default = "matugen";
-        description = "Color palette source for nixos-theme when shellStyle is 'lucid' ('matugen' or a Fixed Palette; always 'matugen' in 'clean').";
-      };
-
       bar = {
         shape = lib.mkOption {
           type = lib.types.enum [
@@ -231,38 +218,269 @@
           description = "Screen edge placement for the bar when shellStyle is 'lucid'.";
         };
 
+        topMargin = lib.mkOption {
+          type = lib.types.int;
+          default = 10;
+          description = "Outer edge margin in logical pixels for the 'islands' bar shape.";
+        };
+
+        sideMargin = lib.mkOption {
+          type = lib.types.int;
+          default = 16;
+          description = "Left and right outer margin in logical pixels for the bar.";
+        };
+
+        spacing = lib.mkOption {
+          type = lib.types.int;
+          default = 8;
+          description = "Spacing in logical pixels between bar islands or groups.";
+        };
+
+        notchFlare = lib.mkOption {
+          type = lib.types.int;
+          default = 14;
+          description = "Radius in logical pixels of concave flares flanking notched bar elements.";
+        };
+
+        fullCorner = lib.mkOption {
+          type = lib.types.int;
+          default = 0;
+          description = "Radius in logical pixels of concave screen-corner fillets beneath the 'full' bar.";
+        };
+
+        hoverGrow = lib.mkOption {
+          type = lib.types.int;
+          default = 3;
+          description = "Hover growth delta in logical pixels for Lucid bar pills.";
+        };
+
+        contentScale = lib.mkOption {
+          type = lib.types.numbers.between 0.75 1.5;
+          default = 1.0;
+          description = "Scale multiplier for Lucid bar item contents (0.75 to 1.5).";
+        };
+
         joinedGroups = lib.mkOption {
           type = lib.types.listOf (lib.types.listOf lib.types.str);
           default = [];
           description = "Groups of bar item names merged into a shared pill or notch container when shellStyle is 'lucid'.";
         };
+
+        joinDividers = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Render subtle hairline dividers between adjacent items inside joined bar groups.";
+        };
+
+        popupNotched = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Attach flyout menus and Control Center flush to the bar with concave flares.";
+        };
+
+        popupGap = lib.mkOption {
+          type = lib.types.int;
+          default = 8;
+          description = "Floating gap in logical pixels between the bar and popups when popupNotched is false.";
+        };
+
+        styles = {
+          clock = lib.mkOption {
+            type = lib.types.enum [
+              "accent"
+              "inline"
+              "stacked"
+            ];
+            default = "accent";
+            description = "Bar clock visual look when shellStyle is 'lucid'.";
+          };
+
+          tray = lib.mkOption {
+            type = lib.types.enum [
+              "icons"
+              "collapsed"
+            ];
+            default = "icons";
+            description = "System tray visual look when shellStyle is 'lucid'.";
+          };
+
+          notifications = lib.mkOption {
+            type = lib.types.enum [
+              "dot"
+              "badge"
+            ];
+            default = "badge";
+            description = "Notification bell indicator look when shellStyle is 'lucid'.";
+          };
+
+          workspaces = lib.mkOption {
+            type = lib.types.enum [
+              "inherit"
+              "shapes"
+              "numbers"
+            ];
+            default = "inherit";
+            description = "Workspace indicator look when shellStyle is 'lucid' ('inherit' defers to topbar.nix).";
+          };
+        };
       };
 
-      controlCenterLayout = lib.mkOption {
-        type = lib.types.enum [
-          "classic"
-          "grid"
-        ];
-        default = "grid";
-        description = "Control Centre layout ('classic' or 'grid') when shellStyle is 'lucid'.";
+      controlCenter = {
+        layout = lib.mkOption {
+          type = lib.types.enum [
+            "classic"
+            "column"
+            "two-columns"
+            "wide"
+          ];
+          default = "column";
+          description = "Control Centre layout preset when shellStyle is 'lucid'.";
+        };
+
+        cardBehindBlocks = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Wrap each Control Centre block in an elevated tonal card.";
+        };
+
+        styles = {
+          sliders = lib.mkOption {
+            type = lib.types.enum [
+              "bold"
+              "plain"
+              "thin"
+              "wavy"
+            ];
+            default = "bold";
+            description = "Slider visual style in Control Centre.";
+          };
+
+          bigTiles = lib.mkOption {
+            type = lib.types.enum [
+              "pill"
+              "shapes"
+              "compact"
+              "outline"
+            ];
+            default = "pill";
+            description = "Big connectivity tile style (Wi-Fi / Bluetooth) in Control Centre.";
+          };
+
+          tiles = lib.mkOption {
+            type = lib.types.enum [
+              "round"
+              "shapes"
+              "icons"
+              "square"
+            ];
+            default = "round";
+            description = "Quick toggle tile style in Control Centre.";
+          };
+
+          gauges = lib.mkOption {
+            type = lib.types.enum [
+              "rings"
+              "bars"
+              "tiles"
+              "compact"
+              "graph"
+              "dial"
+            ];
+            default = "rings";
+            description = "System gauge style in Control Centre.";
+          };
+        };
       };
 
-      launcherModes = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable extended LauncherModal modes ('>', '?', '$', '>theme', '>wallpaper', calculator) when shellStyle is 'lucid'.";
+      launcher = {
+        modes = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable extended LauncherModal modes ('>', '?', '$', '>theme', '>wallpaper', calculator) when shellStyle is 'lucid'.";
+        };
+
+        width = lib.mkOption {
+          type = lib.types.enum [
+            "compact"
+            "standard"
+            "wide"
+          ];
+          default = "standard";
+          description = "Launcher dialog width preset when shellStyle is 'lucid'.";
+        };
+
+        density = lib.mkOption {
+          type = lib.types.enum [
+            "compact"
+            "comfortable"
+          ];
+          default = "compact";
+          description = "Launcher result row spacing preset when shellStyle is 'lucid'.";
+        };
+
+        searchPosition = lib.mkOption {
+          type = lib.types.enum [
+            "top"
+            "bottom"
+          ];
+          default = "bottom";
+          description = "Placement of the search bar inside LauncherModal when shellStyle is 'lucid'.";
+        };
+
+        modeBar = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the mode tab/pill switcher bar inside LauncherModal when shellStyle is 'lucid'.";
+        };
       };
 
-      groupedNotifications = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable app-grouped notifications with inline replies and progress bars when shellStyle is 'lucid'.";
+      notifications = {
+        grouped = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Group notifications by app with time buckets when shellStyle is 'lucid'.";
+        };
+
+        showIcons = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show app avatars/icons on notification cards when shellStyle is 'lucid'.";
+        };
+
+        progress = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Render progress bars on notifications providing hints.value.";
+        };
+
+        inlineReply = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show inline reply inputs on notifications supporting inline-reply.";
+        };
       };
 
-      notchOsd = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable notch-style OSD and toast banners when shellStyle is 'lucid'.";
+      osd = {
+        style = lib.mkOption {
+          type = lib.types.enum [
+            "notch"
+            "pill"
+          ];
+          default = "notch";
+          description = "OSD overlay style ('notch' edge-flush or 'pill' floating capsule) when shellStyle is 'lucid'.";
+        };
+      };
+
+      session = {
+        layout = lib.mkOption {
+          type = lib.types.enum [
+            "dock"
+            "grid"
+            "list"
+          ];
+          default = "dock";
+          description = "SessionScreen action layout when shellStyle is 'lucid'.";
+        };
       };
 
       overviewAndSession = lib.mkOption {

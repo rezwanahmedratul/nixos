@@ -10,19 +10,20 @@
 
   fireflyHm = physicalCfg.home-manager.users.${physicalCfg.nixos.user};
   fireflyEnv = fireflyHm.desktop.shellEnv;
+  defaultVars = import ../../hosts/default/variables.nix;
 
-  # Clean style must force matugen even if lucid.palette is set to a Fixed Palette.
-  cleanWithPaletteCfg =
+  # Clean style must export clean shellStyle even when nested lucid options are set.
+  cleanWithLucidOverridesCfg =
     (mkHostOverride [
       {
         nixos.shellStyle = "clean";
-        nixos.lucid.palette = "nord";
         nixos.lucid.bar.shape = "notches";
+        nixos.lucid.controlCenter.layout = "wide";
       }
     ]).config;
-  cleanWithPaletteEnv = cleanWithPaletteCfg.home-manager.users.${cleanWithPaletteCfg.nixos.user}.desktop.shellEnv;
+  cleanWithLucidOverridesEnv = cleanWithLucidOverridesCfg.home-manager.users.${cleanWithLucidOverridesCfg.nixos.user}.desktop.shellEnv;
 
-  # Full lucid configuration exercising every option + widget-specific freeform attrs.
+  # Full lucid configuration exercising every nested option + widget-specific freeform attrs.
   lucidCfg =
     (mkHostOverride [
       {
@@ -33,19 +34,59 @@
           expressiveShapes = true;
           glassEnable = true;
           glassOpacity = 0.72;
-          palette = "tokyo-night";
           bar = {
             shape = "notches";
             position = "bottom";
+            topMargin = 12;
+            sideMargin = 20;
+            spacing = 6;
+            notchFlare = 16;
+            fullCorner = 12;
+            hoverGrow = 4;
+            contentScale = 1.1;
             joinedGroups = [
               ["wifi" "bluetooth" "audio"]
               ["clock" "indicators"]
             ];
+            joinDividers = false;
+            popupNotched = true;
+            popupGap = 4;
+            styles = {
+              clock = "stacked";
+              tray = "collapsed";
+              notifications = "dot";
+              workspaces = "numbers";
+            };
           };
-          controlCenterLayout = "classic";
-          launcherModes = true;
-          groupedNotifications = false;
-          notchOsd = true;
+          controlCenter = {
+            layout = "two-columns";
+            cardBehindBlocks = false;
+            styles = {
+              sliders = "wavy";
+              bigTiles = "outline";
+              tiles = "shapes";
+              gauges = "dial";
+            };
+          };
+          launcher = {
+            modes = true;
+            width = "wide";
+            density = "comfortable";
+            searchPosition = "top";
+            modeBar = false;
+          };
+          notifications = {
+            grouped = false;
+            showIcons = false;
+            progress = false;
+            inlineReply = false;
+          };
+          osd = {
+            style = "pill";
+          };
+          session = {
+            layout = "list";
+          };
           overviewAndSession = false;
           widgets = [
             {
@@ -92,6 +133,11 @@
       builtins.toJSON badCfg.nixos.lucid.widgets
   );
 
+  # Removed legacy palette option must not exist in schema.
+  hasPaletteOption = vmCfg.nixos.lucid ? palette;
+  hasLegacyCcOption = vmCfg.nixos.lucid ? controlCenterLayout;
+  hasLegacyNotchOption = vmCfg.nixos.lucid ? notchOsd;
+
   # Lucid host using Google Sans Flex installs the font package; clean/Inter do not.
   lucidGoogleFontCfg =
     (mkHostOverride [
@@ -123,20 +169,25 @@
     "NIXOS_BAR_SHOW_CONTROL_CENTER"
   ];
 in {
-  eval-shell-style = assert lib.assertMsg (vmCfg.nixos.shellStyle == "clean") "vm default shellStyle must be clean";
+  eval-shell-style = assert lib.assertMsg (!hasPaletteOption) "lucid.palette must be retired (matugen-only)";
+  assert lib.assertMsg (!hasLegacyCcOption) "legacy lucid.controlCenterLayout must be removed";
+  assert lib.assertMsg (!hasLegacyNotchOption) "legacy lucid.notchOsd must be removed";
+  assert lib.assertMsg (vmCfg.nixos.shellStyle == "clean") "vm default shellStyle must be clean";
   assert lib.assertMsg (vmEnv.NIXOS_SHELL_STYLE == "clean") "vm NIXOS_SHELL_STYLE must be clean";
-  assert lib.assertMsg (vmEnv.NIXOS_LUCID_PALETTE == "matugen") "vm default NIXOS_LUCID_PALETTE must be matugen";
   assert lib.assertMsg (vmEnv.NIXOS_LUCID_FONT == "Google Sans Flex") "default NIXOS_LUCID_FONT mismatch";
   assert lib.assertMsg (vmEnv.NIXOS_LUCID_GLASS_OPACITY == "0.85") "default NIXOS_LUCID_GLASS_OPACITY mismatch";
   assert lib.assertMsg (vmEnv.NIXOS_LUCID_BAR_SHAPE == "islands") "default NIXOS_LUCID_BAR_SHAPE mismatch";
   assert lib.assertMsg (vmEnv.NIXOS_LUCID_BAR_POSITION == "top") "default NIXOS_LUCID_BAR_POSITION mismatch";
+  assert lib.assertMsg (vmEnv.NIXOS_LUCID_BAR_TOP_MARGIN == "10") "default NIXOS_LUCID_BAR_TOP_MARGIN mismatch";
+  assert lib.assertMsg (vmEnv.NIXOS_LUCID_BAR_STYLE_WORKSPACES == "inherit") "default workspaces style must be inherit";
+  assert lib.assertMsg (vmEnv.NIXOS_LUCID_CC_LAYOUT == "column") "default NIXOS_LUCID_CC_LAYOUT mismatch";
   assert lib.assertMsg (vmEnv.NIXOS_LUCID_BAR_JOINED_GROUPS == "[]") "default NIXOS_LUCID_BAR_JOINED_GROUPS mismatch";
   assert lib.assertMsg (vmEnv.NIXOS_LUCID_WIDGETS == "[]") "default NIXOS_LUCID_WIDGETS mismatch";
-  assert lib.assertMsg (physicalCfg.nixos.shellStyle == "clean") "firefly shellStyle must default to clean";
-  assert lib.assertMsg (fireflyEnv.NIXOS_SHELL_STYLE == "clean") "firefly NIXOS_SHELL_STYLE must be clean";
-  assert lib.assertMsg (fireflyEnv.NIXOS_LUCID_PALETTE == "matugen") "firefly NIXOS_LUCID_PALETTE must be matugen";
-  assert lib.assertMsg (cleanWithPaletteEnv.NIXOS_SHELL_STYLE == "clean") "cleanWithPalette style must be clean";
-  assert lib.assertMsg (cleanWithPaletteEnv.NIXOS_LUCID_PALETTE == "matugen") "clean style must force NIXOS_LUCID_PALETTE=matugen";
+  assert lib.assertMsg (defaultVars.shellStyle == "clean") "hosts/default/variables.nix must default to clean";
+  assert lib.assertMsg (physicalCfg.nixos.shellStyle == "lucid") "firefly showcase shellStyle must be lucid";
+  assert lib.assertMsg (fireflyEnv.NIXOS_SHELL_STYLE == "lucid") "firefly NIXOS_SHELL_STYLE must be lucid";
+  assert lib.assertMsg (fireflyEnv.NIXOS_LUCID_CC_LAYOUT == "column") "firefly CC layout must be column";
+  assert lib.assertMsg (cleanWithLucidOverridesEnv.NIXOS_SHELL_STYLE == "clean") "cleanWithLucidOverrides style must be clean";
   assert lib.assertMsg (lucidFailed == []) "lucid config failed assertions: ${lib.concatStringsSep "; " lucidFailed}";
   assert lib.assertMsg (lucidEnv.NIXOS_SHELL_STYLE == "lucid") "lucid NIXOS_SHELL_STYLE must be lucid";
   assert lib.assertMsg (lucidEnv.NIXOS_LUCID_FONT == "Inter") "lucid NIXOS_LUCID_FONT mismatch";
@@ -144,14 +195,40 @@ in {
   assert lib.assertMsg (lucidEnv.NIXOS_LUCID_EXPRESSIVE_SHAPES == "1") "lucid NIXOS_LUCID_EXPRESSIVE_SHAPES mismatch";
   assert lib.assertMsg (lucidEnv.NIXOS_LUCID_GLASS_ENABLE == "1") "lucid NIXOS_LUCID_GLASS_ENABLE mismatch";
   assert lib.assertMsg (lucidEnv.NIXOS_LUCID_GLASS_OPACITY == "0.72") "lucid NIXOS_LUCID_GLASS_OPACITY mismatch";
-  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_PALETTE == "tokyo-night") "lucid NIXOS_LUCID_PALETTE mismatch";
   assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_SHAPE == "notches") "lucid NIXOS_LUCID_BAR_SHAPE mismatch";
   assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_POSITION == "bottom") "lucid NIXOS_LUCID_BAR_POSITION mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_TOP_MARGIN == "12") "lucid NIXOS_LUCID_BAR_TOP_MARGIN mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_SIDE_MARGIN == "20") "lucid NIXOS_LUCID_BAR_SIDE_MARGIN mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_SPACING == "6") "lucid NIXOS_LUCID_BAR_SPACING mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_NOTCH_FLARE == "16") "lucid NIXOS_LUCID_BAR_NOTCH_FLARE mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_FULL_CORNER == "12") "lucid NIXOS_LUCID_BAR_FULL_CORNER mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_HOVER_GROW == "4") "lucid NIXOS_LUCID_BAR_HOVER_GROW mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_CONTENT_SCALE == "1.1") "lucid NIXOS_LUCID_BAR_CONTENT_SCALE mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_JOIN_DIVIDERS == "0") "lucid NIXOS_LUCID_BAR_JOIN_DIVIDERS mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_POPUP_NOTCHED == "1") "lucid NIXOS_LUCID_BAR_POPUP_NOTCHED mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_POPUP_GAP == "4") "lucid NIXOS_LUCID_BAR_POPUP_GAP mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_STYLE_CLOCK == "stacked") "lucid clock style mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_STYLE_TRAY == "collapsed") "lucid tray style mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_STYLE_NOTIFICATIONS == "dot") "lucid notifications style mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_BAR_STYLE_WORKSPACES == "numbers") "lucid workspaces style mismatch";
   assert lib.assertMsg (lucidJoined == [["wifi" "bluetooth" "audio"] ["clock" "indicators"]]) "lucid joinedGroups JSON mismatch";
-  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_CONTROL_CENTER_LAYOUT == "classic") "lucid NIXOS_LUCID_CONTROL_CENTER_LAYOUT mismatch";
-  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_LAUNCHER_MODES == "1") "lucid NIXOS_LUCID_LAUNCHER_MODES mismatch";
-  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_GROUPED_NOTIFICATIONS == "0") "lucid NIXOS_LUCID_GROUPED_NOTIFICATIONS mismatch";
-  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_NOTCH_OSD == "1") "lucid NIXOS_LUCID_NOTCH_OSD mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_CC_LAYOUT == "two-columns") "lucid CC layout mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_CC_CARD_BEHIND_BLOCKS == "0") "lucid CC cardBehindBlocks mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_CC_STYLE_SLIDERS == "wavy") "lucid CC sliders style mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_CC_STYLE_BIG_TILES == "outline") "lucid CC bigTiles style mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_CC_STYLE_TILES == "shapes") "lucid CC tiles style mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_CC_STYLE_GAUGES == "dial") "lucid CC gauges style mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_LAUNCHER_MODES == "1") "lucid launcher modes mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_LAUNCHER_WIDTH == "wide") "lucid launcher width mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_LAUNCHER_DENSITY == "comfortable") "lucid launcher density mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_LAUNCHER_SEARCH_POSITION == "top") "lucid launcher searchPosition mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_LAUNCHER_MODE_BAR == "0") "lucid launcher modeBar mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_NOTIFICATIONS_GROUPED == "0") "lucid notifications grouped mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_NOTIFICATIONS_SHOW_ICONS == "0") "lucid notifications showIcons mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_NOTIFICATIONS_PROGRESS == "0") "lucid notifications progress mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_NOTIFICATIONS_INLINE_REPLY == "0") "lucid notifications inlineReply mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_OSD_STYLE == "pill") "lucid osd style mismatch";
+  assert lib.assertMsg (lucidEnv.NIXOS_LUCID_SESSION_LAYOUT == "list") "lucid session layout mismatch";
   assert lib.assertMsg (lucidEnv.NIXOS_LUCID_OVERVIEW_AND_SESSION == "0") "lucid NIXOS_LUCID_OVERVIEW_AND_SESSION mismatch";
   assert lib.assertMsg (builtins.length lucidWidgets == 2) "lucid widgets count mismatch";
   assert lib.assertMsg ((builtins.elemAt lucidWidgets 0).type == "clock" && (builtins.elemAt lucidWidgets 0).offsetX == 24) "clock widget mismatch";

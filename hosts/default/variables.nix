@@ -35,16 +35,56 @@
     expressiveShapes = true;
     glassEnable = true;
     glassOpacity = 0.85;
-    palette = "matugen"; # "matugen" | "catppuccin-mocha" | "gruvbox" | "nightfox" | "nord" | "tokyo-night"
     bar = {
       shape = "islands"; # "islands" | "notches" | "full"
       position = "top"; # "top" | "bottom"
+      topMargin = 10;
+      sideMargin = 16;
+      spacing = 8;
+      notchFlare = 14;
+      fullCorner = 0;
+      hoverGrow = 3;
+      contentScale = 1.0;
       joinedGroups = []; # e.g. [ [ "wifi" "bluetooth" "audio" ] ]
+      joinDividers = true;
+      popupNotched = false;
+      popupGap = 8;
+      styles = {
+        clock = "accent"; # "accent" | "inline" | "stacked"
+        tray = "icons"; # "icons" | "collapsed"
+        notifications = "badge"; # "dot" | "badge"
+        workspaces = "inherit"; # "inherit" | "shapes" | "numbers"
+      };
     };
-    controlCenterLayout = "grid"; # "classic" | "grid"
-    launcherModes = true;
-    groupedNotifications = true;
-    notchOsd = true;
+    controlCenter = {
+      layout = "column"; # "classic" | "column" | "two-columns" | "wide"
+      cardBehindBlocks = true;
+      styles = {
+        sliders = "bold"; # "bold" | "plain" | "thin" | "wavy"
+        bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
+        tiles = "round"; # "round" | "shapes" | "icons" | "square"
+        gauges = "rings"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
+      };
+    };
+    launcher = {
+      modes = true;
+      width = "standard"; # "compact" | "standard" | "wide"
+      density = "compact"; # "compact" | "comfortable"
+      searchPosition = "bottom"; # "top" | "bottom"
+      modeBar = true;
+    };
+    notifications = {
+      grouped = true;
+      showIcons = true;
+      progress = true;
+      inlineReply = true;
+    };
+    osd = {
+      style = "notch"; # "notch" | "pill"
+    };
+    session = {
+      layout = "dock"; # "dock" | "grid" | "list"
+    };
     overviewAndSession = true;
     widgets = []; # list of { type, variant?, anchor?, offsetX?, offsetY?, ... }
   };

@@ -14,10 +14,9 @@ in
       "shellStyle": "lucid",
       "isLucid": true,
       "lucidFont": "Google Sans Flex",
-      "lucidPalette": "nord",
       "lucidBarShape": "notches",
       "lucidBarPosition": "bottom",
-      "lucidControlCenterLayout": "grid",
+      "lucidControlCenterLayout": "wide",
       "lucidJellyMotion": true,
       "lucidGlassOpacity": 0.5,
       "rounding": 14
@@ -32,10 +31,15 @@ in
       NIXOS_THEME_BIN="${pkgsWithOverlay.nixos-theme}/bin/nixos-theme" \
       NIXOS_SHELL_STYLE="clean" \
       NIXOS_LUCID_FONT="Google Sans Flex" \
-      NIXOS_LUCID_PALETTE="nord" \
       NIXOS_LUCID_BAR_SHAPE="notches" \
       NIXOS_LUCID_BAR_POSITION="bottom" \
+      NIXOS_LUCID_BAR_TOP_MARGIN="14" \
+      NIXOS_LUCID_BAR_STYLE_CLOCK="stacked" \
       NIXOS_LUCID_BAR_JOINED_GROUPS='[["wifi","audio"]]' \
+      NIXOS_LUCID_CC_LAYOUT="wide" \
+      NIXOS_LUCID_LAUNCHER_WIDTH="wide" \
+      NIXOS_LUCID_OSD_STYLE="notch" \
+      NIXOS_LUCID_SESSION_LAYOUT="dock" \
       NIXOS_LUCID_WIDGETS='[{"type":"clock"}]' \
       QT_QPA_PLATFORM=offscreen \
       "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_LOG" 2>&1 &
@@ -71,16 +75,43 @@ in
       and .lucidExpressiveShapes == false
       and .lucidGlassEnable == false
       and .lucidGlassOpacity == 1
-      and .lucidPalette == "matugen"
       and .lucidBarShape == "clean"
       and .lucidBarPosition == "top"
+      and .lucidBarTopMargin == 0
+      and .lucidBarSideMargin == 0
+      and .lucidBarSpacing == 0
+      and .lucidBarNotchFlare == 0
+      and .lucidBarFullCorner == 0
+      and .lucidBarHoverGrow == 0
+      and .lucidBarContentScale == 1
       and .lucidBarJoinedGroups == []
+      and .lucidBarJoinDividers == false
+      and .lucidBarPopupNotched == false
+      and .lucidBarPopupGap == 8
+      and .lucidBarStyleClock == "inline"
+      and .lucidBarStyleTray == "icons"
+      and .lucidBarStyleNotifications == "dot"
+      and .lucidBarStyleWorkspaces == "inherit"
       and .lucidControlCenterLayout == "classic"
+      and .lucidCcCardBehindBlocks == false
+      and .lucidCcStyleSliders == "plain"
+      and .lucidCcStyleBigTiles == "pill"
+      and .lucidCcStyleTiles == "round"
+      and .lucidCcStyleGauges == "rings"
       and .lucidLauncherModes == false
+      and .lucidLauncherWidth == "standard"
+      and .lucidLauncherDensity == "compact"
+      and .lucidLauncherSearchPosition == "top"
+      and .lucidLauncherModeBar == false
       and .lucidGroupedNotifications == false
-      and .lucidNotchOsd == false
+      and .lucidNotificationsShowIcons == false
+      and .lucidNotificationsProgress == false
+      and .lucidNotificationsInlineReply == false
+      and .lucidOsdStyle == "pill"
+      and .lucidSessionLayout == "grid"
       and .lucidOverviewAndSession == false
       and .lucidWidgets == []
+      and (has("lucidPalette") | not)
     ' >/dev/null || { echo "FAIL clean_style=$clean_style" >&2; exit 1; }
 
     # settings.json rounding loaded normally, but style/lucid keys are rejected and absent from snapshot.
@@ -89,13 +120,12 @@ in
       .rounding == 14
       and (has("shellStyle") | not)
       and (has("isLucid") | not)
-      and (has("lucidPalette") | not)
       and (has("lucidBarShape") | not)
       and (has("lucidFont") | not)
+      and (has("lucidControlCenterLayout") | not)
     ' >/dev/null || { echo "FAIL settings_status=$settings_status" >&2; exit 1; }
 
     test "$(qs_ipc settings set shellStyle lucid)" = "invalid"
-    test "$(qs_ipc settings set lucidPalette nord)" = "invalid"
     test "$(qs_ipc settings set lucidBarShape islands)" = "invalid"
 
     kill "$qs_pid" 2>/dev/null || true
@@ -114,14 +144,40 @@ in
       NIXOS_LUCID_EXPRESSIVE_SHAPES="0" \
       NIXOS_LUCID_GLASS_ENABLE="1" \
       NIXOS_LUCID_GLASS_OPACITY="0.72" \
-      NIXOS_LUCID_PALETTE="tokyo-night" \
       NIXOS_LUCID_BAR_SHAPE="notches" \
       NIXOS_LUCID_BAR_POSITION="bottom" \
+      NIXOS_LUCID_BAR_TOP_MARGIN="12" \
+      NIXOS_LUCID_BAR_SIDE_MARGIN="20" \
+      NIXOS_LUCID_BAR_SPACING="6" \
+      NIXOS_LUCID_BAR_NOTCH_FLARE="16" \
+      NIXOS_LUCID_BAR_FULL_CORNER="10" \
+      NIXOS_LUCID_BAR_HOVER_GROW="4" \
+      NIXOS_LUCID_BAR_CONTENT_SCALE="1.1" \
       NIXOS_LUCID_BAR_JOINED_GROUPS='[["wifi","bluetooth"],["clock","indicators"]]' \
-      NIXOS_LUCID_CONTROL_CENTER_LAYOUT="grid" \
+      NIXOS_LUCID_BAR_JOIN_DIVIDERS="0" \
+      NIXOS_LUCID_BAR_POPUP_NOTCHED="1" \
+      NIXOS_LUCID_BAR_POPUP_GAP="4" \
+      NIXOS_LUCID_BAR_STYLE_CLOCK="stacked" \
+      NIXOS_LUCID_BAR_STYLE_TRAY="collapsed" \
+      NIXOS_LUCID_BAR_STYLE_NOTIFICATIONS="dot" \
+      NIXOS_LUCID_BAR_STYLE_WORKSPACES="numbers" \
+      NIXOS_LUCID_CC_LAYOUT="two-columns" \
+      NIXOS_LUCID_CC_CARD_BEHIND_BLOCKS="0" \
+      NIXOS_LUCID_CC_STYLE_SLIDERS="wavy" \
+      NIXOS_LUCID_CC_STYLE_BIG_TILES="outline" \
+      NIXOS_LUCID_CC_STYLE_TILES="shapes" \
+      NIXOS_LUCID_CC_STYLE_GAUGES="dial" \
       NIXOS_LUCID_LAUNCHER_MODES="1" \
-      NIXOS_LUCID_GROUPED_NOTIFICATIONS="0" \
-      NIXOS_LUCID_NOTCH_OSD="1" \
+      NIXOS_LUCID_LAUNCHER_WIDTH="wide" \
+      NIXOS_LUCID_LAUNCHER_DENSITY="comfortable" \
+      NIXOS_LUCID_LAUNCHER_SEARCH_POSITION="top" \
+      NIXOS_LUCID_LAUNCHER_MODE_BAR="0" \
+      NIXOS_LUCID_NOTIFICATIONS_GROUPED="0" \
+      NIXOS_LUCID_NOTIFICATIONS_SHOW_ICONS="0" \
+      NIXOS_LUCID_NOTIFICATIONS_PROGRESS="0" \
+      NIXOS_LUCID_NOTIFICATIONS_INLINE_REPLY="0" \
+      NIXOS_LUCID_OSD_STYLE="pill" \
+      NIXOS_LUCID_SESSION_LAYOUT="list" \
       NIXOS_LUCID_OVERVIEW_AND_SESSION="0" \
       NIXOS_LUCID_WIDGETS='[{"type":"clock","anchor":"top-left","offsetX":16}]' \
       QT_QPA_PLATFORM=offscreen \
@@ -158,14 +214,40 @@ in
       and .lucidExpressiveShapes == false
       and .lucidGlassEnable == true
       and ((.lucidGlassOpacity - 0.72) | fabs < 0.001)
-      and .lucidPalette == "tokyo-night"
       and .lucidBarShape == "notches"
       and .lucidBarPosition == "bottom"
+      and .lucidBarTopMargin == 12
+      and .lucidBarSideMargin == 20
+      and .lucidBarSpacing == 6
+      and .lucidBarNotchFlare == 16
+      and .lucidBarFullCorner == 10
+      and .lucidBarHoverGrow == 4
+      and ((.lucidBarContentScale - 1.1) | fabs < 0.001)
       and (.lucidBarJoinedGroups == [["wifi","bluetooth"],["clock","indicators"]])
-      and .lucidControlCenterLayout == "grid"
+      and .lucidBarJoinDividers == false
+      and .lucidBarPopupNotched == true
+      and .lucidBarPopupGap == 4
+      and .lucidBarStyleClock == "stacked"
+      and .lucidBarStyleTray == "collapsed"
+      and .lucidBarStyleNotifications == "dot"
+      and .lucidBarStyleWorkspaces == "numbers"
+      and .lucidControlCenterLayout == "two-columns"
+      and .lucidCcCardBehindBlocks == false
+      and .lucidCcStyleSliders == "wavy"
+      and .lucidCcStyleBigTiles == "outline"
+      and .lucidCcStyleTiles == "shapes"
+      and .lucidCcStyleGauges == "dial"
       and .lucidLauncherModes == true
+      and .lucidLauncherWidth == "wide"
+      and .lucidLauncherDensity == "comfortable"
+      and .lucidLauncherSearchPosition == "top"
+      and .lucidLauncherModeBar == false
       and .lucidGroupedNotifications == false
-      and .lucidNotchOsd == true
+      and .lucidNotificationsShowIcons == false
+      and .lucidNotificationsProgress == false
+      and .lucidNotificationsInlineReply == false
+      and .lucidOsdStyle == "pill"
+      and .lucidSessionLayout == "list"
       and .lucidOverviewAndSession == false
       and (.lucidWidgets | length == 1 and .[0].type == "clock" and .[0].offsetX == 16)
     ' >/dev/null || { echo "FAIL lucid_style=$lucid_style" >&2; exit 1; }

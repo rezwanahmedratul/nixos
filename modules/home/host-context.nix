@@ -20,6 +20,13 @@
   barShow = bar.show or {};
   lucid = nixos.lucid or {};
   lucidBar = lucid.bar or {};
+  lucidBarStyles = lucidBar.styles or {};
+  lucidCc = lucid.controlCenter or {};
+  lucidCcStyles = lucidCc.styles or {};
+  lucidLauncher = lucid.launcher or {};
+  lucidNotif = lucid.notifications or {};
+  lucidOsd = lucid.osd or {};
+  lucidSession = lucid.session or {};
   apps = nixos.apps or {};
   ai = apps.ai or {};
   git = nixos.git or {};
@@ -107,16 +114,56 @@ in {
       expressiveShapes = lucid.expressiveShapes or true;
       glassEnable = lucid.glassEnable or true;
       glassOpacity = lucid.glassOpacity or 0.85;
-      palette = lucid.palette or "matugen";
       bar = {
         shape = lucidBar.shape or "islands";
         position = lucidBar.position or "top";
+        topMargin = lucidBar.topMargin or 10;
+        sideMargin = lucidBar.sideMargin or 16;
+        spacing = lucidBar.spacing or 8;
+        notchFlare = lucidBar.notchFlare or 14;
+        fullCorner = lucidBar.fullCorner or 0;
+        hoverGrow = lucidBar.hoverGrow or 3;
+        contentScale = lucidBar.contentScale or 1.0;
         joinedGroups = lucidBar.joinedGroups or [];
+        joinDividers = lucidBar.joinDividers or true;
+        popupNotched = lucidBar.popupNotched or false;
+        popupGap = lucidBar.popupGap or 8;
+        styles = {
+          clock = lucidBarStyles.clock or "accent";
+          tray = lucidBarStyles.tray or "icons";
+          notifications = lucidBarStyles.notifications or "badge";
+          workspaces = lucidBarStyles.workspaces or "inherit";
+        };
       };
-      controlCenterLayout = lucid.controlCenterLayout or "grid";
-      launcherModes = lucid.launcherModes or true;
-      groupedNotifications = lucid.groupedNotifications or true;
-      notchOsd = lucid.notchOsd or true;
+      controlCenter = {
+        layout = lucidCc.layout or "column";
+        cardBehindBlocks = lucidCc.cardBehindBlocks or true;
+        styles = {
+          sliders = lucidCcStyles.sliders or "bold";
+          bigTiles = lucidCcStyles.bigTiles or "pill";
+          tiles = lucidCcStyles.tiles or "round";
+          gauges = lucidCcStyles.gauges or "rings";
+        };
+      };
+      launcher = {
+        modes = lucidLauncher.modes or true;
+        width = lucidLauncher.width or "standard";
+        density = lucidLauncher.density or "compact";
+        searchPosition = lucidLauncher.searchPosition or "bottom";
+        modeBar = lucidLauncher.modeBar or true;
+      };
+      notifications = {
+        grouped = lucidNotif.grouped or true;
+        showIcons = lucidNotif.showIcons or true;
+        progress = lucidNotif.progress or true;
+        inlineReply = lucidNotif.inlineReply or true;
+      };
+      osd = {
+        style = lucidOsd.style or "notch";
+      };
+      session = {
+        layout = lucidSession.layout or "dock";
+      };
       overviewAndSession = lucid.overviewAndSession or true;
       widgets = lucid.widgets or [];
     };
@@ -162,6 +209,13 @@ in {
     barShowCfg = barCfg.show;
     lucidCfg = hostCtx.lucid;
     lucidBarCfg = lucidCfg.bar;
+    lucidBarStylesCfg = lucidBarCfg.styles;
+    lucidCcCfg = lucidCfg.controlCenter;
+    lucidCcStylesCfg = lucidCcCfg.styles;
+    lucidLauncherCfg = lucidCfg.launcher;
+    lucidNotifCfg = lucidCfg.notifications;
+    lucidOsdCfg = lucidCfg.osd;
+    lucidSessionCfg = lucidCfg.session;
     boolFlag = b:
       if b
       then "1"
@@ -204,17 +258,40 @@ in {
     NIXOS_LUCID_EXPRESSIVE_SHAPES = boolFlag lucidCfg.expressiveShapes;
     NIXOS_LUCID_GLASS_ENABLE = boolFlag lucidCfg.glassEnable;
     NIXOS_LUCID_GLASS_OPACITY = builtins.toJSON lucidCfg.glassOpacity;
-    NIXOS_LUCID_PALETTE =
-      if hostCtx.shellStyle == "lucid"
-      then lucidCfg.palette
-      else "matugen";
     NIXOS_LUCID_BAR_SHAPE = lucidBarCfg.shape;
     NIXOS_LUCID_BAR_POSITION = lucidBarCfg.position;
+    NIXOS_LUCID_BAR_TOP_MARGIN = toString lucidBarCfg.topMargin;
+    NIXOS_LUCID_BAR_SIDE_MARGIN = toString lucidBarCfg.sideMargin;
+    NIXOS_LUCID_BAR_SPACING = toString lucidBarCfg.spacing;
+    NIXOS_LUCID_BAR_NOTCH_FLARE = toString lucidBarCfg.notchFlare;
+    NIXOS_LUCID_BAR_FULL_CORNER = toString lucidBarCfg.fullCorner;
+    NIXOS_LUCID_BAR_HOVER_GROW = toString lucidBarCfg.hoverGrow;
+    NIXOS_LUCID_BAR_CONTENT_SCALE = builtins.toJSON lucidBarCfg.contentScale;
     NIXOS_LUCID_BAR_JOINED_GROUPS = builtins.toJSON lucidBarCfg.joinedGroups;
-    NIXOS_LUCID_CONTROL_CENTER_LAYOUT = lucidCfg.controlCenterLayout;
-    NIXOS_LUCID_LAUNCHER_MODES = boolFlag lucidCfg.launcherModes;
-    NIXOS_LUCID_GROUPED_NOTIFICATIONS = boolFlag lucidCfg.groupedNotifications;
-    NIXOS_LUCID_NOTCH_OSD = boolFlag lucidCfg.notchOsd;
+    NIXOS_LUCID_BAR_JOIN_DIVIDERS = boolFlag lucidBarCfg.joinDividers;
+    NIXOS_LUCID_BAR_POPUP_NOTCHED = boolFlag lucidBarCfg.popupNotched;
+    NIXOS_LUCID_BAR_POPUP_GAP = toString lucidBarCfg.popupGap;
+    NIXOS_LUCID_BAR_STYLE_CLOCK = lucidBarStylesCfg.clock;
+    NIXOS_LUCID_BAR_STYLE_TRAY = lucidBarStylesCfg.tray;
+    NIXOS_LUCID_BAR_STYLE_NOTIFICATIONS = lucidBarStylesCfg.notifications;
+    NIXOS_LUCID_BAR_STYLE_WORKSPACES = lucidBarStylesCfg.workspaces;
+    NIXOS_LUCID_CC_LAYOUT = lucidCcCfg.layout;
+    NIXOS_LUCID_CC_CARD_BEHIND_BLOCKS = boolFlag lucidCcCfg.cardBehindBlocks;
+    NIXOS_LUCID_CC_STYLE_SLIDERS = lucidCcStylesCfg.sliders;
+    NIXOS_LUCID_CC_STYLE_BIG_TILES = lucidCcStylesCfg.bigTiles;
+    NIXOS_LUCID_CC_STYLE_TILES = lucidCcStylesCfg.tiles;
+    NIXOS_LUCID_CC_STYLE_GAUGES = lucidCcStylesCfg.gauges;
+    NIXOS_LUCID_LAUNCHER_MODES = boolFlag lucidLauncherCfg.modes;
+    NIXOS_LUCID_LAUNCHER_WIDTH = lucidLauncherCfg.width;
+    NIXOS_LUCID_LAUNCHER_DENSITY = lucidLauncherCfg.density;
+    NIXOS_LUCID_LAUNCHER_SEARCH_POSITION = lucidLauncherCfg.searchPosition;
+    NIXOS_LUCID_LAUNCHER_MODE_BAR = boolFlag lucidLauncherCfg.modeBar;
+    NIXOS_LUCID_NOTIFICATIONS_GROUPED = boolFlag lucidNotifCfg.grouped;
+    NIXOS_LUCID_NOTIFICATIONS_SHOW_ICONS = boolFlag lucidNotifCfg.showIcons;
+    NIXOS_LUCID_NOTIFICATIONS_PROGRESS = boolFlag lucidNotifCfg.progress;
+    NIXOS_LUCID_NOTIFICATIONS_INLINE_REPLY = boolFlag lucidNotifCfg.inlineReply;
+    NIXOS_LUCID_OSD_STYLE = lucidOsdCfg.style;
+    NIXOS_LUCID_SESSION_LAYOUT = lucidSessionCfg.layout;
     NIXOS_LUCID_OVERVIEW_AND_SESSION = boolFlag lucidCfg.overviewAndSession;
     NIXOS_LUCID_WIDGETS = builtins.toJSON lucidCfg.widgets;
   };
