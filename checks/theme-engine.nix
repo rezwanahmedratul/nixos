@@ -193,65 +193,22 @@ in
                 assert p.isdigit() and 0 <= int(p) <= 255, f"line {idx}: invalid value {p!r}"
       ' "$GEN_DIR/vtrgb"
 
-      # 4. Validate all 5 Fixed Palettes render every target cleanly in dark & light modes
-      for pal in catppuccin-mocha gruvbox nightfox nord tokyo-night; do
-        for m in dark light; do
-          nixos-theme --palette "$pal" -m "$m" "$ALT_WP"
-          test "$(stat -c %i "$GEN_DIR/colors.json")" = "$inode_before"
-          jq -e --arg pal "$pal" --arg m "$m" '
-            def is_hex: type == "string" and test("^#[0-9a-fA-F]{6}$");
-            .palette == $pal
-            and .mode == $m
-            and (.isDarkMode == ($m == "dark"))
-            and (.colors.primary | is_hex)
-            and (.colors.surface | is_hex)
-            and (.colors.surfaceTint | is_hex)
-            and (.colors.fgSurface | is_hex)
-            and (.colors.success | is_hex)
-            and (.colors.altSurface | is_hex)
-            and ([paths | .[-1] | strings | select(test("^on[A-Z]"))] | length == 0)
-          ' "$GEN_DIR/colors.json" >/dev/null || { echo "FAIL colors.json for $pal/$m" >&2; exit 1; }
-          for f in "''${EXPECTED_TARGETS[@]}"; do
-            test -s "$GEN_DIR/$f" || { echo "FAIL empty $f for $pal/$m" >&2; exit 1; }
-            if grep -q '{{' "$GEN_DIR/$f"; then
-              echo "FAIL unrendered placeholder in $f for $pal/$m" >&2
-              grep '{{' "$GEN_DIR/$f" >&2
-              exit 1
-            fi
-          done
-        done
-      done
-
-      # Deep-validate all structured targets from last fixed palette (tokyo-night/light)
-      luac -p "$GEN_DIR/hyprland-colors.lua"
-      luac -p "$GEN_DIR/nixvim-colors.lua"
-      python3 -c 'import sys, tomllib; d = tomllib.load(open(sys.argv[1], "rb")); assert "colors" in d and "primary" in d["colors"]' "$GEN_DIR/alacritty.toml"
-      sh -n "$GEN_DIR/osc-colors.sh"
-      grep -q '^\[ColorScheme\]$' "$GEN_DIR/qt6ct-colors.conf"
-      python3 -c '
-        import sys
-        lines = [line.strip() for line in open(sys.argv[1]).read().splitlines() if line.strip()]
-        assert len(lines) == 3 and all(len(l.split(",")) == 16 and all(p.isdigit() and 0 <= int(p) <= 255 for p in l.split(",")) for l in lines)
-      ' "$GEN_DIR/vtrgb"
-      cmp -s "$GEN_DIR/vtrgb" "$CONSOLE_STAGE/vtrgb"
-
-      # Fixed palette works without wallpaper argument once state.json exists
-      nixos-theme --palette nord -m dark
-      jq -e '.palette == "nord" and .mode == "dark" and (.colors.surface | ascii_downcase) == "#2e3440"' "$GEN_DIR/colors.json" >/dev/null
-
-      # Clean Shell Style ignores stray NIXOS_LUCID_PALETTE and stays on matugen
-      NIXOS_SHELL_STYLE=clean NIXOS_LUCID_PALETTE=gruvbox nixos-theme "$ALT_WP" dark tonal-spot
-      jq -e '.palette == "matugen"' "$GEN_DIR/colors.json" >/dev/null
-
-      # Lucid Shell Style honors NIXOS_LUCID_PALETTE automatically when --palette is omitted
-      NIXOS_SHELL_STYLE=lucid NIXOS_LUCID_PALETTE=catppuccin-mocha nixos-theme "$ALT_WP" dark tonal-spot
-      jq -e '.palette == "catppuccin-mocha" and (.colors.surface | ascii_downcase) == "#1e1e2e"' "$GEN_DIR/colors.json" >/dev/null
-
-      # Unknown palette fails cleanly
-      if nixos-theme --palette does-not-exist "$ALT_WP" dark >/dev/null 2>&1; then
-        echo "FAIL: invalid palette should fail" >&2
+      # 4. Validate matugen-only CLI: rejects removed --palette flag and missing wallpaper
+      if nixos-theme --palette nord -m dark "$ALT_WP" >/dev/null 2>&1; then
+        echo "FAIL: removed --palette option should fail" >&2
         exit 1
       fi
+      if nixos-theme --mode dark >/dev/null 2>&1; then
+        echo "FAIL: missing wallpaper argument should fail" >&2
+        exit 1
+      fi
+
+      # Ensure stale palette field in state.json is stripped on next run
+      jq '. + {palette: "nord"}' "$STATE_ROOT/state.json" > "$STATE_ROOT/state.json.tmp"
+      mv "$STATE_ROOT/state.json.tmp" "$STATE_ROOT/state.json"
+      nixos-theme "$ALT_WP" dark tonal-spot
+      jq -e '(has("palette") | not)' "$STATE_ROOT/state.json" >/dev/null
+      jq -e '(has("palette") | not)' "$GEN_DIR/colors.json" >/dev/null
 
       touch $out
     ''

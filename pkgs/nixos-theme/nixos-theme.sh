@@ -12,24 +12,19 @@ TARGETS=(@generatedTargets@)
 raw_wallpaper=""
 raw_mode=""
 raw_scheme=""
-raw_palette=""
 wallpaper=""
 mode=""
 scheme=""
-palette=""
 matugen_scheme=""
 stage_dir=""
 
 usage() {
   cat <<'USAGE'
-Usage: nixos-theme [--palette <name>] <wallpaper> [mode] [scheme]
-       nixos-theme [-p|--palette <name>] [-m|--mode <dark|light>] [-t|--scheme <scheme>] [wallpaper]
+Usage: nixos-theme <wallpaper> [mode] [scheme]
+       nixos-theme [-m|--mode <dark|light>] [-t|--scheme <scheme>] <wallpaper>
 
-Extract a Material You palette from <wallpaper> via matugen (or apply a Fixed
-Palette) and update the nixos Runtime Layer under $XDG_STATE_HOME/nixos/.
-
-Palettes:
-  matugen (default), catppuccin-mocha, gruvbox, nightfox, nord, tokyo-night
+Extract a Material You palette from <wallpaper> via matugen and update the
+nixos Runtime Layer under $XDG_STATE_HOME/nixos/.
 
 Schemes:
   tonal-spot (default), vibrant, expressive, fidelity, content,
@@ -60,11 +55,6 @@ parse_args() {
       -t | --type | --scheme)
         [ "$#" -ge 2 ] || { echo "nixos-theme: missing value for $1" >&2; exit 1; }
         raw_scheme="$2"
-        shift 2
-        ;;
-      -p | --palette)
-        [ "$#" -ge 2 ] || { echo "nixos-theme: missing value for $1" >&2; exit 1; }
-        raw_palette="$2"
         shift 2
         ;;
       --)
@@ -103,38 +93,16 @@ parse_args() {
 }
 
 resolve_inputs() {
-  if [ -z "$raw_palette" ]; then
-    if [ "${NIXOS_SHELL_STYLE:-clean}" = "lucid" ] && [ -n "${NIXOS_LUCID_PALETTE:-}" ]; then
-      raw_palette="$NIXOS_LUCID_PALETTE"
-    else
-      raw_palette="matugen"
-    fi
-  fi
-  palette="$raw_palette"
-
-  case "$palette" in
-    matugen | catppuccin-mocha | gruvbox | nightfox | nord | tokyo-night) ;;
-    *)
-      echo "nixos-theme: invalid palette '$palette'" >&2
-      exit 1
-      ;;
-  esac
-
-  if [ -n "$raw_wallpaper" ]; then
-    if [ ! -f "$raw_wallpaper" ]; then
-      echo "nixos-theme: wallpaper file not found: $raw_wallpaper" >&2
-      exit 1
-    fi
-    wallpaper="$(readlink -f -- "$raw_wallpaper")"
-  elif [ "$palette" = "matugen" ]; then
+  if [ -z "$raw_wallpaper" ]; then
     echo "nixos-theme: <wallpaper> is required" >&2
     usage >&2
     exit 1
-  elif [ -f "$STATE_JSON" ]; then
-    wallpaper="$(jq -r '.wallpaper // empty' "$STATE_JSON" 2>/dev/null || true)"
-  else
-    wallpaper=""
   fi
+  if [ ! -f "$raw_wallpaper" ]; then
+    echo "nixos-theme: wallpaper file not found: $raw_wallpaper" >&2
+    exit 1
+  fi
+  wallpaper="$(readlink -f -- "$raw_wallpaper")"
 
   if [ -z "$raw_mode" ] && [ -f "$STATE_JSON" ]; then
     raw_mode="$(jq -r '.mode // empty' "$STATE_JSON" 2>/dev/null || true)"
@@ -167,7 +135,7 @@ resolve_inputs() {
 }
 
 enrich_colors_and_state() {
-  jq --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" --arg palette "$palette" '
+  jq --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '
     (if $mode == "dark" then .light else .dark end) as $alt
     | (if $mode == "dark" then {
         success: "#b5ccba",
@@ -184,7 +152,6 @@ enrich_colors_and_state() {
         mode: $mode,
         isDarkMode: ($mode == "dark"),
         scheme: $scheme,
-        palette: $palette,
         wallpaper: $wp,
         colors: (.colors + $semantic + {
           altSurface: $alt.surface,
@@ -198,15 +165,14 @@ enrich_colors_and_state() {
   mv "$stage_dir/colors.json.enriched" "$stage_dir/colors.json"
 
   if [ -f "$STATE_JSON" ] && jq -e 'type == "object"' "$STATE_JSON" >/dev/null 2>&1; then
-    jq --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" --arg palette "$palette" '
-      . + {wallpaper: $wp, mode: $mode, scheme: $scheme, palette: $palette}
+    jq --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '
+      . + {wallpaper: $wp, mode: $mode, scheme: $scheme} | del(.palette)
     ' "$STATE_JSON" > "$stage_dir/state.json"
   else
-    jq -n --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" --arg palette "$palette" '{
+    jq -n --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '{
       wallpaper: $wp,
       mode: $mode,
-      scheme: $scheme,
-      palette: $palette
+      scheme: $scheme
     }' > "$stage_dir/state.json"
   fi
 }
@@ -221,52 +187,6 @@ stage_matugen_outputs() {
     --config "$SHARE_DIR/config.toml" \
     --prefix "$stage_dir" \
     --quiet
-
-  enrich_colors_and_state
-}
-
-render_palette_template() {
-  local pal_file="$1"
-  local tpl_file="$2"
-  local out_file="$3"
-
-  jq -Rrs --slurpfile pal "$pal_file" --arg mode "$mode" '
-    ($pal[0]) as $p
-    | def hex_digit:
-        if . >= 48 and . <= 57 then . - 48
-        elif . >= 65 and . <= 70 then . - 55
-        elif . >= 97 and . <= 102 then . - 87
-        else 0 end;
-      def hex_byte($h; $i):
-        ($h | ltrimstr("#") | explode) as $c
-        | (($c[$i] | hex_digit) * 16 + ($c[$i + 1] | hex_digit));
-      def lookup($tok; $var; $fmt):
-        ($p[$var][$tok] // $p.dark[$tok] // error("missing palette token: " + $tok)) as $hex
-        | if $fmt == "hex" then $hex
-          elif $fmt == "hex_stripped" then ($hex | ltrimstr("#"))
-          elif $fmt == "red" then (hex_byte($hex; 0) | tostring)
-          elif $fmt == "green" then (hex_byte($hex; 2) | tostring)
-          elif $fmt == "blue" then (hex_byte($hex; 4) | tostring)
-          else $hex end;
-      gsub("\\{\\{mode\\}\\}"; $mode)
-      | gsub("\\{\\{colors\\.(?<tok>[a-z_]+)\\.(?<var>default|dark|light)\\.(?<fmt>hex|hex_stripped|red|green|blue)\\}\\}";
-          lookup(.tok; (if .var == "default" then $mode else .var end); .fmt))
-  ' "$tpl_file" > "$out_file"
-}
-
-stage_palette_outputs() {
-  local pal_file="$SHARE_DIR/palettes/$palette.json"
-  if [ ! -f "$pal_file" ]; then
-    echo "nixos-theme: palette file not found: $pal_file" >&2
-    exit 1
-  fi
-
-  stage_dir="$(mktemp -d)"
-
-  local tpl output
-  while IFS=$'\t' read -r tpl output; do
-    render_palette_template "$pal_file" "$SHARE_DIR/templates/$tpl" "$stage_dir/$output"
-  done < <(jq -r '.[] | [.template, .output] | @tsv' "$SHARE_DIR/templates.json")
 
   enrich_colors_and_state
 }
@@ -289,11 +209,7 @@ commit_outputs() {
   exec 9>"$STATE_DIR/.theme.lock"
   flock 9
 
-  if [ "$palette" = "matugen" ]; then
-    stage_matugen_outputs
-  else
-    stage_palette_outputs
-  fi
+  stage_matugen_outputs
 
   local target
   for target in "${TARGETS[@]}"; do
@@ -301,9 +217,7 @@ commit_outputs() {
   done
 
   write_target "$stage_dir/state.json" "$STATE_JSON"
-  if [ -n "$wallpaper" ]; then
-    ln -sfn "$wallpaper" "$CURRENT_WALLPAPER_LINK"
-  fi
+  ln -sfn "$wallpaper" "$CURRENT_WALLPAPER_LINK"
 
   flock -u 9
 }

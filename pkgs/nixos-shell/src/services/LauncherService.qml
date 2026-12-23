@@ -138,16 +138,24 @@ QtObject {
     return false
   }
 
-  readonly property var themeItems: [
-    { kind: "theme-mode", id: "dark", name: "Dark Mode", subtitle: "Switch theme polarity to dark", icon: "dark_mode" },
-    { kind: "theme-mode", id: "light", name: "Light Mode", subtitle: "Switch theme polarity to light", icon: "light_mode" },
-    { kind: "theme-palette", id: "matugen", name: "Palette: Matugen", subtitle: "Dynamic colors from active wallpaper", icon: "palette" },
-    { kind: "theme-palette", id: "catppuccin-mocha", name: "Palette: Catppuccin Mocha", subtitle: "Warm pastel dark / Latte light", icon: "palette" },
-    { kind: "theme-palette", id: "gruvbox", name: "Palette: Gruvbox", subtitle: "Retro groove warm palette", icon: "palette" },
-    { kind: "theme-palette", id: "nightfox", name: "Palette: Nightfox", subtitle: "Deep navy with muted blues", icon: "palette" },
-    { kind: "theme-palette", id: "nord", name: "Palette: Nord", subtitle: "Arctic blue-grey palette", icon: "palette" },
-    { kind: "theme-palette", id: "tokyo-night", name: "Palette: Tokyo Night", subtitle: "Dark blues and violets", icon: "palette" }
-  ]
+  readonly property var themeItems: {
+    const items = [
+      { kind: "theme-mode", id: "dark", name: "Dark Mode", subtitle: "Switch theme polarity to dark", icon: "dark_mode" },
+      { kind: "theme-mode", id: "light", name: "Light Mode", subtitle: "Switch theme polarity to light", icon: "light_mode" }
+    ]
+    const schemes = Theme.availableSchemes || []
+    for (let i = 0; i < schemes.length; i++) {
+      const s = String(schemes[i])
+      items.push({
+        kind: "theme-scheme",
+        id: s,
+        name: "Scheme: " + s,
+        subtitle: "Matugen Material You scheme from active wallpaper",
+        icon: "palette"
+      })
+    }
+    return items
+  }
 
   // Safe recursive-descent arithmetic evaluator (no eval).
   function evaluateMath(expr) {
@@ -274,7 +282,7 @@ QtObject {
       const extra = [
         { kind: "open-wallpaper", id: "wallpaper", name: "Wallpaper Picker", subtitle: "Browse and apply wallpapers", icon: "wallpaper", keywords: "wallpaper bg theme" },
         { kind: "theme-toggle", id: "toggle-mode", name: "Toggle Dark / Light Mode", subtitle: "Flip theme polarity live", icon: "contrast", keywords: "theme dark light mode" },
-        { kind: "open-theme", id: "theme-menu", name: "Switch Theme Palette", subtitle: "Type >theme to choose a palette", icon: "palette", keywords: "theme palette color" }
+        { kind: "open-theme", id: "theme-menu", name: "Switch Theme Scheme", subtitle: "Type >theme to choose polarity or matugen scheme", icon: "palette", keywords: "theme scheme color matugen" }
       ]
       const all = []
       for (let i = 0; i < powerActions.length; i++) {
@@ -378,12 +386,8 @@ QtObject {
       ShellState.closePopup("launcher")
       return true
     }
-    if (item.kind === "theme-palette") {
-      const args = [Theme.nixosThemeBin, "--palette", String(item.id), "-m", Theme.mode]
-      if (Theme.pendingWallpaper || Theme.activeWallpaper) {
-        args.push(Theme.pendingWallpaper || Theme.activeWallpaper)
-      }
-      Quickshell.execDetached(args)
+    if (item.kind === "theme-scheme") {
+      Theme.requestTheme(Theme.pendingWallpaper || Theme.activeWallpaper, Theme.mode, String(item.id))
       ShellState.closePopup("launcher")
       return true
     }
