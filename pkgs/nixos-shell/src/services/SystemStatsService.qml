@@ -11,21 +11,51 @@ QtObject {
   property int cpuPercent: 0
   property int ramPercent: 0
   property string ramUsedLabel: "--"
+  property int diskPercent: 0
+  property string diskFreeLabel: "--"
   property string tempLabel: "--"
   property string uptimeLabel: "--"
+  property string loadLabel: "--"
   property bool recording: false
   property bool capsLock: false
   property string kbLayout: ""
   property string primaryKbLayout: ""
 
+  // Rolling 30-sample histories (0..1 for CPU/RAM; KB/s for net RX/TX)
+  property var cpuHistory: []
+  property var ramHistory: []
+  property var netRxHistory: []
+  property var netTxHistory: []
+  property string netRxLabel: "0 KB/s"
+  property string netTxLabel: "0 KB/s"
+
   property real _prevTotal: 0
   property real _prevIdle: 0
+  property real _prevRxBytes: -1
+  property real _prevTxBytes: -1
+  property real _prevNetTs: 0
 
-  readonly property bool activeStatsNeeded: ShellState.powerMenuOpen || ShellState.controlCenterOpen || StyleConfig.hasSystemWidget
+  readonly property bool activeStatsNeeded: ShellState.powerMenuOpen
+    || ShellState.controlCenterOpen
+    || StyleConfig.hasSystemWidget
+    || StyleConfig.hasNetworkWidget
   readonly property bool showKbLayout: kbLayout !== "" && primaryKbLayout !== "" && kbLayout !== primaryKbLayout
 
   onActiveStatsNeededChanged: {
     if (activeStatsNeeded) refreshStats()
+  }
+
+  function _pushSample(arr, value, maxLen) {
+    const next = (arr || []).slice()
+    next.push(value)
+    while (next.length > maxLen) next.shift()
+    return next
+  }
+
+  function _formatRate(bytesPerSec) {
+    if (!isFinite(bytesPerSec) || bytesPerSec < 0) return "0 KB/s"
+    if (bytesPerSec >= 1048576) return (bytesPerSec / 1048576).toFixed(1) + " MB/s"
+    return Math.round(bytesPerSec / 1024) + " KB/s"
   }
 
   function refreshStats() {
@@ -35,6 +65,9 @@ QtObject {
       "head -n 1 /proc/stat; "
       + "awk '/MemTotal|MemAvailable/{print $1, $2}' /proc/meminfo; "
       + "echo UPTIME $(cut -d. -f1 /proc/uptime); "
+      + "echo LOAD $(cut -d' ' -f1 /proc/loadavg); "
+      + "{ df -P /nix 2>/dev/null || df -P /; } | awk 'NR==2{print \"DISK\", $5, $4}'; "
+      + "awk 'NR>2 && $1 !~ /^lo:/{rx+=$2; tx+=$10} END{print \"NET\", rx+0, tx+0}' /proc/net/dev; "
       + "t=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -nr | head -n 1); "
       + "echo TEMP ${t:-0}"
     ]
@@ -56,6 +89,7 @@ QtObject {
           const dt = total - _prevTotal
           const di = idle - _prevIdle
           cpuPercent = Math.max(0, Math.min(100, Math.round(((dt - di) / dt) * 100)))
+          cpuHistory = _pushSample(cpuHistory, cpuPercent / 100.0, 30)
         }
         _prevTotal = total
         _prevIdle = idle
@@ -69,6 +103,39 @@ QtObject {
         const h = Math.floor((secs % 86400) / 3600)
         const m = Math.floor((secs % 3600) / 60)
         uptimeLabel = d > 0 ? (d + "d " + h + "h") : (h > 0 ? (h + "h " + m + "m") : (m + "m"))
+      } else if (line.indexOf("LOAD ") === 0) {
+        const ld = line.slice(5).trim()
+        if (ld) loadLabel = ld
+      } else if (line.indexOf("DISK ") === 0) {
+        const dp = line.split(/\s+/)
+        if (dp.length >= 3) {
+          const pct = parseInt(String(dp[1]).replace("%", ""), 10)
+          if (isFinite(pct)) diskPercent = Math.max(0, Math.min(100, pct))
+          const availKb = Number(dp[2]) || 0
+          if (availKb > 0) {
+            const availGb = availKb / 1048576
+            diskFreeLabel = (availGb >= 10 ? Math.round(availGb) : availGb.toFixed(1)) + " GB free"
+          }
+        }
+      } else if (line.indexOf("NET ") === 0) {
+        const np = line.split(/\s+/)
+        if (np.length >= 3) {
+          const rx = Number(np[1]) || 0
+          const tx = Number(np[2]) || 0
+          const nowMs = Date.now()
+          if (_prevRxBytes >= 0 && _prevNetTs > 0 && nowMs > _prevNetTs) {
+            const dtS = (nowMs - _prevNetTs) / 1000.0
+            const rxRate = Math.max(0, (rx - _prevRxBytes) / dtS)
+            const txRate = Math.max(0, (tx - _prevTxBytes) / dtS)
+            netRxLabel = _formatRate(rxRate)
+            netTxLabel = _formatRate(txRate)
+            netRxHistory = _pushSample(netRxHistory, rxRate / 1024.0, 30)
+            netTxHistory = _pushSample(netTxHistory, txRate / 1024.0, 30)
+          }
+          _prevRxBytes = rx
+          _prevTxBytes = tx
+          _prevNetTs = nowMs
+        }
       } else if (line.indexOf("TEMP ") === 0) {
         const rawTemp = Number(line.slice(5)) || 0
         tempLabel = rawTemp > 0 ? (Math.round(rawTemp / 1000) + "°C") : "--"
@@ -77,7 +144,8 @@ QtObject {
     if (memTotal > 0) {
       const usedKb = Math.max(0, memTotal - memAvail)
       ramPercent = Math.max(0, Math.min(100, Math.round((usedKb / memTotal) * 100)))
-      ramUsedLabel = (usedKb / 1048576).toFixed(1) + "G"
+      ramUsedLabel = (usedKb / 1048576).toFixed(1) + " GB"
+      ramHistory = _pushSample(ramHistory, ramPercent / 100.0, 30)
     }
   }
 
@@ -136,5 +204,8 @@ QtObject {
     }
   }
 
-  Component.onCompleted: _checkLightweightStatus()
+  Component.onCompleted: {
+    _checkLightweightStatus()
+    if (activeStatsNeeded) refreshStats()
+  }
 }
