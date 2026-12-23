@@ -163,6 +163,7 @@ local nixos_blur_layers = {
   "nixos-overview",
   "nixos-keybinds",
   "nixos-session",
+  "nixos-notifications",
   "notifications",
 }
 
@@ -171,6 +172,13 @@ for _, ns in ipairs(nixos_blur_layers) do
     name = ns .. "-blur",
     match = { namespace = "^(" .. ns .. ")$" },
     blur = true,
-    ignore_alpha = 0.5,
+    ignore_alpha = 0.2,
   })
 end
+
+hl.layer_rule({
+  name = "nixos-widgets-blur",
+  match = { namespace = "^nixos-widget-.*$" },
+  blur = true,
+  ignore_alpha = 0.2,
+})
