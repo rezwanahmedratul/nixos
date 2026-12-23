@@ -13,17 +13,11 @@ function envBool(envFn, name, fallback) {
   return s !== "0" && s !== "false" && s !== "no"
 }
 
-function envWorkspaceStyle(envFn) {
-  const raw = String(envFn("NIXOS_BAR_WORKSPACE_STYLE") || "").trim().toLowerCase()
-  return raw === "dots" ? "dots" : "omanix"
-}
-
 var KEYS = [
   { key: "barHeight", type: "int", min: 22, max: 56, fallback: 38, env: "NIXOS_BAR_HEIGHT" },
   { key: "barShowActiveApp", type: "bool", fallback: false },
-  { key: "barShowWeather", type: "bool", fallback: false },
+  { key: "barShowWeather", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_WEATHER" },
   { key: "barClock24h", type: "bool", fallback: false, env: "NIXOS_BAR_CLOCK_24H" },
-  { key: "barWorkspaceStyle", type: "enum", values: ["dots", "omanix"], fallback: "omanix", env: "NIXOS_BAR_WORKSPACE_STYLE" },
   { key: "barShowLauncher", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_LAUNCHER" },
   { key: "barShowWorkspaces", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_WORKSPACES" },
   { key: "barShowClock", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_CLOCK" },
@@ -35,7 +29,6 @@ var KEYS = [
   { key: "barShowBluetooth", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_BLUETOOTH" },
   { key: "barShowAudio", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_AUDIO" },
   { key: "barShowBattery", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_BATTERY" },
-  { key: "barShowControlCenter", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_CONTROL_CENTER" },
   { key: "gapsIn", type: "int", min: 0, max: 32, fallback: 4 },
   { key: "gapsOut", type: "int", min: 0, max: 48, fallback: 4 },
   { key: "borderSize", type: "int", min: 0, max: 8, fallback: 0 },
@@ -61,7 +54,6 @@ function defaultFor(spec, envFn) {
   if (!spec) return undefined
   if (!spec.env) return spec.fallback
   if (spec.type === "int") return clampInt(envFn(spec.env) || spec.fallback, spec.min, spec.max, spec.fallback)
-  if (spec.type === "enum") return envWorkspaceStyle(envFn)
   if (spec.zeroMeansFalse) return String(envFn(spec.env) || "1") !== "0"
   return envBool(envFn, spec.env, spec.fallback)
 }

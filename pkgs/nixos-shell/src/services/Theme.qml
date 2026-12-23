@@ -180,18 +180,18 @@ QtObject {
   readonly property color glassLayer1: glassSurface(layer1Base, 1.0)
   readonly property color glassLayer2: glassSurface(layer2Base, 1.0)
   readonly property color glassLayer3: glassSurface(layer3Base, 1.0)
-  readonly property color glassBorder: StyleConfig.lucidGlassEnable ? applyAlpha(outlineVariant, 0.45) : layer0Border
+  readonly property color glassBorder: Style.glassEnabled ? applyAlpha(outlineVariant, 0.45) : layer0Border
 
-  // Lucid tonal depth helpers (separating shell, elevated card, and tiles over dark/light matugen)
+  // Tonal depth helpers (separating shell, elevated card, and tiles over dark/light matugen)
   readonly property color lucidShellBg: glassSurface(isDarkMode ? surfaceContainerLowest : surfaceContainerLow, 1.0)
   readonly property color lucidCardBg: glassSurface(isDarkMode ? surfaceContainerLow : surfaceContainer, 1.0)
-  readonly property color lucidTileBg: applyAlpha(isDarkMode ? surfaceContainerHigh : surfaceContainerHighest, StyleConfig.lucidGlassEnable ? Math.min(1.0, StyleConfig.lucidGlassOpacity + 0.1) : 1.0)
-  readonly property color lucidTileHover: applyAlpha(isDarkMode ? surfaceContainerHighest : surfaceContainerHigh, StyleConfig.lucidGlassEnable ? Math.min(1.0, StyleConfig.lucidGlassOpacity + 0.16) : 1.0)
+  readonly property color lucidTileBg: applyAlpha(isDarkMode ? surfaceContainerHigh : surfaceContainerHighest, Style.glassEnabled ? Math.min(1.0, Style.glassOpacity + 0.1) : 1.0)
+  readonly property color lucidTileHover: applyAlpha(isDarkMode ? surfaceContainerHighest : surfaceContainerHigh, Style.glassEnabled ? Math.min(1.0, Style.glassOpacity + 0.16) : 1.0)
   readonly property color lucidDivider: applyAlpha(fgSurface, isDarkMode ? 0.12 : 0.10)
 
   function glassSurface(baseColor, fallbackOpacity) {
-    if (StyleConfig.lucidGlassEnable) {
-      return applyAlpha(baseColor, StyleConfig.lucidGlassOpacity)
+    if (Style.glassEnabled) {
+      return applyAlpha(baseColor, Style.glassOpacity)
     }
     if (fallbackOpacity !== undefined) {
       return applyAlpha(baseColor, fallbackOpacity)

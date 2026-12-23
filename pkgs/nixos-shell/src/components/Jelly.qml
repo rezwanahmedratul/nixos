@@ -2,7 +2,6 @@ import QtQuick
 import "../services"
 
 // Damped spring squash-and-stretch transform modeled on Lucid's Jelly.qml.
-// Automatically disabled (gain == 0) unless shellStyle == "lucid" and jellyMotion is enabled.
 Scale {
   id: jelly
 
@@ -21,7 +20,7 @@ Scale {
   readonly property bool wobbling: jelly._run.running || jelly._delay.running
   readonly property real shiftX: jelly.origin.x * (1.0 - jelly.xScale)
   readonly property real shiftY: jelly.origin.y * (1.0 - jelly.yScale)
-  readonly property real gain: StyleConfig.lucidJellyMotion ? 1.0 : 0.0
+  readonly property real gain: Style.jellyEnabled ? 1.0 : 0.0
 
   function kick(amp) {
     const a = Math.max(-0.25, Math.min(0.25, amp * jelly.gain))

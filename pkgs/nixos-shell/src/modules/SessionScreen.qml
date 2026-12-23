@@ -26,7 +26,6 @@ PanelWindow {
 
   property int selectedIndex: 0
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
-  readonly property string sessionLayout: Style.isLucid ? StyleConfig.lucidSessionLayout : "dock"
 
   readonly property var actions: [
     { id: "lock", label: "Lock", mnemonic: "L", key: Qt.Key_L, icon: "lock", destructive: false },
@@ -65,7 +64,7 @@ PanelWindow {
     if (visible) {
       selectedIndex = 0
       enterAnim.restart()
-      if (StyleConfig.lucidOverviewAndSession) sessionJelly.kick(0.04)
+      sessionJelly.kick(0.04)
       if (hyprlandAvailable) grabTimer.restart()
       Qt.callLater(function() { keyScope.forceActiveFocus() })
     } else {
@@ -161,21 +160,11 @@ PanelWindow {
     Rectangle {
       id: dockCard
       anchors.centerIn: parent
-      implicitWidth: {
-        if (root.sessionLayout === "list") return 280
-        if (root.sessionLayout === "grid") return gridView.implicitWidth + 36
-        return dockRow.implicitWidth + 32
-      }
-      implicitHeight: {
-        if (root.sessionLayout === "list") return listCol.implicitHeight + 28
-        if (root.sessionLayout === "grid") return gridView.implicitHeight + 36
-        return dockRow.implicitHeight + 32
-      }
-      radius: StyleConfig.lucidOverviewAndSession ? Style.surfaceRadiusXl : 32
-      color: StyleConfig.lucidOverviewAndSession
-        ? Theme.lucidShellBg
-        : Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.92)
-      border.width: StyleConfig.lucidOverviewAndSession && Style.glassEnabled ? 1 : 0
+      implicitWidth: dockRow.implicitWidth + 32
+      implicitHeight: dockRow.implicitHeight + 32
+      radius: Style.surfaceRadiusXl
+      color: Theme.lucidShellBg
+      border.width: 0
       border.color: Theme.glassBorder
       transformOrigin: Item.Center
       transform: Jelly {
@@ -190,10 +179,9 @@ PanelWindow {
         onClicked: function(mouse) { mouse.accepted = true }
       }
 
-      // Dock layout (default)
+      // Dock layout
       Row {
         id: dockRow
-        visible: root.sessionLayout === "dock"
         anchors.centerIn: parent
         spacing: 10
 
@@ -275,149 +263,6 @@ PanelWindow {
                 root.selectedIndex = actionItem.index
                 root.triggerAction(actionItem.modelData)
               }
-            }
-          }
-        }
-      }
-
-      // Grid layout
-      Grid {
-        id: gridView
-        visible: root.sessionLayout === "grid"
-        anchors.centerIn: parent
-        columns: 3
-        columnSpacing: 12
-        rowSpacing: 12
-
-        Repeater {
-          model: root.actions
-
-          delegate: Rectangle {
-            id: gItem
-            required property var modelData
-            required property int index
-            readonly property bool selected: root.selectedIndex === index
-            readonly property bool destructive: modelData.destructive === true
-
-            width: 112
-            height: 92
-            radius: 20
-            color: (gItem.selected || gMouse.containsMouse)
-              ? (gItem.destructive ? Theme.errorContainer : Theme.primary)
-              : Theme.lucidTileBg
-
-            Column {
-              anchors.centerIn: parent
-              spacing: 6
-
-              MaterialSymbol {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: String(gItem.modelData.icon || "")
-                iconSize: 28
-                fill: gItem.selected ? 1 : 0
-                color: (gItem.selected || gMouse.containsMouse)
-                  ? (gItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
-                  : (gItem.destructive ? Theme.error : Theme.fgSurface)
-              }
-
-              Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: String(gItem.modelData.label || "")
-                textFormat: Text.PlainText
-                font.family: Style.fontFamily
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
-                color: (gItem.selected || gMouse.containsMouse)
-                  ? (gItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
-                  : Theme.fgSurface
-              }
-            }
-
-            MouseArea {
-              id: gMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onEntered: root.selectedIndex = gItem.index
-              onClicked: root.triggerAction(gItem.modelData)
-            }
-          }
-        }
-      }
-
-      // List layout
-      Column {
-        id: listCol
-        visible: root.sessionLayout === "list"
-        anchors.centerIn: parent
-        width: 252
-        spacing: 6
-
-        Repeater {
-          model: root.actions
-
-          delegate: Rectangle {
-            id: lItem
-            required property var modelData
-            required property int index
-            readonly property bool selected: root.selectedIndex === index
-            readonly property bool destructive: modelData.destructive === true
-
-            width: 252
-            height: 44
-            radius: 14
-            color: (lItem.selected || lMouse.containsMouse)
-              ? (lItem.destructive ? Theme.errorContainer : Theme.primary)
-              : Theme.lucidTileBg
-
-            Row {
-              anchors.fill: parent
-              anchors.leftMargin: 14
-              anchors.rightMargin: 14
-              spacing: 12
-
-              MaterialSymbol {
-                anchors.verticalCenter: parent.verticalCenter
-                text: String(lItem.modelData.icon || "")
-                iconSize: 20
-                fill: lItem.selected ? 1 : 0
-                color: (lItem.selected || lMouse.containsMouse)
-                  ? (lItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
-                  : (lItem.destructive ? Theme.error : Theme.fgSurface)
-              }
-
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 156
-                text: String(lItem.modelData.label || "")
-                textFormat: Text.PlainText
-                font.family: Style.fontFamily
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-                color: (lItem.selected || lMouse.containsMouse)
-                  ? (lItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
-                  : Theme.fgSurface
-              }
-
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: String(lItem.modelData.mnemonic || "")
-                textFormat: Text.PlainText
-                font.family: Style.monoFamily
-                font.pixelSize: 11
-                color: (lItem.selected || lMouse.containsMouse)
-                  ? (lItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
-                  : Theme.fgSurfaceVariant
-              }
-            }
-
-            MouseArea {
-              id: lMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onEntered: root.selectedIndex = lItem.index
-              onClicked: root.triggerAction(lItem.modelData)
             }
           }
         }

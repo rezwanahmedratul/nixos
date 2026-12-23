@@ -11,14 +11,12 @@ Item {
   property var expandedGroups: ({})
   property bool allExpanded: false
 
-  readonly property bool useGrouped: StyleConfig.lucidGroupedNotifications
-  readonly property bool showIcons: StyleConfig.isLucid ? StyleConfig.lucidNotificationsShowIcons : false
-  readonly property bool showProgress: StyleConfig.isLucid ? StyleConfig.lucidNotificationsProgress : false
-  readonly property bool showInlineReply: StyleConfig.isLucid ? StyleConfig.lucidNotificationsInlineReply : false
+  readonly property bool showIcons: StyleConfig.notificationsShowIcons
+  readonly property bool showProgress: StyleConfig.notificationsProgress
+  readonly property bool showInlineReply: StyleConfig.notificationsInlineReply
 
   readonly property var bucketedList: {
     void NotificationService.historyCount
-    if (!sectionRoot.useGrouped) return []
     return NotificationService.groupHistoryByBucket()
   }
 
@@ -71,110 +69,9 @@ Item {
       font.pixelSize: 12
     }
 
-    // Classic flat list (clean or lucid.notifications.grouped = false)
+    // Time-bucketed grouped notifications (New / Earlier today / Earlier)
     Repeater {
-      model: !sectionRoot.useGrouped ? NotificationService.historyModel : []
-
-      delegate: Rectangle {
-        id: histCard
-        required property int notifId
-        required property string appName
-        required property string summary
-        required property string body
-        required property string image
-        required property int urgency
-        required property string timeLabel
-        required property string actionsJson
-
-        width: notifCol.width
-        implicitHeight: histCardCol.implicitHeight + 18
-        radius: Style.roundingMd
-        color: Theme.surfaceContainerLow
-
-        Column {
-          id: histCardCol
-          anchors.fill: parent
-          anchors.leftMargin: 12
-          anchors.rightMargin: 8
-          anchors.topMargin: 9
-          anchors.bottomMargin: 9
-          spacing: 3
-
-          RowLayout {
-            width: parent.width
-            spacing: 6
-
-            Text {
-              Layout.fillWidth: true
-              text: histCard.summary !== "" ? histCard.summary : histCard.appName
-              textFormat: Text.PlainText
-              elide: Text.ElideRight
-              color: histCard.urgency === 2 ? Theme.error : Theme.fgSurface
-              font.family: Style.fontFamily
-              font.pixelSize: Style.fontSizeBody
-              font.weight: Font.DemiBold
-            }
-
-            Text {
-              visible: histCard.timeLabel !== ""
-              text: histCard.timeLabel
-              textFormat: Text.PlainText
-              color: Theme.fgSurfaceVariant
-              font.family: Style.fontFamily
-              font.pixelSize: 10
-              opacity: 0.75
-            }
-
-            IconButton {
-              iconText: "close"
-              iconPixelSize: 13
-              horizontalPadding: 3
-              baseColor: "transparent"
-              contentColor: Theme.fgSurfaceVariant
-              onClicked: NotificationService.dismissHistoryItem(histCard.notifId)
-            }
-          }
-
-          Text {
-            visible: histCard.body !== ""
-            width: parent.width
-            rightPadding: 20
-            text: histCard.body
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            maximumLineCount: 3
-            elide: Text.ElideRight
-            color: Theme.fgSurfaceVariant
-            font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeSm
-          }
-
-          Row {
-            readonly property var parsedActions: NotificationService.parseActions(histCard.actionsJson)
-            visible: parsedActions.length > 0
-            topPadding: 4
-            spacing: Style.spacingXs
-
-            Repeater {
-              model: parent.parsedActions
-
-              delegate: IconButton {
-                required property var modelData
-                labelText: String(modelData.text || "Open")
-                labelPixelSize: Style.fontSizeSm
-                horizontalPadding: 8
-                baseColor: Theme.surfaceContainerHighest
-                onClicked: NotificationService.invokeAction(histCard.notifId, modelData.identifier)
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Lucid time-bucketed grouped notifications (New / Earlier today / Earlier)
-    Repeater {
-      model: sectionRoot.useGrouped ? sectionRoot.bucketedList : []
+      model: sectionRoot.bucketedList
 
       delegate: Column {
         id: bucketCol

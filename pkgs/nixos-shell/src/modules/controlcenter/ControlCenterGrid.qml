@@ -16,11 +16,11 @@ Column {
 
   property string layoutPreset: "column"
 
-  readonly property bool cardBehind: StyleConfig.lucidCcCardBehindBlocks
-  readonly property string sliderStyle: StyleConfig.lucidCcStyleSliders
-  readonly property string bigTileStyle: StyleConfig.lucidCcStyleBigTiles
-  readonly property string tileStyle: StyleConfig.lucidCcStyleTiles
-  readonly property string gaugeStyle: StyleConfig.lucidCcStyleGauges
+  readonly property bool cardBehind: StyleConfig.ccCardBehindBlocks
+  readonly property string sliderStyle: StyleConfig.ccStyleSliders
+  readonly property string bigTileStyle: StyleConfig.ccStyleBigTiles
+  readonly property string tileStyle: StyleConfig.ccStyleTiles
+  readonly property string gaugeStyle: StyleConfig.ccStyleGauges
   readonly property bool isWide: layoutPreset === "wide"
   readonly property bool isTwoCol: layoutPreset === "two-columns"
 

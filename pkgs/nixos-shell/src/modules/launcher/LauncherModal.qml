@@ -33,16 +33,15 @@ PanelWindow {
   property string _editingItemId: ""
   property string extendedBadge: ""
   property string extendedKind: "none"
-  readonly property bool isExtendedActive: StyleConfig.lucidLauncherModes && ShellState.launcherMode === "apps" && extendedKind !== "none"
+  readonly property bool isExtendedActive: StyleConfig.launcherModes && ShellState.launcherMode === "apps" && extendedKind !== "none"
   readonly property int configuredWidth: {
-    if (!Style.isLucid) return 520
-    if (StyleConfig.lucidLauncherWidth === "compact") return 460
-    if (StyleConfig.lucidLauncherWidth === "wide") return 680
+    if (StyleConfig.launcherWidth === "compact") return 460
+    if (StyleConfig.launcherWidth === "wide") return 680
     return 560
   }
-  readonly property bool searchAtBottom: Style.isLucid && StyleConfig.lucidLauncherSearchPosition === "bottom"
-  readonly property bool showModeBar: Style.isLucid && StyleConfig.lucidLauncherModeBar
-  readonly property bool comfortableDensity: Style.isLucid && StyleConfig.lucidLauncherDensity === "comfortable"
+  readonly property bool searchAtBottom: StyleConfig.launcherSearchPosition === "bottom"
+  readonly property bool showModeBar: StyleConfig.launcherModeBar
+  readonly property bool comfortableDensity: StyleConfig.launcherDensity === "comfortable"
   readonly property int emojiColumns: 8
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
   readonly property bool isClipboardMode: ShellState.launcherMode === "clipboard"
@@ -114,7 +113,7 @@ PanelWindow {
     } else if (mode === "emoji") {
       next = LauncherService.searchEmojis(searchText)
     } else {
-      if (StyleConfig.lucidLauncherModes) {
+      if (StyleConfig.launcherModes) {
         const ext = LauncherService.searchExtended(searchText)
         if (ext.kind !== "none") {
           extendedKind = ext.kind
@@ -323,9 +322,7 @@ PanelWindow {
       ? Math.min(560, Math.max(380, root.height - 96))
       : Math.min(root.comfortableDensity ? 520 : 460, Math.max(300, root.height - 96))
     radius: Style.cardRadius + 6
-    fillColor: Style.isLucid
-      ? Theme.lucidShellBg
-      : Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.95)
+    fillColor: Theme.lucidShellBg
     strokeWidth: 1
     strokeColor: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.55)
 

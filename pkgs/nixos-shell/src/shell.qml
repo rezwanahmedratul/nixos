@@ -30,7 +30,7 @@ ShellRoot {
     void TodoService.count
     void PomodoroService.mode
     void SettingsService.barHeight
-    void StyleConfig.shellStyle
+    void StyleConfig.font
     void WeatherService.hasData
     void OskService.shiftActive
   }
@@ -260,18 +260,5 @@ ShellRoot {
   Loader {
     active: Quickshell.screens.length > 0
     source: "modules/ReloadPopup.qml"
-  }
-
-  // Declarative Desktop Widgets (active only when shellStyle == "lucid" and widgets are configured)
-  Variants {
-    model: (StyleConfig.isLucid && Quickshell.screens.length > 0) ? StyleConfig.lucidWidgets : []
-
-    delegate: Loader {
-      required property var modelData
-      active: StyleConfig.isLucid && Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/widgets/WidgetLayer.qml", { widgetConfig: modelData })
-      }
-    }
   }
 }

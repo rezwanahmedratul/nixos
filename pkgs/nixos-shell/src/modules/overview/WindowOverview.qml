@@ -117,7 +117,7 @@ PanelWindow {
   onVisibleChanged: {
     if (visible) {
       OverviewService.refreshAll()
-      if (StyleConfig.lucidOverviewAndSession) overviewJelly.kick(0.03)
+      overviewJelly.kick(0.03)
       if (hyprlandAvailable) grabTimer.restart()
       Qt.callLater(function() { keyStage.forceActiveFocus() })
     } else {
@@ -204,12 +204,10 @@ PanelWindow {
       anchors.centerIn: parent
       implicitWidth: workspaceGrid.implicitWidth + root.overviewPadding * 2
       implicitHeight: workspaceGrid.implicitHeight + root.overviewPadding * 2
-      radius: StyleConfig.lucidOverviewAndSession ? Style.surfaceRadiusXl : (Style.cardRadius + 4)
-      fillColor: StyleConfig.lucidOverviewAndSession
-        ? Theme.glassSurface(Theme.surfaceContainer, 0.94)
-        : Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.94)
-      strokeWidth: StyleConfig.lucidOverviewAndSession && Style.glassEnabled ? 1 : 0
-      strokeColor: StyleConfig.lucidOverviewAndSession ? Theme.glassBorder : Theme.outlineVariant
+      radius: Style.surfaceRadiusXl
+      fillColor: Theme.glassSurface(Theme.surfaceContainer, 0.94)
+      strokeWidth: 0
+      strokeColor: Theme.glassBorder
       transform: Jelly {
         id: overviewJelly
         target: overviewCard

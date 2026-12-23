@@ -37,8 +37,6 @@ QtObject {
 
   readonly property bool activeStatsNeeded: ShellState.powerMenuOpen
     || ShellState.controlCenterOpen
-    || StyleConfig.hasSystemWidget
-    || StyleConfig.hasNetworkWidget
   readonly property bool showKbLayout: kbLayout !== "" && primaryKbLayout !== "" && kbLayout !== primaryKbLayout
 
   onActiveStatsNeededChanged: {

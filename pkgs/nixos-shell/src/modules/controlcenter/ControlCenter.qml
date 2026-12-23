@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Wayland
 import "../../components"
 import "../../services"
-import "../topbar"
 
 PanelWindow {
   id: ccWindow
@@ -23,12 +22,10 @@ PanelWindow {
   WlrLayershell.namespace: "nixos-control-center"
   WlrLayershell.layer: WlrLayer.Overlay
   readonly property bool drawerOpen: ShellState.controlCenterOpen
-  readonly property string ccLayout: StyleConfig.isLucid ? StyleConfig.lucidControlCenterLayout : "classic"
+  readonly property string ccLayout: StyleConfig.ccLayout
   readonly property bool useGridLayout: ccLayout !== "classic"
-  readonly property bool notched: Style.barPopupNotched
-  readonly property int gap: notched ? 0 : Style.barPopupGap
-  readonly property int flareSz: notched ? Math.max(8, Style.barNotchFlare) : 0
-  readonly property color cardBg: Style.isLucid ? Theme.lucidShellBg : Theme.glassSurface(Theme.surfaceContainerLowest, 0.96)
+  readonly property int gap: Style.barPopupGap
+  readonly property color cardBg: Theme.lucidShellBg
   readonly property int targetWidth: {
     if (ccLayout === "wide") return 900
     if (ccLayout === "two-columns") return 720
@@ -62,12 +59,10 @@ PanelWindow {
   FocusScope {
     id: drawerScope
     focus: ccWindow.drawerOpen
-    anchors.top: Style.barIsBottom ? undefined : parent.top
-    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
+    anchors.top: parent.top
     anchors.right: parent.right
-    anchors.topMargin: Style.barIsBottom ? 0 : (Style.barHeight + Style.barTopMargin + ccWindow.gap)
-    anchors.bottomMargin: Style.barIsBottom ? (Style.barHeight + Style.barTopMargin + ccWindow.gap) : 0
-    anchors.rightMargin: ccWindow.notched ? 0 : 12
+    anchors.topMargin: Style.barHeight + Style.barTopMargin + ccWindow.gap
+    anchors.rightMargin: 12
     width: Math.min(ccWindow.targetWidth, Math.max(320, ccWindow.width - 24))
     height: Math.min(
       ccWindow.height - (Style.barHeight + Style.barTopMargin + ccWindow.gap + 16),
@@ -84,32 +79,18 @@ PanelWindow {
 
     Keys.onEscapePressed: ShellState.closeTransientPopups("")
 
-    BarFlare {
-      visible: ccWindow.notched && ccWindow.flareSz > 0
-      x: -ccWindow.flareSz
-      y: Style.barIsBottom ? parent.height - ccWindow.flareSz : 0
-      size: ccWindow.flareSz
-      depth: ccWindow.flareSz
-      mirrored: false
-      flipped: Style.barIsBottom
-      fillColor: ccWindow.cardBg
-    }
-
     Rectangle {
       id: drawerSurface
       anchors.fill: parent
-      topLeftRadius: (ccWindow.notched && !Style.barIsBottom) ? 0 : Style.surfaceRadiusXl
-      topRightRadius: (ccWindow.notched && !Style.barIsBottom) ? 0 : Style.surfaceRadiusXl
-      bottomLeftRadius: (ccWindow.notched && Style.barIsBottom) ? 0 : Style.surfaceRadiusXl
-      bottomRightRadius: (ccWindow.notched && Style.barIsBottom) ? 0 : Style.surfaceRadiusXl
+      radius: Style.surfaceRadiusXl
       color: ccWindow.cardBg
-      border.width: (!ccWindow.notched && Style.glassEnabled) ? 1 : 0
+      border.width: 0
       border.color: Theme.glassBorder
       clip: true
       transform: Jelly {
         id: ccJelly
         target: drawerSurface
-        anchorY: Style.barIsBottom ? 1.0 : 0.0
+        anchorY: 0.0
         spread: 0.0
         frequency: 3.8
       }
