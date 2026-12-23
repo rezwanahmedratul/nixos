@@ -10,4 +10,5 @@
   nixos-theme = final.callPackage ./nixos-theme {
     stateLib = import ../lib/state.nix {inherit (final) lib;};
   };
+  google-sans-flex = final.callPackage ./google-sans-flex {};
 }

@@ -14,7 +14,18 @@
   targets = stateLib.targets;
   generatedTargets = stateLib.generatedTargets;
   requiredTemplates = lib.unique (map (t: t.template) targets);
+  fixedPalettes = [
+    "catppuccin-mocha"
+    "gruvbox"
+    "nightfox"
+    "nord"
+    "tokyo-night"
+  ];
   matugenConfigTemplate = builtins.toFile "nixos-theme-config.toml.in" (stateLib.matugenConfigText "@templatesDir@");
+  templateMapJson = builtins.toFile "nixos-theme-templates.json" (builtins.toJSON (map (t: {
+      inherit (t) template output;
+    })
+    targets));
 in
   stdenv.mkDerivation {
     pname = "nixos-theme";
@@ -31,9 +42,18 @@ in
       runHook preInstall
 
       shareDir="$out/share/nixos-theme"
-      mkdir -p "$out/bin" "$shareDir/templates"
+      mkdir -p "$out/bin" "$shareDir/templates" "$shareDir/palettes"
 
       cp -r templates/* "$shareDir/templates/"
+      cp -r palettes/* "$shareDir/palettes/"
+      cp ${templateMapJson} "$shareDir/templates.json"
+
+      for pal in ${lib.concatStringsSep " " (map lib.escapeShellArg fixedPalettes)}; do
+        if [ ! -f "$shareDir/palettes/$pal.json" ]; then
+          echo "nixos-theme: palette '$pal.json' missing from $shareDir/palettes" >&2
+          exit 1
+        fi
+      done
 
       for tpl in ${lib.concatStringsSep " " (map lib.escapeShellArg requiredTemplates)}; do
         if [ ! -f "$shareDir/templates/$tpl" ]; then

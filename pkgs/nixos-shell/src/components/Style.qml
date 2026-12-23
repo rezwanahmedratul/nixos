@@ -5,13 +5,24 @@ import "../services"
 QtObject {
   id: root
 
+  readonly property bool isLucid: StyleConfig.isLucid
+  readonly property bool expressiveShapes: StyleConfig.lucidExpressiveShapes
+  readonly property bool jellyEnabled: StyleConfig.lucidJellyMotion
+  readonly property real jellyGain: jellyEnabled ? 1.0 : 0.0
+  readonly property bool glassEnabled: StyleConfig.lucidGlassEnable
+  readonly property real glassOpacity: StyleConfig.lucidGlassOpacity
+
   readonly property int barHeight: SettingsService.barHeight
   readonly property int barMarginHorizontal: 0
   readonly property int barMarginTop: 0
   readonly property int pillHeight: Math.max(26, barHeight - 8)
-  readonly property int pillRadius: 15
-  readonly property int chipRadius: 12
-  readonly property int cardRadius: 16
+  readonly property int pillRadius: expressiveShapes ? Math.round(pillHeight / 2) : 15
+  readonly property int chipRadius: expressiveShapes ? 16 : 12
+  readonly property int cardRadius: expressiveShapes ? 24 : 16
+  readonly property int surfaceRadiusLg: expressiveShapes ? 28 : Theme.roundingLg
+  readonly property int surfaceRadiusXl: expressiveShapes ? 32 : Theme.roundingXl
+  readonly property int expressiveButtonRadius: expressiveShapes ? 18 : Theme.roundingMd
+  readonly property int expressiveButtonRadiusPressed: expressiveShapes ? 10 : Theme.roundingMd
   readonly property int spacingXs: 4
   readonly property int spacingSm: 6
   readonly property int spacingMd: 10
@@ -27,7 +38,7 @@ QtObject {
   readonly property int screenRounding: 0
   readonly property int windowRounding: SettingsService.rounding
 
-  readonly property string fontFamily: "Inter"
+  readonly property string fontFamily: StyleConfig.lucidFont
   readonly property string monoFamily: "JetBrainsMono Nerd Font"
   readonly property string iconMaterial: "Material Symbols Rounded"
   readonly property int fontSizeSm: 11

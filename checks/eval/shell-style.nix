@@ -3,7 +3,7 @@
   pkgs,
   checkLib,
 }: let
-  inherit (checkLib) vmCfg physicalCfg mkHostOverride failedMessages;
+  inherit (checkLib) vmCfg physicalCfg mkHostOverride failedMessages pkgNamesOf hasPkgPrefixIn;
 
   vmHm = vmCfg.home-manager.users.${vmCfg.nixos.user};
   vmEnv = vmHm.desktop.shellEnv;
@@ -92,6 +92,18 @@
       builtins.toJSON badCfg.nixos.lucid.widgets
   );
 
+  # Lucid host using Google Sans Flex installs the font package; clean/Inter do not.
+  lucidGoogleFontCfg =
+    (mkHostOverride [
+      {
+        nixos.shellStyle = "lucid";
+        nixos.lucid.font = "Google Sans Flex";
+      }
+    ]).config;
+  vmFontNames = pkgNamesOf vmCfg.fonts.packages;
+  lucidInterFontNames = pkgNamesOf lucidCfg.fonts.packages;
+  lucidGoogleFontNames = pkgNamesOf lucidGoogleFontCfg.fonts.packages;
+
   # Verify bar (topbar.nix) boundary remains intact alongside lucid.bar.
   topbarOwnedKeys = [
     "NIXOS_BAR_HEIGHT"
@@ -145,6 +157,9 @@ in {
   assert lib.assertMsg ((builtins.elemAt lucidWidgets 0).type == "clock" && (builtins.elemAt lucidWidgets 0).offsetX == 24) "clock widget mismatch";
   assert lib.assertMsg ((builtins.elemAt lucidWidgets 1).type == "shortcuts" && (builtins.elemAt (builtins.elemAt lucidWidgets 1).shortcuts 0).label == "Files") "shortcuts widget freeform attr mismatch";
   assert lib.assertMsg (!badWidgetEval.success) "excluded widget type 'media' must fail evaluation";
+  assert lib.assertMsg (!(hasPkgPrefixIn "google-sans-flex" vmFontNames)) "clean style must not install google-sans-flex font";
+  assert lib.assertMsg (!(hasPkgPrefixIn "google-sans-flex" lucidInterFontNames)) "lucid with Inter must not install google-sans-flex font";
+  assert lib.assertMsg (hasPkgPrefixIn "google-sans-flex" lucidGoogleFontNames) "lucid with Google Sans Flex must install google-sans-flex font";
   assert lib.assertMsg (lib.all (k: lucidEnv ? ${k}) topbarOwnedKeys) "topbar.nix env keys must remain exported in lucid mode";
     pkgs.runCommand "eval-shell-style" {} ''
       printf '%s\n' ${lib.escapeShellArg lucidDrv} > $out

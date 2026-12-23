@@ -15,6 +15,7 @@ QtObject {
   readonly property string colorsJsonPath: RuntimeState.colorsJsonPath
   readonly property string nixosThemeBin: Quickshell.env("NIXOS_THEME_BIN") || "nixos-theme"
   readonly property string defaultWallpaperDir: Quickshell.env("NIXOS_WALLPAPER_DIR") || ""
+  readonly property string activePalette: StyleConfig.lucidPalette
 
   property string mode: "dark"
   readonly property bool isDarkMode: mode === "dark"
@@ -176,6 +177,22 @@ QtObject {
   readonly property color layer4Hover: solveOverlayColor(layer3Base, mix(layer4Base, fgSurface, 0.90), 1 - contentTransparency)
   readonly property color layer4Active: solveOverlayColor(layer3Base, mix(layer4Base, fgSurface, 0.80), 1 - contentTransparency)
 
+  // Lucid glass surface helpers (no-op opaque pass-through when clean or glass disabled)
+  readonly property color glassLayer1: glassSurface(layer1Base, 1.0)
+  readonly property color glassLayer2: glassSurface(layer2Base, 1.0)
+  readonly property color glassLayer3: glassSurface(layer3Base, 1.0)
+  readonly property color glassBorder: StyleConfig.lucidGlassEnable ? applyAlpha(outlineVariant, 0.45) : layer0Border
+
+  function glassSurface(baseColor, fallbackOpacity) {
+    if (StyleConfig.lucidGlassEnable) {
+      return applyAlpha(baseColor, StyleConfig.lucidGlassOpacity)
+    }
+    if (fallbackOpacity !== undefined) {
+      return applyAlpha(baseColor, fallbackOpacity)
+    }
+    return baseColor
+  }
+
   // ii rounding & motion tokens (single source of truth; aliased in Style.qml)
   readonly property int roundingXs: 6
   readonly property int roundingSm: 8
@@ -298,7 +315,7 @@ QtObject {
     _hasQueued = false
     runningTheme = true
     lastError = ""
-    themeProc.command = [nixosThemeBin, wp, m, s]
+    themeProc.command = [nixosThemeBin, "--palette", root.activePalette, wp, m, s]
     themeProc.running = true
   }
 
@@ -443,6 +460,7 @@ QtObject {
         mode: root.mode,
         isDarkMode: root.isDarkMode,
         scheme: root.scheme,
+        palette: root.activePalette,
         syncMode: root.syncMode,
         transitionKind: root.transitionKind,
         activeWallpaper: root.activeWallpaper,
