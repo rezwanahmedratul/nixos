@@ -40,7 +40,8 @@ exec_bind(mod .. " + COMMA", shell_ipc("settings", "toggle"), "Desktop Settings"
 exec_bind(mod .. " + M", shell_ipc("notifications", "toggle"), "Notifications")
 exec_bind(mod .. " + SHIFT + N", shell_ipc("notifications", "toggleDnd"), "Toggle Do Not Disturb")
 exec_bind(mod .. " + SHIFT + W", shell_ipc("wallpaper", "toggle"), "Wallpaper Picker")
-exec_bind(mod .. " + CTRL + W", shell_ipc("wallpaper", "next"), "Next Wallpaper")
+exec_bind(mod .. " + CTRL + W", shell_ipc("wallhaven", "toggle"), "Wallhaven Browser")
+exec_bind(mod .. " + ALT + W", shell_ipc("wallpaper", "next"), "Next Wallpaper")
 exec_bind(mod .. " + CTRL + L", "qylock-lock", "Lockscreen")
 exec_bind(mod .. " + CTRL + I", shell_ipc("idle", "toggleStayAwake"), "Stay Awake Toggle")
 -- SUPER + K is Vi focus up; bind cheatsheet to SUPER + CTRL + K to avoid collision.
