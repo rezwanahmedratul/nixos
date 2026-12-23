@@ -16,14 +16,6 @@
   idle = nixos.idle or {};
   theme = nixos.theme or {};
   term = nixos.terminal or {};
-  bar = nixos.bar or {};
-  barStyles = bar.styles or {};
-  barShow = bar.show or {};
-  ds = nixos.desktopShell or {};
-  dsCc = ds.controlCenter or {};
-  dsCcStyles = dsCc.styles or {};
-  dsLauncher = ds.launcher or {};
-  dsNotif = ds.notifications or {};
   apps = nixos.apps or {};
   ai = apps.ai or {};
   git = nixos.git or {};
@@ -103,62 +95,15 @@ in {
       ghostty.enable = (term.ghostty or {}).enable or false;
     };
 
-    desktopShell = {
-      font = ds.font or "Google Sans Flex";
-      controlCenter = {
-        layout = dsCc.layout or "two-columns";
-        cardBehindBlocks = dsCc.cardBehindBlocks or true;
-        styles = {
-          sliders = dsCcStyles.sliders or "thin";
-          bigTiles = dsCcStyles.bigTiles or "pill";
-          tiles = dsCcStyles.tiles or "round";
-          gauges = dsCcStyles.gauges or "tiles";
-        };
-      };
-      launcher = {
-        modes = dsLauncher.modes or true;
-        width = dsLauncher.width or "wide";
-        density = dsLauncher.density or "compact";
-        searchPosition = dsLauncher.searchPosition or "bottom";
-        modeBar = dsLauncher.modeBar or false;
-      };
-      notifications = {
-        showIcons = dsNotif.showIcons or true;
-        progress = dsNotif.progress or false;
-        inlineReply = dsNotif.inlineReply or true;
-      };
-    };
+    desktopShell =
+      if hasOs
+      then nixos.desktopShell
+      else {};
 
-    bar = {
-      height = bar.height or 38;
-      clock24h = bar.clock24h or false;
-      topMargin = bar.topMargin or 0;
-      sideMargin = bar.sideMargin or 4;
-      spacing = bar.spacing or 3;
-      contentScale = bar.contentScale or 1.0;
-      popupGap = bar.popupGap or 8;
-      joinedGroups = bar.joinedGroups or [["wifi" "bluetooth" "brightness" "audio" "battery"]];
-      styles = {
-        clock = barStyles.clock or "inline";
-        tray = barStyles.tray or "icons";
-        notifications = barStyles.notifications or "dot";
-      };
-      show = {
-        launcher = barShow.launcher or true;
-        workspaces = barShow.workspaces or true;
-        clock = barShow.clock or true;
-        weather = barShow.weather or true;
-        indicators = barShow.indicators or true;
-        tray = barShow.tray or true;
-        notifications = barShow.notifications or true;
-        todo = barShow.todo or false;
-        wifi = barShow.wifi or true;
-        bluetooth = barShow.bluetooth or true;
-        brightness = barShow.brightness or true;
-        audio = barShow.audio or true;
-        battery = barShow.battery or true;
-      };
-    };
+    bar =
+      if hasOs
+      then nixos.bar
+      else {};
 
     apps = {
       libreoffice.enable = (apps.libreoffice or {}).enable or false;
@@ -185,10 +130,6 @@ in {
     dsCcStylesCfg = dsCcCfg.styles;
     dsLauncherCfg = dsCfg.launcher;
     dsNotifCfg = dsCfg.notifications;
-    boolFlag = b:
-      if b
-      then "1"
-      else "0";
     writableWallpaperDir =
       if hostCtx.theme.writableWallpaperDir != null
       then hostCtx.theme.writableWallpaperDir
@@ -203,47 +144,51 @@ in {
     NIXOS_CURL_BIN = "${pkgs.curl}/bin/curl";
     NIXOS_ZENITY_BIN = "${pkgs.zenity}/bin/zenity";
     NIXOS_YDOTOOL_BIN = "${pkgs.ydotool}/bin/ydotool";
-    NIXOS_HYPR_BLUR = boolFlag hyprCfg.blur.enable;
-    NIXOS_HYPR_SHADOW = boolFlag hyprCfg.shadow.enable;
-    NIXOS_HYPR_ANIMATIONS = boolFlag hyprCfg.animations.enable;
-    NIXOS_BAR_HEIGHT = toString barCfg.height;
-    NIXOS_BAR_CLOCK_24H = boolFlag barCfg.clock24h;
-    NIXOS_BAR_SHOW_LAUNCHER = boolFlag barShowCfg.launcher;
-    NIXOS_BAR_SHOW_WORKSPACES = boolFlag barShowCfg.workspaces;
-    NIXOS_BAR_SHOW_CLOCK = boolFlag barShowCfg.clock;
-    NIXOS_BAR_SHOW_WEATHER = boolFlag barShowCfg.weather;
-    NIXOS_BAR_SHOW_INDICATORS = boolFlag barShowCfg.indicators;
-    NIXOS_BAR_SHOW_TRAY = boolFlag barShowCfg.tray;
-    NIXOS_BAR_SHOW_NOTIFICATIONS = boolFlag barShowCfg.notifications;
-    NIXOS_BAR_SHOW_TODO = boolFlag barShowCfg.todo;
-    NIXOS_BAR_SHOW_WIFI = boolFlag barShowCfg.wifi;
-    NIXOS_BAR_SHOW_BLUETOOTH = boolFlag barShowCfg.bluetooth;
-    NIXOS_BAR_SHOW_BRIGHTNESS = boolFlag barShowCfg.brightness;
-    NIXOS_BAR_SHOW_AUDIO = boolFlag barShowCfg.audio;
-    NIXOS_BAR_SHOW_BATTERY = boolFlag barShowCfg.battery;
-    NIXOS_SHELL_FONT = dsCfg.font;
-    NIXOS_SHELL_BAR_TOP_MARGIN = toString barCfg.topMargin;
-    NIXOS_SHELL_BAR_SIDE_MARGIN = toString barCfg.sideMargin;
-    NIXOS_SHELL_BAR_SPACING = toString barCfg.spacing;
-    NIXOS_SHELL_BAR_CONTENT_SCALE = builtins.toJSON barCfg.contentScale;
-    NIXOS_SHELL_BAR_POPUP_GAP = toString barCfg.popupGap;
-    NIXOS_SHELL_BAR_JOINED_GROUPS = builtins.toJSON barCfg.joinedGroups;
-    NIXOS_SHELL_BAR_STYLE_CLOCK = barStylesCfg.clock;
-    NIXOS_SHELL_BAR_STYLE_TRAY = barStylesCfg.tray;
-    NIXOS_SHELL_BAR_STYLE_NOTIFICATIONS = barStylesCfg.notifications;
-    NIXOS_SHELL_CC_LAYOUT = dsCcCfg.layout;
-    NIXOS_SHELL_CC_CARD_BEHIND_BLOCKS = boolFlag dsCcCfg.cardBehindBlocks;
-    NIXOS_SHELL_CC_STYLE_SLIDERS = dsCcStylesCfg.sliders;
-    NIXOS_SHELL_CC_STYLE_BIG_TILES = dsCcStylesCfg.bigTiles;
-    NIXOS_SHELL_CC_STYLE_TILES = dsCcStylesCfg.tiles;
-    NIXOS_SHELL_CC_STYLE_GAUGES = dsCcStylesCfg.gauges;
-    NIXOS_SHELL_LAUNCHER_MODES = boolFlag dsLauncherCfg.modes;
-    NIXOS_SHELL_LAUNCHER_WIDTH = dsLauncherCfg.width;
-    NIXOS_SHELL_LAUNCHER_DENSITY = dsLauncherCfg.density;
-    NIXOS_SHELL_LAUNCHER_SEARCH_POSITION = dsLauncherCfg.searchPosition;
-    NIXOS_SHELL_LAUNCHER_MODE_BAR = boolFlag dsLauncherCfg.modeBar;
-    NIXOS_SHELL_NOTIFICATIONS_SHOW_ICONS = boolFlag dsNotifCfg.showIcons;
-    NIXOS_SHELL_NOTIFICATIONS_PROGRESS = boolFlag dsNotifCfg.progress;
-    NIXOS_SHELL_NOTIFICATIONS_INLINE_REPLY = boolFlag dsNotifCfg.inlineReply;
+    NIXOS_SHELL_STYLE_JSON = builtins.toJSON {
+      font = dsCfg.font;
+      barTopMargin = barCfg.topMargin;
+      barSideMargin = barCfg.sideMargin;
+      barSpacing = barCfg.spacing;
+      barContentScale = barCfg.contentScale;
+      barPopupGap = barCfg.popupGap;
+      barJoinedGroups = barCfg.joinedGroups;
+      barStyleClock = barStylesCfg.clock;
+      barStyleTray = barStylesCfg.tray;
+      barStyleNotifications = barStylesCfg.notifications;
+      ccLayout = dsCcCfg.layout;
+      ccCardBehindBlocks = dsCcCfg.cardBehindBlocks;
+      ccStyleSliders = dsCcStylesCfg.sliders;
+      ccStyleBigTiles = dsCcStylesCfg.bigTiles;
+      ccStyleTiles = dsCcStylesCfg.tiles;
+      ccStyleGauges = dsCcStylesCfg.gauges;
+      launcherModes = dsLauncherCfg.modes;
+      launcherWidth = dsLauncherCfg.width;
+      launcherDensity = dsLauncherCfg.density;
+      launcherSearchPosition = dsLauncherCfg.searchPosition;
+      launcherModeBar = dsLauncherCfg.modeBar;
+      notificationsShowIcons = dsNotifCfg.showIcons;
+      notificationsProgress = dsNotifCfg.progress;
+      notificationsInlineReply = dsNotifCfg.inlineReply;
+    };
+    NIXOS_SHELL_DEFAULTS_JSON = builtins.toJSON {
+      barHeight = barCfg.height;
+      barClock24h = barCfg.clock24h;
+      barShowLauncher = barShowCfg.launcher;
+      barShowWorkspaces = barShowCfg.workspaces;
+      barShowClock = barShowCfg.clock;
+      barShowWeather = barShowCfg.weather;
+      barShowIndicators = barShowCfg.indicators;
+      barShowTray = barShowCfg.tray;
+      barShowNotifications = barShowCfg.notifications;
+      barShowTodo = barShowCfg.todo;
+      barShowWifi = barShowCfg.wifi;
+      barShowBluetooth = barShowCfg.bluetooth;
+      barShowBrightness = barShowCfg.brightness;
+      barShowAudio = barShowCfg.audio;
+      barShowBattery = barShowCfg.battery;
+      blurEnabled = hyprCfg.blur.enable;
+      shadowEnabled = hyprCfg.shadow.enable;
+      animationsEnabled = hyprCfg.animations.enable;
+    };
   };
 }

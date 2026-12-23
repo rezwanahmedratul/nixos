@@ -7,7 +7,7 @@ in
     ${cleanupHelper}
 
     # Verify stale settings.json attempting to shadow desktopShell/shellStyle/lucid keys
-    # is rejected and absent from settings status, while NIXOS_SHELL_* env vars apply.
+    # is rejected and absent from settings status, while NIXOS_SHELL_STYLE_JSON / DEFAULTS_JSON apply.
     mkdir -p "$XDG_STATE_HOME/nixos"
     cat > "$XDG_STATE_HOME/nixos/settings.json" <<'EOF'
     {
@@ -28,31 +28,8 @@ in
       XDG_STATE_HOME="$XDG_STATE_HOME" \
       XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
       NIXOS_THEME_BIN="${pkgsWithOverlay.nixos-theme}/bin/nixos-theme" \
-      NIXOS_BAR_SHOW_WEATHER="1" \
-      NIXOS_SHELL_FONT="Google Sans Flex" \
-      NIXOS_SHELL_BAR_TOP_MARGIN="2" \
-      NIXOS_SHELL_BAR_SIDE_MARGIN="12" \
-      NIXOS_SHELL_BAR_SPACING="6" \
-      NIXOS_SHELL_BAR_CONTENT_SCALE="1.1" \
-      NIXOS_SHELL_BAR_POPUP_GAP="4" \
-      NIXOS_SHELL_BAR_JOINED_GROUPS='[["wifi","bluetooth"],["audio","battery"]]' \
-      NIXOS_SHELL_BAR_STYLE_CLOCK="stacked" \
-      NIXOS_SHELL_BAR_STYLE_TRAY="collapsed" \
-      NIXOS_SHELL_BAR_STYLE_NOTIFICATIONS="badge" \
-      NIXOS_SHELL_CC_LAYOUT="two-columns" \
-      NIXOS_SHELL_CC_CARD_BEHIND_BLOCKS="0" \
-      NIXOS_SHELL_CC_STYLE_SLIDERS="wavy" \
-      NIXOS_SHELL_CC_STYLE_BIG_TILES="outline" \
-      NIXOS_SHELL_CC_STYLE_TILES="shapes" \
-      NIXOS_SHELL_CC_STYLE_GAUGES="dial" \
-      NIXOS_SHELL_LAUNCHER_MODES="1" \
-      NIXOS_SHELL_LAUNCHER_WIDTH="wide" \
-      NIXOS_SHELL_LAUNCHER_DENSITY="comfortable" \
-      NIXOS_SHELL_LAUNCHER_SEARCH_POSITION="top" \
-      NIXOS_SHELL_LAUNCHER_MODE_BAR="0" \
-      NIXOS_SHELL_NOTIFICATIONS_SHOW_ICONS="0" \
-      NIXOS_SHELL_NOTIFICATIONS_PROGRESS="1" \
-      NIXOS_SHELL_NOTIFICATIONS_INLINE_REPLY="0" \
+      NIXOS_SHELL_DEFAULTS_JSON='{"barShowWeather":true}' \
+      NIXOS_SHELL_STYLE_JSON='{"font":"Google Sans Flex","barTopMargin":2,"barSideMargin":12,"barSpacing":6,"barContentScale":1.1,"barPopupGap":4,"barJoinedGroups":[["wifi","bluetooth"],["audio","battery"]],"barStyleClock":"stacked","barStyleTray":"collapsed","barStyleNotifications":"badge","ccLayout":"two-columns","ccCardBehindBlocks":false,"ccStyleSliders":"wavy","ccStyleBigTiles":"outline","ccStyleTiles":"shapes","ccStyleGauges":"dial","launcherModes":true,"launcherWidth":"wide","launcherDensity":"comfortable","launcherSearchPosition":"top","launcherModeBar":false,"notificationsShowIcons":false,"notificationsProgress":true,"notificationsInlineReply":false}' \
       QT_QPA_PLATFORM=offscreen \
       "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_LOG" 2>&1 &
     qs_pid=$!
@@ -114,6 +91,7 @@ in
     printf '%s\n' "$settings_status" | jq -e '
       .rounding == 14
       and .barShowWeather == true
+      and (has("barShowActiveApp") | not)
       and (has("desktopShell") | not)
       and (has("shellStyle") | not)
       and (has("isLucid") | not)

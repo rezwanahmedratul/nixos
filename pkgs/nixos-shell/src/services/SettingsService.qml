@@ -17,12 +17,23 @@ QtObject {
   readonly property string hyprOverridePath: RuntimeState.hyprOverridePath
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
 
-  function _env(name) {
-    return Quickshell.env(name)
+  function _parseDefaults() {
+    const raw = Quickshell.env("NIXOS_SHELL_DEFAULTS_JSON")
+    if (raw === undefined || raw === null) return {}
+    const trimmed = String(raw).trim()
+    if (trimmed === "") return {}
+    try {
+      const parsed = JSON.parse(trimmed)
+      return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {}
+    } catch (e) {
+      return {}
+    }
   }
 
+  readonly property var _defaults: _parseDefaults()
+
   function _def(key) {
-    return Schema.defaultFor(Schema.specFor(key), _env)
+    return Schema.defaultFor(Schema.specFor(key), root._defaults)
   }
 
   function clampInt(val, minV, maxV, fallback) {
@@ -31,7 +42,6 @@ QtObject {
 
   // Live Runtime Layer preferences (public QML bindings; schema owns defaults/apply/reset/snapshot)
   property int barHeight: _def("barHeight")
-  property bool barShowActiveApp: _def("barShowActiveApp")
   property bool barShowWeather: _def("barShowWeather")
   property bool barClock24h: _def("barClock24h")
   property bool barShowLauncher: _def("barShowLauncher")
@@ -79,7 +89,7 @@ QtObject {
       const d = JSON.parse(txt)
       if (!d || typeof d !== "object") return
       hasOverrides = Object.keys(d).length > 0
-      Schema.applyJson(root, d, _env)
+      Schema.applyJson(root, d, root._defaults)
       lastError = ""
       settingsChanged()
     } catch (e) {
@@ -100,7 +110,7 @@ QtObject {
   }
 
   function resetToDefaults() {
-    Schema.resetAll(root, _env)
+    Schema.resetAll(root, root._defaults)
     hasOverrides = false
     _persist(true)
     settingsChanged()

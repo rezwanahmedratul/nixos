@@ -6,37 +6,29 @@ function clampInt(val, minV, maxV, fallback) {
   return Math.max(minV, Math.min(maxV, n))
 }
 
-function envBool(envFn, name, fallback) {
-  const raw = envFn(name)
-  if (raw === undefined || raw === null || String(raw).trim() === "") return fallback
-  const s = String(raw).trim().toLowerCase()
-  return s !== "0" && s !== "false" && s !== "no"
-}
-
 var KEYS = [
-  { key: "barHeight", type: "int", min: 22, max: 56, fallback: 38, env: "NIXOS_BAR_HEIGHT" },
-  { key: "barShowActiveApp", type: "bool", fallback: false },
-  { key: "barShowWeather", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_WEATHER" },
-  { key: "barClock24h", type: "bool", fallback: false, env: "NIXOS_BAR_CLOCK_24H" },
-  { key: "barShowLauncher", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_LAUNCHER" },
-  { key: "barShowWorkspaces", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_WORKSPACES" },
-  { key: "barShowClock", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_CLOCK" },
-  { key: "barShowIndicators", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_INDICATORS" },
-  { key: "barShowTray", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_TRAY" },
-  { key: "barShowNotifications", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_NOTIFICATIONS" },
-  { key: "barShowTodo", type: "bool", fallback: false, env: "NIXOS_BAR_SHOW_TODO" },
-  { key: "barShowWifi", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_WIFI" },
-  { key: "barShowBluetooth", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_BLUETOOTH" },
-  { key: "barShowBrightness", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_BRIGHTNESS" },
-  { key: "barShowAudio", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_AUDIO" },
-  { key: "barShowBattery", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_BATTERY" },
+  { key: "barHeight", type: "int", min: 22, max: 56, fallback: 38 },
+  { key: "barShowWeather", type: "bool", fallback: true },
+  { key: "barClock24h", type: "bool", fallback: false },
+  { key: "barShowLauncher", type: "bool", fallback: true },
+  { key: "barShowWorkspaces", type: "bool", fallback: true },
+  { key: "barShowClock", type: "bool", fallback: true },
+  { key: "barShowIndicators", type: "bool", fallback: true },
+  { key: "barShowTray", type: "bool", fallback: true },
+  { key: "barShowNotifications", type: "bool", fallback: true },
+  { key: "barShowTodo", type: "bool", fallback: false },
+  { key: "barShowWifi", type: "bool", fallback: true },
+  { key: "barShowBluetooth", type: "bool", fallback: true },
+  { key: "barShowBrightness", type: "bool", fallback: true },
+  { key: "barShowAudio", type: "bool", fallback: true },
+  { key: "barShowBattery", type: "bool", fallback: true },
   { key: "gapsIn", type: "int", min: 0, max: 32, fallback: 4 },
   { key: "gapsOut", type: "int", min: 0, max: 48, fallback: 4 },
   { key: "borderSize", type: "int", min: 0, max: 8, fallback: 0 },
   { key: "rounding", type: "int", min: 0, max: 32, fallback: 12 },
-  { key: "blurEnabled", type: "bool", fallback: true, env: "NIXOS_HYPR_BLUR", zeroMeansFalse: true },
-  { key: "shadowEnabled", type: "bool", fallback: true, env: "NIXOS_HYPR_SHADOW", zeroMeansFalse: true },
-  { key: "animationsEnabled", type: "bool", fallback: true, env: "NIXOS_HYPR_ANIMATIONS", zeroMeansFalse: true },
+  { key: "blurEnabled", type: "bool", fallback: true },
+  { key: "shadowEnabled", type: "bool", fallback: true },
+  { key: "animationsEnabled", type: "bool", fallback: true },
   { key: "weatherCity", type: "string", fallback: "" },
   { key: "weatherFahrenheit", type: "bool", fallback: false },
   { key: "weatherIntervalMin", type: "int", min: 5, max: 180, fallback: 15 },
@@ -51,12 +43,13 @@ function specFor(key) {
   return null
 }
 
-function defaultFor(spec, envFn) {
+function defaultFor(spec, defaults) {
   if (!spec) return undefined
-  if (!spec.env) return spec.fallback
-  if (spec.type === "int") return clampInt(envFn(spec.env) || spec.fallback, spec.min, spec.max, spec.fallback)
-  if (spec.zeroMeansFalse) return String(envFn(spec.env) || "1") !== "0"
-  return envBool(envFn, spec.env, spec.fallback)
+  if (!defaults || typeof defaults !== "object") return spec.fallback
+  const v = defaults[spec.key]
+  if (v === undefined || v === null) return spec.fallback
+  const coerced = coerceValue(spec, v, spec.fallback, true)
+  return coerced.valid ? coerced.value : spec.fallback
 }
 
 function coerceValue(spec, value, currentFallback, strictJson) {
@@ -93,19 +86,19 @@ function snapshot(target) {
   return out
 }
 
-function applyJson(target, rawObj, envFn) {
+function applyJson(target, rawObj, defaults) {
   for (let i = 0; i < KEYS.length; i++) {
     const spec = KEYS[i]
     if (rawObj[spec.key] === undefined) continue
-    const fallback = defaultFor(spec, envFn)
+    const fallback = defaultFor(spec, defaults)
     const coerced = coerceValue(spec, rawObj[spec.key], fallback, true)
     if (coerced.valid) target[spec.key] = coerced.value
   }
 }
 
-function resetAll(target, envFn) {
+function resetAll(target, defaults) {
   for (let i = 0; i < KEYS.length; i++) {
     const spec = KEYS[i]
-    target[spec.key] = defaultFor(spec, envFn)
+    target[spec.key] = defaultFor(spec, defaults)
   }
 }

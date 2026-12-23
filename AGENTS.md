@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues and specs live as GitHub Issues in `rezwanahmedratul/nixos-rice` via `gh`. See `docs/agents/issue-tracker.md`.
+Issues and specs live as GitHub Issues in `rezwanahmedratul/nixos` via `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
