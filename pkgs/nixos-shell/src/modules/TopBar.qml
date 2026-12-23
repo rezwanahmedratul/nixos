@@ -551,7 +551,7 @@ PanelWindow {
               MultiEffect {
                 anchors.fill: trayImg
                 source: trayImg
-                desaturation: 1.0
+                saturation: -1.0
                 colorization: 1.0
                 colorizationColor: barWindow.rightFg
               }
