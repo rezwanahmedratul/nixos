@@ -11,89 +11,128 @@ Implements [ADR-0015](adr/0015-declarative-lucid-style-layer.md) using terms fro
 
 All `shellStyle` and `lucid.*` options are read strictly from the **Declarative Layer** (`NIXOS_SHELL_STYLE` and `NIXOS_LUCID_*` exported by `modules/home/host-context.nix`) through the read-only `StyleConfig` QML singleton. They are intentionally excluded from `SettingsSchema.js`, so `$XDG_STATE_HOME/nixos/settings.json` can never read, write, or shadow a switch back to `clean`.
 
-Flipping `shellStyle = "clean"` and running `nixos-rebuild switch` immediately restores the original **Desktop Shell** and forces `nixos-theme` back to `matugen`.
+Flipping `shellStyle = "clean"` and running `nixos-rebuild switch` immediately restores the original **Desktop Shell**. All palettes derive live from the active wallpaper via `matugen` (dark/light polarity and Material You scheme).
 
 ## Configuration (`hosts/<host>/variables.nix`)
 
-Item visibility (`show.*`), bar height, 24-hour clock, and workspace style remain owned by `hosts/<host>/topbar.nix`. `variables.nix` owns `shellStyle` and `lucid.*`:
+Item visibility (`show.*`), bar height, 24-hour clock, and default workspace style remain owned by `hosts/<host>/topbar.nix`. `variables.nix` owns `shellStyle` and the nested `lucid.*` submodules:
 
 ```nix
 shellStyle = "lucid"; # "clean" | "lucid"
 
 lucid = {
-  # Typography & look
+  # Typography, motion & frosted glass
   font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
   jellyMotion = true;        # damped spring motion (Jelly.qml)
   expressiveShapes = true;   # M3 Expressive corner radii
-  glassEnable = true;        # translucent glass surfaces
-  glassOpacity = 0.85;       # 0.0 – 1.0
+  glassEnable = true;        # translucent glass backed by Hyprland blur
+  glassOpacity = 0.78;       # 0.0 – 1.0
 
-  # Theme Engine palette source
-  palette = "matugen"; # "matugen" | "catppuccin-mocha" | "gruvbox" | "nightfox" | "nord" | "tokyo-night"
-
-  # Bar chrome (item visibility stays in topbar.nix)
+  # Bar geometry & per-module styles (visibility/height stay in topbar.nix)
   bar = {
-    shape = "islands"; # "islands" | "notches" | "full"
-    position = "top";  # "top" | "bottom"
+    shape = "islands";     # "islands" | "notches" | "full"
+    position = "top";      # "top" | "bottom"
+    topMargin = 10;        # islands outer margin (0 when flush)
+    sideMargin = 16;       # left/right bar margin
+    spacing = 8;           # gap between unjoined islands
+    notchFlare = 14;       # concave flare radius on notched chrome
+    fullCorner = 0;        # concave screen-corner fillets beneath "full" bar
+    hoverGrow = 3;         # hover expansion delta for pills
+    contentScale = 1.0;    # 0.75 – 1.5
     joinedGroups = [
       ["wifi" "bluetooth" "audio"]
     ];
+    joinDividers = true;   # hairline divider inside joined groups
+    popupNotched = false;  # attach Control Center & flyouts flush with flares
+    popupGap = 8;          # gap when popupNotched = false
+    styles = {
+      clock = "accent";         # "accent" | "inline" | "stacked"
+      tray = "icons";           # "icons" | "collapsed"
+      notifications = "badge";  # "dot" | "badge"
+      workspaces = "inherit";   # "inherit" | "shapes" | "numbers"
+    };
   };
 
-  # Overlays
-  controlCenterLayout = "grid"; # "classic" | "grid"
-  launcherModes = true;         # >, >theme, >wallpaper, ?, $, inline calculator
-  groupedNotifications = true;  # app-grouped notifications, progress bars, inline reply
-  notchOsd = true;              # edge-flush notch OSD opposite the bar
-  overviewAndSession = true;    # expressive glass + Jelly on Overview & SessionScreen
+  # Control Centre layout presets & block style catalogs (no drag-and-drop editor)
+  controlCenter = {
+    layout = "column";       # "classic" | "column" | "two-columns" | "wide"
+    cardBehindBlocks = true; # elevated tonal card behind each block
+    styles = {
+      sliders = "bold";      # "bold" | "plain" | "thin" | "wavy"
+      bigTiles = "pill";     # "pill" | "shapes" | "compact" | "outline"
+      tiles = "round";       # "round" | "shapes" | "icons" | "square"
+      gauges = "rings";      # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
+    };
+  };
+
+  # Launcher
+  launcher = {
+    modes = true;              # >, >theme, >wallpaper, ?, $, inline calc
+    width = "standard";        # "compact" | "standard" | "wide"
+    density = "compact";       # "compact" | "comfortable"
+    searchPosition = "bottom"; # "top" | "bottom"
+    modeBar = true;            # visible Apps / Power / Clipboard / Emoji pill bar
+  };
+
+  # Notification Centre
+  notifications = {
+    grouped = true;      # New / Earlier today / Earlier buckets + stacked cards
+    showIcons = true;    # leading app avatar/badge
+    progress = true;     # progress bars from hints.value
+    inlineReply = true;  # inline reply input when supported
+  };
+
+  # OSD & Session Screen
+  osd = {
+    style = "notch"; # "notch" | "pill"
+  };
+  session = {
+    layout = "dock"; # "dock" | "grid" | "list"
+  };
+  overviewAndSession = true; # expressive M3 glass + Jelly motion
 
   # Declarative Desktop Widgets (no drag-to-arrange Edit mode)
   widgets = [
     {
       type = "clock";
-      variant = "default"; # or "compact"
-      anchor = "top-left";
-      offsetX = 16;
-      offsetY = 16;
+      variant = "dial"; # "dial" | "digital" | "compact"
+      anchor = "bottom-left";
+      offsetX = 24;
+      offsetY = -360;
     }
     {
-      type = "shortcuts";
-      anchor = "bottom-right";
-      shortcuts = [
-        { label = "Files"; icon = "folder"; exec = "xdg-open ~"; }
-      ];
+      type = "system";
+      variant = "both"; # "gauges" | "graph" | "both"
+      anchor = "top-right";
+      offsetX = -24;
+      offsetY = 172;
     }
   ];
 };
 ```
 
-## Fixed Palettes (`nixos-theme`)
+## Theme Engine (`matugen`-Only)
 
-When `shellStyle = "lucid"` and `lucid.palette` is set to a **Fixed Palette**, `nixos-theme` renders all 13 templates (`colors.json`, Hyprland, Alacritty, Kitty, Ghostty, OSC, GTK 3/4, Qt6, Zen, `nixvim`, `tmux`, and the `vtrgb` **Boot Console**) using built-in dark and light Material 3 token JSON files under `pkgs/nixos-theme/palettes/`.
+All colors derive live from the active wallpaper via `nixos-theme` (`matugen` dark/light mode and Material You scheme selection). Fixed palettes were retired to keep one wallpaper-driven pipeline across the **Desktop Shell**, Hyprland borders, terminals, GTK, Qt, Zen, `nixvim`, `tmux`, and the **Boot Console**.
 
-From the CLI:
+## Hyprland Frosted Glass Blur
 
-```sh
-nixos-theme --palette tokyo-night -m dark /path/to/wallpaper.png
-nixos-theme --palette catppuccin-mocha -m light
-```
-
-When `NIXOS_SHELL_STYLE != "lucid"`, omitting `--palette` always defaults to `matugen` even if `NIXOS_LUCID_PALETTE` is set.
+`modules/home/hyprland/lua/rules.lua` enables compositor blur with `ignore_alpha = 0.2` across `nixos_blur_layers` (including `nixos-bar`, `nixos-control-center`, `nixos-notifications`, `nixos-launcher`, `nixos-osd`, `nixos-session`) and a regex rule for `^nixos-widget-.*$` so translucent `glassOpacity` surfaces (`0.72–0.85`) blur cleanly over the active wallpaper.
 
 ## Extended Launcher Modes
 
-When `lucid.launcherModes = true`, typing prefixes in the `apps` launcher activates extended modes with a header badge:
+When `lucid.launcher.modes = true`, typing prefixes in the `apps` launcher activates extended modes with a header badge:
 
 | Prefix / Input | Mode | Action |
 |---|---|---|
 | `>` | `CMD` | Power, session, wallpaper, and theme commands |
-| `>theme [query]` | `THEME` | Switch dark/light mode or **Fixed Palette** |
+| `>theme [query]` | `THEME` | Switch dark/light mode or `matugen` Material You scheme |
 | `>wallpaper` / `>wp` | `WP` | Open the wallpaper picker |
 | `?<query or url>` | `WEB` / `URL` | Open URL directly or search DuckDuckGo / Google / GitHub |
 | `$<command>` | `RUN` | Run command in background or terminal |
 | `<math expr>` | `CALC` | Safe inline arithmetic (`+ - * / % ^ ( )`), copy on Enter |
 
-Existing `apps`, `power`, `clipboard`, and `emoji` modes remain unchanged.
+Existing `apps`, `power`, `clipboard`, and `emoji` modes remain intact.
 
 ## Desktop Widgets (13 Types)
 
@@ -101,11 +140,13 @@ Widgets render on `WlrLayer.Bottom` inside individual compact windows sized to t
 
 Supported `type` values (other names fail Nix evaluation):
 
-- **Service-backed**: `clock`, `calendar`, `weather`, `battery`, `todo`, `timer`, `glance`, `search`
-- **System / config**: `system`, `progress`, `thermals` (`/sys/class/hwmon`), `network` (`/proc/net/dev` + `NetworkService`), `shortcuts` (`shortcuts = [ { label, icon, exec } ]`)
+- **Clock & Calendar**: `clock` (scalloped analog `dial`, oversized `digital`, or `compact`), `calendar` (bold month + muted year, weekend highlight, dimmed out-of-month days, polygonal heptagon today badge)
+- **Weather & Battery**: `weather` (tonal hero card), `battery` (thick capsule bar with percentage inside)
+- **System & Network**: `system` (`gauges` 3-ring ArcGauge / `graph` live SparkLine / `both`), `network` (auto-scaling RX/TX SparkLine), `thermals` (`/sys/class/hwmon`)
+- **Productivity & Utils**: `todo` (interactive checkboxes + `+ Add a task`), `timer` (circular ArcGauge countdown ring), `progress` (Day/Month/Year bars), `glance` (greeting + status chips), `shortcuts` (`shortcuts = [ { label, icon, exec } ]`), `search` (launcher trigger bar)
 
 Common fields: `type` (required), `variant` (default `"default"`), `anchor` (`top-left`, `top-center`, `top-right`, `center-left`, `center`, `center-right`, `bottom-left`, `bottom-center`, `bottom-right`), `offsetX` (`0`), `offsetY` (`0`).
 
 ## Explicitly Excluded
 
-Per [ADR-0015](adr/0015-declarative-lucid-style-layer.md): `qt6.qtmultimedia`, Dock, live video wallpapers, Desktop icons, interactive Edit mode, drag-and-drop Control Centre editor, synthesized sounds, media/lyrics/visualizer/`cava` widgets, and replacing `qylock`.
+Per [ADR-0015](adr/0015-declarative-lucid-style-layer.md): `qt6.qtmultimedia`, fixed palettes, Dock, live video wallpapers, Desktop icons, interactive Edit mode, drag-and-drop Control Centre editor, synthesized sounds, media/lyrics/visualizer/`cava` widgets, and replacing `qylock`.

@@ -34,19 +34,100 @@
     jellyMotion = true;
     expressiveShapes = true;
     glassEnable = true;
-    glassOpacity = 0.85;
-    palette = "matugen"; # "matugen" | "catppuccin-mocha" | "gruvbox" | "nightfox" | "nord" | "tokyo-night"
+    glassOpacity = 0.78;
     bar = {
       shape = "islands"; # "islands" | "notches" | "full"
       position = "top"; # "top" | "bottom"
-      joinedGroups = []; # e.g. [ [ "wifi" "bluetooth" "audio" ] ]
+      topMargin = 10;
+      sideMargin = 16;
+      spacing = 8;
+      notchFlare = 14;
+      fullCorner = 0;
+      hoverGrow = 3;
+      contentScale = 1.0;
+      joinedGroups = [
+        ["wifi" "bluetooth" "audio"]
+      ];
+      joinDividers = true;
+      popupNotched = false;
+      popupGap = 8;
+      styles = {
+        clock = "accent"; # "accent" | "inline" | "stacked"
+        tray = "icons"; # "icons" | "collapsed"
+        notifications = "badge"; # "dot" | "badge"
+        workspaces = "shapes"; # "inherit" | "shapes" | "numbers"
+      };
     };
-    controlCenterLayout = "classic"; # "classic" | "grid"
-    launcherModes = true;
-    groupedNotifications = true;
-    notchOsd = true;
+    controlCenter = {
+      layout = "column"; # "classic" | "column" | "two-columns" | "wide"
+      cardBehindBlocks = true;
+      styles = {
+        sliders = "bold"; # "bold" | "plain" | "thin" | "wavy"
+        bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
+        tiles = "round"; # "round" | "shapes" | "icons" | "square"
+        gauges = "rings"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
+      };
+    };
+    launcher = {
+      modes = true;
+      width = "standard"; # "compact" | "standard" | "wide"
+      density = "compact"; # "compact" | "comfortable"
+      searchPosition = "bottom"; # "top" | "bottom"
+      modeBar = true;
+    };
+    notifications = {
+      grouped = true;
+      showIcons = true;
+      progress = true;
+      inlineReply = true;
+    };
+    osd = {
+      style = "notch"; # "notch" | "pill"
+    };
+    session = {
+      layout = "dock"; # "dock" | "grid" | "list"
+    };
     overviewAndSession = true;
-    widgets = []; # list of { type, variant?, anchor?, offsetX?, offsetY?, ... }
+    widgets = [
+      {
+        type = "clock";
+        variant = "dial";
+        anchor = "bottom-left";
+        offsetX = 24;
+        offsetY = -360;
+      }
+      {
+        type = "calendar";
+        anchor = "bottom-left";
+        offsetX = 24;
+        offsetY = -120;
+      }
+      {
+        type = "weather";
+        anchor = "bottom-left";
+        offsetX = 24;
+        offsetY = -24;
+      }
+      {
+        type = "battery";
+        anchor = "top-right";
+        offsetX = -24;
+        offsetY = 64;
+      }
+      {
+        type = "system";
+        variant = "both";
+        anchor = "top-right";
+        offsetX = -24;
+        offsetY = 172;
+      }
+      {
+        type = "todo";
+        anchor = "bottom-right";
+        offsetX = -24;
+        offsetY = -24;
+      }
+    ];
   };
 
   # Hyprland settings
