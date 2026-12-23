@@ -41,7 +41,7 @@
       position = "top"; # "top" | "bottom"
       joinedGroups = []; # e.g. [ [ "wifi" "bluetooth" "audio" ] ]
     };
-    controlCenterLayout = "grid"; # "classic" | "grid"
+    controlCenterLayout = "classic"; # "classic" | "grid"
     launcherModes = true;
     groupedNotifications = true;
     notchOsd = true;

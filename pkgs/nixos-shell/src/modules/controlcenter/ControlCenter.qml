@@ -145,26 +145,38 @@ PanelWindow {
           }
         }
 
-        // Classic single-column layout
-        QuickTogglesGrid {
-          visible: !ccWindow.useGridLayout
+        // Classic single-column layout (only instantiated when active)
+        Loader {
+          id: classicLoader
           Layout.fillWidth: true
+          active: !ccWindow.useGridLayout
+          visible: active
+          sourceComponent: Component {
+            ColumnLayout {
+              spacing: 10
+
+              QuickTogglesGrid {
+                Layout.fillWidth: true
+              }
+
+              SlidersSection {
+                Layout.fillWidth: true
+              }
+
+              PowerProfileSection {
+                Layout.fillWidth: true
+              }
+            }
+          }
         }
 
-        SlidersSection {
-          visible: !ccWindow.useGridLayout
+        // Declarative Lucid M3 bento grid layout (no drag-and-drop editor; only instantiated when active)
+        Loader {
+          id: gridLoader
           Layout.fillWidth: true
-        }
-
-        PowerProfileSection {
-          visible: !ccWindow.useGridLayout
-          Layout.fillWidth: true
-        }
-
-        // Declarative Lucid M3 bento grid layout (no drag-and-drop editor)
-        ControlCenterGrid {
-          visible: ccWindow.useGridLayout
-          Layout.fillWidth: true
+          active: ccWindow.useGridLayout
+          visible: active
+          source: "ControlCenterGrid.qml"
         }
       }
     }
