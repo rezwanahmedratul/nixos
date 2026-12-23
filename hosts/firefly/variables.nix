@@ -26,7 +26,7 @@
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
   # Desktop Shell style: "clean" | "lucid"
-  shellStyle = "clean";
+  shellStyle = "lucid";
 
   # Lucid style toggles (only active when shellStyle = "lucid"; hard-gated from settings.json)
   lucid = {
