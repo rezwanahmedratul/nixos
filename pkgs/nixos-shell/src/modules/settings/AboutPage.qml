@@ -43,7 +43,7 @@ ColumnLayout {
     }
   }
 
-  // Read-only declarative Shell Style summary (hard-gated from settings.json)
+  // Read-only declarative desktopShell summary (hard-gated from settings.json)
   SectionCard {
     RowLayout {
       Layout.fillWidth: true
@@ -58,7 +58,7 @@ ColumnLayout {
 
       Text {
         Layout.fillWidth: true
-        text: "Shell Style"
+        text: "Desktop Shell"
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
@@ -70,17 +70,17 @@ ColumnLayout {
         implicitWidth: styleChipTxt.implicitWidth + 16
         Layout.preferredHeight: 24
         radius: 12
-        color: StyleConfig.isLucid ? Theme.primaryContainer : Theme.surfaceContainerHigh
+        color: Theme.primaryContainer
 
         Text {
           id: styleChipTxt
           anchors.centerIn: parent
-          text: StyleConfig.shellStyle
+          text: "desktopShell"
           textFormat: Text.PlainText
           font.family: Style.monoFamily
           font.pixelSize: 11
           font.weight: Font.Bold
-          color: StyleConfig.isLucid ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          color: Theme.fgPrimaryContainer
         }
       }
     }
@@ -88,7 +88,7 @@ ColumnLayout {
     Text {
       Layout.fillWidth: true
       wrapMode: Text.Wrap
-      text: "Managed declaratively in hosts/<host>/variables.nix (read-only here so settings.json cannot shadow a rollback to clean)."
+      text: "Managed declaratively in hosts/<host>/variables.nix (read-only here so settings.json cannot shadow declarative defaults)."
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily
@@ -96,17 +96,26 @@ ColumnLayout {
     }
 
     GridLayout {
-      visible: StyleConfig.isLucid
       Layout.fillWidth: true
       columns: 2
       columnSpacing: 16
       rowSpacing: 6
 
+      Text { text: "Font"; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 12 }
+      Text {
+        text: StyleConfig.font
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
+
       Text { text: "Bar"; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 12 }
       Text {
-        text: StyleConfig.lucidBarShape + " · " + StyleConfig.lucidBarPosition
-          + " · clock:" + StyleConfig.lucidBarStyleClock
-          + " · ws:" + StyleConfig.lucidBarStyleWorkspaces
+        text: "clock:" + StyleConfig.barStyleClock
+          + " · tray:" + StyleConfig.barStyleTray
+          + " · notif:" + StyleConfig.barStyleNotifications
+          + " · gap:" + StyleConfig.barPopupGap + "px"
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.monoFamily
@@ -115,10 +124,10 @@ ColumnLayout {
 
       Text { text: "Control Center"; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 12 }
       Text {
-        text: StyleConfig.lucidControlCenterLayout
-          + " · sliders:" + StyleConfig.lucidCcStyleSliders
-          + " · tiles:" + StyleConfig.lucidCcStyleTiles
-          + " · gauges:" + StyleConfig.lucidCcStyleGauges
+        text: StyleConfig.ccLayout
+          + " · sliders:" + StyleConfig.ccStyleSliders
+          + " · tiles:" + StyleConfig.ccStyleTiles
+          + " · gauges:" + StyleConfig.ccStyleGauges
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.monoFamily
@@ -127,34 +136,18 @@ ColumnLayout {
 
       Text { text: "Launcher"; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 12 }
       Text {
-        text: StyleConfig.lucidLauncherWidth + " · " + StyleConfig.lucidLauncherDensity + " · search:" + StyleConfig.lucidLauncherSearchPosition
+        text: StyleConfig.launcherWidth + " · " + StyleConfig.launcherDensity + " · search:" + StyleConfig.launcherSearchPosition
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.monoFamily
         font.pixelSize: 11
       }
 
-      Text { text: "OSD & Session"; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 12 }
+      Text { text: "Notifications"; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 12 }
       Text {
-        text: "osd:" + StyleConfig.lucidOsdStyle + " · session:" + StyleConfig.lucidSessionLayout
-        textFormat: Text.PlainText
-        color: Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
-      }
-
-      Text { text: "Font & Glass"; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 12 }
-      Text {
-        text: StyleConfig.lucidFont + (StyleConfig.lucidGlassEnable ? (" · glass " + Math.round(StyleConfig.lucidGlassOpacity * 100) + "%") : " · opaque")
-        textFormat: Text.PlainText
-        color: Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
-      }
-
-      Text { text: "Desktop Widgets"; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 12 }
-      Text {
-        text: StyleConfig.lucidWidgets.length + " configured"
+        text: "icons:" + (StyleConfig.notificationsShowIcons ? "on" : "off")
+          + " · progress:" + (StyleConfig.notificationsProgress ? "on" : "off")
+          + " · reply:" + (StyleConfig.notificationsInlineReply ? "on" : "off")
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.monoFamily

@@ -14,7 +14,7 @@ FloatingWindow {
   implicitWidth: 940
   implicitHeight: 650
   minimumSize: Qt.size(720, 480)
-  color: Style.isLucid ? Theme.lucidShellBg : Theme.surfaceContainerLowest
+  color: Theme.lucidShellBg
 
   onClosed: ShellState.settingsOpen = false
 
@@ -36,12 +36,11 @@ FloatingWindow {
 
     // Left Navigation Rail
     Rectangle {
-      Layout.preferredWidth: Style.isLucid ? 244 : 232
+      Layout.preferredWidth: 244
       Layout.fillHeight: true
-      color: Style.isLucid ? Theme.lucidCardBg : Theme.surfaceContainerLow
+      color: Theme.lucidCardBg
 
       Rectangle {
-        visible: Style.isLucid
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -109,8 +108,8 @@ FloatingWindow {
             implicitHeight: 42
             radius: 21
             color: selected
-              ? (Style.isLucid ? Theme.primaryContainer : Theme.primary)
-              : (navArea.containsMouse ? (Style.isLucid ? Theme.lucidTileHover : Theme.surfaceContainerHigh) : "transparent")
+              ? Theme.primaryContainer
+              : (navArea.containsMouse ? Theme.lucidTileHover : "transparent")
 
             Behavior on color {
               ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
@@ -128,7 +127,7 @@ FloatingWindow {
                 iconSize: 19
                 fill: navBtn.selected ? 1 : 0
                 color: navBtn.selected
-                  ? (Style.isLucid ? Theme.fgPrimaryContainer : Theme.fgPrimary)
+                  ? Theme.fgPrimaryContainer
                   : Theme.fgSurfaceVariant
               }
 
@@ -137,7 +136,7 @@ FloatingWindow {
                 text: navBtn.modelData.label
                 textFormat: Text.PlainText
                 color: navBtn.selected
-                  ? (Style.isLucid ? Theme.fgPrimaryContainer : Theme.fgPrimary)
+                  ? Theme.fgPrimaryContainer
                   : Theme.fgSurface
                 font.family: Style.fontFamily
                 font.pixelSize: 13

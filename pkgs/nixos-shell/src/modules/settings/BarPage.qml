@@ -9,89 +9,6 @@ ColumnLayout {
   spacing: 14
 
   SectionCard {
-    RowLayout {
-      Layout.fillWidth: true
-      spacing: 12
-
-      Column {
-        Layout.fillWidth: true
-        spacing: 2
-
-        Text {
-          text: "Workspace style"
-          textFormat: Text.PlainText
-          color: Theme.fgSurface
-          font.family: Style.fontFamily
-          font.pixelSize: 13
-          font.weight: Font.Medium
-        }
-
-        Text {
-          text: "Choose between dot indicators and Omanix-style numbers"
-          textFormat: Text.PlainText
-          color: Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
-        }
-      }
-
-      Rectangle {
-        implicitWidth: wsStyleRow.implicitWidth + 8
-        implicitHeight: 34
-        radius: 17
-        color: Theme.surfaceContainerHigh
-
-        Row {
-          id: wsStyleRow
-          anchors.centerIn: parent
-          spacing: 4
-
-          Repeater {
-            model: [
-              { id: "dots", label: "Dots" },
-              { id: "omanix", label: "Omanix" }
-            ]
-
-            delegate: Rectangle {
-              id: wsStyleBtn
-              required property var modelData
-              readonly property bool selected: SettingsService.barWorkspaceStyle === modelData.id
-
-              implicitWidth: wsStyleLbl.implicitWidth + 24
-              implicitHeight: 26
-              radius: 13
-              color: selected
-                ? Theme.primary
-                : (wsStyleArea.containsMouse ? Theme.surfaceContainerHighest : "transparent")
-
-              Behavior on color {
-                ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
-              }
-
-              Text {
-                id: wsStyleLbl
-                anchors.centerIn: parent
-                text: wsStyleBtn.modelData.label
-                textFormat: Text.PlainText
-                color: wsStyleBtn.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
-                font.family: Style.fontFamily
-                font.pixelSize: Style.fontSizeSm
-                font.weight: Font.DemiBold
-              }
-
-              MouseArea {
-                id: wsStyleArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: SettingsService.setValue("barWorkspaceStyle", wsStyleBtn.modelData.id)
-              }
-            }
-          }
-        }
-      }
-    }
-
     SettingToggleRow {
       title: "24-hour clock"
       subtitle: "Display time in 24-hour format instead of 12-hour AM/PM"
@@ -133,6 +50,13 @@ ColumnLayout {
       subtitle: "Date and time button in the center (opens Calendar & Timer)"
       checked: SettingsService.barShowClock
       onToggled: function(on) { SettingsService.setValue("barShowClock", on) }
+    }
+
+    SettingToggleRow {
+      title: "Weather"
+      subtitle: "Compact icon and temperature beside the clock (hidden until loaded)"
+      checked: SettingsService.barShowWeather
+      onToggled: function(on) { SettingsService.setValue("barShowWeather", on) }
     }
   }
 
@@ -193,13 +117,6 @@ ColumnLayout {
       subtitle: "iOS-style battery pill with percentage inside"
       checked: SettingsService.barShowBattery
       onToggled: function(on) { SettingsService.setValue("barShowBattery", on) }
-    }
-
-    SettingToggleRow {
-      title: "Control Center"
-      subtitle: "Combined quick settings hub icon"
-      checked: SettingsService.barShowControlCenter
-      onToggled: function(on) { SettingsService.setValue("barShowControlCenter", on) }
     }
   }
 
