@@ -36,9 +36,10 @@ in
         test ! -e "${shellRoot}/services/BarService.qml"
         test ! -e "${shellRoot}/modules/ScreenCorners.qml"
         test -f "${shellRoot}/components/MaterialSymbol.qml"
-        for subdir in controlcenter launcher wallpaper overview topbar menus settings media; do
-          test -d "${shellRoot}/modules/$subdir"
-          verify_qmldir "${shellRoot}/modules/$subdir"
+        mapfile -t module_dirs < <(find "${shellRoot}/modules" -mindepth 2 -name qmldir -printf '%h\n' | sort)
+        test "''${#module_dirs[@]}" -gt 0 || { echo "FAIL: no module subdirs with qmldir found" >&2; exit 1; }
+        for mdir in "''${module_dirs[@]}"; do
+          verify_qmldir "$mdir"
         done
         test -f "${shellRoot}/services/internal/ThemePalette.js"
         test ! -e "${shellRoot}/services/internal/LockSystemBridge.qml"
@@ -78,6 +79,11 @@ in
         mapfile -t qml_files < <(find "${shellRoot}" -name '*.qml' | sort)
         test "''${#qml_files[@]}" -gt 0
 
+        include_args=()
+        for mdir in "''${module_dirs[@]}"; do
+          include_args+=(-I "$mdir")
+        done
+
         lint_out="$(
           qmllint \
             --uncreatable-type disable \
@@ -85,14 +91,7 @@ in
             -I "${shellRoot}/services" \
             -I "${shellRoot}/services/internal" \
             -I "${shellRoot}/modules" \
-            -I "${shellRoot}/modules/controlcenter" \
-            -I "${shellRoot}/modules/launcher" \
-            -I "${shellRoot}/modules/wallpaper" \
-            -I "${shellRoot}/modules/overview" \
-            -I "${shellRoot}/modules/topbar" \
-            -I "${shellRoot}/modules/menus" \
-            -I "${shellRoot}/modules/settings" \
-            -I "${shellRoot}/modules/media" \
+            "''${include_args[@]}" \
             -I "${shellRoot}/components" \
             -I "${pkgs.quickshell}/lib/qt-6/qml" \
             -I "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml" \

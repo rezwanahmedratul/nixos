@@ -45,6 +45,18 @@ in
     login = import ./login.nix {
       inherit lib pkgs vmCfg physicalCfg qylockOverrideCfg;
     };
+
+    quickshell-js-tests =
+      pkgs.runCommand "quickshell-js-tests" {
+        nativeBuildInputs = [pkgs.nodejs];
+      } ''
+        set -euo pipefail
+        for t in ${self}/checks/js/test-*.js; do
+          echo "Running $(basename "$t")..."
+          node "$t"
+        done
+        touch $out
+      '';
   }
   // (import ./quickshell.nix {
     inherit lib pkgs pkgsWithOverlay;

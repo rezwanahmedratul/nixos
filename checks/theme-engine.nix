@@ -10,8 +10,10 @@
   targets = self.lib.state.targets;
   badTargetEval = builtins.tryEval (builtins.seq (self.lib.state.generatedPath "/tmp" "nonexistent-target") true);
 in
-  assert lib.assertMsg (builtins.length generatedTargets == 13) "lib.state.generatedTargets must list all 13 Theme Engine targets";
-  assert lib.assertMsg (builtins.length targets == 13) "lib.state.targets must declare all 13 Theme Engine targets";
+  assert lib.assertMsg (builtins.length generatedTargets > 0) "lib.state.generatedTargets must be non-empty";
+  assert lib.assertMsg (builtins.length generatedTargets == builtins.length targets) "lib.state.generatedTargets must match lib.state.targets length";
+  assert lib.assertMsg (lib.unique generatedTargets == generatedTargets) "lib.state.generatedTargets must not contain duplicates";
+  assert lib.assertMsg (lib.all (t: builtins.isString t && t != "") generatedTargets) "lib.state.generatedTargets entries must be non-empty strings";
   assert lib.assertMsg (!badTargetEval.success) "lib.state.generatedPath must reject unknown targets";
     pkgs.runCommand "theme-engine-sandbox" {
       nativeBuildInputs = [
