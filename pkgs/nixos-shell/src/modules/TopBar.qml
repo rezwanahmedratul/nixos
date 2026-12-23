@@ -218,6 +218,7 @@ PanelWindow {
 
         Rectangle {
           id: launcherBtn
+          anchors.verticalCenter: parent.verticalCenter
           implicitWidth: Style.barHeight - 8
           implicitHeight: Style.barHeight - 10
           radius: height / 2
@@ -278,6 +279,7 @@ PanelWindow {
 
       Rectangle {
         id: clockChip
+        anchors.verticalCenter: parent.verticalCenter
         implicitWidth: clockText.implicitWidth + 18
         implicitHeight: Style.barHeight - 10
         radius: height / 2
@@ -332,6 +334,7 @@ PanelWindow {
         padRight: 6
 
         Row {
+          anchors.verticalCenter: parent.verticalCenter
           spacing: 2
 
           Rectangle {
@@ -413,6 +416,7 @@ PanelWindow {
 
         Row {
           id: trayRow
+          anchors.verticalCenter: parent.verticalCenter
           spacing: 6
           leftPadding: 4
           rightPadding: 4
@@ -595,7 +599,7 @@ PanelWindow {
         BatteryPill {
           fgColor: barWindow.adaptiveFg
           hoverBg: barWindow.subtleHover
-          useDarkFg: barWindow.rightUseDarkFg
+          useDarkFg: barWindow.useSurfaceFg ? !Theme.isDarkMode : barWindow.rightUseDarkFg
         }
       }
 

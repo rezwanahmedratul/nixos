@@ -9,29 +9,35 @@ WidgetFrame {
   padX: 14
   padY: 10
 
-  RowLayout {
-    width: 240
-    spacing: 8
+  Item {
+    implicitWidth: 240
+    implicitHeight: searchRow.implicitHeight
 
-    MaterialSymbol {
-      text: "search"
-      iconSize: 18
-      color: Theme.primary
+    RowLayout {
+      id: searchRow
+      anchors.fill: parent
+      spacing: 8
+
+      MaterialSymbol {
+        text: "search"
+        iconSize: 18
+        color: Theme.primary
+      }
+
+      Text {
+        Layout.fillWidth: true
+        text: "Search apps, commands..."
+        textFormat: Text.PlainText
+        color: Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: 13
+      }
     }
 
-    Text {
-      Layout.fillWidth: true
-      text: "Search apps, commands..."
-      textFormat: Text.PlainText
-      color: Theme.fgSurfaceVariant
-      font.family: Style.fontFamily
-      font.pixelSize: 13
+    MouseArea {
+      anchors.fill: parent
+      cursorShape: Qt.PointingHandCursor
+      onClicked: ShellState.openLauncher("apps")
     }
-  }
-
-  MouseArea {
-    anchors.fill: parent
-    cursorShape: Qt.PointingHandCursor
-    onClicked: ShellState.openLauncher("apps")
   }
 }

@@ -7,49 +7,55 @@ import "../../services"
 WidgetFrame {
   property var widgetConfig: ({})
 
-  RowLayout {
-    width: 200
-    spacing: 12
+  Item {
+    implicitWidth: 200
+    implicitHeight: weatherRow.implicitHeight
 
-    MaterialSymbol {
-      text: WeatherService.hasData ? WeatherService.iconName : "partly_cloudy_day"
-      iconSize: 32
-      color: Theme.primary
-    }
+    RowLayout {
+      id: weatherRow
+      anchors.fill: parent
+      spacing: 12
 
-    Column {
-      Layout.fillWidth: true
-      spacing: 2
-
-      Text {
-        text: WeatherService.hasData ? WeatherService.tempLabel : "--"
-        textFormat: Text.PlainText
-        color: Theme.fgSurface
-        font.family: Style.fontFamily
-        font.pixelSize: 22
-        font.weight: Font.DemiBold
+      MaterialSymbol {
+        text: WeatherService.hasData ? WeatherService.iconName : "partly_cloudy_day"
+        iconSize: 32
+        color: Theme.primary
       }
 
-      Text {
-        width: parent.width
-        elide: Text.ElideRight
-        text: WeatherService.hasData
-          ? (WeatherService.condition + (WeatherService.cityLabel ? (" · " + WeatherService.cityLabel) : ""))
-          : "Tap to load weather"
-        textFormat: Text.PlainText
-        color: Theme.fgSurfaceVariant
-        font.family: Style.fontFamily
-        font.pixelSize: 11
+      Column {
+        Layout.fillWidth: true
+        spacing: 2
+
+        Text {
+          text: WeatherService.hasData ? WeatherService.tempLabel : "--"
+          textFormat: Text.PlainText
+          color: Theme.fgSurface
+          font.family: Style.fontFamily
+          font.pixelSize: 22
+          font.weight: Font.DemiBold
+        }
+
+        Text {
+          width: parent.width
+          elide: Text.ElideRight
+          text: WeatherService.hasData
+            ? (WeatherService.condition + (WeatherService.cityLabel ? (" · " + WeatherService.cityLabel) : ""))
+            : "Tap to load weather"
+          textFormat: Text.PlainText
+          color: Theme.fgSurfaceVariant
+          font.family: Style.fontFamily
+          font.pixelSize: 11
+        }
       }
     }
-  }
 
-  MouseArea {
-    anchors.fill: parent
-    cursorShape: Qt.PointingHandCursor
-    onClicked: {
-      WeatherService.refresh()
-      ShellState.toggleWeather()
+    MouseArea {
+      anchors.fill: parent
+      cursorShape: Qt.PointingHandCursor
+      onClicked: {
+        WeatherService.refresh()
+        ShellState.toggleWeather()
+      }
     }
   }
 }

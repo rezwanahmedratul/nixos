@@ -22,13 +22,9 @@ Rectangle {
     ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
   }
 
-  Item {
+  Row {
     id: inner
-    x: frame.padX
-    y: frame.padY
-    width: implicitWidth
-    height: implicitHeight
-    implicitWidth: childrenRect.width
-    implicitHeight: childrenRect.height
+    anchors.centerIn: parent
+    spacing: 0
   }
 }

@@ -32,10 +32,12 @@ Item {
     : (shell.isIslands ? (shell.joinRight ? 0 : 3) : 0))
   readonly property int innerPadL: (shell.isIslands || shell.isNotches) ? (shell.joinLeft ? 2 : shell.padLeft) : 0
   readonly property int innerPadR: (shell.isIslands || shell.isNotches) ? (shell.joinRight ? 2 : shell.padRight) : 0
-  readonly property int pillVisualHeight: shell.isIslands ? Math.max(26, shell.barHeight - 4) : shell.barHeight
+  readonly property int pillVisualHeight: shell.isIslands ? Math.max(18, shell.barHeight - 2) : shell.barHeight
   readonly property int outerRadius: shell.isIslands ? Math.round(shell.pillVisualHeight / 2) : (shell.isNotches ? Math.min(18, Math.round(shell.barHeight / 2)) : 0)
-  readonly property color bgFill: (shell.isIslands || shell.isNotches) ? Theme.glassSurface(Theme.layer1Base, 0.94) : "transparent"
-  readonly property color bgStroke: shell.isIslands ? Theme.glassBorder : "transparent"
+  readonly property color bgFill: (shell.isIslands || shell.isNotches) ? Theme.glassSurface(Theme.layer2Base, 0.94) : "transparent"
+  readonly property color bgStroke: shell.isIslands
+    ? (Style.glassEnabled ? Theme.applyAlpha(Theme.outlineVariant, 0.7) : Theme.outlineVariant)
+    : "transparent"
 
   visible: shell.activeItem
   implicitWidth: shell.activeItem ? (inner.implicitWidth + shell.innerPadL + shell.innerPadR + shell.gapLeft + shell.gapRight) : 0
@@ -103,13 +105,11 @@ Item {
     }
   }
 
-  Item {
+  Row {
     id: inner
     x: shell.gapLeft + shell.innerPadL
-    width: implicitWidth
-    height: implicitHeight
-    anchors.verticalCenter: parent.verticalCenter
-    implicitWidth: childrenRect.width
-    implicitHeight: childrenRect.height
+    y: Math.round((shell.height - shell.pillVisualHeight) / 2)
+    height: shell.pillVisualHeight
+    spacing: 0
   }
 }
