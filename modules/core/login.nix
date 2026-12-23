@@ -7,6 +7,7 @@
 }: let
   cfg = config.nixos.login;
   fpEnabled = config.nixos.security.fingerprint.enable;
+  clock24h = config.nixos.bar.clock24h;
   userFullName =
     if config.nixos.userFullName != null
     then config.nixos.userFullName
@@ -20,6 +21,7 @@
 
     fp_enabled = sys.argv[1] == "true"
     full_name = sys.argv[2] if len(sys.argv) > 2 else ""
+    clock_24h = (sys.argv[3] if len(sys.argv) > 3 else "true") == "true"
     shim_path = Path("SddmShim.qml")
     text = shim_path.read_text(encoding="utf-8")
 
@@ -186,6 +188,8 @@
             "asynchronous: false; opacity: root.ui",
             1,
         )
+        if not clock_24h:
+            field_text = field_text.replace('Qt.formatTime(new Date(), "HH:mm")', 'Qt.formatTime(new Date(), "h:mm AP")')
         field_main.write_text(field_text, encoding="utf-8")
 
     shim_path.write_text(text, encoding="utf-8")
@@ -204,8 +208,23 @@
             chmod +w "$out/share/qylock/themes/field/Main.qml"
           fi
           pushd "$out/share/qylock/shim" >/dev/null
-          ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName}
+          ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName} ${lib.boolToString clock24h}
           popd >/dev/null
+        '';
+    });
+
+  patchedQylockSddmThemes =
+    (qylockBuilders.mkSddmThemes {
+      themeOptions = cfg.themeOptions;
+    }).overrideAttrs (old: {
+      installPhase =
+        (old.installPhase or "")
+        + lib.optionalString (!clock24h) ''
+          if [ -f "$out/share/sddm/themes/field/Main.qml" ]; then
+            chmod +w "$out/share/sddm/themes/field/Main.qml"
+            substituteInPlace "$out/share/sddm/themes/field/Main.qml" \
+              --replace-quiet 'Qt.formatTime(new Date(), "HH:mm")' 'Qt.formatTime(new Date(), "h:mm AP")'
+          fi
         '';
     });
 in {
@@ -237,6 +256,9 @@ in {
     services.displayManager = {
       sddm = {
         enable = true;
+        extraPackages = [
+          (lib.hiPrio patchedQylockSddmThemes)
+        ];
         wayland = {
           enable = true;
           compositor = "kwin";
@@ -270,6 +292,7 @@ in {
     # Required system-wide for qylock video backgrounds to render on NixOS.
     environment.systemPackages = with pkgs.gst_all_1; [
       patchedQylockQuickshell
+      (lib.hiPrio patchedQylockSddmThemes)
       pkgs.bibata-cursors
       gstreamer
       gst-plugins-base

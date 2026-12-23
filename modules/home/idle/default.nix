@@ -61,7 +61,7 @@ in {
       general = {
         lock_cmd = "pgrep -f 'qylock/lock_shell\\.qml' >/dev/null 2>&1 || qylock-lock";
         before_sleep_cmd = "";
-        after_sleep_cmd = "sleep 0.3 && (hyprctl monitors | grep -q 'dpmsStatus: 0' && hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\" || true) && (brightnessctl -r >/dev/null 2>&1 || true)";
+        after_sleep_cmd = "brightnessctl -r >/dev/null 2>&1 || true";
         ignore_dbus_inhibit = false;
       };
 

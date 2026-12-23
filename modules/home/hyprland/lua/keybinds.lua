@@ -131,6 +131,3 @@ exec_bind("XF86AudioPlay", "playerctl play-pause", "Play / Pause", { locked = tr
 exec_bind("XF86AudioPause", "playerctl play-pause", "Play / Pause", { locked = true })
 exec_bind("XF86AudioNext", "playerctl next", "Next Track", { locked = true })
 exec_bind("XF86AudioPrev", "playerctl previous", "Previous Track", { locked = true })
-
--- Wake display on lid open even when logind skips suspend (e.g. HoldoffTimeoutSec)
-exec_bind("switch:off:Lid Switch", "(hyprctl monitors | grep -q 'dpmsStatus: 0' && hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\" || true) && (brightnessctl -r >/dev/null 2>&1 || true)", "Wake Display on Lid Open", { locked = true })
