@@ -36,7 +36,7 @@ in
         test ! -e "${shellRoot}/services/BarService.qml"
         test ! -e "${shellRoot}/modules/ScreenCorners.qml"
         test -f "${shellRoot}/components/MaterialSymbol.qml"
-        for subdir in controlcenter launcher wallpaper overview topbar menus menus/wifi settings media widgets; do
+        for subdir in controlcenter launcher wallpaper overview topbar menus menus/wifi settings media; do
           test -d "${shellRoot}/modules/$subdir"
           verify_qmldir "${shellRoot}/modules/$subdir"
         done
@@ -94,7 +94,6 @@ in
             -I "${shellRoot}/modules/menus/wifi" \
             -I "${shellRoot}/modules/settings" \
             -I "${shellRoot}/modules/media" \
-            -I "${shellRoot}/modules/widgets" \
             -I "${shellRoot}/components" \
             -I "${pkgs.quickshell}/lib/qt-6/qml" \
             -I "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml" \
