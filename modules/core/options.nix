@@ -165,76 +165,6 @@
         description = "Font family used by the Desktop Shell, hard-gated by the Declarative Layer.";
       };
 
-      bar = {
-        topMargin = lib.mkOption {
-          type = lib.types.int;
-          default = 0;
-          description = "Outer top margin in logical pixels for the top bar.";
-        };
-
-        sideMargin = lib.mkOption {
-          type = lib.types.int;
-          default = 4;
-          description = "Left and right outer margin in logical pixels for the top bar.";
-        };
-
-        spacing = lib.mkOption {
-          type = lib.types.int;
-          default = 3;
-          description = "Spacing in logical pixels between unjoined top bar items.";
-        };
-
-        contentScale = lib.mkOption {
-          type = lib.types.numbers.between 0.75 1.5;
-          default = 1.0;
-          description = "Scale multiplier for top bar item contents (0.75 to 1.5).";
-        };
-
-        popupGap = lib.mkOption {
-          type = lib.types.int;
-          default = 8;
-          description = "Floating gap in logical pixels between the top bar and anchored popups.";
-        };
-
-        joinedGroups = lib.mkOption {
-          type = lib.types.listOf (lib.types.listOf lib.types.str);
-          default = [
-            ["wifi" "bluetooth" "audio" "battery"]
-          ];
-          description = "Groups of top bar item names tightly spaced together as a Status Group.";
-        };
-
-        styles = {
-          clock = lib.mkOption {
-            type = lib.types.enum [
-              "accent"
-              "inline"
-              "stacked"
-            ];
-            default = "inline";
-            description = "Bar clock visual look.";
-          };
-
-          tray = lib.mkOption {
-            type = lib.types.enum [
-              "icons"
-              "collapsed"
-            ];
-            default = "icons";
-            description = "System tray visual look.";
-          };
-
-          notifications = lib.mkOption {
-            type = lib.types.enum [
-              "dot"
-              "badge"
-            ];
-            default = "dot";
-            description = "Notification bell indicator look.";
-          };
-        };
-      };
-
       controlCenter = {
         layout = lib.mkOption {
           type = lib.types.enum [
@@ -376,6 +306,74 @@
         type = lib.types.bool;
         default = false;
         description = "Whether to default the top bar clock to 24-hour format.";
+      };
+
+      topMargin = lib.mkOption {
+        type = lib.types.int;
+        default = 0;
+        description = "Outer top margin in logical pixels for the top bar.";
+      };
+
+      sideMargin = lib.mkOption {
+        type = lib.types.int;
+        default = 4;
+        description = "Left and right outer margin in logical pixels for the top bar.";
+      };
+
+      spacing = lib.mkOption {
+        type = lib.types.int;
+        default = 3;
+        description = "Spacing in logical pixels between unjoined top bar items.";
+      };
+
+      contentScale = lib.mkOption {
+        type = lib.types.numbers.between 0.75 1.5;
+        default = 1.0;
+        description = "Scale multiplier for top bar item contents (0.75 to 1.5).";
+      };
+
+      popupGap = lib.mkOption {
+        type = lib.types.int;
+        default = 8;
+        description = "Floating gap in logical pixels between the top bar and anchored popups.";
+      };
+
+      joinedGroups = lib.mkOption {
+        type = lib.types.listOf (lib.types.listOf lib.types.str);
+        default = [
+          ["wifi" "bluetooth" "audio" "battery"]
+        ];
+        description = "Groups of top bar item names tightly spaced together as a Status Group.";
+      };
+
+      styles = {
+        clock = lib.mkOption {
+          type = lib.types.enum [
+            "accent"
+            "inline"
+            "stacked"
+          ];
+          default = "inline";
+          description = "Bar clock visual look.";
+        };
+
+        tray = lib.mkOption {
+          type = lib.types.enum [
+            "icons"
+            "collapsed"
+          ];
+          default = "icons";
+          description = "System tray visual look.";
+        };
+
+        notifications = lib.mkOption {
+          type = lib.types.enum [
+            "dot"
+            "badge"
+          ];
+          default = "dot";
+          description = "Notification bell indicator look.";
+        };
       };
 
       show = {

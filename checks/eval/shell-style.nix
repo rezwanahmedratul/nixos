@@ -17,24 +17,24 @@
   customCfg =
     (mkHostOverride [
       {
+        nixos.bar = {
+          topMargin = 2;
+          sideMargin = 12;
+          spacing = 6;
+          contentScale = 1.1;
+          popupGap = 4;
+          joinedGroups = [
+            ["wifi" "bluetooth" "audio"]
+            ["battery"]
+          ];
+          styles = {
+            clock = "stacked";
+            tray = "collapsed";
+            notifications = "badge";
+          };
+        };
         nixos.desktopShell = {
           font = "Inter";
-          bar = {
-            topMargin = 2;
-            sideMargin = 12;
-            spacing = 6;
-            contentScale = 1.1;
-            popupGap = 4;
-            joinedGroups = [
-              ["wifi" "bluetooth" "audio"]
-              ["battery"]
-            ];
-            styles = {
-              clock = "stacked";
-              tray = "collapsed";
-              notifications = "badge";
-            };
-          };
           controlCenter = {
             layout = "wide";
             cardBehindBlocks = false;

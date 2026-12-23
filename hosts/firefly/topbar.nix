@@ -1,11 +1,27 @@
-# Declarative Top Bar defaults for firefly.
-# Values here seed the Desktop Shell as immutable defaults (NIXOS_BAR_* env vars).
-# Changes can also be tested live in Settings → Top Bar (saved to settings.json);
-# use "Reset to defaults" there to snap back to this file.
+# Declarative Top Bar config for firefly.
+# `height`, `clock24h`, and `show.*` seed live defaults (also editable in
+# Settings → Top Bar via settings.json). Geometry, grouping, and `styles.*`
+# are hard-gated from settings.json (NIXOS_SHELL_BAR_*).
 {
-  # ── Layout & Clock ──────────────────────────────────────────────────────────
+  # ── Layout & Geometry ───────────────────────────────────────────────────────
   height = 36;
   clock24h = false;
+  topMargin = 0;
+  sideMargin = 4;
+  spacing = 3;
+  contentScale = 1.0; # 0.75 – 1.5
+  popupGap = 8;
+
+  # ── Grouping & Styles (read-only at runtime) ────────────────────────────────
+  joinedGroups = [
+    ["wifi" "bluetooth" "audio" "battery"]
+  ];
+
+  styles = {
+    clock = "inline"; # "accent" | "inline" | "stacked"
+    tray = "icons"; # "icons" | "collapsed"
+    notifications = "dot"; # "dot" | "badge"
+  };
 
   # ── Item Visibility ─────────────────────────────────────────────────────────
   show = {

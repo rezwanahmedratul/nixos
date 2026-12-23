@@ -27,25 +27,9 @@
   loginTheme = "field"; # any directory under qylock's themes/
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
-  # ── Desktop Shell (hard-gated from settings.json) ───────────────────────────
+  # ── Desktop Shell (hard-gated from settings.json; top bar is in topbar.nix) ─
   desktopShell = {
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
-
-    bar = {
-      topMargin = 0;
-      sideMargin = 4;
-      spacing = 3;
-      contentScale = 1.0; # 0.75 – 1.5
-      popupGap = 8;
-      joinedGroups = [
-        ["wifi" "bluetooth" "audio" "battery"]
-      ];
-      styles = {
-        clock = "inline"; # "accent" | "inline" | "stacked"
-        tray = "icons"; # "icons" | "collapsed"
-        notifications = "dot"; # "dot" | "badge"
-      };
-    };
 
     controlCenter = {
       layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"

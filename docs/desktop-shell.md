@@ -4,29 +4,12 @@
 
 ## Configuration Split
 
-- **`hosts/<host>/topbar.nix`** owns mutable-default bar visibility (`show.*`), `height`, and `clock24h`.
-  - `show.weather = true` enables the compact center weather readout beside the clock.
-  - `show.controlCenter` and `workspaceStyle` are removed (`omanix` workspaces are fixed; the **Status Group** replaces the gear icon).
-- **`hosts/<host>/variables.nix`** owns the read-only `desktopShell` block:
+- **`hosts/<host>/topbar.nix`** owns all top bar config: mutable-default `height`, `clock24h`, and `show.*` (with `show.weather = true`), plus hard-gated `topMargin`, `sideMargin`, `spacing`, `contentScale`, `popupGap`, `joinedGroups`, and `styles.{clock,tray,notifications}`.
+- **`hosts/<host>/variables.nix`** owns the read-only `desktopShell` block (`font`, `controlCenter`, `launcher`, `notifications`):
 
 ```nix
 desktopShell = {
   font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
-  bar = {
-    topMargin = 0;       # gap from top screen edge
-    sideMargin = 4;      # left/right bar inset
-    spacing = 3;         # gap between unjoined bar items
-    contentScale = 1.0;  # 0.75 – 1.5
-    popupGap = 8;        # gap between bar and anchored popups
-    joinedGroups = [
-      ["wifi" "bluetooth" "audio" "battery"]
-    ];
-    styles = {
-      clock = "inline";      # "accent" | "inline" | "stacked"
-      tray = "icons";        # "icons" | "collapsed"
-      notifications = "dot"; # "dot" | "badge"
-    };
-  };
   controlCenter = {
     layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"
     cardBehindBlocks = true;

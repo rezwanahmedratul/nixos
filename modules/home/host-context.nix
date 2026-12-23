@@ -17,10 +17,9 @@
   theme = nixos.theme or {};
   term = nixos.terminal or {};
   bar = nixos.bar or {};
+  barStyles = bar.styles or {};
   barShow = bar.show or {};
   ds = nixos.desktopShell or {};
-  dsBar = ds.bar or {};
-  dsBarStyles = dsBar.styles or {};
   dsCc = ds.controlCenter or {};
   dsCcStyles = dsCc.styles or {};
   dsLauncher = ds.launcher or {};
@@ -106,19 +105,6 @@ in {
 
     desktopShell = {
       font = ds.font or "Google Sans Flex";
-      bar = {
-        topMargin = dsBar.topMargin or 0;
-        sideMargin = dsBar.sideMargin or 4;
-        spacing = dsBar.spacing or 3;
-        contentScale = dsBar.contentScale or 1.0;
-        popupGap = dsBar.popupGap or 8;
-        joinedGroups = dsBar.joinedGroups or [["wifi" "bluetooth" "audio" "battery"]];
-        styles = {
-          clock = dsBarStyles.clock or "inline";
-          tray = dsBarStyles.tray or "icons";
-          notifications = dsBarStyles.notifications or "dot";
-        };
-      };
       controlCenter = {
         layout = dsCc.layout or "two-columns";
         cardBehindBlocks = dsCc.cardBehindBlocks or true;
@@ -146,6 +132,17 @@ in {
     bar = {
       height = bar.height or 38;
       clock24h = bar.clock24h or false;
+      topMargin = bar.topMargin or 0;
+      sideMargin = bar.sideMargin or 4;
+      spacing = bar.spacing or 3;
+      contentScale = bar.contentScale or 1.0;
+      popupGap = bar.popupGap or 8;
+      joinedGroups = bar.joinedGroups or [["wifi" "bluetooth" "audio" "battery"]];
+      styles = {
+        clock = barStyles.clock or "inline";
+        tray = barStyles.tray or "icons";
+        notifications = barStyles.notifications or "dot";
+      };
       show = {
         launcher = barShow.launcher or true;
         workspaces = barShow.workspaces or true;
@@ -180,10 +177,9 @@ in {
     hostCtx = config.desktop.host;
     hyprCfg = hostCtx.hyprland;
     barCfg = hostCtx.bar;
+    barStylesCfg = barCfg.styles;
     barShowCfg = barCfg.show;
     dsCfg = hostCtx.desktopShell;
-    dsBarCfg = dsCfg.bar;
-    dsBarStylesCfg = dsBarCfg.styles;
     dsCcCfg = dsCfg.controlCenter;
     dsCcStylesCfg = dsCcCfg.styles;
     dsLauncherCfg = dsCfg.launcher;
@@ -224,15 +220,15 @@ in {
     NIXOS_BAR_SHOW_AUDIO = boolFlag barShowCfg.audio;
     NIXOS_BAR_SHOW_BATTERY = boolFlag barShowCfg.battery;
     NIXOS_SHELL_FONT = dsCfg.font;
-    NIXOS_SHELL_BAR_TOP_MARGIN = toString dsBarCfg.topMargin;
-    NIXOS_SHELL_BAR_SIDE_MARGIN = toString dsBarCfg.sideMargin;
-    NIXOS_SHELL_BAR_SPACING = toString dsBarCfg.spacing;
-    NIXOS_SHELL_BAR_CONTENT_SCALE = builtins.toJSON dsBarCfg.contentScale;
-    NIXOS_SHELL_BAR_POPUP_GAP = toString dsBarCfg.popupGap;
-    NIXOS_SHELL_BAR_JOINED_GROUPS = builtins.toJSON dsBarCfg.joinedGroups;
-    NIXOS_SHELL_BAR_STYLE_CLOCK = dsBarStylesCfg.clock;
-    NIXOS_SHELL_BAR_STYLE_TRAY = dsBarStylesCfg.tray;
-    NIXOS_SHELL_BAR_STYLE_NOTIFICATIONS = dsBarStylesCfg.notifications;
+    NIXOS_SHELL_BAR_TOP_MARGIN = toString barCfg.topMargin;
+    NIXOS_SHELL_BAR_SIDE_MARGIN = toString barCfg.sideMargin;
+    NIXOS_SHELL_BAR_SPACING = toString barCfg.spacing;
+    NIXOS_SHELL_BAR_CONTENT_SCALE = builtins.toJSON barCfg.contentScale;
+    NIXOS_SHELL_BAR_POPUP_GAP = toString barCfg.popupGap;
+    NIXOS_SHELL_BAR_JOINED_GROUPS = builtins.toJSON barCfg.joinedGroups;
+    NIXOS_SHELL_BAR_STYLE_CLOCK = barStylesCfg.clock;
+    NIXOS_SHELL_BAR_STYLE_TRAY = barStylesCfg.tray;
+    NIXOS_SHELL_BAR_STYLE_NOTIFICATIONS = barStylesCfg.notifications;
     NIXOS_SHELL_CC_LAYOUT = dsCcCfg.layout;
     NIXOS_SHELL_CC_CARD_BEHIND_BLOCKS = boolFlag dsCcCfg.cardBehindBlocks;
     NIXOS_SHELL_CC_STYLE_SLIDERS = dsCcStylesCfg.sliders;
