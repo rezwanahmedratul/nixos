@@ -49,7 +49,7 @@ in {
       general = {
         lock_cmd = "pgrep -f 'qylock/lock_shell\\.qml' >/dev/null 2>&1 || qylock-lock";
         before_sleep_cmd = "";
-        after_sleep_cmd = "hyprctl dispatch dpms on && brightnessctl -r || true";
+        after_sleep_cmd = "hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\" && brightnessctl -r || true";
         ignore_dbus_inhibit = false;
       };
 
@@ -65,8 +65,8 @@ in {
         }
         {
           timeout = idleCfg.dpmsTimeout;
-          on-timeout = "hyprctl dispatch dpms off";
-          on-resume = "hyprctl dispatch dpms on";
+          on-timeout = "hyprctl eval \"hl.dispatch(hl.dsp.dpms('off'))\"";
+          on-resume = "hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\"";
         }
         {
           timeout = idleCfg.suspendTimeout;

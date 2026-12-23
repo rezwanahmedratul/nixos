@@ -57,8 +57,8 @@ in {
       printf '%s\n' ${lib.escapeShellArg fpDrv} > $out
       hypridle_conf=${pkgs.writeText "hypridle.conf" hypridleConf}
       grep -q 'qylock-lock' "$hypridle_conf"
-      grep -q 'hyprctl dispatch dpms on' "$hypridle_conf"
-      grep -q 'hyprctl dispatch dpms off' "$hypridle_conf"
+      grep -q "hl.dispatch(hl.dsp.dpms('on'))" "$hypridle_conf"
+      grep -q "hl.dispatch(hl.dsp.dpms('off'))" "$hypridle_conf"
       grep -q '/sys/class/backlight' "$hypridle_conf"
       grep -q 'systemctl suspend' "$hypridle_conf"
 
