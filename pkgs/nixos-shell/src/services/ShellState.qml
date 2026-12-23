@@ -6,11 +6,17 @@ QtObject {
   id: root
 
   // Single source of truth for mutually-exclusive transient popups.
-  // Valid values: "", "controlCenter", "notifications", "launcher", "overview",
-  // "wallpaper", "keybinds", "session", "media", "weather",
-  // "wifi", "bluetooth", "brightness", "audio", "power", "clock", "todo".
+  readonly property var popupNames: [
+    "controlCenter", "notifications", "launcher", "overview",
+    "wallpaper", "keybinds", "session", "media", "weather",
+    "wifi", "bluetooth", "brightness", "audio", "power", "clock", "todo"
+  ]
   property string activePopup: ""
   property real popupAnchorX: -1
+
+  function isKnownPopup(name) {
+    return root.popupNames.indexOf(String(name || "")) >= 0
+  }
 
   readonly property bool controlCenterOpen: activePopup === "controlCenter"
   readonly property bool notificationsOpen: activePopup === "notifications"
@@ -88,6 +94,7 @@ QtObject {
   function toggleWeather() { return togglePopup("weather") }
   function toggleWifiMenu() { return togglePopup("wifi") }
   function toggleBluetoothMenu() { return togglePopup("bluetooth") }
+  function toggleBrightnessMenu() { return togglePopup("brightness") }
   function toggleAudioMenu() { return togglePopup("audio") }
   function togglePowerMenu() { return togglePopup("power") }
   function toggleClockMenu() { return togglePopup("clock") }
@@ -225,6 +232,13 @@ QtObject {
     function toggle(): bool { return root.togglePopup("bluetooth") }
     function open(): bool { return root.openPopup("bluetooth") }
     function close(): bool { return root.closePopup("bluetooth") }
+  }
+
+  readonly property IpcHandler _brightnessIpc: IpcHandler {
+    target: "brightnessMenu"
+    function toggle(): bool { return root.togglePopup("brightness") }
+    function open(): bool { return root.openPopup("brightness") }
+    function close(): bool { return root.closePopup("brightness") }
   }
 
   readonly property IpcHandler _audioIpc: IpcHandler {

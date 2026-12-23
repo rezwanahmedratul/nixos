@@ -376,6 +376,14 @@ in
         test "$(qs_ipc osk toggle)" = "true"
         test "$(qs_ipc osk close)" = "false"
 
+        # Exercise all Flyout Menu IPC targets
+        for menu in wifiMenu bluetoothMenu brightnessMenu audioMenu powerMenu clockMenu todoMenu; do
+          test "$(qs_ipc "$menu" toggle)" = "true"
+          test "$(qs_ipc "$menu" toggle)" = "false"
+          test "$(qs_ipc "$menu" open)" = "true"
+          test "$(qs_ipc "$menu" close)" = "false"
+        done
+
         # Ensure zero QML runtime errors or criticals in log (ignore expected sandbox missing daemons)
         if grep -vE 'quickshell\.service\.pipewire\.loop|quickshell\.network: Network will not work' "$QS_LOG" \
           | grep -E '(^| )ERROR:|TypeError:|ReferenceError:|Cannot assign to non-existent|Failed to load configuration|Multiple component behavior'; then
