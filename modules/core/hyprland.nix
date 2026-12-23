@@ -136,8 +136,11 @@ in {
 
     # Widen logind's inhibitor delay window to 15s so the lock-before-sleep user
     # service can lock WlSessionLock and verify `secure == true` before suspend.
+    # Lower HoldoffTimeoutSec from systemd's 30s default so closing the lid shortly
+    # after waking still suspends and locks immediately.
     services.logind.settings.Login = {
       InhibitDelayMaxSec = 15;
+      HoldoffTimeoutSec = 2;
       HandleLidSwitch = "suspend";
       HandleLidSwitchExternalPower = "suspend";
       HandleLidSwitchDocked = "ignore";

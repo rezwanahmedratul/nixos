@@ -7,13 +7,19 @@
 }: let
   cfg = config.nixos.login;
   fpEnabled = config.nixos.security.fingerprint.enable;
+  userFullName =
+    if config.nixos.userFullName != null
+    then config.nixos.userFullName
+    else "";
   qylockBuilders = inputs.qylock.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 
   sddmShimPatch = pkgs.writeText "qylock-sddm-shim-pam.py" ''
+    import json
     from pathlib import Path
     import sys
 
     fp_enabled = sys.argv[1] == "true"
+    full_name = sys.argv[2] if len(sys.argv) > 2 else ""
     shim_path = Path("SddmShim.qml")
     text = shim_path.read_text(encoding="utf-8")
 
@@ -73,18 +79,22 @@
     assert old_completed in text, "SddmShim.qml: onCompleted handler not found"
     text = text.replace(old_completed, new_completed, 1)
 
-    # 3. Add concurrent non-blocking fingerprint PamContext (active only when host enables fingerprint).
+    # 3. Add concurrent non-blocking fingerprint PamContext (active only when host enables fingerprint)
+    # with fast-failure backoff so instant fprintd/USB errors do not spin-loop and prevent fprintd idle reset.
     fp_enabled_qml = "true" if fp_enabled else "false"
     fp_block = (
-        "\n    Timer {\n"
+        "\n    property int fingerprintFastFails: 0\n"
+        "    property double fingerprintStartedAt: 0\n"
+        "    function startFingerprint() {\n"
+        f"        if (!{fp_enabled_qml} || shim.unlocked || fingerprintPam.active || fingerprintPam.user === \"\") return;\n"
+        "        fingerprintStartedAt = Date.now();\n"
+        "        fingerprintPam.start();\n"
+        "    }\n\n"
+        "    Timer {\n"
         "        id: fingerprintRetryTimer\n"
         "        interval: 1500\n"
         "        repeat: false\n"
-        "        onTriggered: {\n"
-        f"            if ({fp_enabled_qml} && !shim.unlocked && !fingerprintPam.active) {{\n"
-        "                fingerprintPam.start();\n"
-        "            }\n"
-        "        }\n"
+        "        onTriggered: shim.startFingerprint()\n"
         "    }\n\n"
         "    PamContext {\n"
         "        id: fingerprintPam\n"
@@ -92,8 +102,20 @@
         '        user: Quickshell.env("USER") || ""\n\n'
         "        onCompleted: (result) => {\n"
         "            if (result === PamResult.Success) {\n"
+        "                shim.fingerprintFastFails = 0;\n"
         "                shim.finishUnlock();\n"
         "            } else if (!shim.unlocked) {\n"
+        "                var elapsed = Date.now() - shim.fingerprintStartedAt;\n"
+        "                if (elapsed < 2000) {\n"
+        "                    shim.fingerprintFastFails += 1;\n"
+        "                    if (shim.fingerprintFastFails >= 5) {\n"
+        "                        return;\n"
+        "                    }\n"
+        "                    fingerprintRetryTimer.interval = Math.min(30000, 1500 * Math.pow(2, shim.fingerprintFastFails - 1));\n"
+        "                } else {\n"
+        "                    shim.fingerprintFastFails = 0;\n"
+        "                    fingerprintRetryTimer.interval = 1500;\n"
+        "                }\n"
         "                fingerprintRetryTimer.restart();\n"
         "            }\n"
         "        }\n"
@@ -107,9 +129,7 @@
     new_init = (
         "    Component.onCompleted: {\n"
         "        sessionEnumerator.running = true;\n"
-        f"        if ({fp_enabled_qml} && fingerprintPam.user !== \"\") {{\n"
-        "            fingerprintPam.start();\n"
-        "        }\n"
+        "        shim.startFingerprint();\n"
         "    }"
     )
     assert old_init in text, "SddmShim.qml: Component.onCompleted not found"
@@ -143,6 +163,31 @@
     assert old_lock in lock_text, "lock_shell.qml: WlSessionLock block not found"
     lock_shell_path.write_text(lock_text.replace(old_lock, new_lock, 1), encoding="utf-8")
 
+    # 4b. Show declarative userFullName (GECOS) on lockscreen instead of bare username.
+    if full_name:
+        old_real_name = 'realName: Quickshell.env("USER") || "Traveler",'
+        new_real_name = f"realName: {json.dumps(full_name)},"
+        assert old_real_name in text, "SddmShim.qml: realName field not found"
+        text = text.replace(old_real_name, new_real_name, 1)
+
+    # 5. Disable the field theme's 1400ms teal fade-in and async background load
+    # so the lockscreen renders cleanly on frame 1 when resuming without a flash.
+    field_main = Path("../themes/field/Main.qml")
+    if field_main.is_file():
+        field_text = field_main.read_text(encoding="utf-8")
+        field_text = field_text.replace("    property real ui: 0", "    property real ui: 1", 1)
+        field_text = field_text.replace(
+            "    Component.onCompleted: { fadeAnim.start() }",
+            "    Component.onCompleted: {}",
+            1,
+        )
+        field_text = field_text.replace(
+            "asynchronous: true; opacity: root.ui",
+            "asynchronous: false; opacity: root.ui",
+            1,
+        )
+        field_main.write_text(field_text, encoding="utf-8")
+
     shim_path.write_text(text, encoding="utf-8")
   '';
 
@@ -155,8 +200,11 @@
         (old.installPhase or "")
         + ''
           chmod +w "$out/share/qylock/shim/SddmShim.qml" "$out/share/qylock/lock_shell.qml"
+          if [ -f "$out/share/qylock/themes/field/Main.qml" ]; then
+            chmod +w "$out/share/qylock/themes/field/Main.qml"
+          fi
           pushd "$out/share/qylock/shim" >/dev/null
-          ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled}
+          ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName}
           popd >/dev/null
         '';
     });

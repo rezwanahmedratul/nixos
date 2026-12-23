@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  pkgs,
   ...
 }: let
   fpEnabled = config.nixos.security.fingerprint.enable;
@@ -22,6 +23,11 @@ in {
     sops.age.keyFile = lib.mkDefault "/var/lib/sops-nix/key.txt";
 
     services.fprintd.enable = lib.mkDefault fpEnabled;
+
+    # Reset wedged USB fingerprint readers (e.g., Synaptics 06cb:00f0) after s2idle suspend.
+    powerManagement.resumeCommands = lib.mkIf fpEnabled (lib.mkAfter ''
+      ${pkgs.systemd}/bin/systemctl try-restart fprintd.service || true
+    '');
 
     security.pam.services = {
       # Password unlock stack for qylock-lock (always declared on all Hosts).
