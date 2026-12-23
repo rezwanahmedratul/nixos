@@ -18,7 +18,7 @@ Rectangle {
   signal scrolled(int deltaY)
 
   anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-  implicitWidth: Math.max(Style.barHeight - 10, btnRow.implicitWidth + 10)
+  implicitWidth: btnRow.implicitWidth + 6
   implicitHeight: Style.barHeight - 10
   radius: height / 2
   color: "transparent"

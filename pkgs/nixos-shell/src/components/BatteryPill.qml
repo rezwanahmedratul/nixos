@@ -16,7 +16,7 @@ Rectangle {
   readonly property color textOverFill: batBtn.useDarkFg ? "#f5f2f7" : "#141218"
 
   anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-  implicitWidth: hasBat ? (batGlyph.width + 10) : (Style.barHeight - 10)
+  implicitWidth: hasBat ? (batGlyph.width + 6) : 20
   implicitHeight: Style.barHeight - 10
   radius: height / 2
   color: "transparent"

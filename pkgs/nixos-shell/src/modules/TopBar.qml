@@ -188,13 +188,13 @@ PanelWindow {
         activeItem: SettingsService.barShowLauncher
         joinLeft: barWindow.leftJoin("launcher").left
         joinRight: barWindow.leftJoin("launcher").right
-        padLeft: 6
-        padRight: 6
+        padLeft: 4
+        padRight: 2
 
         Rectangle {
           id: launcherBtn
           anchors.verticalCenter: parent.verticalCenter
-          implicitWidth: Style.barHeight - 8
+          implicitWidth: 22
           implicitHeight: Style.barHeight - 10
           radius: height / 2
           color: "transparent"
@@ -227,8 +227,8 @@ PanelWindow {
         activeItem: SettingsService.barShowWorkspaces
         joinLeft: barWindow.leftJoin("workspaces").left
         joinRight: barWindow.leftJoin("workspaces").right
-        padLeft: 8
-        padRight: 8
+        padLeft: 2
+        padRight: 4
 
         WorkspaceStrip {
           activeWsId: barWindow.activeWsId
@@ -544,14 +544,14 @@ PanelWindow {
                 sourceSize.width: 30
                 sourceSize.height: 30
                 source: trayDelegate.iconSource
-                visible: !trayDelegate.isSymbolic
-                layer.enabled: trayDelegate.isSymbolic
+                visible: false
+                layer.enabled: true
               }
 
               MultiEffect {
                 anchors.fill: trayImg
                 source: trayImg
-                visible: trayDelegate.isSymbolic
+                desaturation: 1.0
                 colorization: 1.0
                 colorizationColor: barWindow.rightFg
               }
@@ -607,8 +607,8 @@ PanelWindow {
         activeItem: SettingsService.barShowNotifications
         joinLeft: barWindow.rightJoin("notifications").left
         joinRight: barWindow.rightJoin("notifications").right
-        padLeft: 4
-        padRight: 4
+        padLeft: 2
+        padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
@@ -629,8 +629,8 @@ PanelWindow {
         activeItem: SettingsService.barShowTodo
         joinLeft: barWindow.rightJoin("todo").left
         joinRight: barWindow.rightJoin("todo").right
-        padLeft: 4
-        padRight: 4
+        padLeft: 2
+        padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
@@ -648,8 +648,8 @@ PanelWindow {
         activeItem: SettingsService.barShowWifi
         joinLeft: barWindow.rightJoin("wifi").left
         joinRight: barWindow.rightJoin("wifi").right
-        padLeft: 4
-        padRight: 4
+        padLeft: 2
+        padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
@@ -668,8 +668,8 @@ PanelWindow {
         activeItem: SettingsService.barShowBluetooth
         joinLeft: barWindow.rightJoin("bluetooth").left
         joinRight: barWindow.rightJoin("bluetooth").right
-        padLeft: 4
-        padRight: 4
+        padLeft: 2
+        padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
@@ -688,8 +688,8 @@ PanelWindow {
         activeItem: SettingsService.barShowAudio
         joinLeft: barWindow.rightJoin("audio").left
         joinRight: barWindow.rightJoin("audio").right
-        padLeft: 4
-        padRight: 4
+        padLeft: 2
+        padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
@@ -713,8 +713,8 @@ PanelWindow {
         activeItem: SettingsService.barShowBattery
         joinLeft: barWindow.rightJoin("battery").left
         joinRight: barWindow.rightJoin("battery").right
-        padLeft: 4
-        padRight: 4
+        padLeft: 2
+        padRight: 2
 
         BatteryPill {
           fgColor: barWindow.rightFg

@@ -49,12 +49,12 @@ desktopShell = {
   - Left-click weather → `WeatherPopup`; right/middle-click refreshes weather data.
 - **Right**: Optional active indicators, system tray, notification bell (middle-click toggles DND), optional todo icon, and the **Status Group** (`wifi`, `bluetooth`, `audio`, `battery`).
   - **Left-click** any item in the **Status Group** → opens its dedicated **Flyout Menu** anchored horizontally beneath the clicked icon (clamped within `sideMargin`).
-  - **Right-click** any item in the **Status Group** (or click the "All controls" header button in any **Flyout Menu**, or use keybind/IPC) → opens the right-aligned Control Center.
+  - **Right-click** any item in the **Status Group** (or use keybind/IPC) → opens the right-aligned Control Center.
   - Middle-click audio toggles mute; scroll audio adjusts volume; scroll workspaces cycles workspaces.
 
 ## Flyout Menus
 
-All single-purpose **Flyout Menus** (`WifiMenu`, `BluetoothMenu`, `AudioMenu`, `PowerMenu`, `WeatherPopup`, `ClockMenu`, `NotificationsMenu`, `TodoMenu`) share `FlyoutMenu.qml` with dynamic icon-anchored horizontal positioning and a tonal Material 3 Expressive header card containing an "All controls" jump button to Control Center.
+All single-purpose **Flyout Menus** (`WifiMenu`, `BluetoothMenu`, `AudioMenu`, `PowerMenu`, `WeatherPopup`, `ClockMenu`, `NotificationsMenu`, `TodoMenu`) share `FlyoutMenu.qml` with dynamic icon-anchored horizontal positioning and a tonal Material 3 Expressive header card (`FlyoutHeader.qml`) containing only each menu's own functional controls (no Control Center, Settings, or theme buttons).
 
 - **`WifiMenu`**: hero header with inline toggle/scan/password reveal, telemetry card, band controls, credentials prompt, tonal rows with `primaryContainer` active state, signal/lock/forget actions.
 - **`BluetoothMenu`**: adapter toggle/discovery, **Connected / Paired / Available** sections, device-class icons (`headphones`, `keyboard`, `mouse`, `smartphone`, etc.), battery badges, disconnect/forget buttons.

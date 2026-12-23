@@ -14,10 +14,10 @@ Item {
   property real contentScale: Style.barContentScale
   default property alias contentData: inner.data
 
-  readonly property int gapLeft: !shell.activeItem ? 0 : (shell.joinLeft ? 1 : Math.max(0, Math.round(Style.barSpacing / 2)))
-  readonly property int gapRight: !shell.activeItem ? 0 : (shell.joinRight ? 1 : Math.max(0, Math.round(Style.barSpacing / 2)))
-  readonly property int innerPadL: shell.joinLeft ? 2 : shell.padLeft
-  readonly property int innerPadR: shell.joinRight ? 2 : shell.padRight
+  readonly property int gapLeft: !shell.activeItem ? 0 : (shell.joinLeft ? 0 : Math.max(0, Math.round(Style.barSpacing / 2)))
+  readonly property int gapRight: !shell.activeItem ? 0 : (shell.joinRight ? 0 : Math.max(0, Math.round(Style.barSpacing / 2)))
+  readonly property int innerPadL: shell.joinLeft ? 1 : shell.padLeft
+  readonly property int innerPadR: shell.joinRight ? 1 : shell.padRight
   readonly property int pillVisualHeight: Math.max(18, shell.barHeight - 2)
 
   visible: shell.activeItem

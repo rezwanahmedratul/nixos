@@ -42,29 +42,6 @@ FlyoutMenu {
         onClicked: WeatherService.refresh()
       }
     }
-
-    Rectangle {
-      width: 32
-      height: 32
-      radius: 16
-      color: Theme.lucidTileBg
-
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: "settings"
-        iconSize: 16
-        color: Theme.fgSurface
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          ShellState.closePopup("weather")
-          ShellState.settingsOpen = true
-        }
-      }
-    }
   }
 
   // Hero temp card

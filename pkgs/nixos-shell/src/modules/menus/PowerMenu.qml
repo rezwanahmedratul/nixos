@@ -28,26 +28,6 @@ FlyoutMenu {
     subtitleText: BatteryService.hasBattery
       ? (BatteryService.isCharging ? "Charging" : "Discharging")
       : "Plugged in"
-
-    Rectangle {
-      width: 32
-      height: 32
-      radius: 16
-      color: Theme.lucidTileBg
-
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: Theme.isDarkMode ? "dark_mode" : "light_mode"
-        iconSize: 16
-        color: Theme.fgSurface
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: Theme.toggleMode()
-      }
-    }
   }
 
   // Charge progress bar + telemetry chips

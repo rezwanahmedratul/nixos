@@ -10,7 +10,6 @@ Rectangle {
   property bool iconActive: false
   property string titleText: ""
   property string subtitleText: ""
-  property bool showAllControls: true
   default property alias actionsData: actionsRow.data
 
   width: parent ? parent.width : 300
@@ -84,31 +83,6 @@ Rectangle {
         id: actionsRow
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
-      }
-
-      Rectangle {
-        id: allControlsBtn
-        visible: header.showAllControls
-        anchors.verticalCenter: parent.verticalCenter
-        width: 32
-        height: 32
-        radius: 16
-        color: allControlsArea.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg
-
-        MaterialSymbol {
-          anchors.centerIn: parent
-          text: "tune"
-          iconSize: 16
-          color: Theme.fgSurface
-        }
-
-        MouseArea {
-          id: allControlsArea
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: ShellState.openPopup("controlCenter")
-        }
       }
     }
   }
