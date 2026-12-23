@@ -255,4 +255,17 @@ ShellRoot {
     active: Quickshell.screens.length > 0
     source: "modules/ReloadPopup.qml"
   }
+
+  // Declarative Desktop Widgets (active only when shellStyle == "lucid" and widgets are configured)
+  Variants {
+    model: (StyleConfig.isLucid && Quickshell.screens.length > 0) ? StyleConfig.lucidWidgets : []
+
+    delegate: Loader {
+      required property var modelData
+      active: StyleConfig.isLucid && Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/widgets/WidgetLayer.qml", { widgetConfig: modelData })
+      }
+    }
+  }
 }

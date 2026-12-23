@@ -1,0 +1,17 @@
+module widgets
+
+WidgetLayer 1.0 WidgetLayer.qml
+WidgetFrame 1.0 WidgetFrame.qml
+ClockWidget 1.0 ClockWidget.qml
+CalendarWidget 1.0 CalendarWidget.qml
+WeatherWidget 1.0 WeatherWidget.qml
+BatteryWidget 1.0 BatteryWidget.qml
+TodoWidget 1.0 TodoWidget.qml
+TimerWidget 1.0 TimerWidget.qml
+GlanceWidget 1.0 GlanceWidget.qml
+SearchWidget 1.0 SearchWidget.qml
+SystemWidget 1.0 SystemWidget.qml
+ProgressWidget 1.0 ProgressWidget.qml
+ThermalsWidget 1.0 ThermalsWidget.qml
+NetworkWidget 1.0 NetworkWidget.qml
+ShortcutsWidget 1.0 ShortcutsWidget.qml

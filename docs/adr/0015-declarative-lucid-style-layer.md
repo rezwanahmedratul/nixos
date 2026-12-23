@@ -10,6 +10,8 @@ We will port cherry-picked Lucid aesthetics and features natively into `pkgs/nix
 - **Overlays**: Declarative `classic` | `grid` Control Centre layout; extended `LauncherModal` modes (`>`, `?`, `$`, `>theme`, `>wallpaper`, calculator); grouped notifications with inline replies/progress and notch OSD/toasts (no sounds); expressive M3 styling and spring motion on `WindowOverview` and `SessionScreen`.
 - **Desktop Widgets**: 13 declaratively configured **Desktop Widget** types (`clock`, `calendar`, `weather`, `system`, `battery`, `progress`, `todo`, `timer`, `glance`, `thermals`, `network`, `shortcuts`, `search`).
 
+Configuration reference and examples live in [docs/lucid-style.md](../lucid-style.md).
+
 ## Considered Options
 
 - **Packaging upstream Lucid as a second selectable Quickshell binary**: Rejected because Lucid is a large Arch-oriented ecosystem; maintaining two shells would duplicate services, bypass `nixos-theme`, and lose `qmllint` and `flake` check guarantees.

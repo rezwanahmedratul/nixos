@@ -21,7 +21,7 @@ QtObject {
   property real _prevTotal: 0
   property real _prevIdle: 0
 
-  readonly property bool activeStatsNeeded: ShellState.powerMenuOpen || ShellState.controlCenterOpen
+  readonly property bool activeStatsNeeded: ShellState.powerMenuOpen || ShellState.controlCenterOpen || StyleConfig.hasSystemWidget
   readonly property bool showKbLayout: kbLayout !== "" && primaryKbLayout !== "" && kbLayout !== primaryKbLayout
 
   onActiveStatsNeededChanged: {

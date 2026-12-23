@@ -90,6 +90,14 @@ QtObject {
   readonly property bool lucidNotchOsd: isLucid && _envBool("NIXOS_LUCID_NOTCH_OSD", true)
   readonly property bool lucidOverviewAndSession: isLucid && _envBool("NIXOS_LUCID_OVERVIEW_AND_SESSION", true)
   readonly property var lucidWidgets: isLucid ? _envJsonArray("NIXOS_LUCID_WIDGETS") : []
+  readonly property bool hasSystemWidget: {
+    if (!isLucid) return false
+    for (let i = 0; i < lucidWidgets.length; i++) {
+      const w = lucidWidgets[i]
+      if (w && String(w.type || "") === "system") return true
+    }
+    return false
+  }
 
   function snapshot() {
     return {
