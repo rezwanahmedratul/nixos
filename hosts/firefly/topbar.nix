@@ -31,7 +31,7 @@
 
     # Center
     clock = true;
-    weather = true; # hidden until WeatherService has data
+    weather = false; # hidden until WeatherService has data
 
     # Right (utility & notifications)
     indicators = true;

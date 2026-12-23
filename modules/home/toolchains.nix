@@ -21,6 +21,7 @@
     python3Packages.requests
     python3Packages.setuptools
     python3Packages.virtualenv
+    qt6.qtdeclarative
     rustc
     rustfmt
     uv

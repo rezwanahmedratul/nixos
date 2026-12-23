@@ -463,8 +463,8 @@ PanelWindow {
       }
     }
 
-    // Floating M3 Expressive bottom toolbar pill + shutter FAB (LucidShot style)
-    Row {
+    // Floating M3 Expressive bottom toolbar stack (LucidShot style)
+    Column {
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.bottom: parent.bottom
       anchors.bottomMargin: 42
@@ -614,6 +614,7 @@ PanelWindow {
           color: Theme.lucidShellBg
           border.width: 1
           border.color: Theme.glassBorder
+          clip: true
 
           Row {
             id: micRow
@@ -661,8 +662,13 @@ PanelWindow {
         }
       }
 
-      // Main pill toolbar
-      Rectangle {
+      // Main pill toolbar + shutter FAB
+      Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 10
+
+        // Main pill toolbar
+        Rectangle {
         height: 58
         implicitWidth: tbRow.implicitWidth + 16
         radius: 29
@@ -944,6 +950,7 @@ PanelWindow {
           cursorShape: Qt.PointingHandCursor
           onClicked: overlay.confirmCapture()
         }
+      }
       }
     }
   }
