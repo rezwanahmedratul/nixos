@@ -25,8 +25,11 @@ PanelWindow {
   visible: drawerOpen
 
   onDrawerOpenChanged: {
-    if (drawerOpen && PowerProfileService.enabled) {
-      PowerProfileService.refresh()
+    if (drawerOpen) {
+      if (PowerProfileService.enabled) PowerProfileService.refresh()
+      ccJelly.kick(0.03)
+    } else {
+      ccJelly.rest()
     }
   }
 
@@ -39,9 +42,11 @@ PanelWindow {
   FocusScope {
     id: drawerScope
     focus: ccWindow.drawerOpen
-    anchors.top: parent.top
+    anchors.top: Style.barIsBottom ? undefined : parent.top
+    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
     anchors.right: parent.right
-    anchors.topMargin: Style.barHeight + 8
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barEdgeMargin + 8
+    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barEdgeMargin + 8 : 0
     anchors.rightMargin: 12
     width: 340
     height: drawerCol.implicitHeight + 28
@@ -59,9 +64,18 @@ PanelWindow {
     Rectangle {
       id: drawerSurface
       anchors.fill: parent
-      radius: Style.roundingXl
-      color: Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.96)
+      radius: Style.surfaceRadiusXl
+      color: Theme.glassSurface(Theme.surfaceContainerLowest, 0.96)
+      border.width: Style.glassEnabled ? 1 : 0
+      border.color: Theme.glassBorder
       clip: true
+      transform: Jelly {
+        id: ccJelly
+        target: drawerSurface
+        anchorY: Style.barIsBottom ? 1.0 : 0.0
+        spread: 0.0
+        frequency: 3.8
+      }
 
       Behavior on color {
         enabled: Theme.animateColors

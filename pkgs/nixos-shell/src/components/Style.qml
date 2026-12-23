@@ -13,6 +13,10 @@ QtObject {
   readonly property real glassOpacity: StyleConfig.lucidGlassOpacity
 
   readonly property int barHeight: SettingsService.barHeight
+  readonly property string barShape: StyleConfig.lucidBarShape
+  readonly property string barPosition: StyleConfig.lucidBarPosition
+  readonly property bool barIsBottom: StyleConfig.isLucid && barPosition === "bottom"
+  readonly property int barEdgeMargin: (StyleConfig.isLucid && barShape === "islands") ? 6 : 0
   readonly property int barMarginHorizontal: 0
   readonly property int barMarginTop: 0
   readonly property int pillHeight: Math.max(26, barHeight - 8)

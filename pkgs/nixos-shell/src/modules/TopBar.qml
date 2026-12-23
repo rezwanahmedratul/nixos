@@ -7,17 +7,19 @@ import Quickshell.Wayland
 import "../components"
 import "../services"
 import "topbar"
+import "topbar/BarGroupHelper.js" as BarGroup
 
 PanelWindow {
   id: barWindow
 
   anchors {
-    top: true
+    top: !Style.barIsBottom
+    bottom: Style.barIsBottom
     left: true
     right: true
   }
 
-  implicitHeight: Style.barHeight
+  implicitHeight: Style.barHeight + Style.barEdgeMargin
   color: "transparent"
   exclusionMode: ExclusionMode.Auto
   WlrLayershell.namespace: "nixos-bar"
@@ -30,20 +32,27 @@ PanelWindow {
   readonly property bool centerUseDarkFg: sampler.centerUseDarkFg
   readonly property bool rightUseDarkFg: sampler.rightUseDarkFg
   readonly property real topStripLuminance: sampler.topStripLuminance
+  readonly property bool useSurfaceFg: Style.isLucid
 
   readonly property int activeWsId: HyprlandService.activeWorkspaceIdForScreen(barWindow.screen)
   readonly property string activeWpPath: Theme.pendingWallpaper || Theme.activeWallpaper
 
-  readonly property color leftFg: leftUseDarkFg ? "#141218" : "#f5f2f7"
-  readonly property color leftFgMuted: leftUseDarkFg ? "#3a3642" : "#dcd6e3"
-  readonly property color leftDotIdle: leftUseDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.32) : Qt.rgba(0.96, 0.95, 0.97, 0.35)
+  readonly property color leftFg: barWindow.useSurfaceFg ? Theme.fgSurface : (leftUseDarkFg ? "#141218" : "#f5f2f7")
+  readonly property color leftFgMuted: barWindow.useSurfaceFg ? Theme.fgSurfaceVariant : (leftUseDarkFg ? "#3a3642" : "#dcd6e3")
+  readonly property color leftDotIdle: barWindow.useSurfaceFg
+    ? Theme.applyAlpha(Theme.fgSurfaceVariant, 0.35)
+    : (leftUseDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.32) : Qt.rgba(0.96, 0.95, 0.97, 0.35))
 
-  readonly property color centerFg: centerUseDarkFg ? "#141218" : "#f5f2f7"
+  readonly property color centerFg: barWindow.useSurfaceFg ? Theme.fgSurface : (centerUseDarkFg ? "#141218" : "#f5f2f7")
 
-  readonly property color rightFg: rightUseDarkFg ? "#141218" : "#f5f2f7"
-  readonly property color rightFgMuted: rightUseDarkFg ? "#3a3642" : "#dcd6e3"
-  readonly property color rightDivider: rightUseDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.22) : Qt.rgba(0.96, 0.95, 0.97, 0.22)
-  readonly property color rightSubtleHover: rightUseDarkFg ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12)
+  readonly property color rightFg: barWindow.useSurfaceFg ? Theme.fgSurface : (rightUseDarkFg ? "#141218" : "#f5f2f7")
+  readonly property color rightFgMuted: barWindow.useSurfaceFg ? Theme.fgSurfaceVariant : (rightUseDarkFg ? "#3a3642" : "#dcd6e3")
+  readonly property color rightDivider: barWindow.useSurfaceFg
+    ? Theme.outlineVariant
+    : (rightUseDarkFg ? Qt.rgba(0.08, 0.07, 0.09, 0.22) : Qt.rgba(0.96, 0.95, 0.97, 0.22))
+  readonly property color rightSubtleHover: barWindow.useSurfaceFg
+    ? Theme.layer2Hover
+    : (rightUseDarkFg ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.12))
 
   // Keep adaptiveFg alias for any external readers.
   readonly property color adaptiveFg: rightFg
@@ -51,6 +60,17 @@ PanelWindow {
   readonly property color adaptiveDotIdle: leftDotIdle
   readonly property color adaptiveDivider: rightDivider
   readonly property color subtleHover: rightSubtleHover
+
+  readonly property bool anyIndicatorVisible: SettingsService.barShowIndicators && (
+    SystemStatsService.recording
+    || AudioService.micInUse
+    || PomodoroService.running
+    || SystemStatsService.capsLock
+    || SystemStatsService.showKbLayout
+    || ShellState.stayAwake
+    || (!SettingsService.barShowNotifications && ShellState.dndEnabled)
+  )
+  readonly property bool trayItemVisible: SettingsService.barShowTray && trayRow.implicitWidth > 0
   readonly property bool anyRightIconVisible: SettingsService.barShowNotifications
     || SettingsService.barShowTodo
     || SettingsService.barShowWifi
@@ -58,6 +78,36 @@ PanelWindow {
     || SettingsService.barShowAudio
     || SettingsService.barShowBattery
     || SettingsService.barShowControlCenter
+
+  readonly property var leftVisibleIds: {
+    const out = []
+    if (SettingsService.barShowLauncher) out.push("launcher")
+    if (SettingsService.barShowWorkspaces) out.push("workspaces")
+    return out
+  }
+  readonly property var rightVisibleIds: {
+    const out = []
+    if (barWindow.anyIndicatorVisible) out.push("indicators")
+    if (barWindow.trayItemVisible) out.push("tray")
+    if (SettingsService.barShowNotifications) out.push("notifications")
+    if (SettingsService.barShowTodo) out.push("todo")
+    if (SettingsService.barShowWifi) out.push("wifi")
+    if (SettingsService.barShowBluetooth) out.push("bluetooth")
+    if (SettingsService.barShowAudio) out.push("audio")
+    if (SettingsService.barShowBattery) out.push("battery")
+    if (SettingsService.barShowControlCenter) out.push("controlCenter")
+    return out
+  }
+  readonly property var joinedGroups: StyleConfig.lucidBarJoinedGroups
+
+  function leftJoin(itemId) {
+    return BarGroup.joinState(barWindow.joinedGroups, barWindow.leftVisibleIds, itemId)
+  }
+
+  function rightJoin(itemId) {
+    return BarGroup.joinState(barWindow.joinedGroups, barWindow.rightVisibleIds, itemId)
+  }
+
   readonly property string clockFormat: barWindow.showFullDate
     ? (SettingsService.barClock24h ? "yyyy-MM-dd  HH:mm" : "yyyy-MM-dd  h:mm AP")
     : (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
@@ -102,10 +152,10 @@ PanelWindow {
     wallpaperPath: barWindow.activeWpPath
     sampleWidth: barWindow.width
     sampleHeight: HyprlandService.logicalHeightForScreen(barWindow.screen, barWindow.width)
-    stripHeight: barWindow.implicitHeight
+    stripHeight: Style.barHeight
     leftEndFrac: barWindow.width > 0 ? Math.min(0.45, Math.max(0.10, (leftGroup.x + leftGroup.width + 16) / barWindow.width)) : 0.28
-    centerStartFrac: barWindow.width > 0 ? Math.max(0.25, Math.min(0.48, (clockChip.x - 8) / barWindow.width)) : 0.36
-    centerEndFrac: barWindow.width > 0 ? Math.min(0.75, Math.max(0.52, (clockChip.x + clockChip.width + 8) / barWindow.width)) : 0.64
+    centerStartFrac: barWindow.width > 0 ? Math.max(0.25, Math.min(0.48, (clockShell.x - 8) / barWindow.width)) : 0.36
+    centerEndFrac: barWindow.width > 0 ? Math.min(0.75, Math.max(0.52, (clockShell.x + clockShell.width + 8) / barWindow.width)) : 0.64
     rightStartFrac: barWindow.width > 0 ? Math.max(0.55, Math.min(0.90, (rightGroup.x - 16) / barWindow.width)) : 0.68
   }
 
@@ -114,24 +164,121 @@ PanelWindow {
     precision: SystemClock.Minutes
   }
 
+  // Lucid "full" bar background strip (hidden for clean, islands, notches)
+  Rectangle {
+    id: fullStripBg
+    visible: Style.barShape === "full"
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: Style.barIsBottom ? undefined : parent.top
+    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
+    height: Style.barHeight
+    color: Theme.glassSurface(Theme.layer1Base, 0.94)
+
+    Rectangle {
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: Style.barIsBottom ? parent.top : undefined
+      anchors.bottom: Style.barIsBottom ? undefined : parent.bottom
+      height: 1
+      color: Theme.glassBorder
+    }
+
+    Behavior on color {
+      enabled: Theme.animateColors
+      ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+    }
+  }
+
   Item {
     id: barContainer
-    anchors.fill: parent
-    anchors.leftMargin: 10
-    anchors.rightMargin: 10
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: Style.barIsBottom ? undefined : parent.top
+    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barEdgeMargin
+    anchors.bottomMargin: Style.barIsBottom ? Style.barEdgeMargin : 0
+    anchors.leftMargin: Style.barShape === "notches" ? 0 : 10
+    anchors.rightMargin: Style.barShape === "notches" ? 0 : 10
+    height: Style.barHeight
 
     // Left: NixOS launcher button + Workspaces
     Row {
       id: leftGroup
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 6
+      spacing: Style.barShape === "clean" ? 6 : 0
+
+      BarItemShell {
+        activeItem: SettingsService.barShowLauncher
+        joinLeft: barWindow.leftJoin("launcher").left
+        joinRight: barWindow.leftJoin("launcher").right
+        padLeft: 6
+        padRight: 6
+
+        Rectangle {
+          id: launcherBtn
+          implicitWidth: Style.barHeight - 8
+          implicitHeight: Style.barHeight - 10
+          radius: height / 2
+          color: "transparent"
+
+          Behavior on color {
+            ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+          }
+
+          Text {
+            anchors.centerIn: parent
+            text: "\uf313"
+            textFormat: Text.PlainText
+            color: barWindow.leftFg
+            font.family: Style.monoFamily
+            font.pixelSize: 16
+            font.weight: Font.Normal
+
+            Behavior on color {
+              enabled: Theme.animateColors
+              ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+            }
+          }
+
+          MouseArea {
+            id: launcherArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: ShellState.openLauncher("apps")
+          }
+        }
+      }
+
+      BarItemShell {
+        activeItem: SettingsService.barShowWorkspaces
+        joinLeft: barWindow.leftJoin("workspaces").left
+        joinRight: barWindow.leftJoin("workspaces").right
+        padLeft: 8
+        padRight: 8
+
+        WorkspaceStrip {
+          activeWsId: barWindow.activeWsId
+          adaptiveFg: barWindow.leftFg
+          adaptiveFgMuted: barWindow.leftFgMuted
+          adaptiveDotIdle: barWindow.leftDotIdle
+        }
+      }
+    }
+
+    // Center: Clean clock (opens Calendar/Timer flyout)
+    BarItemShell {
+      id: clockShell
+      anchors.centerIn: parent
+      activeItem: SettingsService.barShowClock
+      padLeft: 8
+      padRight: 8
 
       Rectangle {
-        id: launcherBtn
-        visible: SettingsService.barShowLauncher
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: Style.barHeight - 8
+        id: clockChip
+        implicitWidth: clockText.implicitWidth + 18
         implicitHeight: Style.barHeight - 10
         radius: height / 2
         color: "transparent"
@@ -141,13 +288,14 @@ PanelWindow {
         }
 
         Text {
+          id: clockText
           anchors.centerIn: parent
-          text: "\uf313"
+          text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
           textFormat: Text.PlainText
-          color: barWindow.leftFg
-          font.family: Style.monoFamily
-          font.pixelSize: 16
-          font.weight: Font.Normal
+          color: barWindow.centerFg
+          font.family: Style.fontFamily
+          font.pixelSize: Style.fontSizeBody
+          font.weight: Font.DemiBold
 
           Behavior on color {
             enabled: Theme.animateColors
@@ -156,62 +304,15 @@ PanelWindow {
         }
 
         MouseArea {
-          id: launcherArea
+          id: clockArea
           anchors.fill: parent
           hoverEnabled: true
+          acceptedButtons: Qt.LeftButton | Qt.RightButton
           cursorShape: Qt.PointingHandCursor
-          onClicked: ShellState.openLauncher("apps")
-        }
-      }
-
-      WorkspaceStrip {
-        visible: SettingsService.barShowWorkspaces
-        activeWsId: barWindow.activeWsId
-        adaptiveFg: barWindow.leftFg
-        adaptiveFgMuted: barWindow.leftFgMuted
-        adaptiveDotIdle: barWindow.leftDotIdle
-      }
-    }
-
-    // Center: Clean clock (opens Calendar/Timer flyout)
-    Rectangle {
-      id: clockChip
-      visible: SettingsService.barShowClock
-      anchors.centerIn: parent
-      implicitWidth: clockText.implicitWidth + 18
-      implicitHeight: Style.barHeight - 10
-      radius: height / 2
-      color: "transparent"
-
-      Behavior on color {
-        ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-      }
-
-      Text {
-        id: clockText
-        anchors.centerIn: parent
-        text: Qt.formatDateTime(sysClock.date, barWindow.clockFormat)
-        textFormat: Text.PlainText
-        color: barWindow.centerFg
-        font.family: Style.fontFamily
-        font.pixelSize: Style.fontSizeBody
-        font.weight: Font.DemiBold
-
-        Behavior on color {
-          enabled: Theme.animateColors
-          ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-        }
-      }
-
-      MouseArea {
-        id: clockArea
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: Qt.PointingHandCursor
-        onClicked: function(mouse) {
-          if (mouse.button === Qt.RightButton) barWindow.showFullDate = !barWindow.showFullDate
-          else ShellState.toggleClockMenu()
+          onClicked: function(mouse) {
+            if (mouse.button === Qt.RightButton) barWindow.showFullDate = !barWindow.showFullDate
+            else ShellState.toggleClockMenu()
+          }
         }
       }
     }
@@ -221,132 +322,150 @@ PanelWindow {
       id: rightGroup
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 2
+      spacing: Style.barShape === "clean" ? 2 : 0
 
-      Rectangle {
-        visible: SettingsService.barShowIndicators && SystemStatsService.recording
-        anchors.verticalCenter: parent.verticalCenter
-        width: 8
-        height: 8
-        radius: 4
-        color: Theme.error
-      }
+      BarItemShell {
+        activeItem: barWindow.anyIndicatorVisible
+        joinLeft: barWindow.rightJoin("indicators").left
+        joinRight: barWindow.rightJoin("indicators").right
+        padLeft: 6
+        padRight: 6
 
-      Rectangle {
-        visible: SettingsService.barShowIndicators && AudioService.micInUse
-        anchors.verticalCenter: parent.verticalCenter
-        width: 7
-        height: 7
-        radius: 3.5
-        color: Theme.tertiary
-      }
+        Row {
+          spacing: 2
 
-      BarIconBtn {
-        visible: SettingsService.barShowIndicators && PomodoroService.running
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: "timer"
-        labelText: PomodoroService.formattedTime
-        iconColor: Theme.primary
-        onClicked: ShellState.toggleClockMenu()
-      }
-
-      BarIconBtn {
-        visible: SettingsService.barShowIndicators && SystemStatsService.capsLock
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: "keyboard_capslock"
-        iconColor: Theme.primary
-        onClicked: {}
-      }
-
-      Text {
-        visible: SettingsService.barShowIndicators && SystemStatsService.showKbLayout
-        anchors.verticalCenter: parent.verticalCenter
-        leftPadding: 4
-        rightPadding: 4
-        text: SystemStatsService.kbLayout
-        textFormat: Text.PlainText
-        color: barWindow.adaptiveFgMuted
-        font.family: Style.monoFamily
-        font.pixelSize: 10
-        font.weight: Font.DemiBold
-      }
-
-      BarIconBtn {
-        visible: SettingsService.barShowIndicators && ShellState.stayAwake
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: "coffee"
-        iconColor: Theme.primary
-        onClicked: ShellState.toggleStayAwake()
-      }
-
-      BarIconBtn {
-        visible: SettingsService.barShowIndicators && !SettingsService.barShowNotifications && ShellState.dndEnabled
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: "notifications_off"
-        iconColor: barWindow.adaptiveFgMuted
-        onClicked: ShellState.dndEnabled = false
-      }
-
-      Row {
-        id: trayRow
-        anchors.verticalCenter: parent.verticalCenter
-        visible: SettingsService.barShowTray && implicitWidth > 0
-        spacing: 6
-        leftPadding: 4
-        rightPadding: 4
-
-        Repeater {
-          model: SystemTray.items
-
-          delegate: Item {
-            id: trayDelegate
-            required property SystemTrayItem modelData
-            readonly property bool activeItem: modelData && modelData.status !== Status.Passive
-            readonly property string iconSource: modelData ? String(modelData.icon || "") : ""
-            readonly property bool isSymbolic: iconSource.split("?")[0].slice(-9) === "-symbolic"
-
-            visible: activeItem
-            width: activeItem ? 20 : 0
-            height: 20
+          Rectangle {
+            visible: SettingsService.barShowIndicators && SystemStatsService.recording
             anchors.verticalCenter: parent.verticalCenter
+            width: 8
+            height: 8
+            radius: 4
+            color: Theme.error
+          }
 
-            Image {
-              id: trayImg
-              anchors.centerIn: parent
-              width: 15
-              height: 15
-              fillMode: Image.PreserveAspectFit
-              sourceSize.width: 30
-              sourceSize.height: 30
-              source: trayDelegate.iconSource
-              visible: !trayDelegate.isSymbolic
-              layer.enabled: trayDelegate.isSymbolic
-            }
+          Rectangle {
+            visible: SettingsService.barShowIndicators && AudioService.micInUse
+            anchors.verticalCenter: parent.verticalCenter
+            width: 7
+            height: 7
+            radius: 3.5
+            color: Theme.tertiary
+          }
 
-            MultiEffect {
-              anchors.fill: trayImg
-              source: trayImg
-              visible: trayDelegate.isSymbolic
-              colorization: 1.0
-              colorizationColor: barWindow.adaptiveFg
-            }
+          BarIconBtn {
+            visible: SettingsService.barShowIndicators && PomodoroService.running
+            fgColor: barWindow.adaptiveFg
+            hoverBg: barWindow.subtleHover
+            iconText: "timer"
+            labelText: PomodoroService.formattedTime
+            iconColor: Theme.primary
+            onClicked: ShellState.toggleClockMenu()
+          }
 
-            MouseArea {
-              anchors.fill: parent
-              acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-              cursorShape: Qt.PointingHandCursor
-              onClicked: function(mouse) {
-                if (mouse.button === Qt.RightButton && trayDelegate.modelData.hasMenu) {
-                  const pt = barWindow.contentItem.mapFromItem(trayDelegate, mouse.x, mouse.y)
-                  trayDelegate.modelData.display(barWindow, pt.x, pt.y)
-                } else if (mouse.button === Qt.MiddleButton) {
-                  trayDelegate.modelData.secondaryActivate()
-                } else {
-                  trayDelegate.modelData.activate()
+          BarIconBtn {
+            visible: SettingsService.barShowIndicators && SystemStatsService.capsLock
+            fgColor: barWindow.adaptiveFg
+            hoverBg: barWindow.subtleHover
+            iconText: "keyboard_capslock"
+            iconColor: Theme.primary
+            onClicked: {}
+          }
+
+          Text {
+            visible: SettingsService.barShowIndicators && SystemStatsService.showKbLayout
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: 4
+            rightPadding: 4
+            text: SystemStatsService.kbLayout
+            textFormat: Text.PlainText
+            color: barWindow.adaptiveFgMuted
+            font.family: Style.monoFamily
+            font.pixelSize: 10
+            font.weight: Font.DemiBold
+          }
+
+          BarIconBtn {
+            visible: SettingsService.barShowIndicators && ShellState.stayAwake
+            fgColor: barWindow.adaptiveFg
+            hoverBg: barWindow.subtleHover
+            iconText: "coffee"
+            iconColor: Theme.primary
+            onClicked: ShellState.toggleStayAwake()
+          }
+
+          BarIconBtn {
+            visible: SettingsService.barShowIndicators && !SettingsService.barShowNotifications && ShellState.dndEnabled
+            fgColor: barWindow.adaptiveFg
+            hoverBg: barWindow.subtleHover
+            iconText: "notifications_off"
+            iconColor: barWindow.adaptiveFgMuted
+            onClicked: ShellState.dndEnabled = false
+          }
+        }
+      }
+
+      BarItemShell {
+        activeItem: barWindow.trayItemVisible
+        joinLeft: barWindow.rightJoin("tray").left
+        joinRight: barWindow.rightJoin("tray").right
+        padLeft: 6
+        padRight: 6
+
+        Row {
+          id: trayRow
+          spacing: 6
+          leftPadding: 4
+          rightPadding: 4
+
+          Repeater {
+            model: SystemTray.items
+
+            delegate: Item {
+              id: trayDelegate
+              required property SystemTrayItem modelData
+              readonly property bool activeItem: modelData && modelData.status !== Status.Passive
+              readonly property string iconSource: modelData ? String(modelData.icon || "") : ""
+              readonly property bool isSymbolic: iconSource.split("?")[0].slice(-9) === "-symbolic"
+
+              visible: activeItem
+              width: activeItem ? 20 : 0
+              height: 20
+              anchors.verticalCenter: parent.verticalCenter
+
+              Image {
+                id: trayImg
+                anchors.centerIn: parent
+                width: 15
+                height: 15
+                fillMode: Image.PreserveAspectFit
+                sourceSize.width: 30
+                sourceSize.height: 30
+                source: trayDelegate.iconSource
+                visible: !trayDelegate.isSymbolic
+                layer.enabled: trayDelegate.isSymbolic
+              }
+
+              MultiEffect {
+                anchors.fill: trayImg
+                source: trayImg
+                visible: trayDelegate.isSymbolic
+                colorization: 1.0
+                colorizationColor: barWindow.adaptiveFg
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: function(mouse) {
+                  if (mouse.button === Qt.RightButton && trayDelegate.modelData.hasMenu) {
+                    const pt = barWindow.contentItem.mapFromItem(trayDelegate, mouse.x, mouse.y)
+                    trayDelegate.modelData.display(barWindow, pt.x, pt.y)
+                  } else if (mouse.button === Qt.MiddleButton) {
+                    trayDelegate.modelData.secondaryActivate()
+                  } else {
+                    trayDelegate.modelData.activate()
+                  }
                 }
               }
             }
@@ -355,7 +474,8 @@ PanelWindow {
       }
 
       Item {
-        visible: trayRow.visible && barWindow.anyRightIconVisible
+        visible: barWindow.trayItemVisible && barWindow.anyRightIconVisible
+          && (Style.barShape === "clean" || Style.barShape === "full" || barWindow.rightJoin("tray").right)
         anchors.verticalCenter: parent.verticalCenter
         width: 9
         height: Style.barHeight - 18
@@ -369,84 +489,133 @@ PanelWindow {
         }
       }
 
-      BarIconBtn {
-        visible: SettingsService.barShowNotifications
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: ShellState.dndEnabled ? "notifications_off" : "notifications"
-        iconPixelSize: 17
-        badgeDot: NotificationService.historyCount > 0 && !ShellState.notificationsOpen
-        active: ShellState.notificationsOpen
-        onClicked: function(button) {
-          if (button === Qt.MiddleButton) ShellState.dndEnabled = !ShellState.dndEnabled
-          else ShellState.toggleNotifications()
+      BarItemShell {
+        activeItem: SettingsService.barShowNotifications
+        joinLeft: barWindow.rightJoin("notifications").left
+        joinRight: barWindow.rightJoin("notifications").right
+        padLeft: 4
+        padRight: 4
+
+        BarIconBtn {
+          fgColor: barWindow.adaptiveFg
+          hoverBg: barWindow.subtleHover
+          iconText: ShellState.dndEnabled ? "notifications_off" : "notifications"
+          iconPixelSize: 17
+          badgeDot: NotificationService.historyCount > 0 && !ShellState.notificationsOpen
+          active: ShellState.notificationsOpen
+          onClicked: function(button) {
+            if (button === Qt.MiddleButton) ShellState.dndEnabled = !ShellState.dndEnabled
+            else ShellState.toggleNotifications()
+          }
         }
       }
 
-      BarIconBtn {
-        visible: SettingsService.barShowTodo
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: "check_circle"
-        iconPixelSize: 17
-        active: ShellState.todoMenuOpen
-        onClicked: ShellState.toggleTodoMenu()
-      }
+      BarItemShell {
+        activeItem: SettingsService.barShowTodo
+        joinLeft: barWindow.rightJoin("todo").left
+        joinRight: barWindow.rightJoin("todo").right
+        padLeft: 4
+        padRight: 4
 
-      BarIconBtn {
-        visible: SettingsService.barShowWifi
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: barWindow.networkGlyph()
-        iconPixelSize: 17
-        active: ShellState.wifiMenuOpen
-        onClicked: ShellState.toggleWifiMenu()
-      }
-
-      BarIconBtn {
-        visible: SettingsService.barShowBluetooth
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: barWindow.bluetoothGlyph()
-        iconPixelSize: 17
-        active: ShellState.bluetoothMenuOpen
-        onClicked: ShellState.toggleBluetoothMenu()
-      }
-
-      BarIconBtn {
-        visible: SettingsService.barShowAudio
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: barWindow.audioGlyph()
-        iconPixelSize: 17
-        active: ShellState.audioMenuOpen
-        onClicked: function(button) {
-          if (button === Qt.MiddleButton) AudioService.toggleMute()
-          else ShellState.toggleAudioMenu()
-        }
-        onScrolled: function(deltaY) {
-          if (deltaY > 0) AudioService.adjustVolume(0.05)
-          else if (deltaY < 0) AudioService.adjustVolume(-0.05)
+        BarIconBtn {
+          fgColor: barWindow.adaptiveFg
+          hoverBg: barWindow.subtleHover
+          iconText: "check_circle"
+          iconPixelSize: 17
+          active: ShellState.todoMenuOpen
+          onClicked: ShellState.toggleTodoMenu()
         }
       }
 
-      BatteryPill {
-        visible: SettingsService.barShowBattery
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        useDarkFg: barWindow.rightUseDarkFg
+      BarItemShell {
+        activeItem: SettingsService.barShowWifi
+        joinLeft: barWindow.rightJoin("wifi").left
+        joinRight: barWindow.rightJoin("wifi").right
+        padLeft: 4
+        padRight: 4
+
+        BarIconBtn {
+          fgColor: barWindow.adaptiveFg
+          hoverBg: barWindow.subtleHover
+          iconText: barWindow.networkGlyph()
+          iconPixelSize: 17
+          active: ShellState.wifiMenuOpen
+          onClicked: ShellState.toggleWifiMenu()
+        }
       }
 
-      BarIconBtn {
-        visible: SettingsService.barShowControlCenter
-        fgColor: barWindow.adaptiveFg
-        hoverBg: barWindow.subtleHover
-        iconText: "settings"
-        iconPixelSize: 17
-        active: ShellState.controlCenterOpen
-        onClicked: function(button) {
-          if (button === Qt.RightButton) ShellState.toggleSettings()
-          else ShellState.toggleControlCenter()
+      BarItemShell {
+        activeItem: SettingsService.barShowBluetooth
+        joinLeft: barWindow.rightJoin("bluetooth").left
+        joinRight: barWindow.rightJoin("bluetooth").right
+        padLeft: 4
+        padRight: 4
+
+        BarIconBtn {
+          fgColor: barWindow.adaptiveFg
+          hoverBg: barWindow.subtleHover
+          iconText: barWindow.bluetoothGlyph()
+          iconPixelSize: 17
+          active: ShellState.bluetoothMenuOpen
+          onClicked: ShellState.toggleBluetoothMenu()
+        }
+      }
+
+      BarItemShell {
+        activeItem: SettingsService.barShowAudio
+        joinLeft: barWindow.rightJoin("audio").left
+        joinRight: barWindow.rightJoin("audio").right
+        padLeft: 4
+        padRight: 4
+
+        BarIconBtn {
+          fgColor: barWindow.adaptiveFg
+          hoverBg: barWindow.subtleHover
+          iconText: barWindow.audioGlyph()
+          iconPixelSize: 17
+          active: ShellState.audioMenuOpen
+          onClicked: function(button) {
+            if (button === Qt.MiddleButton) AudioService.toggleMute()
+            else ShellState.toggleAudioMenu()
+          }
+          onScrolled: function(deltaY) {
+            if (deltaY > 0) AudioService.adjustVolume(0.05)
+            else if (deltaY < 0) AudioService.adjustVolume(-0.05)
+          }
+        }
+      }
+
+      BarItemShell {
+        activeItem: SettingsService.barShowBattery
+        joinLeft: barWindow.rightJoin("battery").left
+        joinRight: barWindow.rightJoin("battery").right
+        padLeft: 4
+        padRight: 4
+
+        BatteryPill {
+          fgColor: barWindow.adaptiveFg
+          hoverBg: barWindow.subtleHover
+          useDarkFg: barWindow.rightUseDarkFg
+        }
+      }
+
+      BarItemShell {
+        activeItem: SettingsService.barShowControlCenter
+        joinLeft: barWindow.rightJoin("controlCenter").left
+        joinRight: barWindow.rightJoin("controlCenter").right
+        padLeft: 4
+        padRight: 4
+
+        BarIconBtn {
+          fgColor: barWindow.adaptiveFg
+          hoverBg: barWindow.subtleHover
+          iconText: "settings"
+          iconPixelSize: 17
+          active: ShellState.controlCenterOpen
+          onClicked: function(button) {
+            if (button === Qt.RightButton) ShellState.toggleSettings()
+            else ShellState.toggleControlCenter()
+          }
         }
       }
     }

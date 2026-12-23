@@ -30,9 +30,11 @@ PanelWindow {
 
   Column {
     id: toastColumn
-    anchors.top: parent.top
+    anchors.top: Style.barIsBottom ? undefined : parent.top
+    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
     anchors.right: parent.right
-    anchors.topMargin: Style.barHeight + Style.barMarginTop + Style.spacingSm
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barEdgeMargin + Style.barMarginTop + Style.spacingSm
+    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barEdgeMargin + Style.spacingSm : 0
     anchors.rightMargin: Style.spacingMd
     width: 344
     spacing: Style.spacingSm

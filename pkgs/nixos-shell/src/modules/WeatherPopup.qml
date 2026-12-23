@@ -31,9 +31,11 @@ PanelWindow {
 
   FocusScope {
     focus: weatherWin.isOpen
-    anchors.top: parent.top
+    anchors.top: Style.barIsBottom ? undefined : parent.top
+    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
     anchors.right: parent.right
-    anchors.topMargin: Style.barHeight + 8
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barEdgeMargin + 8
+    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barEdgeMargin + 8 : 0
     anchors.rightMargin: 12
     width: 312
     height: cardCol.implicitHeight + 32

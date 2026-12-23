@@ -20,8 +20,13 @@ PanelWindow {
   signal menuClosed()
 
   onIsOpenChanged: {
-    if (isOpen) opened()
-    else menuClosed()
+    if (isOpen) {
+      opened()
+      flyoutJelly.kick(0.03)
+    } else {
+      flyoutJelly.rest()
+      menuClosed()
+    }
   }
 
   anchors {
@@ -47,24 +52,36 @@ PanelWindow {
   FocusScope {
     id: scope
     focus: win.isOpen
-    anchors.top: parent.top
-    anchors.topMargin: Style.barHeight + 8
+    anchors.top: Style.barIsBottom ? undefined : parent.top
+    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barEdgeMargin + 8
+    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barEdgeMargin + 8 : 0
     anchors.right: win.centerAnchor ? undefined : parent.right
     anchors.rightMargin: win.centerAnchor ? 0 : 12
     anchors.horizontalCenter: win.centerAnchor ? parent.horizontalCenter : undefined
     width: win.panelWidth
     height: Math.min(
-      Math.max(120, win.height - (Style.barHeight + 24)),
+      Math.max(120, win.height - (Style.barHeight + Style.barEdgeMargin + 24)),
       bodyFlick.contentHeight + 28
     )
 
     Keys.onEscapePressed: ShellState.closePopup(win.popupName)
 
     Rectangle {
+      id: flyoutCard
       anchors.fill: parent
-      radius: Style.roundingXl
-      color: Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.96)
+      radius: Style.surfaceRadiusXl
+      color: Theme.glassSurface(Theme.surfaceContainerLowest, 0.96)
+      border.width: Style.glassEnabled ? 1 : 0
+      border.color: Theme.glassBorder
       clip: true
+      transform: Jelly {
+        id: flyoutJelly
+        target: flyoutCard
+        anchorY: Style.barIsBottom ? 1.0 : 0.0
+        spread: 0.0
+        frequency: 4.0
+      }
 
       MouseArea {
         anchors.fill: parent

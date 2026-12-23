@@ -123,9 +123,11 @@ PanelWindow {
   FocusScope {
     id: popupScope
     focus: mcWindow.visible
-    anchors.top: parent.top
+    anchors.top: Style.barIsBottom ? undefined : parent.top
+    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
     anchors.horizontalCenter: parent.horizontalCenter
-    anchors.topMargin: Style.barHeight + Style.barMarginTop + Style.spacingSm
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barEdgeMargin + Style.barMarginTop + Style.spacingSm
+    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barEdgeMargin + Style.spacingSm : 0
     width: Math.min(420, Math.max(300, mcWindow.width - Style.spacingLg * 2))
     height: cardContent.implicitHeight + Style.spacingLg * 2
 
