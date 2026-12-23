@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../components"
 import "../services"
+import "../services/internal/CaptureMath.js" as CaptureMath
 
 // Fullscreen LucidShot-inspired capture overlay.
 // Matches /home/ratul/Github/lucid/assets/lucidshot.webp:
@@ -42,52 +43,86 @@ PanelWindow {
   property var hoveredWin: null
 
   readonly property bool hasLiveRect: hasSelection || dragging
-  readonly property real selX: hasLiveRect ? Math.min(startX, curX) : (hoveredWin ? Number(hoveredWin.x) : 0)
-  readonly property real selY: hasLiveRect ? Math.min(startY, curY) : (hoveredWin ? Number(hoveredWin.y) : 0)
-  readonly property real selW: hasLiveRect ? Math.abs(curX - startX) : (hoveredWin ? Number(hoveredWin.w) : 0)
-  readonly property real selH: hasLiveRect ? Math.abs(curY - startY) : (hoveredWin ? Number(hoveredWin.h) : 0)
+  readonly property var liveRect: CaptureMath.normalizeRect(startX, startY, curX, curY)
+  readonly property real selX: hasLiveRect ? liveRect.x : (hoveredWin ? Number(hoveredWin.x) : 0)
+  readonly property real selY: hasLiveRect ? liveRect.y : (hoveredWin ? Number(hoveredWin.y) : 0)
+  readonly property real selW: hasLiveRect ? liveRect.w : (hoveredWin ? Number(hoveredWin.w) : 0)
+  readonly property real selH: hasLiveRect ? liveRect.h : (hoveredWin ? Number(hoveredWin.h) : 0)
   readonly property bool showCutout: (hasLiveRect && selW >= 4 && selH >= 4) || (!hasLiveRect && hoveredWin !== null && CaptureService.mode !== "colour")
   readonly property string mode: CaptureService.mode
   readonly property string target: CaptureService.target
 
-  readonly property string hintText: {
-    if (mode === "colour") return "Click anywhere to copy colour"
-    if (mode === "text") return "Drag over text to copy"
-    if (mode === "record") return "Select area to record, or press Enter"
-    if (target === "window") return "Click a window to capture"
-    return "Drag to select, or click a window"
-  }
-
-  function hexByte(v) {
-    const h = Math.max(0, Math.min(255, Math.round(v * 255))).toString(16)
-    return h.length === 1 ? ("0" + h) : h
-  }
+  readonly property string hintText: CaptureMath.hintTextFor(mode, target)
 
   function formatColor(c) {
-    const r = Math.round(c.r * 255)
-    const g = Math.round(c.g * 255)
-    const b = Math.round(c.b * 255)
-    if (CaptureService.format === "rgb") {
-      return "rgb(" + r + ", " + g + ", " + b + ")"
-    }
-    if (CaptureService.format === "hsl") {
-      const h = Math.round((c.hslHue >= 0 ? c.hslHue : 0) * 360)
-      const s = Math.round(c.hslSaturation * 100)
-      const l = Math.round(c.hslLightness * 100)
-      return "hsl(" + h + ", " + s + "%, " + l + "%)"
-    }
-    return "#" + hexByte(c.r) + hexByte(c.g) + hexByte(c.b)
+    return CaptureMath.formatColor(c, CaptureService.format)
   }
 
   function findWindowAt(px, py) {
-    const wins = CaptureService.windows || []
-    for (let i = 0; i < wins.length; i++) {
-      const w = wins[i]
-      if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) {
-        return w
+    return CaptureMath.findWindowAt(CaptureService.windows, px, py)
+  }
+
+  component ToolbarChip: Rectangle {
+    id: chip
+    property bool active: false
+    property string iconName: ""
+    property string labelText: ""
+    property bool showLabel: true
+    property int chipHeight: 32
+    property int iconSize: 15
+    property int labelSize: 11
+    property int hPad: 18
+    property int maxLabelWidth: 0
+    property color activeBg: Theme.primaryContainer
+    property color activeFg: Theme.fgPrimaryContainer
+    property color inactiveIconColor: Theme.fgSurfaceVariant
+    property color inactiveLabelColor: Theme.fgSurface
+    property color hoverBg: Theme.lucidTileHover
+    signal activated()
+
+    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    height: chip.chipHeight
+    implicitWidth: chip.showLabel ? (chipRow.implicitWidth + chip.hPad) : chip.chipHeight
+    radius: chip.chipHeight / 2
+    color: chip.active
+      ? chip.activeBg
+      : (chipMouse.containsMouse ? chip.hoverBg : "transparent")
+
+    Row {
+      id: chipRow
+      anchors.centerIn: parent
+      spacing: chip.iconName !== "" && chip.showLabel ? 5 : 0
+
+      MaterialSymbol {
+        visible: chip.iconName !== ""
+        anchors.verticalCenter: parent.verticalCenter
+        text: chip.iconName
+        iconSize: chip.iconSize
+        fill: chip.active ? 1 : 0
+        color: chip.active ? chip.activeFg : chip.inactiveIconColor
+      }
+
+      Text {
+        visible: chip.showLabel
+        anchors.verticalCenter: parent.verticalCenter
+        width: chip.maxLabelWidth > 0 ? Math.min(implicitWidth, chip.maxLabelWidth) : implicitWidth
+        elide: chip.maxLabelWidth > 0 ? Text.ElideRight : Text.ElideNone
+        text: chip.labelText
+        textFormat: Text.PlainText
+        font.family: Style.fontFamily
+        font.pixelSize: chip.labelSize
+        font.weight: chip.active ? Font.Bold : Font.Medium
+        color: chip.active ? chip.activeFg : chip.inactiveLabelColor
       }
     }
-    return null
+
+    MouseArea {
+      id: chipMouse
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: chip.activated()
+    }
   }
 
   function samplePixel(px, py) {
@@ -499,53 +534,16 @@ PanelWindow {
                 { id: "none", icon: "volume_off", label: "No Audio" }
               ]
 
-              delegate: Rectangle {
-                id: audChip
+              delegate: ToolbarChip {
                 required property var modelData
-                readonly property bool active: CaptureService.recordAudioMode === String(modelData.id)
-                anchors.verticalCenter: parent.verticalCenter
-                height: 32
-                implicitWidth: audRow.implicitWidth + 18
-                radius: 16
-                color: audChip.active
-                  ? Theme.primaryContainer
-                  : (audMouse.containsMouse ? Theme.lucidTileHover : "transparent")
-
-                Row {
-                  id: audRow
-                  anchors.centerIn: parent
-                  spacing: 5
-
-                  MaterialSymbol {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: String(audChip.modelData.icon)
-                    iconSize: 15
-                    fill: audChip.active ? 1 : 0
-                    color: audChip.active ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-                  }
-
-                  Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: String(audChip.modelData.label)
-                    textFormat: Text.PlainText
-                    font.family: Style.fontFamily
-                    font.pixelSize: 11
-                    font.weight: audChip.active ? Font.Bold : Font.Medium
-                    color: audChip.active ? Theme.fgPrimaryContainer : Theme.fgSurface
-                  }
-                }
-
-                MouseArea {
-                  id: audMouse
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: {
-                    const next = String(audChip.modelData.id)
-                    CaptureService.recordAudioMode = next
-                    if (next === "mic" || next === "mic_and_system") {
-                      CaptureService.refreshMics()
-                    }
+                active: CaptureService.recordAudioMode === String(modelData.id)
+                iconName: String(modelData.icon)
+                labelText: String(modelData.label)
+                onActivated: {
+                  const next = String(modelData.id)
+                  CaptureService.recordAudioMode = next
+                  if (next === "mic" || next === "mic_and_system") {
+                    CaptureService.refreshMics()
                   }
                 }
               }
@@ -558,47 +556,11 @@ PanelWindow {
               color: Theme.lucidDivider
             }
 
-            Rectangle {
-              id: camChip
-              anchors.verticalCenter: parent.verticalCenter
-              height: 32
-              implicitWidth: camRow.implicitWidth + 18
-              radius: 16
-              color: CaptureService.recordWebcam
-                ? Theme.primaryContainer
-                : (camMouse.containsMouse ? Theme.lucidTileHover : "transparent")
-
-              Row {
-                id: camRow
-                anchors.centerIn: parent
-                spacing: 5
-
-                MaterialSymbol {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: CaptureService.recordWebcam ? "videocam" : "videocam_off"
-                  iconSize: 15
-                  fill: CaptureService.recordWebcam ? 1 : 0
-                  color: CaptureService.recordWebcam ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-                }
-
-                Text {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: "Webcam"
-                  textFormat: Text.PlainText
-                  font.family: Style.fontFamily
-                  font.pixelSize: 11
-                  font.weight: CaptureService.recordWebcam ? Font.Bold : Font.Medium
-                  color: CaptureService.recordWebcam ? Theme.fgPrimaryContainer : Theme.fgSurface
-                }
-              }
-
-              MouseArea {
-                id: camMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: CaptureService.recordWebcam = !CaptureService.recordWebcam
-              }
+            ToolbarChip {
+              active: CaptureService.recordWebcam
+              iconName: CaptureService.recordWebcam ? "videocam" : "videocam_off"
+              labelText: "Webcam"
+              onActivated: CaptureService.recordWebcam = !CaptureService.recordWebcam
             }
           }
         }
@@ -624,38 +586,16 @@ PanelWindow {
             Repeater {
               model: CaptureService.availableMics
 
-              delegate: Rectangle {
-                id: micChip
+              delegate: ToolbarChip {
                 required property var modelData
-                readonly property bool active: CaptureService.recordMicDevice === String(modelData.id)
-                anchors.verticalCenter: parent.verticalCenter
-                height: 28
-                implicitWidth: Math.min(220, micTxt.implicitWidth + 24)
-                radius: 14
-                color: micChip.active
-                  ? Theme.primary
-                  : (micMouse.containsMouse ? Theme.lucidTileHover : "transparent")
-
-                Text {
-                  id: micTxt
-                  anchors.centerIn: parent
-                  width: Math.min(implicitWidth, 196)
-                  elide: Text.ElideRight
-                  text: String(micChip.modelData.label)
-                  textFormat: Text.PlainText
-                  font.family: Style.fontFamily
-                  font.pixelSize: 11
-                  font.weight: micChip.active ? Font.Bold : Font.Medium
-                  color: micChip.active ? Theme.fgPrimary : Theme.fgSurface
-                }
-
-                MouseArea {
-                  id: micMouse
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: CaptureService.recordMicDevice = String(micChip.modelData.id)
-                }
+                active: CaptureService.recordMicDevice === String(modelData.id)
+                chipHeight: 28
+                hPad: 24
+                maxLabelWidth: 196
+                labelText: String(modelData.label)
+                activeBg: Theme.primary
+                activeFg: Theme.fgPrimary
+                onActivated: CaptureService.recordMicDevice = String(modelData.id)
               }
             }
           }
@@ -690,52 +630,19 @@ PanelWindow {
               { id: "colour", icon: "colorize", label: "Colour" }
             ]
 
-            delegate: Rectangle {
-              id: mBtn
+            delegate: ToolbarChip {
               required property var modelData
-              readonly property bool active: CaptureService.mode === String(modelData.id)
-              anchors.verticalCenter: parent.verticalCenter
-              height: 42
-              implicitWidth: mBtn.active ? (mRow.implicitWidth + 24) : 42
-              radius: 21
-              color: mBtn.active
-                ? Theme.primaryContainer
-                : (mMouse.containsMouse ? Theme.lucidTileHover : "transparent")
+              active: CaptureService.mode === String(modelData.id)
+              chipHeight: 42
+              iconSize: 19
+              labelSize: 12
+              hPad: 24
+              iconName: String(modelData.icon)
+              labelText: String(modelData.label)
+              showLabel: active
+              onActivated: CaptureService.setMode(String(modelData.id))
 
               Behavior on implicitWidth { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-              Row {
-                id: mRow
-                anchors.centerIn: parent
-                spacing: 6
-
-                MaterialSymbol {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: String(mBtn.modelData.icon)
-                  iconSize: 19
-                  fill: mBtn.active ? 1 : 0
-                  color: mBtn.active ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-                }
-
-                Text {
-                  visible: mBtn.active
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: String(mBtn.modelData.label)
-                  textFormat: Text.PlainText
-                  font.family: Style.fontFamily
-                  font.pixelSize: 12
-                  font.weight: Font.Bold
-                  color: Theme.fgPrimaryContainer
-                }
-              }
-
-              MouseArea {
-                id: mMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: CaptureService.setMode(String(mBtn.modelData.id))
-              }
             }
           }
 
@@ -786,32 +693,16 @@ PanelWindow {
           Repeater {
             model: CaptureService.mode === "colour" ? ["hex", "rgb", "hsl"] : []
 
-            delegate: Rectangle {
-              id: fmtBtn
+            delegate: ToolbarChip {
               required property string modelData
-              readonly property bool active: CaptureService.format === modelData
-              anchors.verticalCenter: parent.verticalCenter
-              implicitWidth: fmtTxt.implicitWidth + 16
-              height: 34
-              radius: 17
-              color: fmtBtn.active ? Theme.primary : "transparent"
-
-              Text {
-                id: fmtTxt
-                anchors.centerIn: parent
-                text: fmtBtn.modelData.toUpperCase()
-                textFormat: Text.PlainText
-                font.family: Style.fontFamily
-                font.pixelSize: 11
-                font.weight: Font.Bold
-                color: fmtBtn.active ? Theme.fgPrimary : Theme.fgSurfaceVariant
-              }
-
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: CaptureService.format = fmtBtn.modelData
-              }
+              active: CaptureService.format === modelData
+              chipHeight: 34
+              hPad: 16
+              labelText: modelData.toUpperCase()
+              activeBg: Theme.primary
+              activeFg: Theme.fgPrimary
+              inactiveLabelColor: Theme.fgSurfaceVariant
+              onActivated: CaptureService.format = modelData
             }
           }
 
@@ -824,30 +715,14 @@ PanelWindow {
           }
 
           // Markup toggle (opens in Satty)
-          Rectangle {
+          ToolbarChip {
             visible: CaptureService.mode === "shot"
-            anchors.verticalCenter: parent.verticalCenter
-            width: 38
-            height: 38
-            radius: 19
-            color: CaptureService.markup
-              ? Theme.primaryContainer
-              : (mkMouse.containsMouse ? Theme.lucidTileHover : "transparent")
-
-            MaterialSymbol {
-              anchors.centerIn: parent
-              text: "edit"
-              iconSize: 18
-              color: CaptureService.markup ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-            }
-
-            MouseArea {
-              id: mkMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: CaptureService.markup = !CaptureService.markup
-            }
+            active: CaptureService.markup
+            chipHeight: 38
+            iconSize: 18
+            iconName: "edit"
+            showLabel: false
+            onActivated: CaptureService.markup = !CaptureService.markup
           }
 
           // Self-timer toggle
