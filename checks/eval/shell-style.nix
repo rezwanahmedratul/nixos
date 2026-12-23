@@ -89,7 +89,7 @@
           }
         ]).config;
     in
-      badCfg.nixos.lucid.widgets
+      builtins.toJSON badCfg.nixos.lucid.widgets
   );
 
   # Verify bar (topbar.nix) boundary remains intact alongside lucid.bar.
