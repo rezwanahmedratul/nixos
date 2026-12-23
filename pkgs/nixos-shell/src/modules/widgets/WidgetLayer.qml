@@ -64,19 +64,16 @@ PanelWindow {
     width: win.loadedWidget ? win.loadedWidget.implicitWidth : 0
     height: win.loadedWidget ? win.loadedWidget.implicitHeight : 0
 
-    anchors.left: (!win.isRight && !win.isHCenter) ? parent.left : undefined
-    anchors.right: win.isRight ? parent.right : undefined
-    anchors.horizontalCenter: win.isHCenter ? parent.horizontalCenter : undefined
-    anchors.top: (!win.isBottom && !win.isVCenter) ? parent.top : undefined
-    anchors.bottom: win.isBottom ? parent.bottom : undefined
-    anchors.verticalCenter: win.isVCenter ? parent.verticalCenter : undefined
-
-    anchors.leftMargin: (!win.isRight && !win.isHCenter) ? (16 + win.offsetX) : 0
-    anchors.rightMargin: win.isRight ? (16 - win.offsetX) : 0
-    anchors.horizontalCenterOffset: win.isHCenter ? win.offsetX : 0
-    anchors.topMargin: (!win.isBottom && !win.isVCenter) ? (win.barTopClear + 16 + win.offsetY) : 0
-    anchors.bottomMargin: win.isBottom ? (win.barBottomClear + 16 - win.offsetY) : 0
-    anchors.verticalCenterOffset: win.isVCenter ? win.offsetY : 0
+    x: win.isRight
+      ? Math.max(0, win.width - width - 16 + win.offsetX)
+      : (win.isHCenter
+        ? Math.max(0, Math.round((win.width - width) / 2) + win.offsetX)
+        : Math.max(0, 16 + win.offsetX))
+    y: win.isBottom
+      ? Math.max(0, win.height - height - win.barBottomClear - 16 + win.offsetY)
+      : (win.isVCenter
+        ? Math.max(win.barTopClear, Math.round((win.height - height) / 2) + win.offsetY)
+        : Math.max(0, win.barTopClear + 16 + win.offsetY))
 
     Loader {
       id: loader
