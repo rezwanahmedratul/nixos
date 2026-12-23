@@ -21,6 +21,7 @@ PanelWindow {
   WlrLayershell.namespace: "nixos-control-center"
   WlrLayershell.layer: WlrLayer.Overlay
   readonly property bool drawerOpen: HyprlandService.isFocusedScreen(ccWindow.screen) && ShellState.controlCenterOpen
+  readonly property bool useGridLayout: StyleConfig.isLucid && StyleConfig.lucidControlCenterLayout === "grid"
   WlrLayershell.keyboardFocus: drawerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   visible: drawerOpen
 
@@ -48,7 +49,7 @@ PanelWindow {
     anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barEdgeMargin + 8
     anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barEdgeMargin + 8 : 0
     anchors.rightMargin: 12
-    width: 340
+    width: ccWindow.useGridLayout ? 404 : 340
     height: drawerCol.implicitHeight + 28
 
     Behavior on height {
@@ -144,18 +145,25 @@ PanelWindow {
           }
         }
 
-        // 2x2 Quick Toggles
+        // Classic single-column layout
         QuickTogglesGrid {
+          visible: !ccWindow.useGridLayout
           Layout.fillWidth: true
         }
 
-        // Volume & Brightness Sliders
         SlidersSection {
+          visible: !ccWindow.useGridLayout
           Layout.fillWidth: true
         }
 
-        // Power Profile selector (auto-hidden when unavailable)
         PowerProfileSection {
+          visible: !ccWindow.useGridLayout
+          Layout.fillWidth: true
+        }
+
+        // Declarative Lucid M3 bento grid layout (no drag-and-drop editor)
+        ControlCenterGrid {
+          visible: ccWindow.useGridLayout
           Layout.fillWidth: true
         }
       }

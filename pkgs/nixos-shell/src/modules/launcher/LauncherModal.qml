@@ -31,6 +31,9 @@ PanelWindow {
   property int clipboardThumbRevision: 0
   property bool clipboardEditing: false
   property string _editingItemId: ""
+  property string extendedBadge: ""
+  property string extendedKind: "none"
+  readonly property bool isExtendedActive: StyleConfig.lucidLauncherModes && ShellState.launcherMode === "apps" && extendedKind !== "none"
   readonly property int emojiColumns: 8
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
   readonly property bool isClipboardMode: ShellState.launcherMode === "clipboard"
@@ -93,6 +96,8 @@ PanelWindow {
   function rebuildResults() {
     const mode = ShellState.launcherMode
     let next = []
+    extendedKind = "none"
+    extendedBadge = ""
     if (mode === "power") {
       next = LauncherService.searchPowerActions(searchText)
     } else if (mode === "clipboard") {
@@ -100,7 +105,22 @@ PanelWindow {
     } else if (mode === "emoji") {
       next = LauncherService.searchEmojis(searchText)
     } else {
-      next = LauncherService.searchApps(searchText)
+      if (StyleConfig.lucidLauncherModes) {
+        const ext = LauncherService.searchExtended(searchText)
+        if (ext.kind !== "none") {
+          extendedKind = ext.kind
+          extendedBadge = ext.badge
+          if (ext.kind === "calc") {
+            next = ext.rows.concat(LauncherService.searchApps(searchText))
+          } else {
+            next = ext.rows
+          }
+        } else {
+          next = LauncherService.searchApps(searchText)
+        }
+      } else {
+        next = LauncherService.searchApps(searchText)
+      }
     }
     results = next
     if (results.length === 0) selectedIndex = 0
@@ -170,6 +190,16 @@ PanelWindow {
       ClipboardService.select(item)
     } else if (mode === "emoji") {
       LauncherService.selectEmoji(item)
+    } else if (item && item.kind) {
+      if (item.kind === "open-theme") {
+        searchInput.text = ">theme "
+        searchText = ">theme "
+        selectedIndex = 0
+        rebuildResults()
+        Qt.callLater(function() { searchInput.forceActiveFocus() })
+      } else {
+        LauncherService.executeExtended(item)
+      }
     } else {
       LauncherService.launchApp(item)
     }
@@ -315,6 +345,26 @@ PanelWindow {
             text: root.iconForMode(ShellState.launcherMode)
             color: Theme.primary
             iconSize: 20
+          }
+
+          Rectangle {
+            visible: root.isExtendedActive && root.extendedBadge !== ""
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: badgeText.implicitWidth + 12
+            implicitHeight: 22
+            radius: 11
+            color: Theme.primaryContainer
+
+            Text {
+              id: badgeText
+              anchors.centerIn: parent
+              text: root.extendedBadge
+              textFormat: Text.PlainText
+              color: Theme.fgPrimaryContainer
+              font.family: Style.monoFamily
+              font.pixelSize: 10
+              font.weight: Font.Bold
+            }
           }
 
           Item {

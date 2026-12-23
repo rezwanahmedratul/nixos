@@ -97,6 +97,33 @@ QtObject {
     return JSON.stringify(list)
   }
 
+  function _progressFor(notif) {
+    if (!notif) return -1
+    try {
+      if (notif.hints && notif.hints["value"] !== undefined) {
+        const n = Number(notif.hints["value"])
+        if (isFinite(n)) return Math.max(0, Math.min(100, Math.round(n)))
+      }
+    } catch (e) {}
+    return -1
+  }
+
+  function _hasReplyFor(notif) {
+    if (!notif) return false
+    try {
+      if (notif.hasInlineReply) return true
+    } catch (e) {}
+    if (notif.actions) {
+      for (let i = 0; i < notif.actions.length; i++) {
+        const a = notif.actions[i]
+        if (!a) continue
+        const id = String(a.identifier || "").toLowerCase()
+        if (id === "inline-reply" || id === "reply") return true
+      }
+    }
+    return false
+  }
+
   function handleNotification(notif) {
     if (!notif) return
     notif.tracked = true
@@ -135,7 +162,9 @@ QtObject {
       timeoutMs: _timeoutFor(urg, notif.expireTimeout),
       timestamp: now,
       timeLabel: _formatTime(now),
-      actionsJson: _actionsJsonFor(notif)
+      actionsJson: _actionsJsonFor(notif),
+      progress: _progressFor(notif),
+      hasReply: _hasReplyFor(notif)
     }
 
     if (!transient) {
@@ -171,7 +200,9 @@ QtObject {
       timeoutMs: 5500,
       timestamp: now,
       timeLabel: _formatTime(now),
-      actionsJson: "[]"
+      actionsJson: "[]",
+      progress: -1,
+      hasReply: false
     }
 
     historyModel.insert(0, entry)
@@ -246,6 +277,77 @@ QtObject {
         try { live.dismiss() } catch (e) {}
       }
     }
+  }
+
+  function invokeInlineReply(notifId, replyText) {
+    const msg = String(replyText || "").trim()
+    if (!msg) return false
+    const live = _liveRefs[notifId]
+    if (live && typeof live.sendInlineReply === "function") {
+      try {
+        live.sendInlineReply(msg)
+        dismissToast(notifId)
+        return true
+      } catch (e) {}
+    }
+    const actions = _actionsById[notifId]
+    if (actions) {
+      for (let i = 0; i < actions.length; i++) {
+        const a = actions[i]
+        if (!a) continue
+        const id = String(a.identifier || "").toLowerCase()
+        if (id === "inline-reply" || id === "reply") {
+          try { a.invoke() } catch (e) {}
+          dismissToast(notifId)
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  function dismissAppGroup(appName) {
+    const target = String(appName || "")
+    for (let i = historyModel.count - 1; i >= 0; i--) {
+      const row = historyModel.get(i)
+      if (row && String(row.appName || "System") === target) {
+        const id = row.notifId
+        historyModel.remove(i)
+        delete _actionsById[id]
+        dismissToast(id)
+      }
+    }
+  }
+
+  function groupHistory() {
+    const byApp = ({})
+    const order = []
+    for (let i = 0; i < historyModel.count; i++) {
+      const row = historyModel.get(i)
+      if (!row) continue
+      const app = String(row.appName || "System")
+      const copy = {
+        notifId: row.notifId,
+        appName: app,
+        summary: String(row.summary || ""),
+        body: String(row.body || ""),
+        urgency: row.urgency,
+        timeLabel: String(row.timeLabel || ""),
+        actionsJson: String(row.actionsJson || "[]"),
+        progress: row.progress !== undefined ? row.progress : -1,
+        hasReply: Boolean(row.hasReply)
+      }
+      if (!byApp[app]) {
+        byApp[app] = { appName: app, items: [], latestSummary: copy.summary, latestTime: copy.timeLabel }
+        order.push(app)
+      }
+      byApp[app].items.push(copy)
+    }
+    const groups = []
+    for (let j = 0; j < order.length; j++) {
+      groups.push(byApp[order[j]])
+    }
+    return groups
   }
 
   function clearHistory() {

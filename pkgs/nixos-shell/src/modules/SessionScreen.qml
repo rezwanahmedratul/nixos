@@ -69,9 +69,11 @@ PanelWindow {
     if (visible) {
       selectedIndex = 0
       enterAnim.restart()
+      if (StyleConfig.lucidOverviewAndSession) sessionJelly.kick(0.04)
       if (hyprlandAvailable) grabTimer.restart()
       Qt.callLater(function() { keyScope.forceActiveFocus() })
     } else {
+      sessionJelly.rest()
       grabTimer.stop()
       enterAnim.stop()
       focusGrab.active = false
@@ -167,9 +169,19 @@ PanelWindow {
       anchors.centerIn: parent
       implicitWidth: actionRow.implicitWidth + 32
       implicitHeight: actionRow.implicitHeight + 32
-      radius: 32
-      color: Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.92)
+      radius: StyleConfig.lucidOverviewAndSession ? Style.surfaceRadiusXl : 32
+      color: StyleConfig.lucidOverviewAndSession
+        ? Theme.glassSurface(Theme.surfaceContainerLowest, 0.92)
+        : Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.92)
+      border.width: StyleConfig.lucidOverviewAndSession && Style.glassEnabled ? 1 : 0
+      border.color: Theme.glassBorder
       transformOrigin: Item.Center
+      transform: Jelly {
+        id: sessionJelly
+        target: dockCard
+        anchorY: 0.5
+        frequency: 4.0
+      }
 
       Behavior on color {
         enabled: Theme.animateColors

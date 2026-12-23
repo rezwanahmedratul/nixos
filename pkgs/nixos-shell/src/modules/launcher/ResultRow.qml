@@ -82,7 +82,7 @@ Rectangle {
       Layout.preferredWidth: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 62 : 28
       Layout.preferredHeight: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 40 : 28
       radius: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? Style.roundingSm : 8
-      color: rowItem.isApps
+      color: (rowItem.isApps && !(rowItem.modelData && rowItem.modelData.kind))
         ? "transparent"
         : (rowItem.selected
           ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
@@ -125,7 +125,7 @@ Rectangle {
         fillMode: Image.PreserveAspectFit
         sourceSize.width: 48
         sourceSize.height: 48
-        visible: rowItem.isApps && String(rowItem.modelData.iconSource || "") !== ""
+        visible: rowItem.isApps && !(rowItem.modelData && rowItem.modelData.kind) && String(rowItem.modelData.iconSource || "") !== ""
         source: rowItem.isApps ? String(rowItem.modelData.iconSource || "") : ""
       }
 
@@ -139,9 +139,11 @@ Rectangle {
 
       MaterialSymbol {
         anchors.centerIn: parent
-        visible: !rowItem.isClipboard && (!rowItem.isApps || String(rowItem.modelData.iconSource || "") === "")
+        visible: !rowItem.isClipboard && (Boolean(rowItem.modelData && rowItem.modelData.kind) || !rowItem.isApps || String(rowItem.modelData.iconSource || "") === "")
         text: {
-          if (rowItem.launcherMode === "power") return String(rowItem.modelData.icon || "power_settings_new")
+          if (rowItem.launcherMode === "power" || (rowItem.modelData && rowItem.modelData.kind)) {
+            return String(rowItem.modelData.icon || "bolt")
+          }
           return "apps"
         }
         color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.primary

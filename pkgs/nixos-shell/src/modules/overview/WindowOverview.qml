@@ -117,9 +117,11 @@ PanelWindow {
   onVisibleChanged: {
     if (visible) {
       OverviewService.refreshAll()
+      if (StyleConfig.lucidOverviewAndSession) overviewJelly.kick(0.03)
       if (hyprlandAvailable) grabTimer.restart()
       Qt.callLater(function() { keyStage.forceActiveFocus() })
     } else {
+      overviewJelly.rest()
       grabTimer.stop()
       focusGrab.active = false
       draggingFromWorkspace = -1
@@ -202,9 +204,18 @@ PanelWindow {
       anchors.centerIn: parent
       implicitWidth: workspaceGrid.implicitWidth + root.overviewPadding * 2
       implicitHeight: workspaceGrid.implicitHeight + root.overviewPadding * 2
-      radius: Style.cardRadius + 4
-      fillColor: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.94)
-      strokeColor: Theme.outlineVariant
+      radius: StyleConfig.lucidOverviewAndSession ? Style.surfaceRadiusXl : (Style.cardRadius + 4)
+      fillColor: StyleConfig.lucidOverviewAndSession
+        ? Theme.glassSurface(Theme.surfaceContainer, 0.94)
+        : Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.94)
+      strokeWidth: StyleConfig.lucidOverviewAndSession && Style.glassEnabled ? 1 : 0
+      strokeColor: StyleConfig.lucidOverviewAndSession ? Theme.glassBorder : Theme.outlineVariant
+      transform: Jelly {
+        id: overviewJelly
+        target: overviewCard
+        anchorY: 0.5
+        frequency: 3.6
+      }
 
       MouseArea {
         anchors.fill: parent
