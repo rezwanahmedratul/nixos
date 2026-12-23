@@ -1,3 +1,9 @@
+-- Workspace rules (special workspace inset replacing deprecated dwindle.special_scale_factor)
+hl.workspace_rule({
+  workspace = "s[true]",
+  gaps_out = 75,
+})
+
 -- Window rules (opaque 1.0 default; translucent terminals only)
 hl.window_rule({
   name = "suppress-maximize",

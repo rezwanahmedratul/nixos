@@ -66,7 +66,6 @@ hl.config({
     preserve_split = true,
     smart_resizing = true,
     use_active_for_splits = true,
-    special_scale_factor = 0.85,
   },
 
   decoration = {
@@ -107,9 +106,12 @@ hl.config({
     allow_session_lock_restore = true,
     enable_anr_dialog = true,
     anr_missed_pings = 15,
-    layers_hog_keyboard_focus = true,
     initial_workspace_tracking = 0,
     vrr = cfg.isVm and 0 or 2,
+  },
+
+  layers = {
+    layers_hog_keyboard_focus = true,
   },
 
   ecosystem = {
