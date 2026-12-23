@@ -11,7 +11,6 @@
   fireflyHm = physicalCfg.home-manager.users.${physicalCfg.nixos.user};
   fireflyEnv = fireflyHm.desktop.shellEnv;
   defaultVars = import ../../hosts/default/variables.nix;
-  defaultTopbar = import ../../hosts/default/topbar.nix;
 
   # Custom desktopShell configuration exercising every kept nested option.
   customCfg =
@@ -75,7 +74,7 @@
   googleFontNames = pkgNamesOf physicalCfg.fonts.packages;
   interFontNames = pkgNamesOf customCfg.fonts.packages;
 
-  # Verify bar (topbar.nix) boundary remains intact alongside desktopShell.bar.
+  # Verify bar boundary remains intact alongside desktopShell.
   topbarOwnedKeys = [
     "NIXOS_BAR_HEIGHT"
     "NIXOS_BAR_CLOCK_24H"
@@ -102,7 +101,7 @@ in {
   assert lib.assertMsg (!(vmEnv ? NIXOS_BAR_WORKSPACE_STYLE)) "NIXOS_BAR_WORKSPACE_STYLE must not be exported";
   assert lib.assertMsg (!(vmEnv ? NIXOS_BAR_SHOW_CONTROL_CENTER)) "NIXOS_BAR_SHOW_CONTROL_CENTER must not be exported";
   assert lib.assertMsg (defaultVars ? desktopShell && !(defaultVars ? shellStyle) && !(defaultVars ? lucid)) "hosts/default/variables.nix must use desktopShell only";
-  assert lib.assertMsg (defaultTopbar.show.weather or false) "hosts/default/topbar.nix must enable show.weather";
+  assert lib.assertMsg (defaultVars.bar.show.weather or false) "hosts/default/variables.nix must enable bar.show.weather";
   assert lib.assertMsg (fireflyEnv.NIXOS_BAR_SHOW_WEATHER == "1") "firefly NIXOS_BAR_SHOW_WEATHER must be 1";
   assert lib.assertMsg (vmEnv.NIXOS_BAR_SHOW_WEATHER == "1") "vm NIXOS_BAR_SHOW_WEATHER must be 1";
   assert lib.assertMsg (vmEnv.NIXOS_SHELL_FONT == "Google Sans Flex") "default NIXOS_SHELL_FONT mismatch";
@@ -135,7 +134,7 @@ in {
   assert lib.assertMsg (customEnv.NIXOS_SHELL_NOTIFICATIONS_INLINE_REPLY == "0") "custom notifications inlineReply mismatch";
   assert lib.assertMsg (hasPkgPrefixIn "google-sans-flex" googleFontNames) "Google Sans Flex desktopShell.font must install google-sans-flex";
   assert lib.assertMsg (!(hasPkgPrefixIn "google-sans-flex" interFontNames)) "Inter desktopShell.font must not install google-sans-flex";
-  assert lib.assertMsg (lib.all (k: customEnv ? ${k}) topbarOwnedKeys) "topbar.nix env keys must remain exported";
+  assert lib.assertMsg (lib.all (k: customEnv ? ${k}) topbarOwnedKeys) "bar env keys must remain exported";
     pkgs.runCommand "eval-shell-style" {} ''
       printf '%s\n' ${lib.escapeShellArg customDrv} > $out
     '';

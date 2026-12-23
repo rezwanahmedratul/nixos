@@ -1,6 +1,5 @@
 {...}: let
   vars = import ./variables.nix;
-  topbar = import ./topbar.nix;
 in {
   imports = [
     ../../profiles/intel
@@ -26,7 +25,7 @@ in {
     terminal.default = vars.defaultTerminal;
     security.fingerprint.enable = vars.fingerprintEnable;
     idle.enable = vars.idleEnable;
-    bar = topbar;
+    bar = vars.bar;
     desktopShell = vars.desktopShell;
 
     login = {

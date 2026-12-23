@@ -132,7 +132,7 @@ ColumnLayout {
 
     Text {
       Layout.fillWidth: true
-      text: "Defaults are declared in hosts/<host>/topbar.nix."
+      text: "Defaults are declared in hosts/<host>/variables.nix."
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily

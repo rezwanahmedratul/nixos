@@ -3,7 +3,6 @@
 # run ./install-nixos.sh to generate a real Host with hardware.nix.
 {...}: let
   vars = import ./variables.nix;
-  topbar = import ./topbar.nix;
 in {
   imports = [
     # Pick one Profile:
@@ -31,7 +30,7 @@ in {
     terminal.default = vars.defaultTerminal;
     security.fingerprint.enable = vars.fingerprintEnable;
     idle.enable = vars.idleEnable;
-    bar = topbar;
+    bar = vars.bar;
     desktopShell = vars.desktopShell;
 
     # Required when using nvidia-laptop or amd-nvidia-hybrid Profiles (PCI:B:D:F decimal):

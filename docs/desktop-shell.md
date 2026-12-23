@@ -4,7 +4,7 @@
 
 ## Configuration Split
 
-- **`hosts/<host>/topbar.nix`** owns all top bar config: mutable-default `height`, `clock24h`, and `show.*` (with `show.weather = true`), plus hard-gated `topMargin`, `sideMargin`, `spacing`, `contentScale`, `popupGap`, `joinedGroups`, and `styles.{clock,tray,notifications}`.
+- **`hosts/<host>/variables.nix` (`bar`)** owns all top bar config: mutable-default `height`, `clock24h`, and `show.*` (with `show.weather = true`), plus hard-gated `topMargin`, `sideMargin`, `spacing`, `contentScale`, `popupGap`, `joinedGroups`, and `styles.{clock,tray,notifications}`.
 - **`hosts/<host>/variables.nix`** owns the read-only `desktopShell` block (`font`, `controlCenter`, `launcher`, `notifications`):
 
 ```nix
