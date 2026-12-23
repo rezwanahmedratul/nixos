@@ -8,7 +8,7 @@
   clock24h = false;
   topMargin = 0;
   sideMargin = 4;
-  spacing = 3;
+  spacing = 1;
   contentScale = 1.0; # 0.75 – 1.5
   popupGap = 8;
 

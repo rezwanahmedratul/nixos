@@ -38,7 +38,7 @@
         sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
         bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
         tiles = "round"; # "round" | "shapes" | "icons" | "square"
-        gauges = "tiles"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
+        gauges = "graph"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
       };
     };
 
