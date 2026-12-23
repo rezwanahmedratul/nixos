@@ -8,7 +8,7 @@ QtObject {
   // Single source of truth for mutually-exclusive transient popups.
   // Valid values: "", "controlCenter", "notifications", "launcher", "overview",
   // "wallpaper", "keybinds", "session", "media", "weather",
-  // "wifi", "bluetooth", "audio", "power", "clock", "todo".
+  // "wifi", "bluetooth", "brightness", "audio", "power", "clock", "todo".
   property string activePopup: ""
   property real popupAnchorX: -1
 
@@ -23,6 +23,7 @@ QtObject {
   readonly property bool weatherOpen: activePopup === "weather"
   readonly property bool wifiMenuOpen: activePopup === "wifi"
   readonly property bool bluetoothMenuOpen: activePopup === "bluetooth"
+  readonly property bool brightnessMenuOpen: activePopup === "brightness"
   readonly property bool audioMenuOpen: activePopup === "audio"
   readonly property bool powerMenuOpen: activePopup === "power"
   readonly property bool clockMenuOpen: activePopup === "clock"

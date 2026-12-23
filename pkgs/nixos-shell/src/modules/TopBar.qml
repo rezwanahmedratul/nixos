@@ -54,6 +54,7 @@ PanelWindow {
   readonly property string notifStyle: StyleConfig.barStyleNotifications
 
   readonly property bool weatherItemVisible: SettingsService.barShowWeather && WeatherService.hasData
+  readonly property bool brightnessItemVisible: SettingsService.barShowBrightness && BrightnessService.available
 
   readonly property int activeTrayCount: {
     let count = 0
@@ -89,6 +90,7 @@ PanelWindow {
     if (SettingsService.barShowTodo) out.push("todo")
     if (SettingsService.barShowWifi) out.push("wifi")
     if (SettingsService.barShowBluetooth) out.push("bluetooth")
+    if (barWindow.brightnessItemVisible) out.push("brightness")
     if (SettingsService.barShowAudio) out.push("audio")
     if (SettingsService.barShowBattery) out.push("battery")
     return out
@@ -641,7 +643,7 @@ PanelWindow {
         }
       }
 
-      // Status Group: wifi, bluetooth, audio, battery
+      // Status Group: wifi, bluetooth, brightness, audio, battery
       // Left-click opens dedicated Flyout Menu anchored to item; right-click opens Control Center
       BarItemShell {
         id: wifiShell
@@ -679,6 +681,30 @@ PanelWindow {
           onClicked: function(button) {
             if (button === Qt.RightButton) ShellState.toggleControlCenter()
             else ShellState.toggleAnchoredPopup("bluetooth", barWindow.anchorXOf(btShell))
+          }
+        }
+      }
+
+      BarItemShell {
+        id: brightnessShell
+        activeItem: barWindow.brightnessItemVisible
+        joinLeft: barWindow.rightJoin("brightness").left
+        joinRight: barWindow.rightJoin("brightness").right
+        padLeft: 2
+        padRight: 2
+
+        BarIconBtn {
+          fgColor: barWindow.rightFg
+          iconText: BrightnessService.iconGlyph()
+          iconPixelSize: 17
+          active: ShellState.brightnessMenuOpen
+          onClicked: function(button) {
+            if (button === Qt.RightButton) ShellState.toggleControlCenter()
+            else ShellState.toggleAnchoredPopup("brightness", barWindow.anchorXOf(brightnessShell))
+          }
+          onScrolled: function(deltaY) {
+            if (deltaY > 0) BrightnessService.adjust(5, true)
+            else if (deltaY < 0) BrightnessService.adjust(-5, true)
           }
         }
       }

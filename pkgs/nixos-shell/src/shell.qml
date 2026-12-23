@@ -140,6 +140,18 @@ ShellRoot {
       required property var modelData
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
+        if (active) setSource("modules/menus/BrightnessMenu.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
         if (active) setSource("modules/menus/AudioMenu.qml", { screen: modelData })
       }
     }

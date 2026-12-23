@@ -34,6 +34,11 @@ in {
   };
 
   config = lib.mkMerge [
+    {
+      # Installs the privileged gsr-kms-server wrapper required for Wayland KMS capture.
+      programs.gpu-screen-recorder.enable = true;
+    }
+
     (lib.mkIf cfg.nfs.enable {
       services = {
         rpcbind.enable = true;

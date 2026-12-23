@@ -137,7 +137,7 @@ in {
       spacing = bar.spacing or 3;
       contentScale = bar.contentScale or 1.0;
       popupGap = bar.popupGap or 8;
-      joinedGroups = bar.joinedGroups or [["wifi" "bluetooth" "audio" "battery"]];
+      joinedGroups = bar.joinedGroups or [["wifi" "bluetooth" "brightness" "audio" "battery"]];
       styles = {
         clock = barStyles.clock or "inline";
         tray = barStyles.tray or "icons";
@@ -154,6 +154,7 @@ in {
         todo = barShow.todo or false;
         wifi = barShow.wifi or true;
         bluetooth = barShow.bluetooth or true;
+        brightness = barShow.brightness or true;
         audio = barShow.audio or true;
         battery = barShow.battery or true;
       };
@@ -217,6 +218,7 @@ in {
     NIXOS_BAR_SHOW_TODO = boolFlag barShowCfg.todo;
     NIXOS_BAR_SHOW_WIFI = boolFlag barShowCfg.wifi;
     NIXOS_BAR_SHOW_BLUETOOTH = boolFlag barShowCfg.bluetooth;
+    NIXOS_BAR_SHOW_BRIGHTNESS = boolFlag barShowCfg.brightness;
     NIXOS_BAR_SHOW_AUDIO = boolFlag barShowCfg.audio;
     NIXOS_BAR_SHOW_BATTERY = boolFlag barShowCfg.battery;
     NIXOS_SHELL_FONT = dsCfg.font;

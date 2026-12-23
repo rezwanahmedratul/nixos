@@ -37,8 +37,8 @@
       styles = {
         sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
         bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
-        tiles = "round"; # "round" | "shapes" | "icons" | "square"
-        gauges = "graph"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
+        tiles = "shapes"; # "round" | "shapes" | "icons" | "square"
+        gauges = "rings"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
       };
     };
 

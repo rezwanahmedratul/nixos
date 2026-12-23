@@ -17,11 +17,11 @@ The unified Quickshell QML layer providing the bar, Control Center, Flyout Menus
 _Avoid_: Bar, status bar, widget suite, panel
 
 **Status Group**:
-A tightly spaced cluster of connectivity, audio, and battery items on the top bar with no surrounding container, where primary click opens an item's **Flyout Menu** and secondary click opens the Control Center.
+A tightly spaced cluster of connectivity, display brightness, audio, and battery items on the top bar with no surrounding container, where primary click opens an item's **Flyout Menu** and secondary click opens the Control Center.
 _Avoid_: Status pill, tray box, indicator capsule, gear button
 
 **Flyout Menu**:
-A single-purpose popup surface anchored beneath its triggering top-bar item (such as Wi-Fi, Bluetooth, Audio, Battery/Power, Weather, Clock, Notifications, or Todo), distinct from the combined Control Center hub.
+A single-purpose popup surface anchored beneath its triggering top-bar item (such as Wi-Fi, Bluetooth, Brightness, Audio, Battery/Power, Weather, Clock, Notifications, or Todo), distinct from the combined Control Center hub.
 _Avoid_: Dropdown, widget popup, mini-drawer
 
 **Theme Engine**:

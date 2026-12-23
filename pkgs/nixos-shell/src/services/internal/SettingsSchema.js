@@ -27,6 +27,7 @@ var KEYS = [
   { key: "barShowTodo", type: "bool", fallback: false, env: "NIXOS_BAR_SHOW_TODO" },
   { key: "barShowWifi", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_WIFI" },
   { key: "barShowBluetooth", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_BLUETOOTH" },
+  { key: "barShowBrightness", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_BRIGHTNESS" },
   { key: "barShowAudio", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_AUDIO" },
   { key: "barShowBattery", type: "bool", fallback: true, env: "NIXOS_BAR_SHOW_BATTERY" },
   { key: "gapsIn", type: "int", min: 0, max: 32, fallback: 4 },

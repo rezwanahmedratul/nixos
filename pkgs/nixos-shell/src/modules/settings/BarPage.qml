@@ -106,6 +106,13 @@ ColumnLayout {
     }
 
     SettingToggleRow {
+      title: "Brightness"
+      subtitle: "Display backlight icon and flyout (hidden when unavailable)"
+      checked: SettingsService.barShowBrightness
+      onToggled: function(on) { SettingsService.setValue("barShowBrightness", on) }
+    }
+
+    SettingToggleRow {
       title: "Audio"
       subtitle: "Speaker icon and volume mixer flyout"
       checked: SettingsService.barShowAudio

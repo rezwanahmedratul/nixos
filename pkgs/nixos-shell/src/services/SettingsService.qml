@@ -43,6 +43,7 @@ QtObject {
   property bool barShowTodo: _def("barShowTodo")
   property bool barShowWifi: _def("barShowWifi")
   property bool barShowBluetooth: _def("barShowBluetooth")
+  property bool barShowBrightness: _def("barShowBrightness")
   property bool barShowAudio: _def("barShowAudio")
   property bool barShowBattery: _def("barShowBattery")
   property int gapsIn: _def("gapsIn")

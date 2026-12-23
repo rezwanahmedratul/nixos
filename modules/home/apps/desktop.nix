@@ -13,7 +13,6 @@ in {
       file-roller
       freerdp
       gnome-calculator
-      gpu-screen-recorder
       grim
       hyprpicker
       kdePackages.kdeconnect-kde

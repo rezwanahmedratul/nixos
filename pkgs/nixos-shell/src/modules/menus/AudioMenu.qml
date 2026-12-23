@@ -47,6 +47,46 @@ FlyoutMenu {
         onMoved: function(val) { AudioService.setVolume(val / 100.0) }
       }
 
+      RowLayout {
+        width: parent.width
+        spacing: 6
+
+        Repeater {
+          model: [10, 15, 25, 50, 75]
+
+          delegate: Rectangle {
+            id: presetChip
+            required property int modelData
+            readonly property bool isActive: AudioService.hasAudio && !AudioService.muted && AudioService.volumePercent === modelData
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: 30
+            radius: 15
+            color: isActive
+              ? Theme.primaryContainer
+              : (presetMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
+
+            Text {
+              anchors.centerIn: parent
+              text: presetChip.modelData + "%"
+              textFormat: Text.PlainText
+              color: presetChip.isActive ? Theme.fgPrimaryContainer : Theme.fgSurface
+              font.family: Style.monoFamily
+              font.pixelSize: 11
+              font.weight: presetChip.isActive ? Font.Bold : Font.Medium
+            }
+
+            MouseArea {
+              id: presetMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: AudioService.setVolume(presetChip.modelData / 100.0)
+            }
+          }
+        }
+      }
+
       ExpressiveSlider {
         visible: AudioService.hasMic
         width: parent.width

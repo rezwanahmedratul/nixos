@@ -8,13 +8,13 @@
   clock24h = false;
   topMargin = 0;
   sideMargin = 4;
-  spacing = 1;
+  spacing = 2;
   contentScale = 1.0; # 0.75 – 1.5
   popupGap = 8;
 
   # ── Grouping & Styles (read-only at runtime) ────────────────────────────────
   joinedGroups = [
-    ["wifi" "bluetooth" "audio" "battery"]
+    ["wifi" "bluetooth" "brightness" "audio" "battery"]
   ];
 
   styles = {
@@ -42,6 +42,7 @@
     # Right (Status Group: left-click flyout, right-click Control Center)
     wifi = true;
     bluetooth = true;
+    brightness = true; # hidden when BrightnessService has no backlight device
     audio = true;
     battery = true;
   };

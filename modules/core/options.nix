@@ -341,7 +341,7 @@
       joinedGroups = lib.mkOption {
         type = lib.types.listOf (lib.types.listOf lib.types.str);
         default = [
-          ["wifi" "bluetooth" "audio" "battery"]
+          ["wifi" "bluetooth" "brightness" "audio" "battery"]
         ];
         description = "Groups of top bar item names tightly spaced together as a Status Group.";
       };
@@ -435,6 +435,12 @@
           type = lib.types.bool;
           default = true;
           description = "Show the Bluetooth flyout icon on the top bar.";
+        };
+
+        brightness = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the display brightness flyout icon on the top bar when a backlight is available.";
         };
 
         audio = lib.mkOption {

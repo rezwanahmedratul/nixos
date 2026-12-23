@@ -4,7 +4,6 @@
     runtimeInputs = [
       pkgs.coreutils
       pkgs.gnugrep
-      pkgs.gpu-screen-recorder
       pkgs.jq
       pkgs.libnotify
       pkgs.procps

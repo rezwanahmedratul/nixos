@@ -51,7 +51,7 @@ QtObject {
   }
 
   function _parseJoinedGroups() {
-    const defaultGroups = [["wifi", "bluetooth", "audio", "battery"]]
+    const defaultGroups = [["wifi", "bluetooth", "brightness", "audio", "battery"]]
     const raw = _envJsonArray("NIXOS_SHELL_BAR_JOINED_GROUPS", null)
     if (raw === null) return defaultGroups
     const out = []
