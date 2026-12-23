@@ -115,6 +115,34 @@
     assert old_init in text, "SddmShim.qml: Component.onCompleted not found"
     text = text.replace(old_init, new_init, 1)
 
+    # 4. Write/remove $XDG_RUNTIME_DIR/nixos-qylock-secure when WlSessionLock.secure changes
+    # so lock-before-sleep waits for confirmed lock instead of a fixed sleep.
+    lock_shell_path = Path("../lock_shell.qml")
+    lock_text = lock_shell_path.read_text(encoding="utf-8")
+    old_lock = "                id: lock\n                locked: shellRoot.sessionLocked"
+    new_lock = (
+        "                id: lock\n"
+        "                locked: shellRoot.sessionLocked\n"
+        "                onSecureChanged: {\n"
+        '                    var rt = Quickshell.env("XDG_RUNTIME_DIR");\n'
+        "                    if (!rt) return;\n"
+        '                    var path = rt + "/nixos-qylock-secure";\n'
+        "                    if (secure) {\n"
+        '                        Quickshell.execDetached(["touch", path]);\n'
+        "                    } else {\n"
+        '                        Quickshell.execDetached(["rm", "-f", path]);\n'
+        "                    }\n"
+        "                }\n"
+        "                Component.onDestruction: {\n"
+        '                    var rt = Quickshell.env("XDG_RUNTIME_DIR");\n'
+        "                    if (rt) {\n"
+        '                        Quickshell.execDetached(["rm", "-f", rt + "/nixos-qylock-secure"]);\n'
+        "                    }\n"
+        "                }"
+    )
+    assert old_lock in lock_text, "lock_shell.qml: WlSessionLock block not found"
+    lock_shell_path.write_text(lock_text.replace(old_lock, new_lock, 1), encoding="utf-8")
+
     shim_path.write_text(text, encoding="utf-8")
   '';
 
@@ -126,7 +154,7 @@
       installPhase =
         (old.installPhase or "")
         + ''
-          chmod +w "$out/share/qylock/shim/SddmShim.qml"
+          chmod +w "$out/share/qylock/shim/SddmShim.qml" "$out/share/qylock/lock_shell.qml"
           pushd "$out/share/qylock/shim" >/dev/null
           ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled}
           popd >/dev/null

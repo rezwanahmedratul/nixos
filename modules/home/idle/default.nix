@@ -15,13 +15,25 @@
       pkgs.systemd
     ];
     text = ''
+      ready_file="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nixos-qylock-secure"
       while read -r line; do
         case "$line" in
           *"boolean true"*)
             if ! pgrep -f 'qylock/lock_shell\.qml' >/dev/null 2>&1; then
+              rm -f "$ready_file"
               systemd-run --user --quiet --collect --unit=nixos-qylock-lock qylock-lock >/dev/null 2>&1 || true
-              sleep 1
             fi
+            # Wait up to 10s (inside InhibitDelayMaxSec = 15) for WlSessionLock.secure.
+            i=0
+            while [ ! -e "$ready_file" ] && [ "$i" -lt 100 ]; do
+              if [ "$i" -ge 5 ] \
+                && ! pgrep -f 'qylock/lock_shell\.qml' >/dev/null 2>&1 \
+                && ! systemctl --user is-active --quiet nixos-qylock-lock.service; then
+                break
+              fi
+              sleep 0.1
+              i=$((i + 1))
+            done
             break
             ;;
         esac
