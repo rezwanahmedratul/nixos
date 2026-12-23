@@ -76,8 +76,8 @@ FlyoutMenu {
       spacing: 10
 
       Rectangle {
-        width: 30
-        height: 30
+        Layout.preferredWidth: 30
+        Layout.preferredHeight: 30
         radius: 15
         color: btRow.isConnected ? Theme.primary : Theme.lucidTileBg
 

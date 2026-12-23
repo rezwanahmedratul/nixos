@@ -485,7 +485,7 @@ Item {
 
     // Bottom Lucid action pills: Expand all / Clear all
     Item {
-      visible: sectionRoot.useGrouped && NotificationService.historyCount > 0
+      visible: NotificationService.historyCount > 0
       width: notifCol.width
       height: 38
 

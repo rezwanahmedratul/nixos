@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import "../../services"
+import "../../components"
 
 Item {
   id: shell

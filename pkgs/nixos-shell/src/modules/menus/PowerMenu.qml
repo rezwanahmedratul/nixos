@@ -91,7 +91,7 @@ FlyoutMenu {
         Rectangle {
           visible: BatteryService.timeRemainingLabel !== ""
           Layout.fillWidth: true
-          height: 26
+          Layout.preferredHeight: 26
           radius: 13
           color: Theme.lucidTileBg
 
@@ -109,7 +109,7 @@ FlyoutMenu {
         Rectangle {
           visible: BatteryService.energyRateLabel !== ""
           Layout.fillWidth: true
-          height: 26
+          Layout.preferredHeight: 26
           radius: 13
           color: Theme.lucidTileBg
 
@@ -127,7 +127,7 @@ FlyoutMenu {
         Rectangle {
           visible: BatteryService.healthPercent >= 0
           Layout.fillWidth: true
-          height: 26
+          Layout.preferredHeight: 26
           radius: 13
           color: Theme.lucidTileBg
 
