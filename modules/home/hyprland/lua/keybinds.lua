@@ -44,6 +44,7 @@ exec_bind(mod .. " + CTRL + W", shell_ipc("wallhaven", "toggle"), "Wallhaven Bro
 exec_bind(mod .. " + ALT + W", shell_ipc("wallpaper", "next"), "Next Wallpaper")
 exec_bind(mod .. " + CTRL + L", "qylock-lock", "Lockscreen")
 exec_bind(mod .. " + CTRL + I", shell_ipc("idle", "toggleStayAwake"), "Stay Awake Toggle")
+exec_bind(mod .. " + CTRL + G", shell_ipc("lidGuard", "toggle"), "Lid Guard Toggle")
 -- SUPER + K is Vi focus up; bind cheatsheet to SUPER + CTRL + K to avoid collision.
 exec_bind(mod .. " + CTRL + K", shell_ipc("keybinds", "toggle"), "Keybindings Cheatsheet")
 

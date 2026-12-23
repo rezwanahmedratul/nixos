@@ -39,7 +39,15 @@ QtObject {
   property bool dndEnabled: false
   property string launcherMode: "apps" // "apps" | "power" | "clipboard" | "emoji"
   property bool stayAwake: false
+  property bool lidGuardActive: false
+  property bool lidGuardBusy: false
   property bool oskOpen: false
+
+  readonly property string _lidGuardUnit: "nixos-lid-guard.service"
+  property bool _lidGuardPendingTarget: false
+  property bool _lidGuardHasTarget: false
+  property bool _lidGuardNotifyPending: false
+  property bool _lidGuardRecheckQueued: false
 
   property bool _pendingHypridleSync: false
   property bool _pendingHypridleAwake: false
@@ -150,6 +158,107 @@ QtObject {
     }
   }
 
+  function _notifyLidGuard(title, body, urgency) {
+    if (_lidGuardNotifyProc.running) return
+    _lidGuardNotifyProc.command = [
+      "notify-send",
+      "-a", "Lid Guard",
+      "-u", urgency || "normal",
+      "-i", "shield-lock",
+      title,
+      body
+    ]
+    _lidGuardNotifyProc.running = true
+  }
+
+  function refreshLidGuard() {
+    if (lidGuardBusy || _lidGuardCheckProc.running) return
+    _lidGuardCheckProc.command = ["systemctl", "--user", "is-active", "--quiet", root._lidGuardUnit]
+    _lidGuardCheckProc.running = true
+  }
+
+  function setLidGuard(enabled) {
+    const next = !!enabled
+    if (lidGuardBusy) return lidGuardActive
+    lidGuardBusy = true
+    _lidGuardHasTarget = true
+    _lidGuardPendingTarget = next
+    _lidGuardNotifyPending = true
+
+    if (next) {
+      const cmd = "systemctl --user reset-failed " + root._lidGuardUnit + " >/dev/null 2>&1 || true; "
+        + "systemd-run --user --quiet --collect --unit=" + root._lidGuardUnit
+        + " --description='Desktop Shell Lid Guard'"
+        + " systemd-inhibit --what=handle-lid-switch"
+        + " --who='Desktop Shell Lid Guard'"
+        + " --why='Keep background jobs running while the laptop lid is closed'"
+        + " --mode=block sleep infinity"
+      _lidGuardActionProc.command = ["sh", "-c", cmd]
+    } else {
+      _lidGuardActionProc.command = ["systemctl", "--user", "stop", root._lidGuardUnit]
+    }
+    _lidGuardActionProc.running = true
+    return next
+  }
+
+  function toggleLidGuard() {
+    return setLidGuard(!lidGuardActive)
+  }
+
+  readonly property Timer _lidGuardPollTimer: Timer {
+    interval: 5000
+    repeat: true
+    running: true
+    onTriggered: root.refreshLidGuard()
+  }
+
+  readonly property Process _lidGuardCheckProc: Process {
+    onExited: function(exitCode) {
+      if (root._lidGuardRecheckQueued) {
+        root._lidGuardRecheckQueued = false
+        _lidGuardCheckProc.command = ["systemctl", "--user", "is-active", "--quiet", root._lidGuardUnit]
+        _lidGuardCheckProc.running = true
+        return
+      }
+      const active = exitCode === 0
+      root.lidGuardActive = active
+      if (root._lidGuardNotifyPending && root._lidGuardHasTarget) {
+        const expected = root._lidGuardPendingTarget
+        root._lidGuardNotifyPending = false
+        root._lidGuardHasTarget = false
+        root.lidGuardBusy = false
+        if (active !== expected) {
+          root._notifyLidGuard("Lid Guard", "Failed to verify lid-close inhibitor state.", "critical")
+        } else if (active) {
+          root._notifyLidGuard("Lid Guard Enabled", "Laptop will stay awake when the lid is closed.", "normal")
+        } else {
+          root._notifyLidGuard("Lid Guard Disabled", "Normal lid-close suspend behavior restored.", "normal")
+        }
+      }
+    }
+  }
+
+  readonly property Process _lidGuardActionProc: Process {
+    onExited: function(exitCode) {
+      if (exitCode !== 0) {
+        root._lidGuardNotifyPending = false
+        root._lidGuardHasTarget = false
+        root.lidGuardBusy = false
+        root._notifyLidGuard("Lid Guard", "Failed to update lid-close inhibitor.", "critical")
+      }
+      if (_lidGuardCheckProc.running) {
+        root._lidGuardRecheckQueued = true
+      } else {
+        _lidGuardCheckProc.command = ["systemctl", "--user", "is-active", "--quiet", root._lidGuardUnit]
+        _lidGuardCheckProc.running = true
+      }
+    }
+  }
+
+  readonly property Process _lidGuardNotifyProc: Process {}
+
+  Component.onCompleted: root.refreshLidGuard()
+
   readonly property IpcHandler _controlCenterIpc: IpcHandler {
     target: "controlCenter"
     function toggle(): bool { return root.togglePopup("controlCenter") }
@@ -193,6 +302,17 @@ QtObject {
     function toggleStayAwake(): bool { return root.toggleStayAwake() }
     function setStayAwake(enabled: bool): bool { return root.setStayAwake(enabled) }
     function status(): string { return JSON.stringify({ stayAwake: root.stayAwake }) }
+  }
+
+  readonly property IpcHandler _lidGuardIpc: IpcHandler {
+    target: "lidGuard"
+    function toggle(): bool { return root.toggleLidGuard() }
+    function enable(): bool { return root.setLidGuard(true) }
+    function disable(): bool { return root.setLidGuard(false) }
+    function refresh(): string { root.refreshLidGuard(); return "ok" }
+    function status(): string {
+      return JSON.stringify({ active: root.lidGuardActive, busy: root.lidGuardBusy })
+    }
   }
 
   readonly property IpcHandler _keybindsIpc: IpcHandler {

@@ -37,6 +37,12 @@ Column {
       active: ShellState.stayAwake
     },
     {
+      key: "lidGuard",
+      label: "Lid Guard",
+      icon: ShellState.lidGuardActive ? "shield_lock" : "shield",
+      active: ShellState.lidGuardActive
+    },
+    {
       key: "mic",
       label: "Mic",
       icon: AudioService.micMuted ? "mic_off" : "mic",
@@ -85,6 +91,8 @@ Column {
       ShellState.dndEnabled = !ShellState.dndEnabled
     } else if (key === "awake") {
       ShellState.toggleStayAwake()
+    } else if (key === "lidGuard") {
+      ShellState.toggleLidGuard()
     } else if (key === "mic") {
       AudioService.toggleMicMute()
     } else if (key === "clipboard") {

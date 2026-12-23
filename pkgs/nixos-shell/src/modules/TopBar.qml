@@ -71,6 +71,7 @@ PanelWindow {
     || SystemStatsService.capsLock
     || SystemStatsService.showKbLayout
     || ShellState.stayAwake
+    || ShellState.lidGuardActive
     || (!SettingsService.barShowNotifications && ShellState.dndEnabled)
   )
   readonly property bool trayItemVisible: SettingsService.barShowTray && barWindow.activeTrayCount > 0
@@ -515,6 +516,14 @@ PanelWindow {
             iconText: "coffee"
             iconColor: Theme.primary
             onClicked: ShellState.toggleStayAwake()
+          }
+
+          BarIconBtn {
+            visible: SettingsService.barShowIndicators && ShellState.lidGuardActive
+            fgColor: barWindow.rightFg
+            iconText: "shield_lock"
+            iconColor: Theme.primary
+            onClicked: ShellState.toggleLidGuard()
           }
 
           BarIconBtn {

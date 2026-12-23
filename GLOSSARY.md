@@ -47,3 +47,11 @@ _Avoid_: Login screen, greeter, login menu
 **Boot Console**:
 The Linux virtual console displaying kernel, systemd, shutdown, and TTY text before and around the **Login Screen**, styled via the 16-color console palette rather than a graphical splash.
 _Avoid_: Splash screen, Plymouth, bootloader menu
+
+**Stay Awake**:
+The session mode in the **Desktop Shell** that suppresses automatic idle dimming, locking, display blanking, and idle suspend while keeping lid-close policy unchanged.
+_Avoid_: Caffeine, Lid Guard, inhibit mode
+
+**Lid Guard**:
+The session mode in the **Desktop Shell** that prevents closing the laptop lid from suspending the machine while idle timeouts and explicit suspend continue to work normally.
+_Avoid_: Stay Awake, caffeine, clamshell mode, logind override
