@@ -1,6 +1,7 @@
 module modules.menus
 
 FlyoutMenu 1.0 FlyoutMenu.qml
+FlyoutHeader 1.0 FlyoutHeader.qml
 WifiMenu 1.0 WifiMenu.qml
 BluetoothMenu 1.0 BluetoothMenu.qml
 AudioMenu 1.0 AudioMenu.qml

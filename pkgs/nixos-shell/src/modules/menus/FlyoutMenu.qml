@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Wayland
 import "../../components"
 import "../../services"
-import "../topbar"
 
 PanelWindow {
   id: win
@@ -17,10 +16,20 @@ PanelWindow {
 
   screen: HyprlandService.focusedOutput
   readonly property bool isOpen: ShellState.activePopup === win.popupName
-  readonly property bool notched: Style.barPopupNotched
-  readonly property int gap: win.notched ? 0 : Style.barPopupGap
-  readonly property int flareSz: win.notched ? Math.max(8, Style.barNotchFlare) : 0
-  readonly property color cardBg: Style.isLucid ? Theme.lucidShellBg : Theme.glassSurface(Theme.surfaceContainerLowest, 0.96)
+  readonly property int gap: Style.barPopupGap
+  readonly property color cardBg: Theme.lucidShellBg
+
+  readonly property real clampedX: {
+    const minX = Math.max(4, Style.barSideMargin)
+    const maxX = Math.max(minX, win.width - win.panelWidth - Math.max(4, Style.barSideMargin))
+    if (ShellState.popupAnchorX >= 0) {
+      return Math.max(minX, Math.min(maxX, Math.round(ShellState.popupAnchorX - win.panelWidth / 2)))
+    }
+    if (win.centerAnchor) {
+      return Math.max(minX, Math.min(maxX, Math.round((win.width - win.panelWidth) / 2)))
+    }
+    return Math.max(minX, win.width - win.panelWidth - 12)
+  }
 
   signal opened()
   signal menuClosed()
@@ -58,13 +67,8 @@ PanelWindow {
   FocusScope {
     id: scope
     focus: win.isOpen
-    anchors.top: Style.barIsBottom ? undefined : parent.top
-    anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
-    anchors.topMargin: Style.barIsBottom ? 0 : (Style.barHeight + Style.barTopMargin + win.gap)
-    anchors.bottomMargin: Style.barIsBottom ? (Style.barHeight + Style.barTopMargin + win.gap) : 0
-    anchors.right: win.centerAnchor ? undefined : parent.right
-    anchors.rightMargin: win.centerAnchor ? 0 : (win.notched ? 0 : 12)
-    anchors.horizontalCenter: win.centerAnchor ? parent.horizontalCenter : undefined
+    x: win.clampedX
+    y: Style.barHeight + Style.barTopMargin + win.gap
     width: win.panelWidth
     height: Math.min(
       Math.max(120, win.height - (Style.barHeight + Style.barTopMargin + win.gap + 16)),
@@ -73,43 +77,17 @@ PanelWindow {
 
     Keys.onEscapePressed: ShellState.closePopup(win.popupName)
 
-    BarFlare {
-      visible: win.notched && win.flareSz > 0
-      x: -win.flareSz
-      y: Style.barIsBottom ? parent.height - win.flareSz : 0
-      size: win.flareSz
-      depth: win.flareSz
-      mirrored: false
-      flipped: Style.barIsBottom
-      fillColor: win.cardBg
-    }
-
-    BarFlare {
-      visible: win.notched && win.flareSz > 0 && win.centerAnchor
-      x: parent.width
-      y: Style.barIsBottom ? parent.height - win.flareSz : 0
-      size: win.flareSz
-      depth: win.flareSz
-      mirrored: true
-      flipped: Style.barIsBottom
-      fillColor: win.cardBg
-    }
-
     Rectangle {
       id: flyoutCard
       anchors.fill: parent
-      topLeftRadius: (win.notched && !Style.barIsBottom) ? 0 : Style.surfaceRadiusXl
-      topRightRadius: (win.notched && !Style.barIsBottom) ? 0 : Style.surfaceRadiusXl
-      bottomLeftRadius: (win.notched && Style.barIsBottom) ? 0 : Style.surfaceRadiusXl
-      bottomRightRadius: (win.notched && Style.barIsBottom) ? 0 : Style.surfaceRadiusXl
+      radius: Style.surfaceRadiusXl
       color: win.cardBg
-      border.width: (!win.notched && Style.glassEnabled) ? 1 : 0
-      border.color: Theme.glassBorder
+      border.width: 0
       clip: true
       transform: Jelly {
         id: flyoutJelly
         target: flyoutCard
-        anchorY: Style.barIsBottom ? 1.0 : 0.0
+        anchorY: 0.0
         spread: 0.0
         frequency: 4.0
       }
