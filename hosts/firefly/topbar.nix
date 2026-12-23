@@ -4,7 +4,7 @@
 # are hard-gated from settings.json (NIXOS_SHELL_BAR_*).
 {
   # ── Layout & Geometry ───────────────────────────────────────────────────────
-  height = 36;
+  height = 25;
   clock24h = false;
   topMargin = 0;
   sideMargin = 4;
