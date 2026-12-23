@@ -301,8 +301,8 @@ QtObject {
     onTriggered: {
       root.countdownRemaining -= 1
       if (root.countdownRemaining <= 0) {
-        _countdownTimer.stop()
-        _captureSettleTimer.restart()
+        root._countdownTimer.stop()
+        root._captureSettleTimer.restart()
       }
     }
   }

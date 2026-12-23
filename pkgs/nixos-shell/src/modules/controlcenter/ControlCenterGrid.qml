@@ -113,7 +113,7 @@ Column {
       ShellState.openLauncher("clipboard")
     } else if (key === "screenshot") {
       ShellState.closeTransientPopups("")
-      Quickshell.execDetached(["sh", "-c", "sleep 0.25 && grim -g \"$(slurp)\" - | satty -f -"])
+      CaptureService.begin("shot", "region")
     } else if (key === "record") {
       ShellState.closeTransientPopups("")
       Quickshell.execDetached(["nixos-record"])

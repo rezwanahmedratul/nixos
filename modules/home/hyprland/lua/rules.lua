@@ -143,6 +143,12 @@ hl.layer_rule({
   no_anim = true,
 })
 
+hl.layer_rule({
+  name = "capture-no-anim",
+  match = { namespace = "^(nixos-capture)$" },
+  no_anim = true,
+})
+
 local nixos_blur_layers = {
   "quickshell",
   "nixos-bar",

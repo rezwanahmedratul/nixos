@@ -244,6 +244,12 @@ ShellRoot {
     source: "modules/SessionScreen.qml"
   }
 
+  // LucidShot-inspired fullscreen Capture overlay
+  Loader {
+    active: Quickshell.screens.length > 0
+    source: "modules/CaptureOverlay.qml"
+  }
+
   // Standalone Material 3 Settings Window (ii settings.qml style)
   Loader {
     active: Quickshell.screens.length > 0 && ShellState.settingsOpen
