@@ -23,6 +23,11 @@ QtObject {
   property bool markup: false
   property int timerSeconds: 0       // 0 | 3 | 5 | 10
 
+  property string recordAudioMode: "system" // "system" | "mic_and_system" | "mic" | "none"
+  property string recordMicDevice: "default_input"
+  property bool recordWebcam: false
+  property var availableMics: [{ id: "default_input", label: "System Default" }]
+
   property string freezePath: ""
   property string outputName: ""
   property real outputX: 0
@@ -51,7 +56,41 @@ QtObject {
     const m = String(nextMode || "shot")
     if (["shot", "record", "text", "colour"].indexOf(m) >= 0) {
       root.mode = m
+      if (m === "record") root.refreshMics()
     }
+  }
+
+  function refreshMics() {
+    if (_micsProc.running) return
+    _micsProc.running = true
+  }
+
+  function _parseMics(rawText) {
+    const out = [{ id: "default_input", label: "System Default" }]
+    const lines = String(rawText || "").trim().split(/\r?\n/)
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim()
+      if (line === "") continue
+      const sep = line.indexOf("|")
+      const dev = sep >= 0 ? line.slice(0, sep).trim() : line
+      const desc = sep >= 0 ? line.slice(sep + 1).trim() : dev
+      if (dev === "" || dev === "default_input" || dev === "default_output") continue
+      out.push({ id: dev, label: desc !== "" ? desc : dev })
+    }
+    root.availableMics = out
+    let found = false
+    for (let j = 0; j < out.length; j++) {
+      if (out[j].id === root.recordMicDevice) { found = true; break }
+    }
+    if (!found) root.recordMicDevice = "default_input"
+  }
+
+  function toggleRecord() {
+    if (SystemStatsService.recording) {
+      Quickshell.execDetached(["nixos-record", "--stop-recording"])
+      return false
+    }
+    return root.begin("record", "region")
   }
 
   function setTarget(nextTarget) {
@@ -219,7 +258,19 @@ QtObject {
     const useMode = root.mode
     if (useMode === "record") {
       root.open = false
-      Quickshell.execDetached(["nixos-record"])
+      const cmd = ["nixos-record", "--audio=" + root.recordAudioMode]
+      if (root.recordAudioMode === "mic" || root.recordAudioMode === "mic_and_system") {
+        cmd.push("--mic-device=" + (root.recordMicDevice || "default_input"))
+      }
+      if (root.recordWebcam) cmd.push("--with-webcam")
+      if (rect && rect.w >= 2 && rect.h >= 2) {
+        const rx = Math.round(root.outputX + rect.x)
+        const ry = Math.round(root.outputY + rect.y)
+        const rw = Math.max(2, Math.round(rect.w))
+        const rh = Math.max(2, Math.round(rect.h))
+        cmd.push("--region=" + rw + "x" + rh + "+" + rx + "+" + ry)
+      }
+      Quickshell.execDetached(cmd)
       return
     }
 
@@ -346,10 +397,19 @@ QtObject {
     }
   }
 
+  readonly property Process _micsProc: Process {
+    command: ["nixos-record", "--list-mics"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root._parseMics(text)
+    }
+  }
+
   readonly property IpcHandler _ipc: IpcHandler {
     target: "capture"
 
     function toggle(): bool { return root.toggle() }
+    function record(): bool { return root.toggleRecord() }
     function region(): bool { return root.begin("shot", "region") }
     function window(): bool { return root.begin("shot", "window") }
     function screen(): bool { return root.begin("shot", "screen") }

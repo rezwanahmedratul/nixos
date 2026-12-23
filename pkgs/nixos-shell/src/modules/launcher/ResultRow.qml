@@ -197,11 +197,24 @@ Rectangle {
 
   MouseArea {
     id: rowMouse
+    property real _enterX: -1
+    property real _enterY: -1
+    property bool _moved: false
     anchors.fill: parent
     anchors.rightMargin: rowItem.isClipboard ? 32 : 0
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    onEntered: rowItem.hoveredIndex(rowItem.index)
+    onEntered: {
+      _enterX = mouseX
+      _enterY = mouseY
+      _moved = false
+    }
+    onPositionChanged: function(mouse) {
+      if (!_moved && (Math.abs(mouse.x - _enterX) > 2 || Math.abs(mouse.y - _enterY) > 2)) {
+        _moved = true
+      }
+      if (_moved) rowItem.hoveredIndex(rowItem.index)
+    }
     onClicked: rowItem.activated(rowItem.index)
   }
 }

@@ -471,6 +471,196 @@ PanelWindow {
       spacing: 10
       z: 5
 
+      // Recording audio / mic / webcam options bar (record mode only)
+      Column {
+        visible: CaptureService.mode === "record"
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 8
+
+        Rectangle {
+          anchors.horizontalCenter: parent.horizontalCenter
+          height: 44
+          implicitWidth: recOptsRow.implicitWidth + 16
+          radius: 22
+          color: Theme.lucidShellBg
+          border.width: 1
+          border.color: Theme.glassBorder
+
+          Row {
+            id: recOptsRow
+            anchors.centerIn: parent
+            spacing: 4
+
+            Repeater {
+              model: [
+                { id: "system", icon: "volume_up", label: "System" },
+                { id: "mic_and_system", icon: "podcasts", label: "Mic + System" },
+                { id: "mic", icon: "mic", label: "Mic" },
+                { id: "none", icon: "volume_off", label: "No Audio" }
+              ]
+
+              delegate: Rectangle {
+                id: audChip
+                required property var modelData
+                readonly property bool active: CaptureService.recordAudioMode === String(modelData.id)
+                anchors.verticalCenter: parent.verticalCenter
+                height: 32
+                implicitWidth: audRow.implicitWidth + 18
+                radius: 16
+                color: audChip.active
+                  ? Theme.primaryContainer
+                  : (audMouse.containsMouse ? Theme.lucidTileHover : "transparent")
+
+                Row {
+                  id: audRow
+                  anchors.centerIn: parent
+                  spacing: 5
+
+                  MaterialSymbol {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: String(audChip.modelData.icon)
+                    iconSize: 15
+                    fill: audChip.active ? 1 : 0
+                    color: audChip.active ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+                  }
+
+                  Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: String(audChip.modelData.label)
+                    textFormat: Text.PlainText
+                    font.family: Style.fontFamily
+                    font.pixelSize: 11
+                    font.weight: audChip.active ? Font.Bold : Font.Medium
+                    color: audChip.active ? Theme.fgPrimaryContainer : Theme.fgSurface
+                  }
+                }
+
+                MouseArea {
+                  id: audMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: {
+                    const next = String(audChip.modelData.id)
+                    CaptureService.recordAudioMode = next
+                    if (next === "mic" || next === "mic_and_system") {
+                      CaptureService.refreshMics()
+                    }
+                  }
+                }
+              }
+            }
+
+            Rectangle {
+              anchors.verticalCenter: parent.verticalCenter
+              width: 1
+              height: 20
+              color: Theme.lucidDivider
+            }
+
+            Rectangle {
+              id: camChip
+              anchors.verticalCenter: parent.verticalCenter
+              height: 32
+              implicitWidth: camRow.implicitWidth + 18
+              radius: 16
+              color: CaptureService.recordWebcam
+                ? Theme.primaryContainer
+                : (camMouse.containsMouse ? Theme.lucidTileHover : "transparent")
+
+              Row {
+                id: camRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                MaterialSymbol {
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: CaptureService.recordWebcam ? "videocam" : "videocam_off"
+                  iconSize: 15
+                  fill: CaptureService.recordWebcam ? 1 : 0
+                  color: CaptureService.recordWebcam ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+                }
+
+                Text {
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: "Webcam"
+                  textFormat: Text.PlainText
+                  font.family: Style.fontFamily
+                  font.pixelSize: 11
+                  font.weight: CaptureService.recordWebcam ? Font.Bold : Font.Medium
+                  color: CaptureService.recordWebcam ? Theme.fgPrimaryContainer : Theme.fgSurface
+                }
+              }
+
+              MouseArea {
+                id: camMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: CaptureService.recordWebcam = !CaptureService.recordWebcam
+              }
+            }
+          }
+        }
+
+        // Microphone selector chips (shown when a mic audio mode is active and mics are available)
+        Rectangle {
+          visible: (CaptureService.recordAudioMode === "mic" || CaptureService.recordAudioMode === "mic_and_system")
+            && CaptureService.availableMics.length > 0
+          anchors.horizontalCenter: parent.horizontalCenter
+          height: 38
+          implicitWidth: Math.min(overlay.width - 64, micRow.implicitWidth + 16)
+          radius: 19
+          color: Theme.lucidShellBg
+          border.width: 1
+          border.color: Theme.glassBorder
+
+          Row {
+            id: micRow
+            anchors.centerIn: parent
+            spacing: 4
+
+            Repeater {
+              model: CaptureService.availableMics
+
+              delegate: Rectangle {
+                id: micChip
+                required property var modelData
+                readonly property bool active: CaptureService.recordMicDevice === String(modelData.id)
+                anchors.verticalCenter: parent.verticalCenter
+                height: 28
+                implicitWidth: Math.min(220, micTxt.implicitWidth + 24)
+                radius: 14
+                color: micChip.active
+                  ? Theme.primary
+                  : (micMouse.containsMouse ? Theme.lucidTileHover : "transparent")
+
+                Text {
+                  id: micTxt
+                  anchors.centerIn: parent
+                  width: Math.min(implicitWidth, 196)
+                  elide: Text.ElideRight
+                  text: String(micChip.modelData.label)
+                  textFormat: Text.PlainText
+                  font.family: Style.fontFamily
+                  font.pixelSize: 11
+                  font.weight: micChip.active ? Font.Bold : Font.Medium
+                  color: micChip.active ? Theme.fgPrimary : Theme.fgSurface
+                }
+
+                MouseArea {
+                  id: micMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: CaptureService.recordMicDevice = String(micChip.modelData.id)
+                }
+              }
+            }
+          }
+        }
+      }
+
       // Main pill toolbar
       Rectangle {
         height: 58

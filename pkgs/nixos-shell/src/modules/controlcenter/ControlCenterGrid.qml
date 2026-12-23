@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import "../../components"
 import "../../services"
 
@@ -116,7 +115,7 @@ Column {
       CaptureService.begin("shot", "region")
     } else if (key === "record") {
       ShellState.closeTransientPopups("")
-      Quickshell.execDetached(["nixos-record"])
+      CaptureService.toggleRecord()
     } else if (key === "timer") {
       ShellState.toggleClockMenu()
     } else if (key === "wallpaper") {
