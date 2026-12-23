@@ -24,7 +24,7 @@
         noto-fonts-color-emoji
         redhat-official-fonts
       ])
-      ++ lib.optional (config.nixos.shellStyle == "lucid" && config.nixos.lucid.font == "Google Sans Flex") pkgs.google-sans-flex;
+      ++ lib.optional (config.nixos.desktopShell.font == "Google Sans Flex") pkgs.google-sans-flex;
 
     fontconfig = {
       enable = true;

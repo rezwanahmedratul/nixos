@@ -155,133 +155,53 @@
       };
     };
 
-    shellStyle = lib.mkOption {
-      type = lib.types.enum [
-        "clean"
-        "lucid"
-      ];
-      default = "clean";
-      description = "Top-level Shell Style preset ('clean' or 'lucid') for the Desktop Shell, hard-gated by the Declarative Layer.";
-    };
-
-    lucid = {
+    desktopShell = {
       font = lib.mkOption {
         type = lib.types.enum [
           "Google Sans Flex"
           "Inter"
         ];
         default = "Google Sans Flex";
-        description = "Font family used by the Desktop Shell when shellStyle is 'lucid' (reverts to 'Inter' in 'clean').";
-      };
-
-      jellyMotion = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable damped Jelly spring motion when shellStyle is 'lucid'.";
-      };
-
-      expressiveShapes = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable Material 3 Expressive surface shapes when shellStyle is 'lucid'.";
-      };
-
-      glassEnable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable glass translucency surfaces when shellStyle is 'lucid'.";
-      };
-
-      glassOpacity = lib.mkOption {
-        type = lib.types.numbers.between 0.0 1.0;
-        default = 0.85;
-        description = "Surface opacity (0.0 to 1.0) used when shellStyle is 'lucid' and glassEnable is true.";
+        description = "Font family used by the Desktop Shell, hard-gated by the Declarative Layer.";
       };
 
       bar = {
-        shape = lib.mkOption {
-          type = lib.types.enum [
-            "islands"
-            "notches"
-            "full"
-          ];
-          default = "islands";
-          description = "Bar container geometry when shellStyle is 'lucid'.";
-        };
-
-        position = lib.mkOption {
-          type = lib.types.enum [
-            "top"
-            "bottom"
-          ];
-          default = "top";
-          description = "Screen edge placement for the bar when shellStyle is 'lucid'.";
-        };
-
         topMargin = lib.mkOption {
           type = lib.types.int;
-          default = 10;
-          description = "Outer edge margin in logical pixels for the 'islands' bar shape.";
+          default = 0;
+          description = "Outer top margin in logical pixels for the top bar.";
         };
 
         sideMargin = lib.mkOption {
           type = lib.types.int;
-          default = 16;
-          description = "Left and right outer margin in logical pixels for the bar.";
+          default = 4;
+          description = "Left and right outer margin in logical pixels for the top bar.";
         };
 
         spacing = lib.mkOption {
           type = lib.types.int;
-          default = 8;
-          description = "Spacing in logical pixels between bar islands or groups.";
-        };
-
-        notchFlare = lib.mkOption {
-          type = lib.types.int;
-          default = 14;
-          description = "Radius in logical pixels of concave flares flanking notched bar elements.";
-        };
-
-        fullCorner = lib.mkOption {
-          type = lib.types.int;
-          default = 0;
-          description = "Radius in logical pixels of concave screen-corner fillets beneath the 'full' bar.";
-        };
-
-        hoverGrow = lib.mkOption {
-          type = lib.types.int;
           default = 3;
-          description = "Hover growth delta in logical pixels for Lucid bar pills.";
+          description = "Spacing in logical pixels between unjoined top bar items.";
         };
 
         contentScale = lib.mkOption {
           type = lib.types.numbers.between 0.75 1.5;
           default = 1.0;
-          description = "Scale multiplier for Lucid bar item contents (0.75 to 1.5).";
-        };
-
-        joinedGroups = lib.mkOption {
-          type = lib.types.listOf (lib.types.listOf lib.types.str);
-          default = [];
-          description = "Groups of bar item names merged into a shared pill or notch container when shellStyle is 'lucid'.";
-        };
-
-        joinDividers = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Render subtle hairline dividers between adjacent items inside joined bar groups.";
-        };
-
-        popupNotched = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Attach flyout menus and Control Center flush to the bar with concave flares.";
+          description = "Scale multiplier for top bar item contents (0.75 to 1.5).";
         };
 
         popupGap = lib.mkOption {
           type = lib.types.int;
           default = 8;
-          description = "Floating gap in logical pixels between the bar and popups when popupNotched is false.";
+          description = "Floating gap in logical pixels between the top bar and anchored popups.";
+        };
+
+        joinedGroups = lib.mkOption {
+          type = lib.types.listOf (lib.types.listOf lib.types.str);
+          default = [
+            ["wifi" "bluetooth" "audio" "battery"]
+          ];
+          description = "Groups of top bar item names tightly spaced together as a Status Group.";
         };
 
         styles = {
@@ -291,8 +211,8 @@
               "inline"
               "stacked"
             ];
-            default = "accent";
-            description = "Bar clock visual look when shellStyle is 'lucid'.";
+            default = "inline";
+            description = "Bar clock visual look.";
           };
 
           tray = lib.mkOption {
@@ -301,7 +221,7 @@
               "collapsed"
             ];
             default = "icons";
-            description = "System tray visual look when shellStyle is 'lucid'.";
+            description = "System tray visual look.";
           };
 
           notifications = lib.mkOption {
@@ -309,18 +229,8 @@
               "dot"
               "badge"
             ];
-            default = "badge";
-            description = "Notification bell indicator look when shellStyle is 'lucid'.";
-          };
-
-          workspaces = lib.mkOption {
-            type = lib.types.enum [
-              "inherit"
-              "shapes"
-              "numbers"
-            ];
-            default = "inherit";
-            description = "Workspace indicator look when shellStyle is 'lucid' ('inherit' defers to topbar.nix).";
+            default = "dot";
+            description = "Notification bell indicator look.";
           };
         };
       };
@@ -333,8 +243,8 @@
             "two-columns"
             "wide"
           ];
-          default = "column";
-          description = "Control Centre layout preset when shellStyle is 'lucid'.";
+          default = "two-columns";
+          description = "Control Centre layout preset.";
         };
 
         cardBehindBlocks = lib.mkOption {
@@ -351,8 +261,8 @@
               "thin"
               "wavy"
             ];
-            default = "bold";
-            description = "Slider visual style in Control Centre.";
+            default = "thin";
+            description = "Slider visual style in Control Centre and AudioMenu.";
           };
 
           bigTiles = lib.mkOption {
@@ -386,7 +296,7 @@
               "graph"
               "dial"
             ];
-            default = "rings";
+            default = "tiles";
             description = "System gauge style in Control Centre.";
           };
         };
@@ -396,7 +306,7 @@
         modes = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Enable extended LauncherModal modes ('>', '?', '$', '>theme', '>wallpaper', calculator) when shellStyle is 'lucid'.";
+          description = "Enable extended LauncherModal modes ('>', '?', '$', '>theme', '>wallpaper', calculator).";
         };
 
         width = lib.mkOption {
@@ -405,8 +315,8 @@
             "standard"
             "wide"
           ];
-          default = "standard";
-          description = "Launcher dialog width preset when shellStyle is 'lucid'.";
+          default = "wide";
+          description = "Launcher dialog width preset.";
         };
 
         density = lib.mkOption {
@@ -415,7 +325,7 @@
             "comfortable"
           ];
           default = "compact";
-          description = "Launcher result row spacing preset when shellStyle is 'lucid'.";
+          description = "Launcher result row spacing preset.";
         };
 
         searchPosition = lib.mkOption {
@@ -424,32 +334,26 @@
             "bottom"
           ];
           default = "bottom";
-          description = "Placement of the search bar inside LauncherModal when shellStyle is 'lucid'.";
+          description = "Placement of the search bar inside LauncherModal.";
         };
 
         modeBar = lib.mkOption {
           type = lib.types.bool;
-          default = true;
-          description = "Show the mode tab/pill switcher bar inside LauncherModal when shellStyle is 'lucid'.";
+          default = false;
+          description = "Show the mode tab/pill switcher bar inside LauncherModal.";
         };
       };
 
       notifications = {
-        grouped = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Group notifications by app with time buckets when shellStyle is 'lucid'.";
-        };
-
         showIcons = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Show app avatars/icons on notification cards when shellStyle is 'lucid'.";
+          description = "Show app avatars/icons on notification cards.";
         };
 
         progress = lib.mkOption {
           type = lib.types.bool;
-          default = true;
+          default = false;
           description = "Render progress bars on notifications providing hints.value.";
         };
 
@@ -458,97 +362,6 @@
           default = true;
           description = "Show inline reply inputs on notifications supporting inline-reply.";
         };
-      };
-
-      osd = {
-        style = lib.mkOption {
-          type = lib.types.enum [
-            "notch"
-            "pill"
-          ];
-          default = "notch";
-          description = "OSD overlay style ('notch' edge-flush or 'pill' floating capsule) when shellStyle is 'lucid'.";
-        };
-      };
-
-      session = {
-        layout = lib.mkOption {
-          type = lib.types.enum [
-            "dock"
-            "grid"
-            "list"
-          ];
-          default = "dock";
-          description = "SessionScreen action layout when shellStyle is 'lucid'.";
-        };
-      };
-
-      overviewAndSession = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Enable expressive M3 styling and spring motion on WindowOverview and SessionScreen when shellStyle is 'lucid'.";
-      };
-
-      widgets = lib.mkOption {
-        type = lib.types.listOf (lib.types.submodule {
-          freeformType = lib.types.attrsOf lib.types.anything;
-          options = {
-            type = lib.mkOption {
-              type = lib.types.enum [
-                "clock"
-                "calendar"
-                "weather"
-                "system"
-                "battery"
-                "progress"
-                "todo"
-                "timer"
-                "glance"
-                "thermals"
-                "network"
-                "shortcuts"
-                "search"
-              ];
-              description = "Desktop Widget type to render on the wallpaper layer.";
-            };
-
-            variant = lib.mkOption {
-              type = lib.types.str;
-              default = "default";
-              description = "Optional visual variant identifier for this Desktop Widget.";
-            };
-
-            anchor = lib.mkOption {
-              type = lib.types.enum [
-                "top-left"
-                "top-center"
-                "top-right"
-                "center-left"
-                "center"
-                "center-right"
-                "bottom-left"
-                "bottom-center"
-                "bottom-right"
-              ];
-              default = "top-left";
-              description = "Screen anchor position for this Desktop Widget.";
-            };
-
-            offsetX = lib.mkOption {
-              type = lib.types.int;
-              default = 0;
-              description = "Horizontal offset in logical pixels from the anchor edge.";
-            };
-
-            offsetY = lib.mkOption {
-              type = lib.types.int;
-              default = 0;
-              description = "Vertical offset in logical pixels from the anchor edge.";
-            };
-          };
-        });
-        default = [];
-        description = "Declaratively placed Desktop Widgets rendered on the wallpaper layer when shellStyle is 'lucid'.";
       };
     };
 
@@ -563,15 +376,6 @@
         type = lib.types.bool;
         default = false;
         description = "Whether to default the top bar clock to 24-hour format.";
-      };
-
-      workspaceStyle = lib.mkOption {
-        type = lib.types.enum [
-          "dots"
-          "omanix"
-        ];
-        default = "omanix";
-        description = "Default workspace indicator style on the top bar ('dots' or 'omanix').";
       };
 
       show = {
@@ -591,6 +395,12 @@
           type = lib.types.bool;
           default = true;
           description = "Show the clock chip in the center of the top bar.";
+        };
+
+        weather = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the compact weather readout beside the clock in the center of the top bar.";
         };
 
         indicators = lib.mkOption {
@@ -639,12 +449,6 @@
           type = lib.types.bool;
           default = true;
           description = "Show the iOS-style battery / power flyout indicator on the top bar.";
-        };
-
-        controlCenter = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Show the Control Center hub icon on the top bar.";
         };
       };
     };

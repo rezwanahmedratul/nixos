@@ -181,10 +181,3 @@ for _, ns in ipairs(nixos_blur_layers) do
     ignore_alpha = 0.2,
   })
 end
-
-hl.layer_rule({
-  name = "nixos-widgets-blur",
-  match = { namespace = "^nixos-widget-.*$" },
-  blur = true,
-  ignore_alpha = 0.2,
-})

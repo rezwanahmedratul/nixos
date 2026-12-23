@@ -6,14 +6,12 @@
   height = 36;
   clock24h = false;
 
-  # Workspace indicator style: "dots" | "omanix"
-  workspaceStyle = "omanix";
-
   # Top bar item visibility defaults
   show = {
     launcher = true;
     workspaces = true;
     clock = true;
+    weather = true;
     indicators = true;
     tray = true;
     notifications = true;
@@ -22,6 +20,5 @@
     bluetooth = true;
     audio = true;
     battery = true;
-    controlCenter = true;
   };
 }

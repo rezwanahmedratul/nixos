@@ -25,37 +25,22 @@
   loginTheme = "field"; # any directory under qylock's themes/
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
-  # Desktop Shell style: "clean" | "lucid"
-  shellStyle = "lucid";
-
-  # Lucid style toggles (only active when shellStyle = "lucid"; hard-gated from settings.json)
-  lucid = {
+  # Desktop Shell declarative config (hard-gated from settings.json)
+  desktopShell = {
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
-    jellyMotion = true;
-    expressiveShapes = true;
-    glassEnable = false;
-    glassOpacity = 0.78;
     bar = {
-      shape = "full"; # "islands" | "notches" | "full"
-      position = "top"; # "top" | "bottom"
       topMargin = 0;
       sideMargin = 4;
       spacing = 3;
-      notchFlare = 10;
-      fullCorner = 0;
-      hoverGrow = 3;
       contentScale = 1.0;
+      popupGap = 8;
       joinedGroups = [
         ["wifi" "bluetooth" "audio" "battery"]
       ];
-      joinDividers = true;
-      popupNotched = false;
-      popupGap = 8;
       styles = {
         clock = "inline"; # "accent" | "inline" | "stacked"
         tray = "icons"; # "icons" | "collapsed"
         notifications = "dot"; # "dot" | "badge"
-        workspaces = "inherit"; # "inherit" | "shapes" | "numbers"
       };
     };
     controlCenter = {
@@ -76,58 +61,10 @@
       modeBar = false;
     };
     notifications = {
-      grouped = true;
       showIcons = true;
       progress = false;
       inlineReply = true;
     };
-    osd = {
-      style = "pill"; # "notch" | "pill"
-    };
-    session = {
-      layout = "dock"; # "dock" | "grid" | "list"
-    };
-    overviewAndSession = true;
-    widgets = [
-      {
-        type = "clock";
-        variant = "dial";
-        anchor = "bottom-left";
-        offsetX = 24;
-        offsetY = -360;
-      }
-      {
-        type = "calendar";
-        anchor = "bottom-left";
-        offsetX = 24;
-        offsetY = -120;
-      }
-      {
-        type = "weather";
-        anchor = "bottom-left";
-        offsetX = 24;
-        offsetY = -24;
-      }
-      {
-        type = "battery";
-        anchor = "top-right";
-        offsetX = -24;
-        offsetY = 64;
-      }
-      {
-        type = "system";
-        variant = "both";
-        anchor = "top-right";
-        offsetX = -24;
-        offsetY = 172;
-      }
-      {
-        type = "todo";
-        anchor = "bottom-right";
-        offsetX = -24;
-        offsetY = -24;
-      }
-    ];
   };
 
   # Hyprland settings

@@ -25,68 +25,46 @@
   loginTheme = "material-you-dark"; # any directory under qylock's themes/
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
-  # Desktop Shell style: "clean" | "lucid"
-  shellStyle = "clean";
-
-  # Lucid style toggles (only active when shellStyle = "lucid"; hard-gated from settings.json)
-  lucid = {
+  # Desktop Shell declarative config (hard-gated from settings.json)
+  desktopShell = {
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
-    jellyMotion = true;
-    expressiveShapes = true;
-    glassEnable = true;
-    glassOpacity = 0.85;
     bar = {
-      shape = "islands"; # "islands" | "notches" | "full"
-      position = "top"; # "top" | "bottom"
-      topMargin = 10;
-      sideMargin = 16;
-      spacing = 8;
-      notchFlare = 14;
-      fullCorner = 0;
-      hoverGrow = 3;
+      topMargin = 0;
+      sideMargin = 4;
+      spacing = 3;
       contentScale = 1.0;
-      joinedGroups = []; # e.g. [ [ "wifi" "bluetooth" "audio" ] ]
-      joinDividers = true;
-      popupNotched = false;
       popupGap = 8;
+      joinedGroups = [
+        ["wifi" "bluetooth" "audio" "battery"]
+      ];
       styles = {
-        clock = "accent"; # "accent" | "inline" | "stacked"
+        clock = "inline"; # "accent" | "inline" | "stacked"
         tray = "icons"; # "icons" | "collapsed"
-        notifications = "badge"; # "dot" | "badge"
-        workspaces = "inherit"; # "inherit" | "shapes" | "numbers"
+        notifications = "dot"; # "dot" | "badge"
       };
     };
     controlCenter = {
-      layout = "column"; # "classic" | "column" | "two-columns" | "wide"
+      layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"
       cardBehindBlocks = true;
       styles = {
-        sliders = "bold"; # "bold" | "plain" | "thin" | "wavy"
+        sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
         bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
         tiles = "round"; # "round" | "shapes" | "icons" | "square"
-        gauges = "rings"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
+        gauges = "tiles"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
       };
     };
     launcher = {
       modes = true;
-      width = "standard"; # "compact" | "standard" | "wide"
+      width = "wide"; # "compact" | "standard" | "wide"
       density = "compact"; # "compact" | "comfortable"
       searchPosition = "bottom"; # "top" | "bottom"
-      modeBar = true;
+      modeBar = false;
     };
     notifications = {
-      grouped = true;
       showIcons = true;
-      progress = true;
+      progress = false;
       inlineReply = true;
     };
-    osd = {
-      style = "notch"; # "notch" | "pill"
-    };
-    session = {
-      layout = "dock"; # "dock" | "grid" | "list"
-    };
-    overviewAndSession = true;
-    widgets = []; # list of { type, variant?, anchor?, offsetX?, offsetY?, ... }
   };
 
   # Hyprland settings
