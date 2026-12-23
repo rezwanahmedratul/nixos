@@ -429,6 +429,28 @@ PanelWindow {
             font.pixelSize: 13
           }
 
+          ListModel {
+            id: resultsModel
+          }
+
+          Connections {
+            target: WallhavenService
+            function onResultsReset() {
+              resultsGrid.contentY = 0
+              resultsModel.clear()
+              const items = WallhavenService.results || []
+              for (let i = 0; i < items.length; i++) {
+                resultsModel.append(items[i])
+              }
+            }
+            function onResultsAppended(newItems) {
+              if (!Array.isArray(newItems)) return
+              for (let i = 0; i < newItems.length; i++) {
+                resultsModel.append(newItems[i])
+              }
+            }
+          }
+
           GridView {
             id: resultsGrid
             visible: !root.isDownloadedTab
@@ -439,16 +461,52 @@ PanelWindow {
             readonly property int colCount: width >= 760 ? 4 : (width >= 520 ? 3 : 2)
             cellWidth: Math.floor(width / colCount)
             cellHeight: Math.round(cellWidth * 0.62) + 8
-            model: WallhavenService.results
+            model: resultsModel
+
+            function maybeLoadMore() {
+              if (!root.visible || root.isDownloadedTab) return
+              if (WallhavenService.loading || !WallhavenService.hasMore) return
+              if (contentHeight <= height) return
+              if (contentY + height >= contentHeight - cellHeight * 1.5) {
+                WallhavenService.loadMore()
+              }
+            }
+
+            onContentYChanged: maybeLoadMore()
+            onContentHeightChanged: maybeLoadMore()
+            Component.onCompleted: {
+              if (resultsModel.count === 0 && WallhavenService.results.length > 0) {
+                for (let i = 0; i < WallhavenService.results.length; i++) {
+                  resultsModel.append(WallhavenService.results[i])
+                }
+              }
+            }
 
             delegate: Item {
               id: tileSlot
-              required property var modelData
+              required property string id
+              required property string url
+              required property string path
+              required property string thumb
+              required property string resolution
+              required property string fileType
+              required property string category
+              required property real fileSize
+              readonly property var itemData: ({
+                id: id,
+                url: url,
+                path: path,
+                thumb: thumb,
+                resolution: resolution,
+                fileType: fileType,
+                category: category,
+                fileSize: fileSize
+              })
               width: resultsGrid.cellWidth
               height: resultsGrid.cellHeight
 
-              readonly property string cachedPath: WallpaperService.pathForWallhavenId(modelData.id)
-              readonly property bool isDownloading: WallhavenService.downloadingId === String(modelData.id)
+              readonly property string cachedPath: WallpaperService.pathForWallhavenId(id)
+              readonly property bool isDownloading: WallhavenService.downloadingId === String(id)
               readonly property bool isCached: cachedPath !== ""
 
               Rectangle {
@@ -467,7 +525,7 @@ PanelWindow {
 
                 Image {
                   anchors.fill: parent
-                  source: tileSlot.modelData.thumb || ""
+                  source: tileSlot.thumb || ""
                   fillMode: Image.PreserveAspectCrop
                   asynchronous: true
                   cache: true
@@ -499,7 +557,7 @@ PanelWindow {
 
                     Text {
                       anchors.verticalCenter: parent.verticalCenter
-                      text: tileSlot.modelData.resolution || ""
+                      text: tileSlot.resolution || ""
                       textFormat: Text.PlainText
                       color: "#ffffff"
                       font.family: Style.fontFamily
@@ -531,7 +589,7 @@ PanelWindow {
                   anchors.fill: parent
                   cursorShape: Qt.PointingHandCursor
                   enabled: WallhavenService.downloadingId === ""
-                  onClicked: WallhavenService.downloadAndApply(tileSlot.modelData)
+                  onClicked: WallhavenService.downloadAndApply(tileSlot.itemData)
                 }
 
                 // Hover delete button for cached Wallhaven wallpapers
@@ -681,7 +739,7 @@ PanelWindow {
           }
         }
 
-        // Pagination footer
+        // Status footer
         RowLayout {
           Layout.fillWidth: true
           spacing: 8
@@ -690,45 +748,32 @@ PanelWindow {
             Layout.fillWidth: true
             text: root.isDownloadedTab
               ? (root.downloadedWallpapers.length + " downloaded")
-              : (WallhavenService.totalResults > 0 ? (WallhavenService.totalResults + " results") : "")
+              : (WallhavenService.totalResults > 0
+                ? (resultsModel.count + " of " + WallhavenService.totalResults + " results")
+                : "")
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
             font.pixelSize: 12
           }
 
-          IconButton {
-            visible: !root.isDownloadedTab
-            iconText: "chevron_left"
-            labelText: "Prev"
-            horizontalPadding: 10
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurface
-            enabled: !WallhavenService.loading && WallhavenService.currentPage > 1
-            onClicked: WallhavenService.prevPage()
-          }
-
           Text {
-            visible: !root.isDownloadedTab
-            text: "Page " + WallhavenService.currentPage + " / " + WallhavenService.lastPage
+            visible: !root.isDownloadedTab && WallhavenService.loading && resultsModel.count > 0
+            text: "Loading more..."
             textFormat: Text.PlainText
-            color: Theme.fgSurface
+            color: Theme.primary
             font.family: Style.fontFamily
             font.pixelSize: 12
             font.weight: Font.Medium
           }
 
-          IconButton {
-            visible: !root.isDownloadedTab
-            iconText: "chevron_right"
-            labelText: "Next"
-            horizontalPadding: 10
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurface
-            enabled: !WallhavenService.loading && WallhavenService.currentPage < WallhavenService.lastPage
-            onClicked: WallhavenService.nextPage()
+          Text {
+            visible: !root.isDownloadedTab && !WallhavenService.loading && !WallhavenService.hasMore && resultsModel.count > 0
+            text: "All loaded"
+            textFormat: Text.PlainText
+            color: Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: 12
           }
         }
       }

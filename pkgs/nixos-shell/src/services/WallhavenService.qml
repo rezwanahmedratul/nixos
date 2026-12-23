@@ -21,6 +21,10 @@ QtObject {
   property int lastPage: 1
   property int totalResults: 0
   property var results: []
+  readonly property bool hasMore: currentPage < lastPage
+
+  signal resultsReset()
+  signal resultsAppended(var newItems)
 
   property bool loading: false
   property bool hasSearched: false
@@ -93,15 +97,17 @@ QtObject {
     if (hasSearched) search(1)
   }
 
-  function search(page) {
+  function search(page, append) {
     if (searchProc.running) return false
     const targetPage = Math.max(1, Number(page) || 1)
+    const shouldAppend = append === true && targetPage > 1
     loading = true
     _pendingRandomApply = false
     errorMessage = ""
     statusMessage = ""
     const url = _buildSearchUrl(targetPage, "")
     searchProc.requestedPage = targetPage
+    searchProc.append = shouldAppend
     searchProc.command = [
       curlBin, "-sS", "--max-time", "15",
       "-w", "\n__HTTP__%{http_code}",
@@ -119,6 +125,7 @@ QtObject {
     statusMessage = "Finding a random wallpaper..."
     const url = _buildSearchUrl(1, "random")
     searchProc.requestedPage = 1
+    searchProc.append = false
     searchProc.command = [
       curlBin, "-sS", "--max-time", "15",
       "-w", "\n__HTTP__%{http_code}",
@@ -128,14 +135,9 @@ QtObject {
     return true
   }
 
-  function nextPage() {
-    if (loading || currentPage >= lastPage) return false
-    return search(currentPage + 1)
-  }
-
-  function prevPage() {
-    if (loading || currentPage <= 1) return false
-    return search(currentPage - 1)
+  function loadMore() {
+    if (loading || !hasMore || !hasSearched) return false
+    return search(currentPage + 1, true)
   }
 
   function downloadAndApply(item) {
@@ -180,6 +182,7 @@ QtObject {
   readonly property Process _searchProc: Process {
     id: searchProc
     property int requestedPage: 1
+    property bool append: false
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
@@ -246,13 +249,32 @@ QtObject {
           root.downloadAndApply(mapped[0])
           return
         }
-        root.results = mapped
+        if (searchProc.append) {
+          const seen = {}
+          const merged = root.results.slice()
+          for (let j = 0; j < merged.length; j++) {
+            seen[merged[j].id] = true
+          }
+          const added = []
+          for (let k = 0; k < mapped.length; k++) {
+            const item = mapped[k]
+            if (seen[item.id]) continue
+            seen[item.id] = true
+            merged.push(item)
+            added.push(item)
+          }
+          root.results = merged
+          root.resultsAppended(added)
+        } else {
+          root.results = mapped
+          root.resultsReset()
+        }
         root.currentPage = Number(meta.current_page || searchProc.requestedPage || 1)
         root.lastPage = Math.max(1, Number(meta.last_page || 1))
-        root.totalResults = Number(meta.total || mapped.length)
+        root.totalResults = Number(meta.total || root.results.length)
         root.hasSearched = true
         root.errorMessage = ""
-        root.statusMessage = mapped.length === 0 ? "No wallpapers matched your filters." : ""
+        root.statusMessage = root.results.length === 0 ? "No wallpapers matched your filters." : ""
       }
     }
     onExited: function(exitCode) {
