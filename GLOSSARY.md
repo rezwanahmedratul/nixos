@@ -13,8 +13,16 @@ A reusable GPU and platform hardware stack (`intel`, `amd`, `nvidia`, `nvidia-la
 _Avoid_: Preset, flavor, mode
 
 **Desktop Shell**:
-The unified Quickshell QML layer providing the bar, Quick Settings / notification drawer, settings window, weather, on-screen keyboard, notifications, OSD, launcher, wallpaper picker, and window overview.
+The unified Quickshell QML layer providing the bar, Control Center, Flyout Menus, settings window, weather, on-screen keyboard, notifications, OSD, launcher, wallpaper picker, and window overview.
 _Avoid_: Bar, status bar, widget suite, panel
+
+**Status Group**:
+A tightly spaced cluster of connectivity, audio, and battery items on the top bar with no surrounding container, where primary click opens an item's **Flyout Menu** and secondary click opens the Control Center.
+_Avoid_: Status pill, tray box, indicator capsule, gear button
+
+**Flyout Menu**:
+A single-purpose popup surface anchored beneath its triggering top-bar item (such as Wi-Fi, Bluetooth, Audio, Battery/Power, Weather, Clock, Notifications, or Todo), distinct from the combined Control Center hub.
+_Avoid_: Dropdown, widget popup, mini-drawer
 
 **Theme Engine**:
 The runtime Material You pipeline that extracts a dynamic color palette from the active wallpaper and updates **Runtime Layer** targets without rebuilding NixOS.
@@ -39,11 +47,3 @@ _Avoid_: Login screen, greeter, login menu
 **Boot Console**:
 The Linux virtual console displaying kernel, systemd, shutdown, and TTY text before and around the **Login Screen**, styled via the 16-color console palette rather than a graphical splash.
 _Avoid_: Splash screen, Plymouth, bootloader menu
-
-**Shell Style**:
-The top-level visual preset (`clean` or `lucid`) selected in a **Host**'s **Declarative Layer** that switches the **Desktop Shell** between the original minimal aesthetic and cherry-picked Lucid aesthetics and features.
-_Avoid_: Theme, skin, rice mode
-
-**Desktop Widget**:
-A declaratively placed surface item on the wallpaper layer (`clock`, `calendar`, `weather`, `system`, `battery`, `progress`, `todo`, `timer`, `glance`, `thermals`, `network`, `shortcuts`, or `search`) rendered by the **Desktop Shell** when the `lucid` **Shell Style** is active.
-_Avoid_: Gadget, applet, plugin
