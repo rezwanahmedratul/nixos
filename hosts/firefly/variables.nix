@@ -25,6 +25,30 @@
   loginTheme = "field"; # any directory under qylock's themes/
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
+  # Desktop Shell style: "clean" | "lucid"
+  shellStyle = "clean";
+
+  # Lucid style toggles (only active when shellStyle = "lucid"; hard-gated from settings.json)
+  lucid = {
+    font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
+    jellyMotion = true;
+    expressiveShapes = true;
+    glassEnable = true;
+    glassOpacity = 0.85;
+    palette = "matugen"; # "matugen" | "catppuccin-mocha" | "gruvbox" | "nightfox" | "nord" | "tokyo-night"
+    bar = {
+      shape = "islands"; # "islands" | "notches" | "full"
+      position = "top"; # "top" | "bottom"
+      joinedGroups = []; # e.g. [ [ "wifi" "bluetooth" "audio" ] ]
+    };
+    controlCenterLayout = "grid"; # "classic" | "grid"
+    launcherModes = true;
+    groupedNotifications = true;
+    notchOsd = true;
+    overviewAndSession = true;
+    widgets = []; # list of { type, variant?, anchor?, offsetX?, offsetY?, ... }
+  };
+
   # Hyprland settings
   monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
   keyboardLayout = "us";

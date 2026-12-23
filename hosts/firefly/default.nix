@@ -27,6 +27,8 @@ in {
     security.fingerprint.enable = vars.fingerprintEnable;
     idle.enable = vars.idleEnable;
     bar = topbar;
+    shellStyle = vars.shellStyle;
+    lucid = vars.lucid;
 
     login = {
       enable = vars.loginEnable;

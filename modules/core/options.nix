@@ -155,6 +155,185 @@
       };
     };
 
+    shellStyle = lib.mkOption {
+      type = lib.types.enum [
+        "clean"
+        "lucid"
+      ];
+      default = "clean";
+      description = "Top-level Shell Style preset ('clean' or 'lucid') for the Desktop Shell, hard-gated by the Declarative Layer.";
+    };
+
+    lucid = {
+      font = lib.mkOption {
+        type = lib.types.enum [
+          "Google Sans Flex"
+          "Inter"
+        ];
+        default = "Google Sans Flex";
+        description = "Font family used by the Desktop Shell when shellStyle is 'lucid' (reverts to 'Inter' in 'clean').";
+      };
+
+      jellyMotion = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable damped Jelly spring motion when shellStyle is 'lucid'.";
+      };
+
+      expressiveShapes = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable Material 3 Expressive surface shapes when shellStyle is 'lucid'.";
+      };
+
+      glassEnable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable glass translucency surfaces when shellStyle is 'lucid'.";
+      };
+
+      glassOpacity = lib.mkOption {
+        type = lib.types.numbers.between 0.0 1.0;
+        default = 0.85;
+        description = "Surface opacity (0.0 to 1.0) used when shellStyle is 'lucid' and glassEnable is true.";
+      };
+
+      palette = lib.mkOption {
+        type = lib.types.enum [
+          "matugen"
+          "catppuccin-mocha"
+          "gruvbox"
+          "nightfox"
+          "nord"
+          "tokyo-night"
+        ];
+        default = "matugen";
+        description = "Color palette source for nixos-theme when shellStyle is 'lucid' ('matugen' or a Fixed Palette; always 'matugen' in 'clean').";
+      };
+
+      bar = {
+        shape = lib.mkOption {
+          type = lib.types.enum [
+            "islands"
+            "notches"
+            "full"
+          ];
+          default = "islands";
+          description = "Bar container geometry when shellStyle is 'lucid'.";
+        };
+
+        position = lib.mkOption {
+          type = lib.types.enum [
+            "top"
+            "bottom"
+          ];
+          default = "top";
+          description = "Screen edge placement for the bar when shellStyle is 'lucid'.";
+        };
+
+        joinedGroups = lib.mkOption {
+          type = lib.types.listOf (lib.types.listOf lib.types.str);
+          default = [];
+          description = "Groups of bar item names merged into a shared pill or notch container when shellStyle is 'lucid'.";
+        };
+      };
+
+      controlCenterLayout = lib.mkOption {
+        type = lib.types.enum [
+          "classic"
+          "grid"
+        ];
+        default = "grid";
+        description = "Control Centre layout ('classic' or 'grid') when shellStyle is 'lucid'.";
+      };
+
+      launcherModes = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable extended LauncherModal modes ('>', '?', '$', '>theme', '>wallpaper', calculator) when shellStyle is 'lucid'.";
+      };
+
+      groupedNotifications = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable app-grouped notifications with inline replies and progress bars when shellStyle is 'lucid'.";
+      };
+
+      notchOsd = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable notch-style OSD and toast banners when shellStyle is 'lucid'.";
+      };
+
+      overviewAndSession = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable expressive M3 styling and spring motion on WindowOverview and SessionScreen when shellStyle is 'lucid'.";
+      };
+
+      widgets = lib.mkOption {
+        type = lib.types.listOf (lib.types.submodule {
+          freeformType = lib.types.attrsOf lib.types.anything;
+          options = {
+            type = lib.mkOption {
+              type = lib.types.enum [
+                "clock"
+                "calendar"
+                "weather"
+                "system"
+                "battery"
+                "progress"
+                "todo"
+                "timer"
+                "glance"
+                "thermals"
+                "network"
+                "shortcuts"
+                "search"
+              ];
+              description = "Desktop Widget type to render on the wallpaper layer.";
+            };
+
+            variant = lib.mkOption {
+              type = lib.types.str;
+              default = "default";
+              description = "Optional visual variant identifier for this Desktop Widget.";
+            };
+
+            anchor = lib.mkOption {
+              type = lib.types.enum [
+                "top-left"
+                "top-center"
+                "top-right"
+                "center-left"
+                "center"
+                "center-right"
+                "bottom-left"
+                "bottom-center"
+                "bottom-right"
+              ];
+              default = "top-left";
+              description = "Screen anchor position for this Desktop Widget.";
+            };
+
+            offsetX = lib.mkOption {
+              type = lib.types.int;
+              default = 0;
+              description = "Horizontal offset in logical pixels from the anchor edge.";
+            };
+
+            offsetY = lib.mkOption {
+              type = lib.types.int;
+              default = 0;
+              description = "Vertical offset in logical pixels from the anchor edge.";
+            };
+          };
+        });
+        default = [];
+        description = "Declaratively placed Desktop Widgets rendered on the wallpaper layer when shellStyle is 'lucid'.";
+      };
+    };
+
     bar = {
       height = lib.mkOption {
         type = lib.types.ints.between 22 56;

@@ -18,6 +18,8 @@
   term = nixos.terminal or {};
   bar = nixos.bar or {};
   barShow = bar.show or {};
+  lucid = nixos.lucid or {};
+  lucidBar = lucid.bar or {};
   apps = nixos.apps or {};
   ai = apps.ai or {};
   git = nixos.git or {};
@@ -97,6 +99,28 @@ in {
       ghostty.enable = (term.ghostty or {}).enable or false;
     };
 
+    shellStyle = nixos.shellStyle or "clean";
+
+    lucid = {
+      font = lucid.font or "Google Sans Flex";
+      jellyMotion = lucid.jellyMotion or true;
+      expressiveShapes = lucid.expressiveShapes or true;
+      glassEnable = lucid.glassEnable or true;
+      glassOpacity = lucid.glassOpacity or 0.85;
+      palette = lucid.palette or "matugen";
+      bar = {
+        shape = lucidBar.shape or "islands";
+        position = lucidBar.position or "top";
+        joinedGroups = lucidBar.joinedGroups or [];
+      };
+      controlCenterLayout = lucid.controlCenterLayout or "grid";
+      launcherModes = lucid.launcherModes or true;
+      groupedNotifications = lucid.groupedNotifications or true;
+      notchOsd = lucid.notchOsd or true;
+      overviewAndSession = lucid.overviewAndSession or true;
+      widgets = lucid.widgets or [];
+    };
+
     bar = {
       height = bar.height or 38;
       clock24h = bar.clock24h or false;
@@ -136,6 +160,8 @@ in {
     hyprCfg = hostCtx.hyprland;
     barCfg = hostCtx.bar;
     barShowCfg = barCfg.show;
+    lucidCfg = hostCtx.lucid;
+    lucidBarCfg = lucidCfg.bar;
     boolFlag = b:
       if b
       then "1"
@@ -172,5 +198,24 @@ in {
     NIXOS_BAR_SHOW_AUDIO = boolFlag barShowCfg.audio;
     NIXOS_BAR_SHOW_BATTERY = boolFlag barShowCfg.battery;
     NIXOS_BAR_SHOW_CONTROL_CENTER = boolFlag barShowCfg.controlCenter;
+    NIXOS_SHELL_STYLE = hostCtx.shellStyle;
+    NIXOS_LUCID_FONT = lucidCfg.font;
+    NIXOS_LUCID_JELLY_MOTION = boolFlag lucidCfg.jellyMotion;
+    NIXOS_LUCID_EXPRESSIVE_SHAPES = boolFlag lucidCfg.expressiveShapes;
+    NIXOS_LUCID_GLASS_ENABLE = boolFlag lucidCfg.glassEnable;
+    NIXOS_LUCID_GLASS_OPACITY = builtins.toJSON lucidCfg.glassOpacity;
+    NIXOS_LUCID_PALETTE =
+      if hostCtx.shellStyle == "lucid"
+      then lucidCfg.palette
+      else "matugen";
+    NIXOS_LUCID_BAR_SHAPE = lucidBarCfg.shape;
+    NIXOS_LUCID_BAR_POSITION = lucidBarCfg.position;
+    NIXOS_LUCID_BAR_JOINED_GROUPS = builtins.toJSON lucidBarCfg.joinedGroups;
+    NIXOS_LUCID_CONTROL_CENTER_LAYOUT = lucidCfg.controlCenterLayout;
+    NIXOS_LUCID_LAUNCHER_MODES = boolFlag lucidCfg.launcherModes;
+    NIXOS_LUCID_GROUPED_NOTIFICATIONS = boolFlag lucidCfg.groupedNotifications;
+    NIXOS_LUCID_NOTCH_OSD = boolFlag lucidCfg.notchOsd;
+    NIXOS_LUCID_OVERVIEW_AND_SESSION = boolFlag lucidCfg.overviewAndSession;
+    NIXOS_LUCID_WIDGETS = builtins.toJSON lucidCfg.widgets;
   };
 }

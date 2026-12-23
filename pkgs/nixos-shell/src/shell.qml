@@ -30,6 +30,7 @@ ShellRoot {
     void TodoService.count
     void PomodoroService.mode
     void SettingsService.barHeight
+    void StyleConfig.shellStyle
     void WeatherService.hasData
     void OskService.shiftActive
   }
