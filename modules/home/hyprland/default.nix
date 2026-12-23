@@ -32,7 +32,6 @@
     desktopShellPath = config.desktop.shellEnv.NIXOS_SHELL_PATH;
     shellEnv = config.desktop.shellEnv;
     hyprColorsFile = stateLib.generatedPath config.xdg.stateHome "hyprland-colors.lua";
-    hyprSettingsFile = stateLib.generatedPath config.xdg.stateHome stateLib.files.hyprlandSettingsLua;
     visualDefaults = {
       gaps_in = hyprCfg.gapsIn;
       gaps_out = hyprCfg.gapsOut;
