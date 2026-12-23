@@ -8,14 +8,18 @@ Rectangle {
 
   property int padX: 16
   property int padY: 14
+  property color frameColor: Theme.lucidCardBg
+  property real frameBorderWidth: Style.glassEnabled ? 1 : 0
+  property color frameBorderColor: Theme.glassBorder
+  property int frameRadius: Style.cardRadius
   default property alias contentData: inner.data
 
   implicitWidth: inner.implicitWidth + frame.padX * 2
   implicitHeight: inner.implicitHeight + frame.padY * 2
-  radius: Style.cardRadius
-  color: Theme.glassSurface(Theme.layer1Base, 0.90)
-  border.width: Style.glassEnabled ? 1 : 0
-  border.color: Theme.glassBorder
+  radius: frame.frameRadius
+  color: frame.frameColor
+  border.width: frame.frameBorderWidth
+  border.color: frame.frameBorderColor
 
   Behavior on color {
     enabled: Theme.animateColors

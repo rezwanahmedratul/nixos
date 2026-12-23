@@ -8,6 +8,8 @@ WidgetFrame {
   id: scWidget
   property var widgetConfig: ({})
   readonly property var entries: (widgetConfig && Array.isArray(widgetConfig.shortcuts)) ? widgetConfig.shortcuts : []
+  padX: 12
+  padY: 12
 
   Row {
     spacing: 8
@@ -24,17 +26,52 @@ WidgetFrame {
     Repeater {
       model: scWidget.entries
 
-      delegate: IconButton {
+      delegate: Rectangle {
+        id: scBtn
         required property var modelData
-        iconText: String((modelData && modelData.icon) || "bolt")
-        labelText: String((modelData && modelData.label) || "")
-        labelPixelSize: 11
-        baseColor: Theme.surfaceContainerHigh
-        hoverColor: Theme.primaryContainer
-        contentColor: Theme.fgSurface
-        onClicked: {
-          const cmd = String((modelData && modelData.exec) || "").trim()
-          if (cmd) Quickshell.execDetached(["sh", "-c", cmd])
+        implicitWidth: scRow.implicitWidth + 20
+        height: 36
+        radius: 18
+        color: scMouse.containsMouse ? Theme.primary : Theme.lucidTileBg
+
+        Behavior on color {
+          ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
+        }
+
+        Row {
+          id: scRow
+          anchors.centerIn: parent
+          spacing: 6
+
+          MaterialSymbol {
+            anchors.verticalCenter: parent.verticalCenter
+            text: String((scBtn.modelData && scBtn.modelData.icon) || "bolt")
+            iconSize: 16
+            fill: scMouse.containsMouse ? 1 : 0
+            color: scMouse.containsMouse ? Theme.fgPrimary : Theme.primary
+          }
+
+          Text {
+            visible: String((scBtn.modelData && scBtn.modelData.label) || "") !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            text: String((scBtn.modelData && scBtn.modelData.label) || "")
+            textFormat: Text.PlainText
+            color: scMouse.containsMouse ? Theme.fgPrimary : Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.DemiBold
+          }
+        }
+
+        MouseArea {
+          id: scMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: {
+            const cmd = String((scBtn.modelData && scBtn.modelData.exec) || "").trim()
+            if (cmd) Quickshell.execDetached(["sh", "-c", cmd])
+          }
         }
       }
     }

@@ -1,36 +1,39 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import "../../components"
 import "../../services"
 
 WidgetFrame {
   property var widgetConfig: ({})
-  padX: 14
-  padY: 10
+  frameRadius: 24
+  padX: 16
+  padY: 11
 
   Item {
-    implicitWidth: 240
-    implicitHeight: searchRow.implicitHeight
+    implicitWidth: 246
+    implicitHeight: 24
 
-    RowLayout {
-      id: searchRow
+    Row {
       anchors.fill: parent
-      spacing: 8
+      spacing: 10
 
       MaterialSymbol {
+        anchors.verticalCenter: parent.verticalCenter
         text: "search"
-        iconSize: 18
+        iconSize: 19
         color: Theme.primary
       }
 
       Text {
-        Layout.fillWidth: true
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.max(80, parent.width - 30)
+        elide: Text.ElideRight
         text: "Search apps, commands..."
         textFormat: Text.PlainText
         color: Theme.fgSurfaceVariant
         font.family: Style.fontFamily
         font.pixelSize: 13
+        font.weight: Font.Medium
       }
     }
 

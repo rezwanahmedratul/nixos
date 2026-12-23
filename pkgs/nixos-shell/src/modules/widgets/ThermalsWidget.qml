@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import Quickshell.Io
 import "../../components"
 import "../../services"
@@ -9,6 +8,8 @@ WidgetFrame {
   id: thermWidget
   property var widgetConfig: ({})
   property var sensors: []
+  padX: 16
+  padY: 14
 
   function refreshSensors() {
     if (sensorProc.running) return
@@ -57,26 +58,27 @@ WidgetFrame {
   }
 
   Column {
-    width: 204
-    spacing: 6
+    width: 210
+    spacing: 8
 
-    RowLayout {
-      width: parent.width
+    Row {
       spacing: 6
 
       MaterialSymbol {
+        anchors.verticalCenter: parent.verticalCenter
         text: "device_thermostat"
-        iconSize: 16
+        iconSize: 17
         color: Theme.primary
       }
 
       Text {
+        anchors.verticalCenter: parent.verticalCenter
         text: "Thermals"
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
         font.pixelSize: 13
-        font.weight: Font.DemiBold
+        font.weight: Font.Bold
       }
     }
 
@@ -92,14 +94,18 @@ WidgetFrame {
     Repeater {
       model: thermWidget.sensors
 
-      delegate: RowLayout {
+      delegate: Item {
         id: sensorRow
         required property var modelData
-        width: 204
-        spacing: 6
+        readonly property int tempVal: Number(modelData.temp)
+        width: 210
+        height: 22
 
         Text {
-          Layout.fillWidth: true
+          anchors.left: parent.left
+          anchors.right: tempBadge.left
+          anchors.rightMargin: 8
+          anchors.verticalCenter: parent.verticalCenter
           elide: Text.ElideRight
           text: String(sensorRow.modelData.label)
           textFormat: Text.PlainText
@@ -108,13 +114,27 @@ WidgetFrame {
           font.pixelSize: 11
         }
 
-        Text {
-          text: String(sensorRow.modelData.temp) + "°C"
-          textFormat: Text.PlainText
-          color: Number(sensorRow.modelData.temp) >= 80 ? Theme.error : Theme.fgSurface
-          font.family: Style.monoFamily
-          font.pixelSize: 11
-          font.weight: Font.DemiBold
+        Rectangle {
+          id: tempBadge
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          implicitWidth: tempLabelTxt.implicitWidth + 12
+          height: 20
+          radius: 10
+          color: sensorRow.tempVal >= 80
+            ? Theme.applyAlpha(Theme.error, 0.25)
+            : Theme.applyAlpha(Theme.primary, 0.16)
+
+          Text {
+            id: tempLabelTxt
+            anchors.centerIn: parent
+            text: sensorRow.tempVal + "°C"
+            textFormat: Text.PlainText
+            color: sensorRow.tempVal >= 80 ? Theme.error : Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: 10
+            font.weight: Font.Bold
+          }
         }
       }
     }

@@ -1,79 +1,104 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import "../../components"
 import "../../services"
 
 WidgetFrame {
   property var widgetConfig: ({})
+  padX: 18
+  padY: 16
 
   Column {
-    width: 190
-    spacing: 8
+    width: 176
+    spacing: 10
 
-    RowLayout {
-      width: parent.width
-      spacing: 6
+    Item {
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: 112
+      height: 112
 
-      MaterialSymbol {
-        text: "timer"
-        iconSize: 16
-        color: Theme.primary
-      }
-
-      Text {
-        Layout.fillWidth: true
-        text: PomodoroService.mode === "focus" ? "Focus" : (PomodoroService.mode === "shortBreak" ? "Short Break" : "Long Break")
-        textFormat: Text.PlainText
-        color: Theme.fgSurfaceVariant
-        font.family: Style.fontFamily
-        font.pixelSize: 12
-        font.weight: Font.Medium
+      ArcGauge {
+        anchors.fill: parent
+        look: "rings"
+        value: PomodoroService.progress
+        thickness: 9
+        tone: Theme.primary
+        centerText: PomodoroService.formattedTime
+        label: ""
+        detail: ""
       }
     }
 
     Text {
-      text: PomodoroService.formattedTime
+      anchors.horizontalCenter: parent.horizontalCenter
+      text: PomodoroService.mode === "focus" ? "Focus session"
+        : (PomodoroService.mode === "shortBreak" ? "Short break" : "Long break")
       textFormat: Text.PlainText
-      color: Theme.fgSurface
-      font.family: Style.monoFamily
-      font.pixelSize: 30
-      font.weight: Font.Bold
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: 11
+      font.weight: Font.Medium
     }
 
-    Rectangle {
-      width: parent.width
-      height: 5
-      radius: 2.5
-      color: Theme.surfaceContainerHighest
+    Row {
+      anchors.horizontalCenter: parent.horizontalCenter
+      spacing: 8
 
       Rectangle {
-        width: Math.max(0, Math.min(parent.width, parent.width * PomodoroService.progress))
-        height: parent.height
-        radius: 2.5
+        implicitWidth: playRow.implicitWidth + 22
+        height: 32
+        radius: 16
         color: Theme.primary
+
+        Row {
+          id: playRow
+          anchors.centerIn: parent
+          spacing: 4
+
+          MaterialSymbol {
+            anchors.verticalCenter: parent.verticalCenter
+            text: PomodoroService.running ? "pause" : "play_arrow"
+            iconSize: 16
+            fill: 1
+            color: Theme.fgPrimary
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: PomodoroService.running ? "Pause" : "Start"
+            textFormat: Text.PlainText
+            color: Theme.fgPrimary
+            font.family: Style.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.Bold
+          }
+        }
+
+        MouseArea {
+          anchors.fill: parent
+          cursorShape: Qt.PointingHandCursor
+          onClicked: PomodoroService.toggle()
+        }
       }
-    }
 
-    RowLayout {
-      width: parent.width
-      spacing: 6
+      Rectangle {
+        width: 32
+        height: 32
+        radius: 16
+        color: Theme.lucidTileBg
 
-      IconButton {
-        iconText: PomodoroService.running ? "pause" : "play_arrow"
-        labelText: PomodoroService.running ? "Pause" : "Start"
-        labelPixelSize: 11
-        baseColor: Theme.primaryContainer
-        contentColor: Theme.fgPrimaryContainer
-        onClicked: PomodoroService.toggle()
-      }
+        MaterialSymbol {
+          anchors.centerIn: parent
+          text: "replay"
+          iconSize: 16
+          color: Theme.fgSurface
+        }
 
-      IconButton {
-        iconText: "replay"
-        iconPixelSize: 16
-        baseColor: Theme.surfaceContainerHigh
-        contentColor: Theme.fgSurface
-        onClicked: PomodoroService.reset()
+        MouseArea {
+          anchors.fill: parent
+          cursorShape: Qt.PointingHandCursor
+          onClicked: PomodoroService.reset()
+        }
       }
     }
   }

@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import "../../components"
 import "../../services"
@@ -8,6 +7,8 @@ import "../../services"
 WidgetFrame {
   id: progWidget
   property var widgetConfig: ({})
+  padX: 16
+  padY: 14
 
   SystemClock {
     id: progClock
@@ -31,8 +32,8 @@ WidgetFrame {
   }
 
   Column {
-    width: 204
-    spacing: 8
+    width: 210
+    spacing: 10
 
     Text {
       text: "Progress"
@@ -40,52 +41,57 @@ WidgetFrame {
       color: Theme.fgSurface
       font.family: Style.fontFamily
       font.pixelSize: 13
-      font.weight: Font.DemiBold
+      font.weight: Font.Bold
     }
 
     Repeater {
       model: [
-        { label: "Day", frac: progWidget.dayFrac },
-        { label: "Month", frac: progWidget.monthFrac },
-        { label: "Year", frac: progWidget.yearFrac }
+        { label: "Day", frac: progWidget.dayFrac, tone: Theme.primary },
+        { label: "Month", frac: progWidget.monthFrac, tone: Theme.secondary },
+        { label: "Year", frac: progWidget.yearFrac, tone: Theme.tertiary }
       ]
 
       delegate: Column {
         id: progRow
         required property var modelData
-        width: 204
-        spacing: 3
+        width: 210
+        spacing: 4
 
-        RowLayout {
+        Item {
           width: parent.width
+          height: 16
+
           Text {
-            Layout.fillWidth: true
+            anchors.left: parent.left
             text: String(progRow.modelData.label)
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
             font.pixelSize: 11
+            font.weight: Font.Medium
           }
           Text {
+            anchors.right: parent.right
             text: Math.round(Number(progRow.modelData.frac) * 100) + "%"
             textFormat: Text.PlainText
             color: Theme.fgSurface
-            font.family: Style.monoFamily
+            font.family: Style.fontFamily
             font.pixelSize: 11
+            font.weight: Font.Bold
           }
         }
 
         Rectangle {
           width: parent.width
-          height: 6
-          radius: 3
-          color: Theme.surfaceContainerHighest
+          height: 10
+          radius: 5
+          color: Theme.applyAlpha(Theme.fgSurface, 0.12)
 
           Rectangle {
-            width: Math.max(0, Math.min(parent.width, parent.width * Number(progRow.modelData.frac)))
+            width: Math.max(10, Math.min(parent.width, parent.width * Number(progRow.modelData.frac)))
             height: parent.height
-            radius: 3
-            color: Theme.primary
+            radius: 5
+            color: progRow.modelData.tone
           }
         }
       }
