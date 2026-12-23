@@ -44,10 +44,6 @@ _Avoid_: Splash screen, Plymouth, bootloader menu
 The top-level visual preset (`clean` or `lucid`) selected in a **Host**'s **Declarative Layer** that switches the **Desktop Shell** between the original minimal aesthetic and cherry-picked Lucid aesthetics and features.
 _Avoid_: Theme, skin, rice mode
 
-**Fixed Palette**:
-A static, named color scheme (`catppuccin-mocha`, `gruvbox`, `nightfox`, `nord`, or `tokyo-night`) that feeds the **Theme Engine** in place of wallpaper-extracted Matugen colors.
-_Avoid_: Preset, static theme, fallback colors
-
 **Desktop Widget**:
 A declaratively placed surface item on the wallpaper layer (`clock`, `calendar`, `weather`, `system`, `battery`, `progress`, `todo`, `timer`, `glance`, `thermals`, `network`, `shortcuts`, or `search`) rendered by the **Desktop Shell** when the `lucid` **Shell Style** is active.
 _Avoid_: Gadget, applet, plugin
