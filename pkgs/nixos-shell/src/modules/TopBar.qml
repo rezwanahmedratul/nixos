@@ -7,7 +7,6 @@ import Quickshell.Wayland
 import "../components"
 import "../services"
 import "topbar"
-import "topbar/BarGroupHelper.js" as BarGroup
 
 PanelWindow {
   id: barWindow
@@ -97,12 +96,67 @@ PanelWindow {
   }
   readonly property var joinedGroups: StyleConfig.barJoinedGroups
 
+  function _groupIndexFor(itemId) {
+    const groups = barWindow.joinedGroups
+    if (!Array.isArray(groups) || !itemId) return -1
+    for (let i = 0; i < groups.length; i++) {
+      const grp = groups[i]
+      if (Array.isArray(grp) && grp.indexOf(itemId) >= 0) return i
+    }
+    return -1
+  }
+
+  function _joinState(visibleItems, itemId) {
+    const result = { left: false, right: false }
+    if (!Array.isArray(visibleItems) || !itemId) return result
+    const idx = visibleItems.indexOf(itemId)
+    if (idx < 0) return result
+    const gIdx = _groupIndexFor(itemId)
+    if (gIdx < 0) return result
+    if (idx > 0 && _groupIndexFor(visibleItems[idx - 1]) === gIdx) result.left = true
+    if (idx + 1 < visibleItems.length && _groupIndexFor(visibleItems[idx + 1]) === gIdx) result.right = true
+    return result
+  }
+
   function leftJoin(itemId) {
-    return BarGroup.joinState(barWindow.joinedGroups, barWindow.leftVisibleIds, itemId)
+    return barWindow._joinState(barWindow.leftVisibleIds, itemId)
   }
 
   function rightJoin(itemId) {
-    return BarGroup.joinState(barWindow.joinedGroups, barWindow.rightVisibleIds, itemId)
+    return barWindow._joinState(barWindow.rightVisibleIds, itemId)
+  }
+
+  component BarItemShell: Item {
+    id: shell
+
+    property bool activeItem: true
+    property bool joinLeft: false
+    property bool joinRight: false
+    property int padLeft: 4
+    property int padRight: 4
+    property int barHeight: Style.barHeight
+    property real contentScale: Style.barContentScale
+    default property alias contentData: inner.data
+
+    readonly property int gapLeft: !shell.activeItem ? 0 : (shell.joinLeft ? 0 : Math.max(0, Math.round(Style.barSpacing / 2)))
+    readonly property int gapRight: !shell.activeItem ? 0 : (shell.joinRight ? 0 : Math.max(0, Math.round(Style.barSpacing / 2)))
+    readonly property int innerPadL: shell.joinLeft ? 1 : shell.padLeft
+    readonly property int innerPadR: shell.joinRight ? 1 : shell.padRight
+    readonly property int pillVisualHeight: Math.max(18, shell.barHeight - 2)
+
+    visible: shell.activeItem
+    implicitWidth: shell.activeItem ? (inner.implicitWidth + shell.innerPadL + shell.innerPadR + shell.gapLeft + shell.gapRight) : 0
+    implicitHeight: shell.barHeight
+
+    Row {
+      id: inner
+      x: shell.gapLeft + shell.innerPadL
+      y: Math.round((shell.height - shell.pillVisualHeight) / 2)
+      height: shell.pillVisualHeight
+      spacing: 0
+      scale: shell.contentScale
+      transformOrigin: Item.Center
+    }
   }
 
   function anchorXOf(item) {
@@ -119,37 +173,6 @@ PanelWindow {
 
   function networkGlyph() {
     return NetworkService.networkIcon()
-  }
-
-  function bluetoothGlyph() {
-    if (!BluetoothService.available || !BluetoothService.enabled) return "bluetooth_disabled"
-    if (BluetoothService.connectedCount > 0) return "bluetooth_connected"
-    return "bluetooth"
-  }
-
-  function isHeadphonesSink(node) {
-    if (!node) return false
-    const props = (node.ready && node.properties) ? node.properties : ({})
-    const blob = [
-      node.name, node.description, node.nickname,
-      props["device.icon-name"] || "",
-      props["device.product.name"] || "",
-      props["node.description"] || ""
-    ].join(" ").toLowerCase()
-    return blob.indexOf("headphone") !== -1
-      || blob.indexOf("headset") !== -1
-      || blob.indexOf("earbud") !== -1
-      || blob.indexOf("airpod") !== -1
-  }
-
-  function audioGlyph() {
-    if (!AudioService.hasAudio || AudioService.muted || AudioService.volumePercent === 0) return "volume_off"
-    if (isHeadphonesSink(AudioService.sink)) return "headphones"
-    const v = AudioService.volume
-    if (v >= 0.67) return "volume_up"
-    if (v >= 0.34) return "volume_down"
-    if (v > 0) return "volume_mute"
-    return "volume_off"
   }
 
   WallpaperSampler {
@@ -675,7 +698,7 @@ PanelWindow {
 
         BarIconBtn {
           fgColor: barWindow.rightFg
-          iconText: barWindow.bluetoothGlyph()
+          iconText: BluetoothService.iconGlyph()
           iconPixelSize: 17
           active: ShellState.bluetoothMenuOpen
           onClicked: function(button) {
@@ -719,7 +742,7 @@ PanelWindow {
 
         BarIconBtn {
           fgColor: barWindow.rightFg
-          iconText: barWindow.audioGlyph()
+          iconText: AudioService.audioIcon()
           iconPixelSize: 17
           active: ShellState.audioMenuOpen
           onClicked: function(button) {

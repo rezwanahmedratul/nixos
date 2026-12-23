@@ -138,11 +138,28 @@ QtObject {
     if (clamped > 0 && sourceAudio.muted) sourceAudio.muted = false
   }
 
+  function isHeadphonesSink(node) {
+    if (!node) return false
+    const props = (node.ready && node.properties) ? node.properties : ({})
+    const blob = [
+      node.name, node.description, node.nickname,
+      props["device.icon-name"] || "",
+      props["device.product.name"] || "",
+      props["node.description"] || ""
+    ].join(" ").toLowerCase()
+    return blob.indexOf("headphone") !== -1
+      || blob.indexOf("headset") !== -1
+      || blob.indexOf("earbud") !== -1
+      || blob.indexOf("airpod") !== -1
+  }
+
   function audioIcon() {
     if (!hasAudio || muted || volumePercent === 0) return "volume_off"
-    if (volumePercent < 35) return "volume_mute"
-    if (volumePercent < 70) return "volume_down"
-    return "volume_up"
+    if (isHeadphonesSink(sink)) return "headphones"
+    if (volume >= 0.67) return "volume_up"
+    if (volume >= 0.34) return "volume_down"
+    if (volume > 0) return "volume_mute"
+    return "volume_off"
   }
 
   function micIcon() {
