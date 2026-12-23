@@ -4,7 +4,6 @@ BackdropCanvas 1.0 BackdropCanvas.qml
 TopBar 1.0 TopBar.qml
 WeatherPopup 1.0 WeatherPopup.qml
 OnScreenKeyboard 1.0 OnScreenKeyboard.qml
-SettingsWindow 1.0 SettingsWindow.qml
 MediaControls 1.0 MediaControls.qml
 ControlCenter 1.0 controlcenter/ControlCenter.qml
 NotificationToasts 1.0 NotificationToasts.qml

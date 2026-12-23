@@ -14,6 +14,9 @@ Column {
   id: gridRoot
 
   property string layoutPreset: "column"
+  property bool themeMenuOpen: false
+
+  signal themeMenuRequested()
 
   readonly property bool cardBehind: StyleConfig.ccCardBehindBlocks
   readonly property string sliderStyle: StyleConfig.ccStyleSliders
@@ -73,22 +76,16 @@ Column {
       active: PomodoroService.running
     },
     {
-      key: "wallpaper",
-      label: "Wallpaper",
-      icon: "wallpaper",
-      active: false
+      key: "themeMenu",
+      label: "Theme",
+      icon: "palette",
+      active: gridRoot.themeMenuOpen
     },
     {
       key: "keyboard",
       label: "Keyboard",
       icon: "keyboard",
       active: ShellState.oskOpen
-    },
-    {
-      key: "settings",
-      label: "Settings",
-      icon: "settings",
-      active: ShellState.settingsOpen
     },
     {
       key: "session",
@@ -118,15 +115,11 @@ Column {
       CaptureService.toggleRecord()
     } else if (key === "timer") {
       ShellState.toggleClockMenu()
-    } else if (key === "wallpaper") {
-      ShellState.closeTransientPopups("")
-      ShellState.openPopup("wallpaper")
+    } else if (key === "themeMenu") {
+      gridRoot.themeMenuRequested()
     } else if (key === "keyboard") {
       ShellState.closeTransientPopups("")
       ShellState.toggleOsk()
-    } else if (key === "settings") {
-      ShellState.closeTransientPopups("")
-      ShellState.settingsOpen = true
     } else if (key === "session") {
       ShellState.closeTransientPopups("")
       ShellState.openPopup("session")

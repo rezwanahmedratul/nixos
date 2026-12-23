@@ -31,6 +31,7 @@ in {
     security.fingerprint.enable = vars.fingerprintEnable;
     idle.enable = vars.idleEnable;
     bar = vars.bar;
+    weather = vars.weather;
     desktopShell = vars.desktopShell;
 
     # Required when using nvidia-laptop or amd-nvidia-hybrid Profiles (PCI:B:D:F decimal):

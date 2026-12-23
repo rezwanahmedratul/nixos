@@ -38,46 +38,19 @@ if cfg.softwareRender then
   hl.env("LIBGL_ALWAYS_SOFTWARE", "1")
 end
 
--- Optional Runtime Layer overrides written by SettingsService
-local runtime_settings = {}
-do
-  local env_state_home = os.getenv("XDG_STATE_HOME")
-  local override_path
-  if env_state_home and env_state_home ~= "" then
-    override_path = env_state_home .. "/nixos/generated/hyprland-settings.lua"
-  elseif cfg.hyprSettingsFile and cfg.hyprSettingsFile ~= "" then
-    override_path = cfg.hyprSettingsFile
-  else
-    override_path = (os.getenv("HOME") or "") .. "/.local/state/nixos/generated/hyprland-settings.lua"
-  end
-  local ok, loaded = pcall(dofile, override_path)
-  if ok and type(loaded) == "table" then
-    runtime_settings = loaded
-  end
-end
-
+-- Strictly declarative Hyprland settings from NIXOS_HYPR
 local visual_defaults = cfg.visualDefaults or {}
 
-local function pick_bool(override, default_val)
-  if type(override) == "boolean" then return override end
-  return default_val
-end
-
-local function pick_num(override, default_val)
-  if type(override) == "number" then return override end
-  return default_val
-end
-
-local blur_enabled = pick_bool(runtime_settings.blur_enabled, cfg.blurEnable ~= false)
-local shadow_enabled = pick_bool(runtime_settings.shadow_enabled, cfg.shadowEnable ~= false)
-local animations_enabled = pick_bool(runtime_settings.animations_enabled, cfg.animationsEnable ~= false)
+local blur_enabled = cfg.blurEnable ~= false
+local shadow_enabled = cfg.shadowEnable ~= false
+local animations_enabled = cfg.animationsEnable ~= false
 
 hl.config({
   general = {
     layout = "dwindle",
-    gaps_in = pick_num(runtime_settings.gaps_in, visual_defaults.gaps_in or 1),
-    gaps_out = pick_num(runtime_settings.gaps_out, visual_defaults.gaps_out or 0),
-    border_size = pick_num(runtime_settings.border_size, visual_defaults.border_size or 0),
+    gaps_in = visual_defaults.gaps_in or 1,
+    gaps_out = visual_defaults.gaps_out or 0,
+    border_size = visual_defaults.border_size or 0,
     resize_on_border = true,
     allow_tearing = false,
     col = {
@@ -97,7 +70,7 @@ hl.config({
   },
 
   decoration = {
-    rounding = pick_num(runtime_settings.rounding, visual_defaults.rounding or 12),
+    rounding = visual_defaults.rounding or 12,
     rounding_power = 2.5,
     active_opacity = 1.0,
     inactive_opacity = 1.0,

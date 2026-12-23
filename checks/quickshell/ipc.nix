@@ -361,15 +361,7 @@ in
           .activeWallpaper == $wp and .reloadCount >= 3
         ' >/dev/null || { echo "FAIL next_status=$next_status expected_next_wp=$expected_next_wp" >&2; exit 1; }
 
-        # Exercise Settings, Weather, and OSK IPC handlers (bar remains always transparent; clock defaults to 12h)
-        qs_ipc settings status | jq -e '.borderSize == 0 and .rounding == 12 and .gapsIn == 4 and .gapsOut == 4 and .barClock24h == false and .open == false' >/dev/null
-        test "$(qs_ipc settings toggle)" = "true"
-        test "$(qs_ipc settings set rounding 16)" = "ok"
-        test "$(qs_ipc settings set barClock24h true)" = "ok"
-        qs_ipc settings status | jq -e '.rounding == 16 and .barClock24h == true and .hasOverrides == true' >/dev/null
-        test "$(qs_ipc settings reset)" = "ok"
-        qs_ipc settings status | jq -e '.rounding == 12 and .barClock24h == false and .hasOverrides == false' >/dev/null
-        test "$(qs_ipc settings close)" = "false"
+        # Exercise Weather and OSK IPC handlers (Settings Window and settings IPC are removed)
         test "$(qs_ipc weather toggle)" = "true"
         test "$(qs_ipc weather close)" = "false"
         qs_ipc weatherData status | jq -e 'has("hasData") and has("icon") and has("temp")' >/dev/null

@@ -121,7 +121,7 @@ PanelWindow {
           MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: SettingsService.setValue("oskPinned", !SettingsService.oskPinned)
+            onClicked: SettingsService.oskPinned = !SettingsService.oskPinned
           }
         }
 

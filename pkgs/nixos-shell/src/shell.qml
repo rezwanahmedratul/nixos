@@ -262,12 +262,6 @@ ShellRoot {
     source: "modules/CaptureOverlay.qml"
   }
 
-  // Standalone Material 3 Settings Window (ii settings.qml style)
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.settingsOpen
-    source: "modules/SettingsWindow.qml"
-  }
-
   // Reload status feedback popup (success/failure signals)
   Loader {
     active: Quickshell.screens.length > 0

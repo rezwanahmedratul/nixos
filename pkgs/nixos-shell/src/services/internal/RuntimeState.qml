@@ -12,9 +12,7 @@ QtObject {
   readonly property string generatedDir: stateRoot + "/generated"
   readonly property string stateJsonPath: stateRoot + "/state.json"
   readonly property string colorsJsonPath: generatedDir + "/colors.json"
-  readonly property string settingsJsonPath: stateRoot + "/settings.json"
   readonly property string todoJsonPath: stateRoot + "/todo.json"
-  readonly property string hyprOverridePath: generatedDir + "/hyprland-settings.lua"
 
   property var _queue: []
   property bool _busy: false

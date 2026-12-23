@@ -46,13 +46,6 @@ QtObject {
       subtitle: "Exit Hyprland session cleanly",
       icon: "logout",
       keywords: "logout exit hyprland session"
-    },
-    {
-      id: "settings",
-      name: "Desktop Settings",
-      subtitle: "Appearance, bar, wallpaper, weather, and Hyprland options",
-      icon: "settings",
-      keywords: "settings preferences config theme bar wallpaper"
     }
   ]
 
@@ -129,10 +122,6 @@ QtObject {
     }
     if (action.id === "logout") {
       HyprlandService.exitSession()
-      return true
-    }
-    if (action.id === "settings") {
-      ShellState.settingsOpen = true
       return true
     }
     return false

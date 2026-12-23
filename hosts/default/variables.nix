@@ -27,10 +27,7 @@
   loginTheme = "material-you-dark"; # any directory under qylock's themes/
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
-  # ── Top Bar ─────────────────────────────────────────────────────────────────
-  # `height`, `clock24h`, and `show.*` seed live defaults (also editable in
-  # Settings → Top Bar via settings.json). Geometry, grouping, and `styles.*`
-  # are hard-gated from settings.json.
+  # ── Top Bar (strictly declarative) ──────────────────────────────────────────
   bar = {
     # Layout & Geometry
     height = 38;
@@ -77,7 +74,14 @@
     };
   };
 
-  # ── Desktop Shell (hard-gated from settings.json) ───────────────────────────
+  # ── Weather ─────────────────────────────────────────────────────────────────
+  weather = {
+    city = ""; # empty uses IP geolocation
+    fahrenheit = false;
+    intervalMin = 15;
+  };
+
+  # ── Desktop Shell (strictly declarative) ────────────────────────────────────
   desktopShell = {
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
 

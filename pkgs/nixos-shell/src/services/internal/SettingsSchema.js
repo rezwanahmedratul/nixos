@@ -8,7 +8,7 @@ function clampInt(val, minV, maxV, fallback) {
 
 var KEYS = [
   { key: "barHeight", type: "int", min: 22, max: 56, fallback: 38 },
-  { key: "barShowWeather", type: "bool", fallback: true },
+  { key: "barShowWeather", type: "bool", fallback: false },
   { key: "barClock24h", type: "bool", fallback: false },
   { key: "barShowLauncher", type: "bool", fallback: true },
   { key: "barShowWorkspaces", type: "bool", fallback: true },
@@ -31,8 +31,7 @@ var KEYS = [
   { key: "animationsEnabled", type: "bool", fallback: true },
   { key: "weatherCity", type: "string", fallback: "" },
   { key: "weatherFahrenheit", type: "bool", fallback: false },
-  { key: "weatherIntervalMin", type: "int", min: 5, max: 180, fallback: 15 },
-  { key: "oskPinned", type: "bool", fallback: false }
+  { key: "weatherIntervalMin", type: "int", min: 5, max: 180, fallback: 15 }
 ]
 
 function specFor(key) {
@@ -66,39 +65,5 @@ function coerceValue(spec, value, currentFallback, strictJson) {
     if (strictJson && typeof value !== "string") return { valid: false }
     return { valid: true, value: String(value || "").trim() }
   }
-  if (spec.type === "enum") {
-    const s = String(value || "")
-    if (strictJson) {
-      if (spec.values.indexOf(s) < 0) return { valid: false }
-      return { valid: true, value: s }
-    }
-    return { valid: true, value: spec.values.indexOf(s) >= 0 ? s : spec.fallback }
-  }
   return { valid: false }
-}
-
-function snapshot(target) {
-  const out = {}
-  for (let i = 0; i < KEYS.length; i++) {
-    const k = KEYS[i].key
-    out[k] = target[k]
-  }
-  return out
-}
-
-function applyJson(target, rawObj, defaults) {
-  for (let i = 0; i < KEYS.length; i++) {
-    const spec = KEYS[i]
-    if (rawObj[spec.key] === undefined) continue
-    const fallback = defaultFor(spec, defaults)
-    const coerced = coerceValue(spec, rawObj[spec.key], fallback, true)
-    if (coerced.valid) target[spec.key] = coerced.value
-  }
-}
-
-function resetAll(target, defaults) {
-  for (let i = 0; i < KEYS.length; i++) {
-    const spec = KEYS[i]
-    target[spec.key] = defaultFor(spec, defaults)
-  }
 }

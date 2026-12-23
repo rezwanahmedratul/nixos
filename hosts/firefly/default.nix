@@ -26,6 +26,7 @@ in {
     security.fingerprint.enable = vars.fingerprintEnable;
     idle.enable = vars.idleEnable;
     bar = vars.bar;
+    weather = vars.weather;
     desktopShell = vars.desktopShell;
 
     login = {

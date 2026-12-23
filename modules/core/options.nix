@@ -456,5 +456,25 @@
         };
       };
     };
+
+    weather = {
+      city = lib.mkOption {
+        type = lib.types.str;
+        default = "";
+        description = "Default weather city query (empty uses IP geolocation).";
+      };
+
+      fahrenheit = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Display weather temperatures in Fahrenheit instead of Celsius.";
+      };
+
+      intervalMin = lib.mkOption {
+        type = lib.types.ints.between 5 180;
+        default = 15;
+        description = "Weather refresh interval in minutes (5–180).";
+      };
+    };
   };
 }

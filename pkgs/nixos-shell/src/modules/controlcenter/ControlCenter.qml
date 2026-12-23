@@ -22,6 +22,7 @@ PanelWindow {
   WlrLayershell.namespace: "nixos-control-center"
   WlrLayershell.layer: WlrLayer.Overlay
   readonly property bool drawerOpen: ShellState.controlCenterOpen
+  property bool themeMenuOpen: false
   readonly property string ccLayout: StyleConfig.ccLayout
   readonly property bool useGridLayout: ccLayout !== "classic"
   readonly property int gap: Style.barPopupGap
@@ -41,6 +42,7 @@ PanelWindow {
       SystemStatsService.refreshStats()
       ccJelly.kick(0.03)
     } else {
+      ccWindow.themeMenuOpen = false
       ccJelly.rest()
     }
   }
@@ -120,7 +122,7 @@ PanelWindow {
           spacing: 6
 
           Text {
-            width: Math.max(80, parent.width - 118)
+            width: Math.max(80, parent.width - 42)
             anchors.verticalCenter: parent.verticalCenter
             text: ccWindow.useGridLayout
               ? Qt.formatDateTime(ccClock.date, "dddd, d MMMM")
@@ -131,29 +133,6 @@ PanelWindow {
             font.family: Style.fontFamily
             font.pixelSize: ccWindow.useGridLayout ? 16 : 15
             font.weight: Font.DemiBold
-          }
-
-          IconButton {
-            anchors.verticalCenter: parent.verticalCenter
-            iconText: Theme.isDarkMode ? "dark_mode" : "light_mode"
-            iconPixelSize: 17
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurface
-            onClicked: Theme.toggleMode()
-          }
-
-          IconButton {
-            anchors.verticalCenter: parent.verticalCenter
-            iconText: "settings"
-            iconPixelSize: 17
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurface
-            onClicked: {
-              ShellState.closeTransientPopups("")
-              ShellState.settingsOpen = true
-            }
           }
 
           IconButton {
@@ -175,7 +154,7 @@ PanelWindow {
           id: layoutLoader
           width: parent.width
           active: ccWindow.drawerOpen
-          sourceComponent: ccWindow.useGridLayout ? gridComp : classicComp
+          sourceComponent: ccWindow.themeMenuOpen ? themeComp : (ccWindow.useGridLayout ? gridComp : classicComp)
         }
       }
     }
@@ -203,11 +182,22 @@ PanelWindow {
   }
 
   Component {
+    id: themeComp
+
+    ThemeSection {
+      width: drawerBody.width
+      onBackRequested: ccWindow.themeMenuOpen = false
+    }
+  }
+
+  Component {
     id: gridComp
 
     ControlCenterGrid {
       width: drawerBody.width
       layoutPreset: ccWindow.ccLayout
+      themeMenuOpen: ccWindow.themeMenuOpen
+      onThemeMenuRequested: ccWindow.themeMenuOpen = !ccWindow.themeMenuOpen
     }
   }
 }

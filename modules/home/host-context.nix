@@ -19,6 +19,7 @@
   apps = nixos.apps or {};
   ai = apps.ai or {};
   git = nixos.git or {};
+  weather = nixos.weather or {};
 in {
   options.desktop.host = lib.mkOption {
     type = lib.types.attrs;
@@ -46,6 +47,12 @@ in {
 
     power = {
       backend = (nixos.power or {}).backend or "none";
+    };
+
+    weather = {
+      city = weather.city or "";
+      fahrenheit = weather.fahrenheit or false;
+      intervalMin = weather.intervalMin or 15;
     };
 
     hardware = {
@@ -186,9 +193,16 @@ in {
       barShowBrightness = barShowCfg.brightness;
       barShowAudio = barShowCfg.audio;
       barShowBattery = barShowCfg.battery;
+      gapsIn = hyprCfg.gapsIn;
+      gapsOut = hyprCfg.gapsOut;
+      borderSize = hyprCfg.borderSize;
+      rounding = hyprCfg.rounding;
       blurEnabled = hyprCfg.blur.enable;
       shadowEnabled = hyprCfg.shadow.enable;
       animationsEnabled = hyprCfg.animations.enable;
+      weatherCity = hostCtx.weather.city;
+      weatherFahrenheit = hostCtx.weather.fahrenheit;
+      weatherIntervalMin = hostCtx.weather.intervalMin;
     };
   };
 }

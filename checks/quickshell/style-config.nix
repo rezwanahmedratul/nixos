@@ -86,25 +86,11 @@ in
       and (has("lucidWidgets") | not)
     ' >/dev/null || { echo "FAIL shell_style=$shell_style" >&2; exit 1; }
 
-    # settings.json rounding loaded normally, but declarative/removed keys are rejected and absent.
-    settings_status="$(qs_ipc settings status)"
-    printf '%s\n' "$settings_status" | jq -e '
-      .rounding == 14
-      and .barShowWeather == true
-      and (has("barShowActiveApp") | not)
-      and (has("desktopShell") | not)
-      and (has("shellStyle") | not)
-      and (has("isLucid") | not)
-      and (has("font") | not)
-      and (has("ccLayout") | not)
-      and (has("barWorkspaceStyle") | not)
-      and (has("barShowControlCenter") | not)
-    ' >/dev/null || { echo "FAIL settings_status=$settings_status" >&2; exit 1; }
-
-    test "$(qs_ipc settings set desktopShell foo)" = "invalid"
-    test "$(qs_ipc settings set shellStyle lucid)" = "invalid"
-    test "$(qs_ipc settings set font Inter)" = "invalid"
-    test "$(qs_ipc settings set ccLayout wide)" = "invalid"
+    # Ensure stale settings.json is ignored completely and the settings IPC handler is absent.
+    if qs_ipc settings status >/dev/null 2>&1; then
+      echo "FAIL: settings IPC target must be removed" >&2
+      exit 1
+    fi
 
     # Ensure zero QML runtime errors
     if grep -vE 'quickshell\.service\.pipewire\.loop|quickshell\.network: Network will not work' "$QS_LOG" \

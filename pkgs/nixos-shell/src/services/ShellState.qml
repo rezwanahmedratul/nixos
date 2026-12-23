@@ -38,7 +38,6 @@ QtObject {
   property bool dndEnabled: false
   property string launcherMode: "apps" // "apps" | "power" | "clipboard" | "emoji"
   property bool stayAwake: false
-  property bool settingsOpen: false
   property bool oskOpen: false
 
   property bool _pendingHypridleSync: false
@@ -109,11 +108,6 @@ QtObject {
     launcherMode = mode
     activePopup = "launcher"
     return true
-  }
-
-  function toggleSettings() {
-    settingsOpen = !settingsOpen
-    return settingsOpen
   }
 
   function toggleOsk() {
