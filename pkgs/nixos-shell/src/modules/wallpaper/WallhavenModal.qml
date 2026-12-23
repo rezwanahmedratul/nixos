@@ -26,6 +26,16 @@ PanelWindow {
   visible: ShellState.wallhavenOpen
 
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
+  property string activeTab: "browse" // "browse" | "downloaded"
+  readonly property bool isDownloadedTab: activeTab === "downloaded"
+  readonly property var downloadedWallpapers: {
+    const all = WallpaperService.wallpapers || []
+    const out = []
+    for (let i = 0; i < all.length; i++) {
+      if (all[i] && all[i].source === "wallhaven") out.push(all[i])
+    }
+    return out
+  }
   readonly property var sortOptions: [
     { id: "toplist", label: "Top" },
     { id: "hot", label: "Hot" },
@@ -36,12 +46,15 @@ PanelWindow {
 
   onVisibleChanged: {
     if (visible) {
-      if (!WallhavenService.hasSearched && !WallhavenService.loading) {
+      WallpaperService.refreshWallpapers()
+      if (!isDownloadedTab && !WallhavenService.hasSearched && !WallhavenService.loading) {
         WallhavenService.search(1)
       }
       if (hyprlandAvailable) grabTimer.restart()
       whJelly.kick(0.03)
-      Qt.callLater(function() { searchInput.forceActiveFocus() })
+      if (!isDownloadedTab) {
+        Qt.callLater(function() { searchInput.forceActiveFocus() })
+      }
     } else {
       grabTimer.stop()
       focusGrab.active = false
@@ -134,7 +147,50 @@ PanelWindow {
             font.weight: Font.DemiBold
           }
 
+          Rectangle {
+            implicitWidth: tabRow.implicitWidth + 6
+            implicitHeight: tabRow.implicitHeight + 6
+            radius: Style.roundingMd
+            color: Theme.lucidTileBg
+
+            Row {
+              id: tabRow
+              anchors.centerIn: parent
+              spacing: 4
+
+              IconButton {
+                labelText: "Browse"
+                active: !root.isDownloadedTab
+                horizontalPadding: 12
+                baseColor: !root.isDownloadedTab ? Theme.primary : "transparent"
+                hoverColor: !root.isDownloadedTab ? Theme.primary : Theme.lucidTileHover
+                contentColor: !root.isDownloadedTab ? Theme.fgPrimary : Theme.fgSurface
+                onClicked: {
+                  root.activeTab = "browse"
+                  if (!WallhavenService.hasSearched && !WallhavenService.loading) {
+                    WallhavenService.search(1)
+                  }
+                  Qt.callLater(function() { searchInput.forceActiveFocus() })
+                }
+              }
+
+              IconButton {
+                labelText: "Downloaded (" + root.downloadedWallpapers.length + ")"
+                active: root.isDownloadedTab
+                horizontalPadding: 12
+                baseColor: root.isDownloadedTab ? Theme.primary : "transparent"
+                hoverColor: root.isDownloadedTab ? Theme.primary : Theme.lucidTileHover
+                contentColor: root.isDownloadedTab ? Theme.fgPrimary : Theme.fgSurface
+                onClicked: {
+                  root.activeTab = "downloaded"
+                  WallpaperService.refreshWallpapers()
+                }
+              }
+            }
+          }
+
           IconButton {
+            visible: !root.isDownloadedTab
             iconText: "shuffle"
             labelText: "Random"
             horizontalPadding: 12
@@ -167,6 +223,7 @@ PanelWindow {
 
         // Search bar
         RowLayout {
+          visible: !root.isDownloadedTab
           Layout.fillWidth: true
           spacing: 8
 
@@ -251,6 +308,7 @@ PanelWindow {
 
         // Category, sort, and min-resolution chips
         Flow {
+          visible: !root.isDownloadedTab
           Layout.fillWidth: true
           spacing: 6
 
@@ -318,19 +376,22 @@ PanelWindow {
         // Status / error message bar
         Rectangle {
           Layout.fillWidth: true
-          visible: WallhavenService.errorMessage !== "" || WallhavenService.statusMessage !== ""
+          visible: (!root.isDownloadedTab && (WallhavenService.errorMessage !== "" || WallhavenService.statusMessage !== ""))
+            || (root.isDownloadedTab && WallpaperService.statusMessage !== "")
           implicitHeight: statusText.implicitHeight + 12
           radius: Style.roundingSm
-          color: WallhavenService.errorMessage !== "" ? Theme.errorContainer : Theme.lucidTileBg
+          color: (!root.isDownloadedTab && WallhavenService.errorMessage !== "") ? Theme.errorContainer : Theme.lucidTileBg
 
           Text {
             id: statusText
             anchors.fill: parent
             anchors.margins: 6
-            text: WallhavenService.errorMessage !== "" ? WallhavenService.errorMessage : WallhavenService.statusMessage
+            text: root.isDownloadedTab
+              ? WallpaperService.statusMessage
+              : (WallhavenService.errorMessage !== "" ? WallhavenService.errorMessage : WallhavenService.statusMessage)
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
-            color: WallhavenService.errorMessage !== "" ? Theme.fgErrorContainer : Theme.fgSurface
+            color: (!root.isDownloadedTab && WallhavenService.errorMessage !== "") ? Theme.fgErrorContainer : Theme.fgSurface
             font.family: Style.fontFamily
             font.pixelSize: 12
           }
@@ -346,7 +407,7 @@ PanelWindow {
 
           Text {
             anchors.centerIn: parent
-            visible: WallhavenService.results.length === 0
+            visible: !root.isDownloadedTab && WallhavenService.results.length === 0
             text: WallhavenService.loading
               ? "Loading wallpapers from Wallhaven..."
               : (WallhavenService.errorMessage !== "" ? "Press Search to retry." : "No wallpapers found.")
@@ -356,8 +417,21 @@ PanelWindow {
             font.pixelSize: 13
           }
 
+          Text {
+            anchors.centerIn: parent
+            visible: root.isDownloadedTab && root.downloadedWallpapers.length === 0
+            text: WallpaperService.scanning
+              ? "Scanning downloaded wallpapers..."
+              : "No downloaded Wallhaven wallpapers yet."
+            textFormat: Text.PlainText
+            color: Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: 13
+          }
+
           GridView {
             id: resultsGrid
+            visible: !root.isDownloadedTab
             anchors.fill: parent
             anchors.margins: 10
             clip: true
@@ -373,8 +447,9 @@ PanelWindow {
               width: resultsGrid.cellWidth
               height: resultsGrid.cellHeight
 
+              readonly property string cachedPath: WallpaperService.pathForWallhavenId(modelData.id)
               readonly property bool isDownloading: WallhavenService.downloadingId === String(modelData.id)
-              readonly property bool isCached: WallpaperService.pathForWallhavenId(modelData.id) !== ""
+              readonly property bool isCached: cachedPath !== ""
 
               Rectangle {
                 id: thumbCard
@@ -383,8 +458,12 @@ PanelWindow {
                 radius: Style.roundingMd
                 color: Theme.lucidTileBg
                 clip: true
-                border.width: thumbMouse.containsMouse ? 2 : 0
+                border.width: cardHover.hovered ? 2 : 0
                 border.color: Theme.primary
+
+                HoverHandler {
+                  id: cardHover
+                }
 
                 Image {
                   anchors.fill: parent
@@ -450,10 +529,152 @@ PanelWindow {
                 MouseArea {
                   id: thumbMouse
                   anchors.fill: parent
-                  hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
                   enabled: WallhavenService.downloadingId === ""
                   onClicked: WallhavenService.downloadAndApply(tileSlot.modelData)
+                }
+
+                // Hover delete button for cached Wallhaven wallpapers
+                Rectangle {
+                  visible: tileSlot.isCached && WallpaperService.wallhavenWritable && cardHover.hovered && !tileSlot.isDownloading
+                  anchors.top: parent.top
+                  anchors.right: parent.right
+                  anchors.margins: 6
+                  width: 28
+                  height: 28
+                  radius: 14
+                  color: browseDelMouse.containsMouse ? Theme.error : Qt.rgba(0, 0, 0, 0.65)
+                  z: 2
+
+                  MaterialSymbol {
+                    anchors.centerIn: parent
+                    text: "delete"
+                    iconSize: 15
+                    color: browseDelMouse.containsMouse ? Theme.fgError : "#ffffff"
+                  }
+
+                  MouseArea {
+                    id: browseDelMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: WallpaperService.deleteWallpaper(tileSlot.cachedPath)
+                  }
+                }
+              }
+            }
+          }
+
+          GridView {
+            id: downloadedGrid
+            visible: root.isDownloadedTab
+            anchors.fill: parent
+            anchors.margins: 10
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            readonly property int colCount: width >= 760 ? 4 : (width >= 520 ? 3 : 2)
+            cellWidth: Math.floor(width / colCount)
+            cellHeight: Math.round(cellWidth * 0.62) + 8
+            model: root.downloadedWallpapers
+
+            delegate: Item {
+              id: dlSlot
+              required property var modelData
+              width: downloadedGrid.cellWidth
+              height: downloadedGrid.cellHeight
+
+              readonly property bool isActive: modelData.path === Theme.activeWallpaper || modelData.path === Theme.pendingWallpaper
+
+              Rectangle {
+                id: dlCard
+                anchors.fill: parent
+                anchors.margins: 5
+                radius: Style.roundingMd
+                color: Theme.lucidTileBg
+                clip: true
+                border.width: (dlSlot.isActive || dlHover.hovered) ? 2 : 0
+                border.color: Theme.primary
+
+                HoverHandler {
+                  id: dlHover
+                }
+
+                Image {
+                  anchors.fill: parent
+                  source: WallpaperService.fileUrl(dlSlot.modelData.path)
+                  fillMode: Image.PreserveAspectCrop
+                  asynchronous: true
+                  cache: true
+                }
+
+                // Bottom metadata pill
+                Rectangle {
+                  anchors.left: parent.left
+                  anchors.bottom: parent.bottom
+                  anchors.margins: 6
+                  implicitWidth: dlMetaRow.implicitWidth + 12
+                  implicitHeight: 20
+                  radius: 10
+                  color: Qt.rgba(0, 0, 0, 0.62)
+
+                  Row {
+                    id: dlMetaRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    MaterialSymbol {
+                      visible: dlSlot.isActive
+                      anchors.verticalCenter: parent.verticalCenter
+                      text: "check_circle"
+                      iconSize: 12
+                      fill: 1
+                      color: Theme.primary
+                    }
+
+                    Text {
+                      anchors.verticalCenter: parent.verticalCenter
+                      text: dlSlot.isActive ? "Active" : dlSlot.modelData.name
+                      textFormat: Text.PlainText
+                      color: "#ffffff"
+                      font.family: Style.fontFamily
+                      font.pixelSize: 10
+                      font.weight: Font.Medium
+                    }
+                  }
+                }
+
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: WallpaperService.applyWallpaper(dlSlot.modelData.path)
+                }
+
+                // Hover delete button
+                Rectangle {
+                  visible: dlSlot.modelData.deletable && dlHover.hovered
+                  anchors.top: parent.top
+                  anchors.right: parent.right
+                  anchors.margins: 6
+                  width: 28
+                  height: 28
+                  radius: 14
+                  color: dlDelMouse.containsMouse ? Theme.error : Qt.rgba(0, 0, 0, 0.65)
+                  z: 2
+
+                  MaterialSymbol {
+                    anchors.centerIn: parent
+                    text: "delete"
+                    iconSize: 15
+                    color: dlDelMouse.containsMouse ? Theme.fgError : "#ffffff"
+                  }
+
+                  MouseArea {
+                    id: dlDelMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: WallpaperService.deleteWallpaper(dlSlot.modelData.path)
+                  }
                 }
               }
             }
@@ -467,9 +688,9 @@ PanelWindow {
 
           Text {
             Layout.fillWidth: true
-            text: WallhavenService.totalResults > 0
-              ? (WallhavenService.totalResults + " results")
-              : ""
+            text: root.isDownloadedTab
+              ? (root.downloadedWallpapers.length + " downloaded")
+              : (WallhavenService.totalResults > 0 ? (WallhavenService.totalResults + " results") : "")
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
@@ -477,6 +698,7 @@ PanelWindow {
           }
 
           IconButton {
+            visible: !root.isDownloadedTab
             iconText: "chevron_left"
             labelText: "Prev"
             horizontalPadding: 10
@@ -488,6 +710,7 @@ PanelWindow {
           }
 
           Text {
+            visible: !root.isDownloadedTab
             text: "Page " + WallhavenService.currentPage + " / " + WallhavenService.lastPage
             textFormat: Text.PlainText
             color: Theme.fgSurface
@@ -497,6 +720,7 @@ PanelWindow {
           }
 
           IconButton {
+            visible: !root.isDownloadedTab
             iconText: "chevron_right"
             labelText: "Next"
             horizontalPadding: 10
