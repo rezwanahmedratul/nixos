@@ -96,6 +96,7 @@ in {
       mutableUsers = lib.mkDefault true;
       users.${config.nixos.user} = {
         isNormalUser = true;
+        description = lib.mkIf (config.nixos.userFullName != null) config.nixos.userFullName;
         shell = pkgs.zsh;
         extraGroups = [
           "wheel"

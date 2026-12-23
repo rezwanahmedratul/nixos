@@ -35,6 +35,7 @@ print_summary() {
   echo -e "${CYAN}  Host:             ${BLUE}${hostName}${NC}"
   echo -e "${CYAN}  GPU Profile:      ${BLUE}${profile}${NC}"
   echo -e "${CYAN}  Username:         ${BLUE}${installUsername}${NC}"
+  echo -e "${CYAN}  Full Name:        ${BLUE}${userFullName:-unset}${NC}"
   echo -e "${CYAN}  Timezone:         ${BLUE}${timezone}${NC}"
   echo -e "${CYAN}  Power Backend:    ${BLUE}${powerBackend}${NC}"
   echo -e "${CYAN}  Touchpad:         ${BLUE}${touchpadEnable}${NC}"
@@ -292,6 +293,7 @@ print_header "User, Power, Locale & Input Configuration"
 installUsername="${USER}"
 read -rp "Primary system username [${installUsername}]: " input_user
 installUsername="${input_user:-$installUsername}"
+read -rp "Full name for login/lock screen (leave blank to skip): " userFullName
 
 defaultPower="none"
 defaultTouchpad="false"
@@ -405,6 +407,7 @@ set_var() {
 
 set_var "host" "$(nix_quote "$hostName")"
 set_var "user" "$(nix_quote "$installUsername")"
+set_var "userFullName" "$(nix_opt_quote "$userFullName")"
 set_var "timeZone" "$(nix_quote "$timezone")"
 set_var "consoleKeyMap" "$(nix_quote "$consoleKeyMap")"
 set_var "gitUsername" "$(nix_opt_quote "$gitUsername")"

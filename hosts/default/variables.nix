@@ -2,6 +2,7 @@
   # Identity & locale
   host = "firefly";
   user = "ratul";
+  userFullName = "Rezwan Ahmed Ratul";
   timeZone = "Asia/Dhaka";
   consoleKeyMap = "us";
 

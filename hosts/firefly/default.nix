@@ -10,6 +10,7 @@ in {
   nixos = {
     host = vars.host;
     user = vars.user;
+    userFullName = vars.userFullName;
 
     locale = {
       timeZone = vars.timeZone;

@@ -10,6 +10,12 @@
       description = "Primary normal user account name for this Host.";
     };
 
+    userFullName = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Optional full name (GECOS description) for the primary user account, shown on login and lock screens.";
+    };
+
     stateVersion = lib.mkOption {
       type = lib.types.str;
       default = "25.11";
