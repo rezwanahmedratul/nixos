@@ -78,10 +78,10 @@
     "semantic_hash": "09c8dcf904663701a99f47ac47a21f56"
   },
   "pkgs/nixos-shell/src/services/internal/SettingsSchema.js": {
-    "mtime": 1798042721.5906928,
-    "seen": 1798044657.8173711,
-    "ast_hash": "51cbefe6fc8fbadb374c393159eacbff",
-    "semantic_hash": "51cbefe6fc8fbadb374c393159eacbff"
+    "mtime": 1798050791.7754984,
+    "seen": 1798052737.54123,
+    "ast_hash": "1ddd13f3bebc1fe9692816070a967daf",
+    "semantic_hash": "1ddd13f3bebc1fe9692816070a967daf"
   },
   "pkgs/nixos-shell/src/services/internal/ThemePalette.js": {
     "mtime": 1797935594.6521792,
@@ -102,10 +102,10 @@
     "semantic_hash": "4c074d12f9cf487bc50e52b1ace7bdbb"
   },
   "AGENTS.md": {
-    "mtime": 1797935594.6390316,
-    "seen": 1798012824.9515882,
-    "ast_hash": "fbba9d48de1966503e0bc3d92ede0efd",
-    "semantic_hash": "fbba9d48de1966503e0bc3d92ede0efd"
+    "mtime": 1798050785.5450268,
+    "seen": 1798052737.5412426,
+    "ast_hash": "723464e9d8315fe8e70683badfb3f31d",
+    "semantic_hash": "723464e9d8315fe8e70683badfb3f31d"
   },
   "GLOSSARY.md": {
     "mtime": 1798042297.6579127,
@@ -192,10 +192,10 @@
     "semantic_hash": "3efec5d2178bbe31dc32e853fbb7b763"
   },
   "docs/adr/0014-material-symbols-desktop-shell-icons.md": {
-    "mtime": 1797972523.6872678,
-    "seen": 1798012824.9516556,
-    "ast_hash": "4d0fbf36eed0ac0c3f79b8dafa4bedc8",
-    "semantic_hash": "4d0fbf36eed0ac0c3f79b8dafa4bedc8"
+    "mtime": 1798052135.9813414,
+    "seen": 1798052737.5412803,
+    "ast_hash": "3126f19dd2891e7ad5b9c8b80573c459",
+    "semantic_hash": "3126f19dd2891e7ad5b9c8b80573c459"
   },
   "docs/agents/domain.md": {
     "mtime": 1797935594.641216,
@@ -329,12 +329,6 @@
     "ast_hash": "c2688c2abb6d189632734dbd49db0370",
     "semantic_hash": "c2688c2abb6d189632734dbd49db0370"
   },
-  "pkgs/nixos-shell/src/modules/topbar/BarGroupHelper.js": {
-    "mtime": 1798026744.2571504,
-    "seen": 1798034301.9999077,
-    "ast_hash": "6173df226516f48f4bbb145ae6790f54",
-    "semantic_hash": "6173df226516f48f4bbb145ae6790f54"
-  },
   "pkgs/google-sans-flex/OFL-GoogleSansFlex.txt": {
     "mtime": 1798026593.9595854,
     "seen": 1798034301.9999452,
@@ -342,21 +336,51 @@
     "semantic_hash": "cc296642ca0f5561d59c6c20adfa5d69"
   },
   "docs/adr/0016-single-shell-transparent-bar-and-flyouts.md": {
-    "mtime": 1798038924.7836661,
-    "seen": 1798044657.817398,
-    "ast_hash": "6bb3c32ae52a5236bc077dc33f02df1b",
-    "semantic_hash": "6bb3c32ae52a5236bc077dc33f02df1b"
+    "mtime": 1798050566.3038466,
+    "seen": 1798052737.541283,
+    "ast_hash": "d4e74f7410b97291a76322df0d9fea8d",
+    "semantic_hash": "d4e74f7410b97291a76322df0d9fea8d"
   },
   "docs/desktop-shell.md": {
-    "mtime": 1798041023.3718565,
-    "seen": 1798044657.817403,
-    "ast_hash": "ae4ac9f1dfd45c379faf5c162f0258ba",
-    "semantic_hash": "ae4ac9f1dfd45c379faf5c162f0258ba"
+    "mtime": 1798050566.3428464,
+    "seen": 1798052737.5412936,
+    "ast_hash": "85b90536ddc20dc987d776a4a8608cb0",
+    "semantic_hash": "85b90536ddc20dc987d776a4a8608cb0"
   },
   "docs/plans/single-shell-transparent-bar.md": {
     "mtime": 1798038925.0346653,
     "seen": 1798044657.8174088,
     "ast_hash": "85ec4eef0bd6bc4ae4bd6d6d7910da47",
     "semantic_hash": "85ec4eef0bd6bc4ae4bd6d6d7910da47"
+  },
+  "checks/js/test-capture-math.js": {
+    "mtime": 1798052061.2275717,
+    "seen": 1798052737.5411701,
+    "ast_hash": "8c953bb34d52bd6f2220b3cfd1bcf2e2",
+    "semantic_hash": "8c953bb34d52bd6f2220b3cfd1bcf2e2"
+  },
+  "checks/js/test-wallpaper-math.js": {
+    "mtime": 1798050867.5945718,
+    "seen": 1798052737.5411808,
+    "ast_hash": "2c86c22342b2ddd7dcc4db28256388f5",
+    "semantic_hash": "2c86c22342b2ddd7dcc4db28256388f5"
+  },
+  "pkgs/nixos-shell/src/services/internal/CaptureMath.js": {
+    "mtime": 1798052028.148674,
+    "seen": 1798052737.5412202,
+    "ast_hash": "22c8a25534792bd1367f13cc5ddbabea",
+    "semantic_hash": "22c8a25534792bd1367f13cc5ddbabea"
+  },
+  "pkgs/nixos-shell/src/services/internal/WallpaperMath.js": {
+    "mtime": 1798050867.4655724,
+    "seen": 1798052737.541235,
+    "ast_hash": "ba4e085109e748b963b3798fe7ca217f",
+    "semantic_hash": "ba4e085109e748b963b3798fe7ca217f"
+  },
+  "docs/plans/architecture-deepening.md": {
+    "mtime": 1798050685.8443143,
+    "seen": 1798052737.5412962,
+    "ast_hash": "e8e6da2f76140f3153dd381073f47128",
+    "semantic_hash": "e8e6da2f76140f3153dd381073f47128"
   }
 }
