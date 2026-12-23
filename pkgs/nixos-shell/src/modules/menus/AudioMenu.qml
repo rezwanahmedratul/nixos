@@ -10,40 +10,75 @@ FlyoutMenu {
 
   popupName: "audio"
   layerNamespace: "nixos-audio"
-  panelWidth: 320
+  panelWidth: 356
 
-  // Output volume
-  SliderRow {
-    width: parent.width
-    iconText: AudioService.audioIcon()
-    iconClickable: true
-    interactive: AudioService.hasAudio
-    value: AudioService.muted ? 0.0 : Math.min(1.0, AudioService.volume)
-    readoutText: AudioService.hasAudio
-      ? (AudioService.muted ? "Mute" : (AudioService.volumePercent + "%"))
-      : "--"
-    onIconClicked: AudioService.toggleMute()
-    onMoved: function(nextVal) { AudioService.setVolume(nextVal) }
+  FlyoutHeader {
+    iconName: AudioService.audioIcon()
+    iconActive: AudioService.hasAudio && !AudioService.muted && AudioService.volumePercent > 0
+    titleText: "Audio"
+    subtitleText: AudioService.hasAudio
+      ? (AudioService.muted ? "Muted" : (AudioService.volumePercent + "% · " + (AudioService.sinkLabel(AudioService.sink) || "Output")))
+      : "Unavailable"
   }
 
-  // Input / Mic volume
-  SliderRow {
-    visible: AudioService.hasMic
+  // Sliders card matching Control Center slider style
+  Rectangle {
     width: parent.width
-    iconText: AudioService.micIcon()
-    iconClickable: true
-    interactive: AudioService.hasMic
-    value: AudioService.micMuted ? 0.0 : AudioService.micVolume
-    readoutText: AudioService.micMuted ? "Mute" : (AudioService.micVolumePercent + "%")
-    onIconClicked: AudioService.toggleMicMute()
-    onMoved: function(nextVal) { AudioService.setMicVolume(nextVal) }
+    implicitHeight: slidersCol.implicitHeight + 24
+    radius: 18
+    color: Theme.lucidCardBg
+
+    Column {
+      id: slidersCol
+      anchors.fill: parent
+      anchors.margins: 12
+      spacing: 12
+
+      ExpressiveSlider {
+        width: parent.width
+        look: StyleConfig.ccStyleSliders
+        icon: AudioService.audioIcon()
+        iconClickable: true
+        muted: AudioService.muted || !AudioService.hasAudio
+        from: 0
+        to: 100
+        value: AudioService.muted ? 0 : Math.min(100, AudioService.volumePercent)
+        onIconClicked: AudioService.toggleMute()
+        onMoved: function(val) { AudioService.setVolume(val / 100.0) }
+      }
+
+      ExpressiveSlider {
+        visible: AudioService.hasMic
+        width: parent.width
+        look: StyleConfig.ccStyleSliders
+        icon: AudioService.micIcon()
+        iconClickable: true
+        muted: AudioService.micMuted
+        from: 0
+        to: 100
+        value: AudioService.micMuted ? 0 : Math.min(100, AudioService.micVolumePercent)
+        onIconClicked: AudioService.toggleMicMute()
+        onMoved: function(val) { AudioService.setMicVolume(val / 100.0) }
+      }
+    }
   }
 
   // Output sink selector
   Column {
     visible: AudioService.outputSinks.length > 1
     width: parent.width
-    spacing: 4
+    spacing: 5
+
+    Text {
+      leftPadding: 4
+      text: "OUTPUT"
+      textFormat: Text.PlainText
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: 10
+      font.weight: Font.Bold
+      font.letterSpacing: 0.8
+    }
 
     Repeater {
       model: AudioService.outputSinks
@@ -54,22 +89,23 @@ FlyoutMenu {
         readonly property bool isCurrent: AudioService.sink && modelData.id === AudioService.sink.id
 
         width: parent.width
-        height: 32
-        radius: Style.roundingMd
+        height: 40
+        radius: 14
         color: isCurrent
-          ? Theme.primary
-          : (sinkMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
+          ? Theme.primaryContainer
+          : (sinkMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
 
         RowLayout {
           anchors.fill: parent
-          anchors.leftMargin: 10
-          anchors.rightMargin: 10
-          spacing: 8
+          anchors.leftMargin: 12
+          anchors.rightMargin: 12
+          spacing: 10
 
           MaterialSymbol {
-            text: sinkRow.isCurrent ? "check" : "speaker"
-            iconSize: 15
-            color: sinkRow.isCurrent ? Theme.fgPrimary : Theme.fgSurfaceVariant
+            text: sinkRow.isCurrent ? "check_circle" : "speaker"
+            iconSize: 17
+            fill: sinkRow.isCurrent ? 1 : 0
+            color: sinkRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
           }
 
           Text {
@@ -77,9 +113,10 @@ FlyoutMenu {
             text: AudioService.sinkLabel(sinkRow.modelData)
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: sinkRow.isCurrent ? Theme.fgPrimary : Theme.fgSurface
+            color: sinkRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurface
             font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeSm
+            font.pixelSize: Style.fontSizeBody
+            font.weight: sinkRow.isCurrent ? Font.DemiBold : Font.Normal
           }
         }
 
@@ -94,8 +131,102 @@ FlyoutMenu {
     }
   }
 
-  VolumeMixerSection {
+  // Input source selector
+  Column {
+    visible: AudioService.inputSources.length > 1
     width: parent.width
+    spacing: 5
+
+    Text {
+      leftPadding: 4
+      text: "INPUT"
+      textFormat: Text.PlainText
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: 10
+      font.weight: Font.Bold
+      font.letterSpacing: 0.8
+    }
+
+    Repeater {
+      model: AudioService.inputSources
+
+      delegate: Rectangle {
+        id: srcRow
+        required property var modelData
+        readonly property bool isCurrent: AudioService.source && modelData.id === AudioService.source.id
+
+        width: parent.width
+        height: 40
+        radius: 14
+        color: isCurrent
+          ? Theme.primaryContainer
+          : (srcMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
+
+        RowLayout {
+          anchors.fill: parent
+          anchors.leftMargin: 12
+          anchors.rightMargin: 12
+          spacing: 10
+
+          MaterialSymbol {
+            text: srcRow.isCurrent ? "check_circle" : "mic"
+            iconSize: 17
+            fill: srcRow.isCurrent ? 1 : 0
+            color: srcRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          }
+
+          Text {
+            Layout.fillWidth: true
+            text: AudioService.sinkLabel(srcRow.modelData)
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: srcRow.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: Style.fontSizeBody
+            font.weight: srcRow.isCurrent ? Font.DemiBold : Font.Normal
+          }
+        }
+
+        MouseArea {
+          id: srcMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: AudioService.setDefaultSink(srcRow.modelData)
+        }
+      }
+    }
+  }
+
+  // Per-app mixer
+  Rectangle {
     visible: MediaService.playbackStreams.length > 0
+    width: parent.width
+    implicitHeight: mixerWrap.implicitHeight + 20
+    radius: 18
+    color: Theme.lucidCardBg
+
+    Column {
+      id: mixerWrap
+      anchors.fill: parent
+      anchors.margins: 10
+      spacing: 6
+
+      Text {
+        leftPadding: 4
+        text: "APPS"
+        textFormat: Text.PlainText
+        color: Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: 10
+        font.weight: Font.Bold
+        font.letterSpacing: 0.8
+      }
+
+      VolumeMixerSection {
+        width: parent.width
+      }
+    }
   }
 }

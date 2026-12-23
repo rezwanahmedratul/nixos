@@ -38,6 +38,34 @@ QtObject {
       const d = rawDevices[i]
       if (d && d.connected) list.push(d)
     }
+    list.sort(function(a, b) { return deviceLabel(a).localeCompare(deviceLabel(b)) })
+    return list
+  }
+
+  readonly property var pairedDevices: {
+    const list = []
+    for (let i = 0; i < rawDevices.length; i++) {
+      const d = rawDevices[i]
+      if (!d || d.connected) continue
+      const remembered = !!(d.paired || d.bonded || d.trusted)
+      if (!remembered || !deviceLabel(d)) continue
+      list.push(d)
+    }
+    list.sort(function(a, b) { return deviceLabel(a).localeCompare(deviceLabel(b)) })
+    return list
+  }
+
+  readonly property var availableDevices: {
+    if (!discovering) return []
+    const list = []
+    for (let i = 0; i < rawDevices.length; i++) {
+      const d = rawDevices[i]
+      if (!d || d.connected) continue
+      const remembered = !!(d.paired || d.bonded || d.trusted)
+      if (remembered || !deviceLabel(d)) continue
+      list.push(d)
+    }
+    list.sort(function(a, b) { return deviceLabel(a).localeCompare(deviceLabel(b)) })
     return list
   }
 
@@ -54,6 +82,22 @@ QtObject {
   function deviceLabel(dev) {
     if (!dev) return ""
     return String(dev.name || dev.deviceName || dev.address || "")
+  }
+
+  function deviceIcon(dev) {
+    if (!dev) return "bluetooth"
+    const ico = String(dev.icon || "").toLowerCase()
+    const name = deviceLabel(dev).toLowerCase()
+    const blob = ico + " " + name
+    if (blob.indexOf("headset") !== -1) return "headset_mic"
+    if (blob.indexOf("headphone") !== -1 || blob.indexOf("earbud") !== -1 || blob.indexOf("airpod") !== -1 || blob.indexOf("buds") !== -1) return "headphones"
+    if (blob.indexOf("keyboard") !== -1) return "keyboard"
+    if (blob.indexOf("mouse") !== -1 || blob.indexOf("trackpad") !== -1) return "mouse"
+    if (blob.indexOf("phone") !== -1 || blob.indexOf("iphone") !== -1 || blob.indexOf("pixel") !== -1) return "smartphone"
+    if (blob.indexOf("speaker") !== -1 || blob.indexOf("audio-card") !== -1) return "speaker"
+    if (blob.indexOf("watch") !== -1) return "watch"
+    if (blob.indexOf("gamepad") !== -1 || blob.indexOf("joystick") !== -1 || blob.indexOf("controller") !== -1) return "sports_esports"
+    return "bluetooth"
   }
 
   function iconGlyph() {

@@ -11,7 +11,7 @@ FlyoutMenu {
 
   popupName: "power"
   layerNamespace: "nixos-power"
-  panelWidth: 300
+  panelWidth: 336
 
   function runPower(cmd) {
     ShellState.closePopup("power")
@@ -21,61 +21,127 @@ FlyoutMenu {
 
   Process { id: powerProc }
 
-  // Battery summary row
-  RowLayout {
+  FlyoutHeader {
+    iconName: BatteryService.iconGlyph()
+    iconActive: BatteryService.isCharging || (BatteryService.hasBattery && BatteryService.percentage > 20)
+    titleText: BatteryService.hasBattery ? (BatteryService.percentage + "%") : "AC Power"
+    subtitleText: BatteryService.hasBattery
+      ? (BatteryService.isCharging ? "Charging" : "Discharging")
+      : "Plugged in"
+
+    Rectangle {
+      width: 32
+      height: 32
+      radius: 16
+      color: Theme.lucidTileBg
+
+      MaterialSymbol {
+        anchors.centerIn: parent
+        text: Theme.isDarkMode ? "dark_mode" : "light_mode"
+        iconSize: 16
+        color: Theme.fgSurface
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Theme.toggleMode()
+      }
+    }
+  }
+
+  // Charge progress bar + telemetry chips
+  Rectangle {
+    visible: BatteryService.hasBattery
     width: parent.width
-    spacing: 8
+    implicitHeight: batCardCol.implicitHeight + 24
+    radius: 18
+    color: Theme.lucidCardBg
 
-    MaterialSymbol {
-      text: BatteryService.iconGlyph()
-      iconSize: 22
-      color: (!BatteryService.isCharging && BatteryService.hasBattery && BatteryService.percentage <= 15)
-        ? Theme.error
-        : Theme.primary
-    }
+    Column {
+      id: batCardCol
+      anchors.fill: parent
+      anchors.margins: 12
+      spacing: 10
 
-    Text {
-      text: BatteryService.hasBattery ? (BatteryService.percentage + "%") : "AC"
-      textFormat: Text.PlainText
-      color: Theme.fgSurface
-      font.family: Style.fontFamily
-      font.pixelSize: 18
-      font.weight: Font.DemiBold
-    }
+      Rectangle {
+        width: parent.width
+        height: 12
+        radius: 6
+        color: Theme.applyAlpha(Theme.fgSurface, 0.14)
 
-    Text {
-      visible: BatteryService.timeRemainingLabel !== ""
-      text: BatteryService.timeRemainingLabel
-      textFormat: Text.PlainText
-      color: Theme.fgSurfaceVariant
-      font.family: Style.monoFamily
-      font.pixelSize: Style.fontSizeSm
-    }
+        Rectangle {
+          width: Math.max(8, Math.min(parent.width, parent.width * (BatteryService.percentage / 100.0)))
+          height: parent.height
+          radius: 6
+          color: (!BatteryService.isCharging && BatteryService.percentage <= 20)
+            ? Theme.error
+            : Theme.primary
 
-    Text {
-      visible: BatteryService.energyRateLabel !== ""
-      text: BatteryService.energyRateLabel
-      textFormat: Text.PlainText
-      color: Theme.fgSurfaceVariant
-      font.family: Style.monoFamily
-      font.pixelSize: Style.fontSizeSm
-    }
+          Behavior on width {
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+          }
+        }
+      }
 
-    Item { Layout.fillWidth: true }
+      RowLayout {
+        width: parent.width
+        spacing: 6
 
-    Text {
-      visible: BatteryService.healthPercent >= 0
-      text: BatteryService.healthPercent + "%"
-      textFormat: Text.PlainText
-      color: Theme.fgSurfaceVariant
-      font.family: Style.monoFamily
-      font.pixelSize: Style.fontSizeSm
-    }
+        Rectangle {
+          visible: BatteryService.timeRemainingLabel !== ""
+          Layout.fillWidth: true
+          height: 26
+          radius: 13
+          color: Theme.lucidTileBg
 
-    IconButton {
-      iconText: Theme.isDarkMode ? "dark_mode" : "light_mode"
-      iconPixelSize: 17
-      onClicked: Theme.toggleMode()
+          Text {
+            anchors.centerIn: parent
+            text: BatteryService.timeRemainingLabel
+            textFormat: Text.PlainText
+            color: Theme.fgSurface
+            font.family: Style.monoFamily
+            font.pixelSize: 10
+            font.weight: Font.Medium
+          }
+        }
+
+        Rectangle {
+          visible: BatteryService.energyRateLabel !== ""
+          Layout.fillWidth: true
+          height: 26
+          radius: 13
+          color: Theme.lucidTileBg
+
+          Text {
+            anchors.centerIn: parent
+            text: BatteryService.energyRateLabel
+            textFormat: Text.PlainText
+            color: Theme.fgSurface
+            font.family: Style.monoFamily
+            font.pixelSize: 10
+            font.weight: Font.Medium
+          }
+        }
+
+        Rectangle {
+          visible: BatteryService.healthPercent >= 0
+          Layout.fillWidth: true
+          height: 26
+          radius: 13
+          color: Theme.lucidTileBg
+
+          Text {
+            anchors.centerIn: parent
+            text: "Health " + BatteryService.healthPercent + "%"
+            textFormat: Text.PlainText
+            color: Theme.fgSurface
+            font.family: Style.monoFamily
+            font.pixelSize: 10
+            font.weight: Font.Medium
+          }
+        }
+      }
     }
   }
 
@@ -84,7 +150,7 @@ FlyoutMenu {
     width: parent.width
   }
 
-  // Lazy-polled system stats mini-grid
+  // 4-tile system stats strip
   GridLayout {
     width: parent.width
     columns: 4
@@ -103,18 +169,18 @@ FlyoutMenu {
         id: statTile
         required property var modelData
         Layout.fillWidth: true
-        implicitHeight: 46
-        radius: Style.roundingMd
-        color: Theme.surfaceContainerLow
+        implicitHeight: 52
+        radius: 16
+        color: Theme.lucidCardBg
 
         Column {
           anchors.centerIn: parent
-          spacing: 2
+          spacing: 3
 
           MaterialSymbol {
             anchors.horizontalCenter: parent.horizontalCenter
             text: statTile.modelData.icon
-            iconSize: 15
+            iconSize: 16
             color: Theme.primary
           }
 
@@ -125,13 +191,14 @@ FlyoutMenu {
             color: Theme.fgSurface
             font.family: Style.monoFamily
             font.pixelSize: 10
+            font.weight: Font.Medium
           }
         }
       }
     }
   }
 
-  // Icon-only power actions
+  // Tonal power action row
   RowLayout {
     width: parent.width
     spacing: 6
@@ -139,8 +206,8 @@ FlyoutMenu {
     IconButton {
       Layout.fillWidth: true
       iconText: "lock"
-      baseColor: Theme.surfaceContainerLow
-      hoverColor: Theme.surfaceContainerHigh
+      baseColor: Theme.lucidCardBg
+      hoverColor: Theme.lucidTileHover
       onClicked: {
         ShellState.closePopup("power")
         LauncherService.executePowerAction({ id: "lock" })
@@ -150,23 +217,23 @@ FlyoutMenu {
     IconButton {
       Layout.fillWidth: true
       iconText: "bedtime"
-      baseColor: Theme.surfaceContainerLow
-      hoverColor: Theme.surfaceContainerHigh
+      baseColor: Theme.lucidCardBg
+      hoverColor: Theme.lucidTileHover
       onClicked: root.runPower("systemctl suspend")
     }
 
     IconButton {
       Layout.fillWidth: true
       iconText: "restart_alt"
-      baseColor: Theme.surfaceContainerLow
-      hoverColor: Theme.surfaceContainerHigh
+      baseColor: Theme.lucidCardBg
+      hoverColor: Theme.lucidTileHover
       onClicked: root.runPower("systemctl reboot")
     }
 
     IconButton {
       Layout.fillWidth: true
       iconText: "power_settings_new"
-      baseColor: Theme.surfaceContainerLow
+      baseColor: Theme.lucidCardBg
       hoverColor: Theme.errorContainer
       contentColor: Theme.error
       onClicked: root.runPower("systemctl poweroff")

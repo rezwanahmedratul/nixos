@@ -9,7 +9,7 @@ FlyoutMenu {
 
   popupName: "bluetooth"
   layerNamespace: "nixos-bluetooth"
-  panelWidth: 304
+  panelWidth: 348
 
   onOpened: {
     if (BluetoothService.available && BluetoothService.enabled) {
@@ -21,36 +21,31 @@ FlyoutMenu {
     BluetoothService.setDiscovering(false)
   }
 
-  RowLayout {
-    width: parent.width
-    spacing: 6
+  FlyoutHeader {
+    iconName: BluetoothService.iconGlyph()
+    iconActive: BluetoothService.enabled && BluetoothService.connectedCount > 0
+    titleText: "Bluetooth"
+    subtitleText: BluetoothService.statusText
 
-    MaterialSymbol {
-      text: (!BluetoothService.available || !BluetoothService.enabled)
-        ? "bluetooth_disabled"
-        : (BluetoothService.connectedCount > 0 ? "bluetooth_connected" : "bluetooth")
-      color: BluetoothService.connectedCount > 0 ? Theme.primary : Theme.fgSurfaceVariant
-      iconSize: 20
-      fill: BluetoothService.connectedCount > 0 ? 1 : 0
-      Layout.alignment: Qt.AlignVCenter
-    }
-
-    Text {
-      Layout.fillWidth: true
-      text: BluetoothService.statusText
-      textFormat: Text.PlainText
-      elide: Text.ElideRight
-      color: Theme.fgSurface
-      font.family: Style.fontFamily
-      font.pixelSize: 14
-      font.weight: Font.DemiBold
-    }
-
-    IconButton {
+    Rectangle {
       visible: BluetoothService.available && BluetoothService.enabled
-      iconText: "bluetooth_searching"
-      active: BluetoothService.discovering
-      onClicked: BluetoothService.setDiscovering(!BluetoothService.discovering)
+      width: 32
+      height: 32
+      radius: 16
+      color: BluetoothService.discovering ? Theme.primaryContainer : Theme.lucidTileBg
+
+      MaterialSymbol {
+        anchors.centerIn: parent
+        text: "bluetooth_searching"
+        iconSize: 16
+        color: BluetoothService.discovering ? Theme.fgPrimaryContainer : Theme.fgSurface
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: BluetoothService.setDiscovering(!BluetoothService.discovering)
+      }
     }
 
     ToggleSwitch {
@@ -60,78 +55,210 @@ FlyoutMenu {
     }
   }
 
+  component DeviceRow: Rectangle {
+    id: btRow
+    required property var dev
+    property bool isPaired: false
+    readonly property bool isConnected: !!(dev && dev.connected)
+    readonly property string batLabel: BluetoothService.batteryLabel(dev)
+
+    width: parent ? parent.width : 320
+    height: 46
+    radius: 16
+    color: isConnected
+      ? Theme.primaryContainer
+      : (btMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
+
+    RowLayout {
+      anchors.fill: parent
+      anchors.leftMargin: 10
+      anchors.rightMargin: 8
+      spacing: 10
+
+      Rectangle {
+        width: 30
+        height: 30
+        radius: 15
+        color: btRow.isConnected ? Theme.primary : Theme.lucidTileBg
+
+        MaterialSymbol {
+          anchors.centerIn: parent
+          text: BluetoothService.deviceIcon(btRow.dev)
+          color: btRow.isConnected ? Theme.fgPrimary : Theme.fgSurface
+          iconSize: 16
+          fill: btRow.isConnected ? 1 : 0
+        }
+      }
+
+      Column {
+        Layout.fillWidth: true
+        spacing: 1
+
+        Text {
+          width: parent.width
+          text: BluetoothService.deviceLabel(btRow.dev)
+          textFormat: Text.PlainText
+          elide: Text.ElideRight
+          color: btRow.isConnected ? Theme.fgPrimaryContainer : Theme.fgSurface
+          font.family: Style.fontFamily
+          font.pixelSize: Style.fontSizeBody
+          font.weight: btRow.isConnected ? Font.DemiBold : Font.Medium
+        }
+
+        Text {
+          visible: btRow.isConnected || btRow.batLabel !== ""
+          text: btRow.isConnected
+            ? (btRow.batLabel !== "" ? ("Connected · " + btRow.batLabel) : "Connected")
+            : btRow.batLabel
+          textFormat: Text.PlainText
+          color: btRow.isConnected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          font.family: Style.monoFamily
+          font.pixelSize: 10
+          opacity: 0.85
+        }
+      }
+
+      IconButton {
+        visible: btRow.isConnected
+        iconText: "link_off"
+        iconPixelSize: 15
+        baseColor: "transparent"
+        contentColor: Theme.fgPrimaryContainer
+        onClicked: btRow.dev.disconnect()
+      }
+
+      IconButton {
+        visible: btRow.isConnected || btRow.isPaired
+        iconText: "delete"
+        iconPixelSize: 15
+        baseColor: "transparent"
+        hoverColor: Theme.errorContainer
+        contentColor: btRow.isConnected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+        onClicked: BluetoothService.forgetDevice(btRow.dev)
+      }
+    }
+
+    MouseArea {
+      id: btMouse
+      anchors.fill: parent
+      anchors.rightMargin: btRow.isConnected ? 66 : (btRow.isPaired ? 34 : 0)
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: BluetoothService.toggleDevice(btRow.dev)
+    }
+  }
+
   Text {
-    visible: BluetoothService.available && BluetoothService.enabled && BluetoothService.devices.length === 0
-    anchors.horizontalCenter: parent.horizontalCenter
-    text: "—"
+    visible: !BluetoothService.available
+    width: parent.width
+    horizontalAlignment: Text.AlignHCenter
+    topPadding: 12
+    bottomPadding: 12
+    text: "No Bluetooth adapter available"
     textFormat: Text.PlainText
     color: Theme.fgSurfaceVariant
     font.family: Style.fontFamily
     font.pixelSize: Style.fontSizeSm
   }
 
-  Column {
+  Text {
     visible: BluetoothService.available && BluetoothService.enabled
+      && BluetoothService.connectedDevices.length === 0
+      && BluetoothService.pairedDevices.length === 0
+      && BluetoothService.availableDevices.length === 0
     width: parent.width
-    spacing: 4
+    horizontalAlignment: Text.AlignHCenter
+    topPadding: 14
+    bottomPadding: 14
+    text: BluetoothService.discovering ? "Searching for devices…" : "No devices found"
+    textFormat: Text.PlainText
+    color: Theme.fgSurfaceVariant
+    font.family: Style.fontFamily
+    font.pixelSize: Style.fontSizeSm
+  }
+
+  // Connected section
+  Column {
+    visible: BluetoothService.available && BluetoothService.enabled && BluetoothService.connectedDevices.length > 0
+    width: parent.width
+    spacing: 5
+
+    Text {
+      leftPadding: 4
+      text: "CONNECTED"
+      textFormat: Text.PlainText
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: 10
+      font.weight: Font.Bold
+      font.letterSpacing: 0.8
+    }
 
     Repeater {
-      model: BluetoothService.devices.slice(0, 8)
+      model: BluetoothService.connectedDevices
 
-      delegate: Rectangle {
-        id: btRow
+      delegate: DeviceRow {
         required property var modelData
-        readonly property string batLabel: BluetoothService.batteryLabel(modelData)
+        dev: modelData
+        isPaired: true
+      }
+    }
+  }
 
-        width: parent.width
-        height: 36
-        radius: Style.roundingMd
-        color: modelData.connected
-          ? Theme.primary
-          : (btMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
+  // Paired section
+  Column {
+    visible: BluetoothService.available && BluetoothService.enabled && BluetoothService.pairedDevices.length > 0
+    width: parent.width
+    spacing: 5
 
-        RowLayout {
-          anchors.fill: parent
-          anchors.leftMargin: 10
-          anchors.rightMargin: 10
-          spacing: 8
+    Text {
+      leftPadding: 4
+      topPadding: BluetoothService.connectedDevices.length > 0 ? 4 : 0
+      text: "PAIRED"
+      textFormat: Text.PlainText
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: 10
+      font.weight: Font.Bold
+      font.letterSpacing: 0.8
+    }
 
-          MaterialSymbol {
-            text: btRow.modelData.connected ? "bluetooth_connected" : "bluetooth"
-            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.primary
-            iconSize: 16
-            fill: btRow.modelData.connected ? 1 : 0
-            Layout.alignment: Qt.AlignVCenter
-          }
+    Repeater {
+      model: BluetoothService.pairedDevices
 
-          Text {
-            Layout.fillWidth: true
-            text: BluetoothService.deviceLabel(btRow.modelData)
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.fgSurface
-            font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeBody
-            font.weight: btRow.modelData.connected ? Font.DemiBold : Font.Normal
-          }
+      delegate: DeviceRow {
+        required property var modelData
+        dev: modelData
+        isPaired: true
+      }
+    }
+  }
 
-          Text {
-            visible: btRow.batLabel !== ""
-            text: btRow.batLabel
-            textFormat: Text.PlainText
-            color: btRow.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant
-            font.family: Style.monoFamily
-            font.pixelSize: Style.fontSizeSm
-          }
-        }
+  // Available section
+  Column {
+    visible: BluetoothService.available && BluetoothService.enabled && BluetoothService.availableDevices.length > 0
+    width: parent.width
+    spacing: 5
 
-        MouseArea {
-          id: btMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: BluetoothService.toggleDevice(btRow.modelData)
-        }
+    Text {
+      leftPadding: 4
+      topPadding: (BluetoothService.connectedDevices.length > 0 || BluetoothService.pairedDevices.length > 0) ? 4 : 0
+      text: "AVAILABLE"
+      textFormat: Text.PlainText
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: 10
+      font.weight: Font.Bold
+      font.letterSpacing: 0.8
+    }
+
+    Repeater {
+      model: BluetoothService.availableDevices.slice(0, 8)
+
+      delegate: DeviceRow {
+        required property var modelData
+        dev: modelData
+        isPaired: false
       }
     }
   }

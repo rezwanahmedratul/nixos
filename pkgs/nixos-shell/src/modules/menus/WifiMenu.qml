@@ -10,7 +10,7 @@ FlyoutMenu {
 
   popupName: "wifi"
   layerNamespace: "nixos-wifi"
-  panelWidth: 364
+  panelWidth: 368
 
   property string pendingPskSsid: ""
   property bool pendingPskEnterprise: false
@@ -97,69 +97,58 @@ FlyoutMenu {
     interval: 4000
     repeat: true
     running: root.isOpen
-    onTriggered: {
-      NetworkService.refreshWifiBand()
-    }
+    onTriggered: NetworkService.refreshWifiBand()
   }
 
-  // Hero header
-  RowLayout {
-    width: parent.width
-    spacing: 8
+  // Hero header card with inline password, scan, toggle, and "All controls" button
+  FlyoutHeader {
+    iconName: NetworkService.networkIcon()
+    iconActive: NetworkService.wifiConnected || NetworkService.ethernetConnected
+    titleText: NetworkService.networkName
+    subtitleText: root.heroSubtitle
 
-    MaterialSymbol {
-      text: NetworkService.networkIcon()
-      color: NetworkService.wifiConnected || NetworkService.ethernetConnected
-        ? Theme.primary
-        : Theme.fgSurfaceVariant
-      iconSize: 22
-      fill: NetworkService.wifiConnected || NetworkService.ethernetConnected ? 1 : 0
-      Layout.alignment: Qt.AlignVCenter
-    }
-
-    Column {
-      Layout.fillWidth: true
-      Layout.alignment: Qt.AlignVCenter
-      spacing: 1
-
-      Text {
-        width: parent.width
-        text: NetworkService.networkName
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        color: Theme.fgSurface
-        font.family: Style.fontFamily
-        font.pixelSize: 14
-        font.weight: Font.DemiBold
-      }
-
-      Text {
-        width: parent.width
-        text: root.heroSubtitle
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        color: Theme.fgSurfaceVariant
-        font.family: Style.monoFamily
-        font.pixelSize: 10
-      }
-    }
-
-    IconButton {
+    Rectangle {
       visible: NetworkService.wifiConnected && NetworkService.connectedWifiSecured
-      iconText: root.passwordCardOpen ? "key_off" : "key"
-      iconPixelSize: 16
-      active: root.passwordCardOpen
-      onClicked: root.togglePasswordCard()
+      width: 32
+      height: 32
+      radius: 16
+      color: root.passwordCardOpen ? Theme.primaryContainer : Theme.lucidTileBg
+
+      MaterialSymbol {
+        anchors.centerIn: parent
+        text: root.passwordCardOpen ? "key_off" : "key"
+        iconSize: 16
+        color: root.passwordCardOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.togglePasswordCard()
+      }
     }
 
-    IconButton {
+    Rectangle {
       visible: NetworkService.wifiEnabled && NetworkService.wifiAvailable
-      iconText: "refresh"
-      iconPixelSize: 16
-      active: NetworkService.wifiScanning
-      onClicked: {
-        NetworkService.setWifiScanning(!NetworkService.wifiScanning)
-        root.refreshAll()
+      width: 32
+      height: 32
+      radius: 16
+      color: NetworkService.wifiScanning ? Theme.primaryContainer : Theme.lucidTileBg
+
+      MaterialSymbol {
+        anchors.centerIn: parent
+        text: "refresh"
+        iconSize: 16
+        color: NetworkService.wifiScanning ? Theme.fgPrimaryContainer : Theme.fgSurface
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+          NetworkService.setWifiScanning(!NetworkService.wifiScanning)
+          root.refreshAll()
+        }
       }
     }
 
@@ -174,17 +163,17 @@ FlyoutMenu {
   Rectangle {
     visible: root.passwordCardOpen
     width: parent.width
-    implicitHeight: pwCardRow.implicitHeight + 14
-    radius: Style.roundingMd
-    color: Theme.surfaceContainerLow
+    implicitHeight: pwCardRow.implicitHeight + 16
+    radius: 16
+    color: Theme.lucidCardBg
 
     RowLayout {
       id: pwCardRow
       anchors.fill: parent
-      anchors.leftMargin: 10
-      anchors.rightMargin: 6
-      anchors.topMargin: 7
-      anchors.bottomMargin: 7
+      anchors.leftMargin: 12
+      anchors.rightMargin: 8
+      anchors.topMargin: 8
+      anchors.bottomMargin: 8
       spacing: 6
 
       Text {
@@ -230,7 +219,7 @@ FlyoutMenu {
     id: wifiList
     visible: NetworkService.wifiEnabled && NetworkService.wifiAvailable
     width: parent.width
-    spacing: 4
+    spacing: 5
 
     readonly property var rows: NetworkService.wifiNetworkRows.slice(0, 12)
 
@@ -258,7 +247,8 @@ FlyoutMenu {
 
         Text {
           visible: wifiRowCol.sectionTitle !== ""
-          topPadding: wifiRowCol.index > 0 ? 4 : 0
+          topPadding: wifiRowCol.index > 0 ? 6 : 2
+          leftPadding: 4
           text: wifiRowCol.sectionTitle
           textFormat: Text.PlainText
           color: Theme.fgSurfaceVariant
@@ -270,24 +260,24 @@ FlyoutMenu {
 
         Rectangle {
           width: parent.width
-          height: wifiRowCol.statusSubtext !== "" && !wifiRowCol.modelData.connected ? 44 : 38
-          radius: Style.roundingMd
+          height: wifiRowCol.statusSubtext !== "" ? 48 : 42
+          radius: 16
           color: wifiRowCol.modelData.connected
-            ? Theme.primary
-            : (wifiRowMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
+            ? Theme.primaryContainer
+            : (wifiRowMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
 
           RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 10
+            anchors.leftMargin: 12
             anchors.rightMargin: 8
-            spacing: 8
+            spacing: 10
 
             MaterialSymbol {
               text: NetworkService.wifiIcon(wifiRowCol.modelData.signalStrength)
               color: wifiRowCol.isFailed
                 ? Theme.error
-                : (wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.primary)
-              iconSize: 16
+                : (wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.primary)
+              iconSize: 18
               fill: wifiRowCol.modelData.connected ? 1 : 0
               Layout.alignment: Qt.AlignVCenter
             }
@@ -302,23 +292,24 @@ FlyoutMenu {
                 text: wifiRowCol.modelData.ssid || ""
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurface
+                color: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurface
                 font.family: Style.fontFamily
                 font.pixelSize: Style.fontSizeBody
-                font.weight: wifiRowCol.modelData.connected ? Font.DemiBold : Font.Normal
+                font.weight: wifiRowCol.modelData.connected ? Font.DemiBold : Font.Medium
               }
 
               Text {
-                visible: wifiRowCol.statusSubtext !== "" && (!wifiRowCol.modelData.connected || wifiRowCol.isBusy || wifiRowCol.isFailed)
+                visible: wifiRowCol.statusSubtext !== ""
                 width: parent.width
                 text: wifiRowCol.statusSubtext
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: wifiRowCol.isFailed
                   ? Theme.error
-                  : (wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant)
+                  : (wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant)
                 font.family: Style.fontFamily
                 font.pixelSize: 10
+                opacity: 0.85
               }
             }
 
@@ -341,10 +332,10 @@ FlyoutMenu {
             IconButton {
               visible: !!(wifiRowCol.modelData.known || wifiRowCol.modelData.connected)
               iconText: "delete"
-              iconPixelSize: 14
+              iconPixelSize: 15
               baseColor: "transparent"
               hoverColor: Theme.errorContainer
-              contentColor: wifiRowCol.modelData.connected ? Theme.fgPrimary : Theme.fgSurfaceVariant
+              contentColor: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
               onClicked: NetworkService.forgetWifiNetwork(wifiRowCol.modelData.ssid)
             }
           }
@@ -352,7 +343,7 @@ FlyoutMenu {
           MouseArea {
             id: wifiRowMouse
             anchors.fill: parent
-            anchors.rightMargin: (wifiRowCol.modelData.known || wifiRowCol.modelData.connected) ? 32 : 0
+            anchors.rightMargin: (wifiRowCol.modelData.known || wifiRowCol.modelData.connected) ? 36 : 0
             hoverEnabled: true
             enabled: !NetworkService.networkBusy
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor

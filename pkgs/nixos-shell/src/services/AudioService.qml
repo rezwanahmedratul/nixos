@@ -36,6 +36,15 @@ QtObject {
     return list
   }
 
+  readonly property var inputSources: {
+    const list = []
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i]
+      if (n && !n.isSink && !n.isStream && n.audio) list.push(n)
+    }
+    return list
+  }
+
   readonly property bool micInUse: {
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i]
