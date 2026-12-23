@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -27,6 +26,7 @@ PanelWindow {
 
   property int selectedIndex: 0
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
+  readonly property string sessionLayout: Style.isLucid ? StyleConfig.lucidSessionLayout : "dock"
 
   readonly property var actions: [
     { id: "lock", label: "Lock", mnemonic: "L", key: Qt.Key_L, icon: "lock", destructive: false },
@@ -43,10 +43,6 @@ PanelWindow {
 
   function triggerAction(action) {
     if (!action || !action.id) return false
-    if (action.id === "lock") {
-      ShellState.closeTransientPopups("")
-      return LauncherService.executePowerAction({ id: "lock" })
-    }
     return LauncherService.executePowerAction({ id: action.id })
   }
 
@@ -151,7 +147,6 @@ PanelWindow {
       }
     }
 
-    // Transparent click-outside dismiss area (no dark scrim)
     Rectangle {
       id: scrim
       anchors.fill: parent
@@ -163,15 +158,22 @@ PanelWindow {
       }
     }
 
-    // Sleek borderless Material 3 floating power dock
     Rectangle {
       id: dockCard
       anchors.centerIn: parent
-      implicitWidth: actionRow.implicitWidth + 32
-      implicitHeight: actionRow.implicitHeight + 32
+      implicitWidth: {
+        if (root.sessionLayout === "list") return 280
+        if (root.sessionLayout === "grid") return gridView.implicitWidth + 36
+        return dockRow.implicitWidth + 32
+      }
+      implicitHeight: {
+        if (root.sessionLayout === "list") return listCol.implicitHeight + 28
+        if (root.sessionLayout === "grid") return gridView.implicitHeight + 36
+        return dockRow.implicitHeight + 32
+      }
       radius: StyleConfig.lucidOverviewAndSession ? Style.surfaceRadiusXl : 32
       color: StyleConfig.lucidOverviewAndSession
-        ? Theme.glassSurface(Theme.surfaceContainerLowest, 0.92)
+        ? Theme.lucidShellBg
         : Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g, Theme.surfaceContainerLowest.b, 0.92)
       border.width: StyleConfig.lucidOverviewAndSession && Style.glassEnabled ? 1 : 0
       border.color: Theme.glassBorder
@@ -183,18 +185,15 @@ PanelWindow {
         frequency: 4.0
       }
 
-      Behavior on color {
-        enabled: Theme.animateColors
-        ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-      }
-
       MouseArea {
         anchors.fill: parent
         onClicked: function(mouse) { mouse.accepted = true }
       }
 
+      // Dock layout (default)
       Row {
-        id: actionRow
+        id: dockRow
+        visible: root.sessionLayout === "dock"
         anchors.centerIn: parent
         spacing: 10
 
@@ -205,7 +204,6 @@ PanelWindow {
             id: actionItem
             required property var modelData
             required property int index
-
             readonly property bool selected: root.selectedIndex === index
             readonly property bool hovered: tileMouse.containsMouse
             readonly property bool destructive: modelData.destructive === true
@@ -217,49 +215,30 @@ PanelWindow {
               anchors.centerIn: parent
               spacing: 8
 
-              // Borderless tonal circular button
               Rectangle {
-                id: circleBtn
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 62
                 height: 62
                 radius: 31
                 scale: tileMouse.pressed ? 0.92 : (actionItem.selected ? 1.06 : 1.0)
-                color: {
-                  if (actionItem.selected || actionItem.hovered) {
-                    return actionItem.destructive ? Theme.errorContainer : Theme.primary
-                  }
-                  return Theme.surfaceContainerHigh
-                }
+                color: (actionItem.selected || actionItem.hovered)
+                  ? (actionItem.destructive ? Theme.errorContainer : Theme.primary)
+                  : Theme.lucidTileBg
 
-                Behavior on color {
-                  enabled: Theme.animateColors
-                  ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
-                }
-
-                Behavior on scale {
-                  NumberAnimation {
-                    duration: 180
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Style.curveExpressiveFastSpatial
-                  }
-                }
+                Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
 
                 MaterialSymbol {
                   anchors.centerIn: parent
                   text: String(actionItem.modelData.icon || "")
                   iconSize: 26
                   fill: actionItem.selected ? 1 : 0
-                  color: {
-                    if (actionItem.selected || actionItem.hovered) {
-                      return actionItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary
-                    }
-                    return actionItem.destructive ? Theme.error : Theme.fgSurface
-                  }
+                  color: (actionItem.selected || actionItem.hovered)
+                    ? (actionItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
+                    : (actionItem.destructive ? Theme.error : Theme.fgSurface)
                 }
               }
 
-              // Clean label + subtle mnemonic hint
               Column {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 1
@@ -268,9 +247,7 @@ PanelWindow {
                   anchors.horizontalCenter: parent.horizontalCenter
                   text: String(actionItem.modelData.label || "")
                   textFormat: Text.PlainText
-                  color: actionItem.selected
-                    ? (actionItem.destructive ? Theme.error : Theme.primary)
-                    : Theme.fgSurface
+                  color: actionItem.selected ? (actionItem.destructive ? Theme.error : Theme.primary) : Theme.fgSurface
                   font.family: Style.fontFamily
                   font.pixelSize: 12
                   font.weight: actionItem.selected ? Font.DemiBold : Font.Medium
@@ -280,10 +257,9 @@ PanelWindow {
                   anchors.horizontalCenter: parent.horizontalCenter
                   text: String(actionItem.modelData.mnemonic || "")
                   textFormat: Text.PlainText
-                  color: Qt.rgba(Theme.fgSurfaceVariant.r, Theme.fgSurfaceVariant.g, Theme.fgSurfaceVariant.b, actionItem.selected ? 0.95 : 0.5)
+                  color: Theme.applyAlpha(Theme.fgSurfaceVariant, actionItem.selected ? 0.95 : 0.5)
                   font.family: Style.monoFamily
                   font.pixelSize: 10
-                  font.weight: Font.Medium
                 }
               }
             }
@@ -299,6 +275,149 @@ PanelWindow {
                 root.selectedIndex = actionItem.index
                 root.triggerAction(actionItem.modelData)
               }
+            }
+          }
+        }
+      }
+
+      // Grid layout
+      Grid {
+        id: gridView
+        visible: root.sessionLayout === "grid"
+        anchors.centerIn: parent
+        columns: 3
+        columnSpacing: 12
+        rowSpacing: 12
+
+        Repeater {
+          model: root.actions
+
+          delegate: Rectangle {
+            id: gItem
+            required property var modelData
+            required property int index
+            readonly property bool selected: root.selectedIndex === index
+            readonly property bool destructive: modelData.destructive === true
+
+            width: 112
+            height: 92
+            radius: 20
+            color: (gItem.selected || gMouse.containsMouse)
+              ? (gItem.destructive ? Theme.errorContainer : Theme.primary)
+              : Theme.lucidTileBg
+
+            Column {
+              anchors.centerIn: parent
+              spacing: 6
+
+              MaterialSymbol {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: String(gItem.modelData.icon || "")
+                iconSize: 28
+                fill: gItem.selected ? 1 : 0
+                color: (gItem.selected || gMouse.containsMouse)
+                  ? (gItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
+                  : (gItem.destructive ? Theme.error : Theme.fgSurface)
+              }
+
+              Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: String(gItem.modelData.label || "")
+                textFormat: Text.PlainText
+                font.family: Style.fontFamily
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                color: (gItem.selected || gMouse.containsMouse)
+                  ? (gItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
+                  : Theme.fgSurface
+              }
+            }
+
+            MouseArea {
+              id: gMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onEntered: root.selectedIndex = gItem.index
+              onClicked: root.triggerAction(gItem.modelData)
+            }
+          }
+        }
+      }
+
+      // List layout
+      Column {
+        id: listCol
+        visible: root.sessionLayout === "list"
+        anchors.centerIn: parent
+        width: 252
+        spacing: 6
+
+        Repeater {
+          model: root.actions
+
+          delegate: Rectangle {
+            id: lItem
+            required property var modelData
+            required property int index
+            readonly property bool selected: root.selectedIndex === index
+            readonly property bool destructive: modelData.destructive === true
+
+            width: 252
+            height: 44
+            radius: 14
+            color: (lItem.selected || lMouse.containsMouse)
+              ? (lItem.destructive ? Theme.errorContainer : Theme.primary)
+              : Theme.lucidTileBg
+
+            Row {
+              anchors.fill: parent
+              anchors.leftMargin: 14
+              anchors.rightMargin: 14
+              spacing: 12
+
+              MaterialSymbol {
+                anchors.verticalCenter: parent.verticalCenter
+                text: String(lItem.modelData.icon || "")
+                iconSize: 20
+                fill: lItem.selected ? 1 : 0
+                color: (lItem.selected || lMouse.containsMouse)
+                  ? (lItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
+                  : (lItem.destructive ? Theme.error : Theme.fgSurface)
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 156
+                text: String(lItem.modelData.label || "")
+                textFormat: Text.PlainText
+                font.family: Style.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                color: (lItem.selected || lMouse.containsMouse)
+                  ? (lItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
+                  : Theme.fgSurface
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: String(lItem.modelData.mnemonic || "")
+                textFormat: Text.PlainText
+                font.family: Style.monoFamily
+                font.pixelSize: 11
+                color: (lItem.selected || lMouse.containsMouse)
+                  ? (lItem.destructive ? Theme.fgErrorContainer : Theme.fgPrimary)
+                  : Theme.fgSurfaceVariant
+              }
+            }
+
+            MouseArea {
+              id: lMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onEntered: root.selectedIndex = lItem.index
+              onClicked: root.triggerAction(lItem.modelData)
             }
           }
         }

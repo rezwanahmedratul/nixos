@@ -23,7 +23,7 @@ PanelWindow {
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   visible: HyprlandService.isFocusedScreen(osdWindow.screen) && OsdService.active
 
-  readonly property bool useNotch: StyleConfig.lucidNotchOsd
+  readonly property bool useNotch: StyleConfig.isLucid && StyleConfig.lucidOsdStyle === "notch"
   readonly property bool notchAtTop: Style.barIsBottom
   readonly property int notchFlareSize: 12
   readonly property color osdBg: osdWindow.useNotch

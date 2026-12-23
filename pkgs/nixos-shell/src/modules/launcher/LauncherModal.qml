@@ -34,6 +34,15 @@ PanelWindow {
   property string extendedBadge: ""
   property string extendedKind: "none"
   readonly property bool isExtendedActive: StyleConfig.lucidLauncherModes && ShellState.launcherMode === "apps" && extendedKind !== "none"
+  readonly property int configuredWidth: {
+    if (!Style.isLucid) return 520
+    if (StyleConfig.lucidLauncherWidth === "compact") return 460
+    if (StyleConfig.lucidLauncherWidth === "wide") return 680
+    return 560
+  }
+  readonly property bool searchAtBottom: Style.isLucid && StyleConfig.lucidLauncherSearchPosition === "bottom"
+  readonly property bool showModeBar: Style.isLucid && StyleConfig.lucidLauncherModeBar
+  readonly property bool comfortableDensity: Style.isLucid && StyleConfig.lucidLauncherDensity === "comfortable"
   readonly property int emojiColumns: 8
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
   readonly property bool isClipboardMode: ShellState.launcherMode === "clipboard"
@@ -309,12 +318,14 @@ PanelWindow {
     anchors.centerIn: parent
     width: root.isClipboardMode
       ? Math.min(920, Math.max(560, root.width - 64))
-      : Math.min(520, Math.max(360, root.width - 64))
+      : Math.min(root.configuredWidth, Math.max(360, root.width - 64))
     height: root.isClipboardMode
       ? Math.min(560, Math.max(380, root.height - 96))
-      : Math.min(460, Math.max(300, root.height - 96))
+      : Math.min(root.comfortableDensity ? 520 : 460, Math.max(300, root.height - 96))
     radius: Style.cardRadius + 6
-    fillColor: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.95)
+    fillColor: Style.isLucid
+      ? Theme.lucidShellBg
+      : Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.95)
     strokeWidth: 1
     strokeColor: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.55)
 
@@ -324,18 +335,90 @@ PanelWindow {
       onClicked: function(mouse) { mouse.accepted = true }
     }
 
-    ColumnLayout {
+    Item {
+      id: cardInner
       anchors.fill: parent
-      anchors.margins: Style.spacingLg
-      spacing: Style.spacingMd
+      anchors.margins: root.comfortableDensity ? 18 : Style.spacingLg
 
-      // Minimal search header (icon-only Wipe & Close shown only in clipboard mode)
+      readonly property int gap: root.comfortableDensity ? 12 : Style.spacingMd
+      readonly property int modeBarH: root.showModeBar ? 28 : 0
+      readonly property int searchH: root.comfortableDensity ? 48 : 42
+      readonly property int topChromeH: root.searchAtBottom
+        ? (modeBarH > 0 ? modeBarH + gap : 0)
+        : ((modeBarH > 0 ? modeBarH + gap : 0) + searchH + gap + 1 + gap)
+      readonly property int bottomChromeH: root.searchAtBottom
+        ? (searchH + gap + 1 + gap)
+        : 0
+
+      // Optional mode pill bar (Lucid)
+      Row {
+        id: modeBarRow
+        visible: root.showModeBar
+        x: Math.round((parent.width - width) / 2)
+        y: 0
+        height: 28
+        spacing: 6
+
+        Repeater {
+          model: [
+            { id: "apps", label: "Apps", icon: "apps" },
+            { id: "power", label: "Power", icon: "power_settings_new" },
+            { id: "clipboard", label: "Clipboard", icon: "content_paste" },
+            { id: "emoji", label: "Emoji", icon: "sentiment_satisfied" }
+          ]
+
+          delegate: Rectangle {
+            id: modeTab
+            required property var modelData
+            readonly property bool active: ShellState.launcherMode === String(modelData.id)
+            implicitWidth: mtRow.implicitWidth + 18
+            height: 28
+            radius: 14
+            color: modeTab.active ? Theme.primary : Theme.lucidTileBg
+
+            Row {
+              id: mtRow
+              anchors.centerIn: parent
+              spacing: 5
+
+              MaterialSymbol {
+                anchors.verticalCenter: parent.verticalCenter
+                text: String(modeTab.modelData.icon)
+                iconSize: 14
+                fill: modeTab.active ? 1 : 0
+                color: modeTab.active ? Theme.fgPrimary : Theme.fgSurfaceVariant
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: String(modeTab.modelData.label)
+                textFormat: Text.PlainText
+                font.family: Style.fontFamily
+                font.pixelSize: 11
+                font.weight: modeTab.active ? Font.Bold : Font.Medium
+                color: modeTab.active ? Theme.fgPrimary : Theme.fgSurface
+              }
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.switchMode(String(modeTab.modelData.id))
+            }
+          }
+        }
+      }
+
+      // Minimal search bar (top or bottom via searchPosition)
       Item {
-        Layout.fillWidth: true
-        Layout.fillHeight: false
-        Layout.preferredHeight: 42
-        Layout.minimumHeight: 42
-        Layout.maximumHeight: 42
+        id: searchBarItem
+        x: 0
+        width: parent.width
+        height: cardInner.searchH
+        y: root.searchAtBottom
+          ? (parent.height - height)
+          : (cardInner.modeBarH > 0 ? cardInner.modeBarH + cardInner.gap : 0)
+        z: 2
 
         RowLayout {
           anchors.fill: parent
@@ -478,21 +561,24 @@ PanelWindow {
         }
       }
 
-      // Subtle hairline divider under search bar
+      // Subtle hairline divider adjacent to search bar
       Rectangle {
-        Layout.fillWidth: true
-        Layout.fillHeight: false
-        Layout.preferredHeight: 1
-        Layout.minimumHeight: 1
-        Layout.maximumHeight: 1
+        x: 0
+        width: parent.width
+        height: 1
+        y: root.searchAtBottom
+          ? (searchBarItem.y - cardInner.gap - 1)
+          : (searchBarItem.y + searchBarItem.height + cardInner.gap)
         color: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.35)
       }
 
       // Main results stage
       Item {
         id: contentArea
-        Layout.fillWidth: true
-        Layout.fillHeight: true
+        x: 0
+        y: cardInner.topChromeH
+        width: parent.width
+        height: Math.max(80, parent.height - cardInner.topChromeH - cardInner.bottomChromeH)
 
         // Loading / empty / error state
         Column {

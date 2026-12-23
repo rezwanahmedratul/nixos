@@ -319,6 +319,30 @@ QtObject {
     }
   }
 
+  function _bucketFor(ts) {
+    const now = Date.now()
+    const ageMs = Math.max(0, now - Number(ts || now))
+    if (ageMs < 5 * 60 * 1000) return "New"
+    const dNow = new Date(now)
+    const dTs = new Date(Number(ts || now))
+    if (dNow.getFullYear() === dTs.getFullYear()
+        && dNow.getMonth() === dTs.getMonth()
+        && dNow.getDate() === dTs.getDate()) {
+      return "Earlier today"
+    }
+    return "Earlier"
+  }
+
+  function _relativeAge(ts) {
+    const ageSec = Math.max(0, Math.floor((Date.now() - Number(ts || Date.now())) / 1000))
+    if (ageSec < 60) return "now"
+    const m = Math.floor(ageSec / 60)
+    if (m < 60) return m + "m"
+    const h = Math.floor(m / 60)
+    if (h < 24) return h + "h"
+    return Math.floor(h / 24) + "d"
+  }
+
   function groupHistory() {
     const byApp = ({})
     const order = []
@@ -326,19 +350,33 @@ QtObject {
       const row = historyModel.get(i)
       if (!row) continue
       const app = String(row.appName || "System")
+      const ts = Number(row.timestamp || Date.now())
       const copy = {
         notifId: row.notifId,
         appName: app,
+        appIcon: String(row.appIcon || ""),
+        image: String(row.image || ""),
         summary: String(row.summary || ""),
         body: String(row.body || ""),
         urgency: row.urgency,
+        timestamp: ts,
         timeLabel: String(row.timeLabel || ""),
+        ageLabel: _relativeAge(ts),
+        bucket: _bucketFor(ts),
         actionsJson: String(row.actionsJson || "[]"),
         progress: row.progress !== undefined ? row.progress : -1,
         hasReply: Boolean(row.hasReply)
       }
       if (!byApp[app]) {
-        byApp[app] = { appName: app, items: [], latestSummary: copy.summary, latestTime: copy.timeLabel }
+        byApp[app] = {
+          appName: app,
+          appIcon: copy.appIcon,
+          image: copy.image,
+          bucket: copy.bucket,
+          items: [],
+          latestSummary: copy.summary,
+          latestTime: copy.ageLabel
+        }
         order.push(app)
       }
       byApp[app].items.push(copy)
@@ -349,6 +387,27 @@ QtObject {
     }
     return groups
   }
+
+  function groupHistoryByBucket() {
+    const all = groupHistory()
+    const bucketNames = ["New", "Earlier today", "Earlier"]
+    const buckets = ({ "New": [], "Earlier today": [], "Earlier": [] })
+    for (let i = 0; i < all.length; i++) {
+      const g = all[i]
+      const b = buckets[g.bucket] ? g.bucket : "Earlier"
+      buckets[b].push(g)
+    }
+    const out = []
+    for (let k = 0; k < bucketNames.length; k++) {
+      const name = bucketNames[k]
+      if (buckets[name].length > 0) {
+        out.push({ label: name, isNew: name === "New", groups: buckets[name] })
+      }
+    }
+    return out
+  }
+
+  readonly property int uniqueAppCount: groupHistory().length
 
   function clearHistory() {
     historyModel.clear()

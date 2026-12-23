@@ -45,7 +45,7 @@ Rectangle {
     return selected || hovered
   }
 
-  height: (isClipboardImage && hasReadyThumb) ? 58 : 46
+  height: (isClipboardImage && hasReadyThumb) ? 58 : ((Style.isLucid && StyleConfig.lucidLauncherDensity === "comfortable") ? 54 : 46)
   radius: Style.roundingMd
   color: selected
     ? Theme.primaryContainer
