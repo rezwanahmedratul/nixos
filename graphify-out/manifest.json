@@ -18,10 +18,10 @@
     "semantic_hash": "80c5e5d4f94542befd14ced0034c8999"
   },
   "modules/home/hyprland/lua/keybinds.lua": {
-    "mtime": 1797969950.0193682,
-    "seen": 1798012824.9515183,
-    "ast_hash": "1cb2b7102cfc56d6defd74c325f96157",
-    "semantic_hash": "1cb2b7102cfc56d6defd74c325f96157"
+    "mtime": 1798025233.2521737,
+    "seen": 1798025529.970663,
+    "ast_hash": "4073d845628fc777e107a3ebb7886a25",
+    "semantic_hash": "4073d845628fc777e107a3ebb7886a25"
   },
   "modules/home/hyprland/lua/rules.lua": {
     "mtime": 1797953044.0236592,
@@ -108,10 +108,10 @@
     "semantic_hash": "fbba9d48de1966503e0bc3d92ede0efd"
   },
   "GLOSSARY.md": {
-    "mtime": 1798012067.085179,
-    "seen": 1798012824.9515924,
-    "ast_hash": "0101246876dafbe19c6d68ea010da3d1",
-    "semantic_hash": "0101246876dafbe19c6d68ea010da3d1"
+    "mtime": 1798014926.7049167,
+    "seen": 1798025529.9707263,
+    "ast_hash": "6504b6a0f0ae106cdf0ee554d319a9e0",
+    "semantic_hash": "6504b6a0f0ae106cdf0ee554d319a9e0"
   },
   "docs/adr/0001-custom-quickshell-desktop-shell.md": {
     "mtime": 1797935594.6411176,
@@ -328,5 +328,11 @@
     "seen": 1798012824.951756,
     "ast_hash": "c2688c2abb6d189632734dbd49db0370",
     "semantic_hash": "c2688c2abb6d189632734dbd49db0370"
+  },
+  "docs/adr/0015-declarative-lucid-style-layer.md": {
+    "mtime": 1798014926.806916,
+    "seen": 1798025529.9707296,
+    "ast_hash": "fb5f8cf228e00d322a415f7008da3368",
+    "semantic_hash": "fb5f8cf228e00d322a415f7008da3368"
   }
 }
