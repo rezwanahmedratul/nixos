@@ -41,11 +41,12 @@ PanelWindow {
   property color pickedColor: "#ffffff"
   property var hoveredWin: null
 
-  readonly property real selX: hasSelection ? Math.min(startX, curX) : (hoveredWin ? Number(hoveredWin.x) : 0)
-  readonly property real selY: hasSelection ? Math.min(startY, curY) : (hoveredWin ? Number(hoveredWin.y) : 0)
-  readonly property real selW: hasSelection ? Math.abs(curX - startX) : (hoveredWin ? Number(hoveredWin.w) : 0)
-  readonly property real selH: hasSelection ? Math.abs(curY - startY) : (hoveredWin ? Number(hoveredWin.h) : 0)
-  readonly property bool showCutout: (hasSelection && selW >= 4 && selH >= 4) || (hoveredWin !== null && CaptureService.mode !== "colour")
+  readonly property bool hasLiveRect: hasSelection || dragging
+  readonly property real selX: hasLiveRect ? Math.min(startX, curX) : (hoveredWin ? Number(hoveredWin.x) : 0)
+  readonly property real selY: hasLiveRect ? Math.min(startY, curY) : (hoveredWin ? Number(hoveredWin.y) : 0)
+  readonly property real selW: hasLiveRect ? Math.abs(curX - startX) : (hoveredWin ? Number(hoveredWin.w) : 0)
+  readonly property real selH: hasLiveRect ? Math.abs(curY - startY) : (hoveredWin ? Number(hoveredWin.h) : 0)
+  readonly property bool showCutout: (hasLiveRect && selW >= 4 && selH >= 4) || (!hasLiveRect && hoveredWin !== null && CaptureService.mode !== "colour")
   readonly property string mode: CaptureService.mode
   readonly property string target: CaptureService.target
 
@@ -283,13 +284,13 @@ PanelWindow {
       color: "transparent"
       border.width: 2
       border.color: Theme.primary
-      radius: (!overlay.hasSelection && overlay.hoveredWin) ? 10 : 2
+      radius: (!overlay.hasLiveRect && overlay.hoveredWin) ? 10 : 2
 
-      // Corner handles (when region selected)
-      Rectangle { visible: overlay.hasSelection; x: -4; y: -4; width: 9; height: 9; radius: 4.5; color: Theme.primary }
-      Rectangle { visible: overlay.hasSelection; x: parent.width - 5; y: -4; width: 9; height: 9; radius: 4.5; color: Theme.primary }
-      Rectangle { visible: overlay.hasSelection; x: -4; y: parent.height - 5; width: 9; height: 9; radius: 4.5; color: Theme.primary }
-      Rectangle { visible: overlay.hasSelection; x: parent.width - 5; y: parent.height - 5; width: 9; height: 9; radius: 4.5; color: Theme.primary }
+      // Corner handles (when region selected or dragging)
+      Rectangle { visible: overlay.hasLiveRect; x: -4; y: -4; width: 9; height: 9; radius: 4.5; color: Theme.primary }
+      Rectangle { visible: overlay.hasLiveRect; x: parent.width - 5; y: -4; width: 9; height: 9; radius: 4.5; color: Theme.primary }
+      Rectangle { visible: overlay.hasLiveRect; x: -4; y: parent.height - 5; width: 9; height: 9; radius: 4.5; color: Theme.primary }
+      Rectangle { visible: overlay.hasLiveRect; x: parent.width - 5; y: parent.height - 5; width: 9; height: 9; radius: 4.5; color: Theme.primary }
     }
 
     // Size or window title pill badge
@@ -310,7 +311,7 @@ PanelWindow {
         spacing: 6
 
         Text {
-          text: overlay.hasSelection
+          text: overlay.hasLiveRect
             ? (Math.round(overlay.selW) + " × " + Math.round(overlay.selH))
             : (overlay.hoveredWin ? (String(overlay.hoveredWin.cls || overlay.hoveredWin.title || "Window")) : "")
           textFormat: Text.PlainText
@@ -400,6 +401,7 @@ PanelWindow {
         overlay.curY = mouse.y
         overlay.dragging = true
         overlay.hasSelection = false
+        overlay.hoveredWin = null
       }
 
       onReleased: function(mouse) {

@@ -24,7 +24,7 @@ exec_bind(mod .. " + ALT + C", "pkill hyprpicker || hyprpicker -a", "Color Picke
 exec_bind("PRINT", shell_ipc("capture", "region"), "Screenshot Capture Overlay")
 exec_bind(mod .. " + S", shell_ipc("capture", "region"), "Screenshot Capture Overlay")
 exec_bind(mod .. " + SHIFT + S", shell_ipc("capture", "screen"), "Screenshot Output")
-exec_bind(mod .. " + SHIFT + Z", 'region="$(slurp)" && [ -n "$region" ] && grim -g "$region" - | wl-copy -t image/png && notify-send -t 2000 "Screenshot" "Region copied to clipboard"', "Screenshot Region (Clipboard Only)")
+exec_bind(mod .. " + SHIFT + Z", shell_ipc("capture", "region"), "Screenshot Capture Overlay")
 exec_bind(mod .. " + SHIFT + A", shell_ipc("capture", "text"), "OCR Region")
 exec_bind(mod .. " + CTRL + R", "nixos-record", "Screen Recorder Toggle")
 
