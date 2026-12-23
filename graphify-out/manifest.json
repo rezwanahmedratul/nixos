@@ -18,16 +18,16 @@
     "semantic_hash": "80c5e5d4f94542befd14ced0034c8999"
   },
   "modules/home/hyprland/lua/keybinds.lua": {
-    "mtime": 1798025625.2858078,
-    "seen": 1798026043.5864792,
-    "ast_hash": "1cb2b7102cfc56d6defd74c325f96157",
-    "semantic_hash": ""
+    "mtime": 1798031009.3742783,
+    "seen": 1798034301.999891,
+    "ast_hash": "7894ada72a5db9f425b4235274436c88",
+    "semantic_hash": "7894ada72a5db9f425b4235274436c88"
   },
   "modules/home/hyprland/lua/rules.lua": {
-    "mtime": 1797953044.0236592,
-    "seen": 1798012824.951524,
-    "ast_hash": "59e39d4969141aca0545042071fcdc81",
-    "semantic_hash": "59e39d4969141aca0545042071fcdc81"
+    "mtime": 1798031009.259277,
+    "seen": 1798034301.9998953,
+    "ast_hash": "44b770e8524c53fdc9b5f9efec99895f",
+    "semantic_hash": "44b770e8524c53fdc9b5f9efec99895f"
   },
   "modules/home/hyprland/lua/settings.lua": {
     "mtime": 1797950185.0760233,
@@ -90,10 +90,10 @@
     "semantic_hash": "e89fdb5849a6542a74aa12713df37ae1"
   },
   "pkgs/nixos-theme/nixos-theme.sh": {
-    "mtime": 1797968444.5986938,
-    "seen": 1798012824.951579,
-    "ast_hash": "16538c8044a4ee146b56ec0ea897d5dc",
-    "semantic_hash": "16538c8044a4ee146b56ec0ea897d5dc"
+    "mtime": 1798029371.6064763,
+    "seen": 1798034301.9999309,
+    "ast_hash": "77e846f12ddb9f21c3af10dc78bf5aac",
+    "semantic_hash": "77e846f12ddb9f21c3af10dc78bf5aac"
   },
   "scripts/lib/host-tools.sh": {
     "mtime": 1797962230.3992682,
@@ -108,10 +108,10 @@
     "semantic_hash": "fbba9d48de1966503e0bc3d92ede0efd"
   },
   "GLOSSARY.md": {
-    "mtime": 1798014926.7049167,
-    "seen": 1798025529.9707263,
-    "ast_hash": "6504b6a0f0ae106cdf0ee554d319a9e0",
-    "semantic_hash": "6504b6a0f0ae106cdf0ee554d319a9e0"
+    "mtime": 1798028917.797428,
+    "seen": 1798034301.9999366,
+    "ast_hash": "1cf9b0e344940c548786eb822ed65b72",
+    "semantic_hash": "1cf9b0e344940c548786eb822ed65b72"
   },
   "docs/adr/0001-custom-quickshell-desktop-shell.md": {
     "mtime": 1797935594.6411176,
@@ -330,9 +330,27 @@
     "semantic_hash": "c2688c2abb6d189632734dbd49db0370"
   },
   "docs/adr/0015-declarative-lucid-style-layer.md": {
-    "mtime": 1798014926.806916,
-    "seen": 1798025529.9707296,
-    "ast_hash": "fb5f8cf228e00d322a415f7008da3368",
-    "semantic_hash": "fb5f8cf228e00d322a415f7008da3368"
+    "mtime": 1798029278.5557575,
+    "seen": 1798034301.9999394,
+    "ast_hash": "47816ea3088faf30cb8fe521e48e8fb4",
+    "semantic_hash": "47816ea3088faf30cb8fe521e48e8fb4"
+  },
+  "pkgs/nixos-shell/src/modules/topbar/BarGroupHelper.js": {
+    "mtime": 1798026744.2571504,
+    "seen": 1798034301.9999077,
+    "ast_hash": "6173df226516f48f4bbb145ae6790f54",
+    "semantic_hash": "6173df226516f48f4bbb145ae6790f54"
+  },
+  "docs/lucid-style.md": {
+    "mtime": 1798029934.5660088,
+    "seen": 1798034301.9999423,
+    "ast_hash": "51f08a16cb0e872092177ed20fae7304",
+    "semantic_hash": "51f08a16cb0e872092177ed20fae7304"
+  },
+  "pkgs/google-sans-flex/OFL-GoogleSansFlex.txt": {
+    "mtime": 1798026593.9595854,
+    "seen": 1798034301.9999452,
+    "ast_hash": "cc296642ca0f5561d59c6c20adfa5d69",
+    "semantic_hash": "cc296642ca0f5561d59c6c20adfa5d69"
   }
 }

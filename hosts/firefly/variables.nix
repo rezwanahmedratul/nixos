@@ -33,56 +33,56 @@
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
     jellyMotion = true;
     expressiveShapes = true;
-    glassEnable = true;
+    glassEnable = false;
     glassOpacity = 0.78;
     bar = {
-      shape = "islands"; # "islands" | "notches" | "full"
+      shape = "full"; # "islands" | "notches" | "full"
       position = "top"; # "top" | "bottom"
-      topMargin = 10;
-      sideMargin = 16;
-      spacing = 8;
-      notchFlare = 14;
+      topMargin = 0;
+      sideMargin = 4;
+      spacing = 3;
+      notchFlare = 10;
       fullCorner = 0;
       hoverGrow = 3;
       contentScale = 1.0;
       joinedGroups = [
-        ["wifi" "bluetooth" "audio"]
+        ["wifi" "bluetooth" "audio" "battery"]
       ];
       joinDividers = true;
       popupNotched = false;
       popupGap = 8;
       styles = {
-        clock = "accent"; # "accent" | "inline" | "stacked"
+        clock = "inline"; # "accent" | "inline" | "stacked"
         tray = "icons"; # "icons" | "collapsed"
-        notifications = "badge"; # "dot" | "badge"
-        workspaces = "shapes"; # "inherit" | "shapes" | "numbers"
+        notifications = "dot"; # "dot" | "badge"
+        workspaces = "inherit"; # "inherit" | "shapes" | "numbers"
       };
     };
     controlCenter = {
-      layout = "column"; # "classic" | "column" | "two-columns" | "wide"
+      layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"
       cardBehindBlocks = true;
       styles = {
-        sliders = "bold"; # "bold" | "plain" | "thin" | "wavy"
+        sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
         bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
         tiles = "round"; # "round" | "shapes" | "icons" | "square"
-        gauges = "rings"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
+        gauges = "tiles"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
       };
     };
     launcher = {
       modes = true;
-      width = "standard"; # "compact" | "standard" | "wide"
+      width = "wide"; # "compact" | "standard" | "wide"
       density = "compact"; # "compact" | "comfortable"
       searchPosition = "bottom"; # "top" | "bottom"
-      modeBar = true;
+      modeBar = false;
     };
     notifications = {
       grouped = true;
       showIcons = true;
-      progress = true;
+      progress = false;
       inlineReply = true;
     };
     osd = {
-      style = "notch"; # "notch" | "pill"
+      style = "pill"; # "notch" | "pill"
     };
     session = {
       layout = "dock"; # "dock" | "grid" | "list"
@@ -134,7 +134,7 @@
   monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
   keyboardLayout = "us";
   keyboardVariant = "";
-  hyprBlurEnable = true;
+  hyprBlurEnable = false;
   hyprShadowEnable = false;
   hyprAnimationsEnable = true;
   hyprTouchpadEnable = true;
