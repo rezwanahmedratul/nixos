@@ -8,6 +8,7 @@ in {
   home.packages = [
     pkgs.quickshell
     pkgs.nixos-shell
+    pkgs.quicky
     pkgs.curl
     pkgs.zenity
   ];

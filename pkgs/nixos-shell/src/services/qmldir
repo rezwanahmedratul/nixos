@@ -8,6 +8,7 @@ singleton BatteryService 1.0 BatteryService.qml
 singleton PowerProfileService 1.0 PowerProfileService.qml
 singleton BrightnessService 1.0 BrightnessService.qml
 singleton BluetoothService 1.0 BluetoothService.qml
+singleton QcyService 1.0 QcyService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton AudioService 1.0 AudioService.qml
 singleton NetworkService 1.0 NetworkService.qml

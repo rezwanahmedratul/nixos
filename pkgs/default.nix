@@ -11,4 +11,5 @@
     stateLib = import ../lib/state.nix {inherit (final) lib;};
   };
   google-sans-flex = final.callPackage ./google-sans-flex {};
+  quicky = final.callPackage ./quicky {};
 }
