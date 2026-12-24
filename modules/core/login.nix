@@ -191,28 +191,42 @@
         field_main.write_text(field_text, encoding="utf-8")
 
     # 6. Respect declarative bar.clock24h across all qylock themes.
-    if not clock_24h:
-        import re
-        fmt_re = re.compile(r'(Qt\.formatTime\([^,]+,\s*)"HH:mm"(\))')
-        for main_qml in Path("../themes").rglob("Main.qml"):
-            content = main_qml.read_text(encoding="utf-8")
-            updated = fmt_re.sub(r'\1"h:mm"\2', content)
-            if updated != content:
-                main_qml.write_text(updated, encoding="utf-8")
+    # (Done via the shared qylockClockPatch script in installPhase.)
 
     shim_path.write_text(text, encoding="utf-8")
   '';
 
-  sddmClockPatch = pkgs.writeText "qylock-sddm-clock.py" ''
+  qylockClockPatch = pkgs.writeText "qylock-clock-12h.py" ''
     from pathlib import Path
     import re
     import sys
 
     root = Path(sys.argv[1])
-    fmt_re = re.compile(r'(Qt\.formatTime\([^,]+,\s*)"HH:mm"(\))')
+    # In Qt QML, "h:mm" / "hh:mm" / "hh" WITHOUT "AP"/"ap" are still 24-hour!
+    # Convert all 24h Qt.formatTime calls to locale-independent 12-hour math.
+    hhmm_re = re.compile(r'Qt\.formatTime\(([^,]+),\s*["\'](?:HH|hh):mm["\']\)')
+    hh_re = re.compile(r'Qt\.formatTime\(([^,]+),\s*["\'](?:HH|hh)["\']\)')
+    # clockwork/{tape,orbital,neo-orbital} display curH directly with padStart.
+    curh_re = re.compile(r'String\(((?:root\.)?curH)\)\.padStart\(2,\s*(["\']0["\'])\)')
+
+    def repl_hhmm(m):
+        expr = m.group(1).strip()
+        return f'(function(d){{return (d.getHours()%12||12)+":"+String(d.getMinutes()).padStart(2,"0")}})({expr})'
+
+    def repl_hh(m):
+        expr = m.group(1).strip()
+        return f'String(({expr}).getHours()%12||12).padStart(2,"0")'
+
+    def repl_curh(m):
+        expr = m.group(1)
+        pad = m.group(2)
+        return f'String({expr}%12||12).padStart(2,{pad})'
+
     for main_qml in root.rglob("Main.qml"):
         content = main_qml.read_text(encoding="utf-8")
-        updated = fmt_re.sub(r'\1"h:mm"\2', content)
+        updated = hhmm_re.sub(repl_hhmm, content)
+        updated = hh_re.sub(repl_hh, updated)
+        updated = curh_re.sub(repl_curh, updated)
         if updated != content:
             main_qml.write_text(updated, encoding="utf-8")
   '';
@@ -226,11 +240,15 @@
         (old.installPhase or "")
         + ''
           chmod +w "$out/share/qylock/shim/SddmShim.qml" "$out/share/qylock/lock_shell.qml"
-          find "$out/share/qylock/themes" -name Main.qml -exec chmod +w {} +
           pushd "$out/share/qylock/shim" >/dev/null
           ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName} ${lib.boolToString clock24h}
           popd >/dev/null
-
+        ''
+        + lib.optionalString (!clock24h) ''
+          find "$out/share/qylock/themes" -name Main.qml -exec chmod +w {} +
+          ${pkgs.python3}/bin/python3 ${qylockClockPatch} "$out/share/qylock/themes"
+        ''
+        + ''
           # Expose QtMultimedia backend plugins (FFmpeg/GStreamer) so video themes
           # like sword render on the lockscreen instead of failing with
           # "No QtMultimedia backends found".
@@ -251,7 +269,7 @@
         (old.installPhase or "")
         + lib.optionalString (!clock24h) ''
           find "$out/share/sddm/themes" -name Main.qml -exec chmod +w {} +
-          ${pkgs.python3}/bin/python3 ${sddmClockPatch} "$out/share/sddm/themes"
+          ${pkgs.python3}/bin/python3 ${qylockClockPatch} "$out/share/sddm/themes"
         '';
     });
 in {
