@@ -22,6 +22,14 @@
     # Deliberately does NOT follow root nixpkgs so shared-nixpkgs hits Numtide binary cache.
     llm-agents.url = "github:numtide/llm-agents.nix";
 
+    # Deliberately does NOT follow root nixpkgs so Vicinae hits vicinae.cachix.org.
+    vicinae.url = "github:vicinaehq/vicinae";
+
+    vicinae-extensions = {
+      url = "github:vicinaehq/extensions";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-flatpak.url = "github:gmodena/nix-flatpak?ref=latest";
 
     qylock = {

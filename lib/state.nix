@@ -65,6 +65,11 @@
       template = "vtrgb.tpl";
       output = "vtrgb";
     }
+    {
+      key = "vicinae_theme";
+      template = "vicinae.toml.tpl";
+      output = "vicinae.toml";
+    }
   ];
 
   generatedTargets = map (t: t.output) targets;
