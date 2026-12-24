@@ -151,11 +151,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798114873,
-        "narHash": "sha256-DD+0uStczDhmxx2BVgo4LYT28so6C7hWBv1DCSSRQkE=",
+        "lastModified": 1798115660,
+        "narHash": "sha256-5tUiBO6uIwY7dmxyPyAFj1Wq3viblKgeN0L6bCPuFmk=",
         "ref": "refs/heads/main",
-        "rev": "51c45c28d8f58d66a0dfe21a2a12ac9b825e02b9",
-        "revCount": 13,
+        "rev": "605dfc7cefc1069b169a2bd89e1cca50753284bc",
+        "revCount": 14,
         "type": "git",
         "url": "https://github.com/rezwanahmedratul/fprint-tui.git"
       },

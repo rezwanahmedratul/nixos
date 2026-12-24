@@ -95,7 +95,7 @@
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
 
     controlCenter = {
-      layout = "wide"; # "classic" | "column" | "two-columns" | "wide"
+      layout = "column"; # "classic" | "column" | "two-columns" | "wide"
       cardBehindBlocks = true;
       styles = {
         sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
