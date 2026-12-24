@@ -167,8 +167,8 @@ PanelWindow {
   }
 
   readonly property string clockFormat: barWindow.showFullDate
-    ? (SettingsService.barClock24h ? "yyyy-MM-dd  HH:mm" : "yyyy-MM-dd  h:mm AP")
-    : (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
+    ? (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
+    : (SettingsService.barClock24h ? "dddd HH:mm" : "dddd h:mm AP")
   readonly property string clockTimeText: Qt.formatDateTime(sysClock.date, SettingsService.barClock24h ? "HH:mm" : "h:mm AP")
   readonly property string clockDateText: Qt.formatDateTime(sysClock.date, barWindow.showFullDate ? "yyyy-MM-dd" : "ddd, dd/MM")
 
