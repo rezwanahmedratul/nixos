@@ -17,7 +17,7 @@ in {
         live_config_reload = true;
       };
       window = {
-        opacity = 0.75;
+        opacity = 0.85;
         dynamic_padding = true;
         padding = {
           x = 8;

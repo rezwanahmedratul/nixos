@@ -24,7 +24,7 @@
 
   # Login Screen (SDDM) & Lockscreen (qylock)
   loginEnable = true;
-  loginTheme = "field"; # any directory under qylock's themes/
+  loginTheme = "sword"; # any directory under qylock's themes/
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
   # ── Top Bar (strictly declarative) ──────────────────────────────────────────
