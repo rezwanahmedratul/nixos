@@ -1,18 +1,18 @@
-# Graph Report - nixos  (2026-12-24)
+# Graph Report - nixos  (2026-12-25)
 
 ## Corpus Check
-- 45 files · ~25,866 words
+- 46 files · ~26,346 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 218 file(s) not represented in the graph (top: .nix 111, .qml 92, (none) 12)
-- WARNING: 218 of 283 files seen (77%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 219 file(s) not represented in the graph (top: .nix 112, .qml 92, (none) 12)
+- WARNING: 219 of 286 files seen (77%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 345 nodes · 460 edges · 37 communities (22 shown, 15 thin omitted)
+- 349 nodes · 465 edges · 37 communities (22 shown, 15 thin omitted)
 - Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 62 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9de671cc`
+- Built from commit: `6906dc82`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -54,9 +54,9 @@
 2. `alacritty.toml.tpl Template` - 12 edges
 3. `colors.json.tpl Template` - 12 edges
 4. `nixos-theme (matugen)` - 12 edges
-5. `daemon` - 11 edges
-6. `Token: colors.primary` - 11 edges
-7. `main()` - 10 edges
+5. `main()` - 11 edges
+6. `daemon` - 11 edges
+7. `Token: colors.primary` - 11 edges
 8. `zen-colors.css.tpl Template` - 9 edges
 9. `granite_waves.png (desktop wallpaper)` - 9 edges
 10. `gtk-colors.css.tpl Template` - 8 edges
@@ -92,8 +92,8 @@ Cohesion: 0.07
 Nodes (52): Alacritty Terminal, alacritty.toml.tpl Template, nixos-theme (matugen), colors.json.tpl Template, Token: colors.error, Token: mode, Token: colors.on_error, Token: colors.on_primary (+44 more)
 
 ### Community 1 - "Hyprland UX, Launcher & Transparent Shell Bar"
-Cohesion: 0.10
-Nodes (24): ADR-0003: Declarative vs Runtime Layer Boundary and Theme Engine, nixos-theme Wrapper (matugen), Single wallpaper/ Directory, Runtime State Directory ($XDG_STATE_HOME/nixos/), ADR-0004: Split Lockscreen PAM, hypridle, and Lock-Before-Sleep, hypridle Idle Timeouts, lock-before-sleep Delay Inhibitor, Split Lockscreen PAM Services (+16 more)
+Cohesion: 0.09
+Nodes (26): ADR-0003: Declarative vs Runtime Layer Boundary and Theme Engine, nixos-theme Wrapper (matugen), Single wallpaper/ Directory, Runtime State Directory ($XDG_STATE_HOME/nixos/), ADR-0004: Split Lockscreen PAM, hypridle, and Lock-Before-Sleep, hypridle Idle Timeouts, lock-before-sleep Delay Inhibitor, Split Lockscreen PAM Services (+18 more)
 
 ### Community 2 - "Flake Architecture, Hosts & Hardware Profiles"
 Cohesion: 0.10
@@ -108,8 +108,8 @@ Cohesion: 0.14
 Nodes (6): appendPingSample(), bandLabel(), bandSectionTitle(), formatBytes(), formatRate(), pingSampleValue()
 
 ### Community 5 - "Network & Ping Helpers"
-Cohesion: 0.24
-Nodes (14): commit_outputs(), enrich_colors_and_state(), main(), notify_gtk(), notify_hyprland(), notify_terminals(), parse_args(), replay_osc() (+6 more)
+Cohesion: 0.23
+Nodes (15): commit_outputs(), enrich_colors_and_state(), main(), notify_gtk(), notify_hyprland(), notify_terminals(), notify_vicinae(), parse_args() (+7 more)
 
 ### Community 6 - "nixos-theme Script Pipeline"
 Cohesion: 0.16
@@ -177,14 +177,14 @@ Nodes (8): decodeANC(), emit(), emitErr(), emitStatus(), main(), newDaemon(), da
 
 ## Knowledge Gaps
 - **65 isolated node(s):** `Alacritty Terminal`, `Token: colors.on_error`, `Token: colors.on_primary`, `Token: colors.on_primary_container`, `Token: colors.on_secondary` (+60 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 134 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 135 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Runtime Layer` connect `Hyprland UX, Launcher & Transparent Shell Bar` to `Quickshell Desktop Shell & Flyout Menus`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `alacritty.toml.tpl Template` (e.g. with `Alacritty Terminal` and `ghostty.tpl Template`) actually correct?**
   _`alacritty.toml.tpl Template` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Alacritty Terminal`, `Token: colors.on_error`, `Token: colors.on_primary` to the rest of the system?**
@@ -194,6 +194,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Are the 3 inferred relationships involving `nixos-theme (matugen)` (e.g. with `colors.json.tpl Template` and `qt6ct-colors.conf.tpl Template`) actually correct?**
   _`nixos-theme (matugen)` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Hyprland UX, Launcher & Transparent Shell Bar` be split into smaller, more focused modules?**
-  _Cohesion score 0.10461538461538461 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09113300492610837 - nodes in this community are weakly interconnected._
 - **Should `Flake Architecture, Hosts & Hardware Profiles` be split into smaller, more focused modules?**
   _Cohesion score 0.09881422924901186 - nodes in this community are weakly interconnected._

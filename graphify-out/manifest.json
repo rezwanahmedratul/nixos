@@ -18,9 +18,9 @@
     "semantic_hash": "80c5e5d4f94542befd14ced0034c8999"
   },
   "modules/home/hyprland/lua/keybinds.lua": {
-    "mtime": 1798059931.8819044,
-    "seen": 1798099360.9610474,
-    "ast_hash": "2057be81c71d939038bfe0ca8b5336cb",
+    "mtime": 1798137423.4024138,
+    "seen": 1798137681.8065162,
+    "ast_hash": "89f33a07c9e76a550653d6715d10074a",
     "semantic_hash": ""
   },
   "modules/home/hyprland/lua/rules.lua": {
@@ -84,10 +84,10 @@
     "semantic_hash": ""
   },
   "pkgs/nixos-theme/nixos-theme.sh": {
-    "mtime": 1798029371.6064763,
-    "seen": 1798034301.9999309,
-    "ast_hash": "77e846f12ddb9f21c3af10dc78bf5aac",
-    "semantic_hash": "77e846f12ddb9f21c3af10dc78bf5aac"
+    "mtime": 1798137246.2777486,
+    "seen": 1798137681.8065343,
+    "ast_hash": "89dc894097cc3d556bc397568e36d685",
+    "semantic_hash": ""
   },
   "scripts/lib/host-tools.sh": {
     "mtime": 1797962230.3992682,
@@ -387,6 +387,18 @@
     "mtime": 1798056428.863905,
     "seen": 1798099360.9611397,
     "ast_hash": "4aa4bb1564abd9836ac9c665942bf32d",
+    "semantic_hash": ""
+  },
+  "docs/adr/0018-howdy-face-auth-and-pam-split.md": {
+    "mtime": 1798129076.5202127,
+    "seen": 1798137681.806562,
+    "ast_hash": "9061af3f5a4fe2ce42dac258871e313f",
+    "semantic_hash": ""
+  },
+  "pkgs/nixos-theme/templates/vicinae.toml.tpl": {
+    "mtime": 1798137246.2777486,
+    "seen": 1798137681.8065846,
+    "ast_hash": "ea4b810629a79d931e5fe6f969814240",
     "semantic_hash": ""
   }
 }

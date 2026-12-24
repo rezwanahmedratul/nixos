@@ -1,0 +1,392 @@
+{
+  "install-nixos.sh": {
+    "mtime": 1798009520.0560722,
+    "seen": 1798012824.9514673,
+    "ast_hash": "4c693f4b2e96e451c1ac6b4e3bf178d0",
+    "semantic_hash": "4c693f4b2e96e451c1ac6b4e3bf178d0"
+  },
+  "modules/home/hyprland/lua/animations.lua": {
+    "mtime": 1797935594.645268,
+    "seen": 1798012824.9515014,
+    "ast_hash": "9f5d57e9eda986a7caeeb1014cfe638f",
+    "semantic_hash": "9f5d57e9eda986a7caeeb1014cfe638f"
+  },
+  "modules/home/hyprland/lua/colors.lua": {
+    "mtime": 1797937517.5495417,
+    "seen": 1798012824.9515116,
+    "ast_hash": "80c5e5d4f94542befd14ced0034c8999",
+    "semantic_hash": "80c5e5d4f94542befd14ced0034c8999"
+  },
+  "modules/home/hyprland/lua/keybinds.lua": {
+    "mtime": 1798059931.8819044,
+    "seen": 1798099360.9610474,
+    "ast_hash": "2057be81c71d939038bfe0ca8b5336cb",
+    "semantic_hash": ""
+  },
+  "modules/home/hyprland/lua/rules.lua": {
+    "mtime": 1798057259.31491,
+    "seen": 1798099360.961051,
+    "ast_hash": "22c82cf440d011dd780680e17d76103d",
+    "semantic_hash": ""
+  },
+  "modules/home/hyprland/lua/settings.lua": {
+    "mtime": 1798057259.27891,
+    "seen": 1798099360.9610536,
+    "ast_hash": "19ffb19637d194853f89874e4eabb357",
+    "semantic_hash": ""
+  },
+  "modules/home/hyprland/lua/startup.lua": {
+    "mtime": 1797937474.810079,
+    "seen": 1798012824.9515371,
+    "ast_hash": "28dffb9e0e05fb19c4cea9a6a0b26b3d",
+    "semantic_hash": "28dffb9e0e05fb19c4cea9a6a0b26b3d"
+  },
+  "pkgs/nixos-shell/src/modules/KeybindsParser.js": {
+    "mtime": 1797962195.9143653,
+    "seen": 1798012824.9515417,
+    "ast_hash": "7ac29b94184a8bd8059ac2cb54a818f9",
+    "semantic_hash": "7ac29b94184a8bd8059ac2cb54a818f9"
+  },
+  "pkgs/nixos-shell/src/services/AppSearch.js": {
+    "mtime": 1797935594.6503088,
+    "seen": 1798012824.9515462,
+    "ast_hash": "6aa1a9a86c66238186915d3e5bddc324",
+    "semantic_hash": "6aa1a9a86c66238186915d3e5bddc324"
+  },
+  "pkgs/nixos-shell/src/services/EmojiData.js": {
+    "mtime": 1797935594.6506076,
+    "seen": 1798012824.9515507,
+    "ast_hash": "d24731dd34ee6585f4eaad91d7f0e317",
+    "semantic_hash": "d24731dd34ee6585f4eaad91d7f0e317"
+  },
+  "pkgs/nixos-shell/src/services/internal/NetworkHelpers.js": {
+    "mtime": 1797972535.0002553,
+    "seen": 1798012824.9515607,
+    "ast_hash": "d924df50143941f0a0e3caf8fe563a59",
+    "semantic_hash": "d924df50143941f0a0e3caf8fe563a59"
+  },
+  "pkgs/nixos-shell/src/services/internal/PathHelpers.js": {
+    "mtime": 1797962005.825532,
+    "seen": 1798012824.951565,
+    "ast_hash": "09c8dcf904663701a99f47ac47a21f56",
+    "semantic_hash": "09c8dcf904663701a99f47ac47a21f56"
+  },
+  "pkgs/nixos-shell/src/services/internal/SettingsSchema.js": {
+    "mtime": 1798053469.3013031,
+    "seen": 1798099360.9610763,
+    "ast_hash": "0b5adf4d7c167756abb11cc55f70571e",
+    "semantic_hash": ""
+  },
+  "pkgs/nixos-shell/src/services/internal/ThemePalette.js": {
+    "mtime": 1798056428.707906,
+    "seen": 1798099360.9610786,
+    "ast_hash": "73447623b44cc713f71fb7720e43302b",
+    "semantic_hash": ""
+  },
+  "pkgs/nixos-theme/nixos-theme.sh": {
+    "mtime": 1798029371.6064763,
+    "seen": 1798034301.9999309,
+    "ast_hash": "77e846f12ddb9f21c3af10dc78bf5aac",
+    "semantic_hash": "77e846f12ddb9f21c3af10dc78bf5aac"
+  },
+  "scripts/lib/host-tools.sh": {
+    "mtime": 1797962230.3992682,
+    "seen": 1798012824.9515834,
+    "ast_hash": "4c074d12f9cf487bc50e52b1ace7bdbb",
+    "semantic_hash": "4c074d12f9cf487bc50e52b1ace7bdbb"
+  },
+  "AGENTS.md": {
+    "mtime": 1798050785.5450268,
+    "seen": 1798052737.5412426,
+    "ast_hash": "723464e9d8315fe8e70683badfb3f31d",
+    "semantic_hash": "723464e9d8315fe8e70683badfb3f31d"
+  },
+  "GLOSSARY.md": {
+    "mtime": 1798059843.1326683,
+    "seen": 1798099360.9610963,
+    "ast_hash": "bd476a943e4642104e277b837cae3f06",
+    "semantic_hash": ""
+  },
+  "docs/adr/0001-custom-quickshell-desktop-shell.md": {
+    "mtime": 1797935594.6411176,
+    "seen": 1798012824.9515967,
+    "ast_hash": "c0b851473f77ed5047225efcc09ebd65",
+    "semantic_hash": "c0b851473f77ed5047225efcc09ebd65"
+  },
+  "docs/adr/0002-host-keyed-flake-and-baseline-stack.md": {
+    "mtime": 1797935594.641216,
+    "seen": 1798012824.9516013,
+    "ast_hash": "1d5222e8f35e184e940ce17fbfec3357",
+    "semantic_hash": "1d5222e8f35e184e940ce17fbfec3357"
+  },
+  "docs/adr/0003-declarative-runtime-boundary-and-theme-engine.md": {
+    "mtime": 1797936826.5177546,
+    "seen": 1798012824.9516056,
+    "ast_hash": "148f1b8e3212eb85b08dd4d2e9f2b0f3",
+    "semantic_hash": "148f1b8e3212eb85b08dd4d2e9f2b0f3"
+  },
+  "docs/adr/0004-idle-lock-sleep-architecture.md": {
+    "mtime": 1797935594.641216,
+    "seen": 1798012824.9516108,
+    "ast_hash": "4ea968f608188efc8a32bdc224af28ff",
+    "semantic_hash": "4ea968f608188efc8a32bdc224af28ff"
+  },
+  "docs/adr/0005-profile-gpu-prime-vm-hardware.md": {
+    "mtime": 1797935594.641216,
+    "seen": 1798012824.951615,
+    "ast_hash": "48a60ee2af21bd51206bd824a5cfebc6",
+    "semantic_hash": "48a60ee2af21bd51206bd824a5cfebc6"
+  },
+  "docs/adr/0006-hyprland-lua-ux-and-host-overrides.md": {
+    "mtime": 1797935594.641216,
+    "seen": 1798012824.9516194,
+    "ast_hash": "f76e1b45ae2c5c1c492d4fc5b5ba7e4c",
+    "semantic_hash": "f76e1b45ae2c5c1c492d4fc5b5ba7e4c"
+  },
+  "docs/adr/0007-universal-host-discovery-and-layout.md": {
+    "mtime": 1797936821.555922,
+    "seen": 1798012824.951624,
+    "ast_hash": "10be605dade03248b97dc8661d37d1a8",
+    "semantic_hash": "10be605dade03248b97dc8661d37d1a8"
+  },
+  "docs/adr/0008-modular-flyout-menus-and-minimal-bar.md": {
+    "mtime": 1797949185.2305083,
+    "seen": 1798012824.9516282,
+    "ast_hash": "b71d3faabdeae4036c87e634fc87dcb3",
+    "semantic_hash": "b71d3faabdeae4036c87e634fc87dcb3"
+  },
+  "docs/adr/0009-declarative-topbar-and-filled-icons.md": {
+    "mtime": 1797951646.8615665,
+    "seen": 1798012824.9516332,
+    "ast_hash": "1bf0162834ec70e6c949c16a38299ca0",
+    "semantic_hash": "1bf0162834ec70e6c949c16a38299ca0"
+  },
+  "docs/adr/0010-silentsddm-unified-login-and-wallpaper-sync.md": {
+    "mtime": 1797966481.1320698,
+    "seen": 1798012824.9516382,
+    "ast_hash": "a78031b54a3532fe76e1effb786289d4",
+    "semantic_hash": "a78031b54a3532fe76e1effb786289d4"
+  },
+  "docs/adr/0011-qylock-login-and-lockscreen.md": {
+    "mtime": 1798012167.9820795,
+    "seen": 1798012824.9516425,
+    "ast_hash": "34cc46c4589659d7969d04cdc1ed9b36",
+    "semantic_hash": "34cc46c4589659d7969d04cdc1ed9b36"
+  },
+  "docs/adr/0012-runtime-synced-boot-console-theme.md": {
+    "mtime": 1797968408.7846036,
+    "seen": 1798012824.951647,
+    "ast_hash": "66fca1c985d13e5c2014fd40e2817897",
+    "semantic_hash": "66fca1c985d13e5c2014fd40e2817897"
+  },
+  "docs/adr/0013-minimal-launcher-and-editable-clipboard.md": {
+    "mtime": 1797969949.9323683,
+    "seen": 1798012824.9516513,
+    "ast_hash": "3efec5d2178bbe31dc32e853fbb7b763",
+    "semantic_hash": "3efec5d2178bbe31dc32e853fbb7b763"
+  },
+  "docs/adr/0014-material-symbols-desktop-shell-icons.md": {
+    "mtime": 1798052135.9813414,
+    "seen": 1798052737.5412803,
+    "ast_hash": "3126f19dd2891e7ad5b9c8b80573c459",
+    "semantic_hash": "3126f19dd2891e7ad5b9c8b80573c459"
+  },
+  "docs/agents/domain.md": {
+    "mtime": 1797935594.641216,
+    "seen": 1798012824.95166,
+    "ast_hash": "e8f1bf06409c6d2a2eb66a17d37dee4d",
+    "semantic_hash": "e8f1bf06409c6d2a2eb66a17d37dee4d"
+  },
+  "docs/agents/issue-tracker.md": {
+    "mtime": 1797935594.6416178,
+    "seen": 1798012824.9516644,
+    "ast_hash": "06fac14f52234c594e0189d07ce5bc1f",
+    "semantic_hash": "06fac14f52234c594e0189d07ce5bc1f"
+  },
+  "docs/agents/triage-labels.md": {
+    "mtime": 1797935594.6416178,
+    "seen": 1798012824.951669,
+    "ast_hash": "9918a4051db590bde5644c39db5194f4",
+    "semantic_hash": "9918a4051db590bde5644c39db5194f4"
+  },
+  "pkgs/nixos-theme/templates/alacritty.toml.tpl": {
+    "mtime": 1797935594.6524441,
+    "seen": 1798012824.9516733,
+    "ast_hash": "14a8adc1e0a82c8aae4d71ca26733867",
+    "semantic_hash": "14a8adc1e0a82c8aae4d71ca26733867"
+  },
+  "pkgs/nixos-theme/templates/colors.json.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9516778,
+    "ast_hash": "b67def35d053d48f7b3bece7676fe735",
+    "semantic_hash": "b67def35d053d48f7b3bece7676fe735"
+  },
+  "pkgs/nixos-theme/templates/ghostty.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9516819,
+    "ast_hash": "5409a4e2aa95334f2ea98ba4ff06d124",
+    "semantic_hash": "5409a4e2aa95334f2ea98ba4ff06d124"
+  },
+  "pkgs/nixos-theme/templates/gtk-colors.css.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9516864,
+    "ast_hash": "278fe34c38f019d85a9e09da9e1dca8e",
+    "semantic_hash": "278fe34c38f019d85a9e09da9e1dca8e"
+  },
+  "pkgs/nixos-theme/templates/hyprland-colors.lua.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9516912,
+    "ast_hash": "7e5f54f411c2fb39364838ecb4a62e2a",
+    "semantic_hash": "7e5f54f411c2fb39364838ecb4a62e2a"
+  },
+  "pkgs/nixos-theme/templates/kitty.conf.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9516962,
+    "ast_hash": "0586225fed7a4a0befb60845d562f5a1",
+    "semantic_hash": "0586225fed7a4a0befb60845d562f5a1"
+  },
+  "pkgs/nixos-theme/templates/nixvim-colors.lua.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9517002,
+    "ast_hash": "3a86580370cdd5b6a317faaccdd9e66f",
+    "semantic_hash": "3a86580370cdd5b6a317faaccdd9e66f"
+  },
+  "pkgs/nixos-theme/templates/osc-colors.sh.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9517064,
+    "ast_hash": "ecd1e7a59f06abeecbd023cf1570ddba",
+    "semantic_hash": "ecd1e7a59f06abeecbd023cf1570ddba"
+  },
+  "pkgs/nixos-theme/templates/qt6ct-colors.conf.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.951711,
+    "ast_hash": "fdd2b94e7b1739b3ecccf2b4b2477106",
+    "semantic_hash": "fdd2b94e7b1739b3ecccf2b4b2477106"
+  },
+  "pkgs/nixos-theme/templates/tmux-colors.conf.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9517152,
+    "ast_hash": "8e4f9d8e926be2719f64404d7df0d102",
+    "semantic_hash": "8e4f9d8e926be2719f64404d7df0d102"
+  },
+  "pkgs/nixos-theme/templates/vtrgb.tpl": {
+    "mtime": 1797968444.4376934,
+    "seen": 1798012824.9517198,
+    "ast_hash": "abebcc42d007dec03a94ad520b2a36f2",
+    "semantic_hash": "abebcc42d007dec03a94ad520b2a36f2"
+  },
+  "pkgs/nixos-theme/templates/zen-colors.css.tpl": {
+    "mtime": 1797935594.6526377,
+    "seen": 1798012824.9517245,
+    "ast_hash": "15138e73ae2b624c2d27fab79cc55e4b",
+    "semantic_hash": "15138e73ae2b624c2d27fab79cc55e4b"
+  },
+  "hosts/firefly/profile.jpg": {
+    "mtime": 1797935594.6423607,
+    "seen": 1798012824.951729,
+    "ast_hash": "a1c29e213a26699650619f3f9abf7995",
+    "semantic_hash": "a1c29e213a26699650619f3f9abf7995"
+  },
+  "wallpaper/Cyan Landscape.jpg": {
+    "mtime": 1797935594.658033,
+    "seen": 1798012824.9517338,
+    "ast_hash": "a1ead948239a8b1405d300665fe92654",
+    "semantic_hash": "a1ead948239a8b1405d300665fe92654"
+  },
+  "wallpaper/Skyscraper.jpg": {
+    "mtime": 1797935594.6770341,
+    "seen": 1798012824.951738,
+    "ast_hash": "f502ce650c918d52cdd39f5c343b7066",
+    "semantic_hash": "f502ce650c918d52cdd39f5c343b7066"
+  },
+  "wallpaper/fuji.jpg": {
+    "mtime": 1797935594.6830347,
+    "seen": 1798012824.9517424,
+    "ast_hash": "8fedea69c408c1aadb1651428ad818e5",
+    "semantic_hash": "8fedea69c408c1aadb1651428ad818e5"
+  },
+  "wallpaper/granite_waves.png": {
+    "mtime": 1797935594.686035,
+    "seen": 1798012824.9517472,
+    "ast_hash": "d6f770571e3d1029563e7b234df1ff1e",
+    "semantic_hash": "d6f770571e3d1029563e7b234df1ff1e"
+  },
+  "wallpaper/smoky.jpg": {
+    "mtime": 1797935594.6870348,
+    "seen": 1798012824.9517515,
+    "ast_hash": "63746fd026b49efd1098135850a5e704",
+    "semantic_hash": "63746fd026b49efd1098135850a5e704"
+  },
+  "wallpaper/tree.png": {
+    "mtime": 1797935594.7140367,
+    "seen": 1798012824.951756,
+    "ast_hash": "c2688c2abb6d189632734dbd49db0370",
+    "semantic_hash": "c2688c2abb6d189632734dbd49db0370"
+  },
+  "pkgs/google-sans-flex/OFL-GoogleSansFlex.txt": {
+    "mtime": 1798026593.9595854,
+    "seen": 1798034301.9999452,
+    "ast_hash": "cc296642ca0f5561d59c6c20adfa5d69",
+    "semantic_hash": "cc296642ca0f5561d59c6c20adfa5d69"
+  },
+  "docs/adr/0016-single-shell-transparent-bar-and-flyouts.md": {
+    "mtime": 1798050566.3038466,
+    "seen": 1798052737.541283,
+    "ast_hash": "d4e74f7410b97291a76322df0d9fea8d",
+    "semantic_hash": "d4e74f7410b97291a76322df0d9fea8d"
+  },
+  "docs/desktop-shell.md": {
+    "mtime": 1798050566.3428464,
+    "seen": 1798052737.5412936,
+    "ast_hash": "85b90536ddc20dc987d776a4a8608cb0",
+    "semantic_hash": "85b90536ddc20dc987d776a4a8608cb0"
+  },
+  "docs/plans/single-shell-transparent-bar.md": {
+    "mtime": 1798038925.0346653,
+    "seen": 1798044657.8174088,
+    "ast_hash": "85ec4eef0bd6bc4ae4bd6d6d7910da47",
+    "semantic_hash": "85ec4eef0bd6bc4ae4bd6d6d7910da47"
+  },
+  "checks/js/test-capture-math.js": {
+    "mtime": 1798052061.2275717,
+    "seen": 1798052737.5411701,
+    "ast_hash": "8c953bb34d52bd6f2220b3cfd1bcf2e2",
+    "semantic_hash": "8c953bb34d52bd6f2220b3cfd1bcf2e2"
+  },
+  "checks/js/test-wallpaper-math.js": {
+    "mtime": 1798050867.5945718,
+    "seen": 1798052737.5411808,
+    "ast_hash": "2c86c22342b2ddd7dcc4db28256388f5",
+    "semantic_hash": "2c86c22342b2ddd7dcc4db28256388f5"
+  },
+  "pkgs/nixos-shell/src/services/internal/CaptureMath.js": {
+    "mtime": 1798052028.148674,
+    "seen": 1798052737.5412202,
+    "ast_hash": "22c8a25534792bd1367f13cc5ddbabea",
+    "semantic_hash": "22c8a25534792bd1367f13cc5ddbabea"
+  },
+  "pkgs/nixos-shell/src/services/internal/WallpaperMath.js": {
+    "mtime": 1798050867.4655724,
+    "seen": 1798052737.541235,
+    "ast_hash": "ba4e085109e748b963b3798fe7ca217f",
+    "semantic_hash": "ba4e085109e748b963b3798fe7ca217f"
+  },
+  "docs/plans/architecture-deepening.md": {
+    "mtime": 1798050685.8443143,
+    "seen": 1798052737.5412962,
+    "ast_hash": "e8e6da2f76140f3153dd381073f47128",
+    "semantic_hash": "e8e6da2f76140f3153dd381073f47128"
+  },
+  "pkgs/quicky/qcy-daemon.go": {
+    "mtime": 1798096785.8169668,
+    "seen": 1798099360.9610872,
+    "ast_hash": "bf6bb6aeb03717f0384182767b978007",
+    "semantic_hash": ""
+  },
+  "docs/adr/0017-declarative-only-shell-no-settings-window.md": {
+    "mtime": 1798056428.863905,
+    "seen": 1798099360.9611397,
+    "ast_hash": "4aa4bb1564abd9836ac9c665942bf32d",
+    "semantic_hash": ""
+  }
+}
