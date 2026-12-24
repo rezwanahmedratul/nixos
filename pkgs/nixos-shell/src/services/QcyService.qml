@@ -77,7 +77,7 @@ QtObject {
   }
 
   function _send(obj) {
-    if (!deviceConnected || !daemonProc.running) return false
+    if (!deviceConnected || !daemonConnected || !daemonProc.running) return false
     daemonProc.write(JSON.stringify(obj) + "\n")
     return true
   }
@@ -85,10 +85,17 @@ QtObject {
   function refresh() {
     if (!deviceConnected) return false
     lastError = ""
+    if (!daemonConnected) {
+      if (!daemonProc.running) return false
+      statusText = "Connecting…"
+      daemonProc.write(JSON.stringify({ cmd: "retry" }) + "\n")
+      return true
+    }
     return _send({ cmd: "refresh" })
   }
 
   function setAncMode(mode) {
+    if (!daemonConnected) return false
     const target = String(mode || "").trim()
     if (target !== "off" && target !== "anc" && target !== "transparency") return false
     ancMode = target
@@ -97,6 +104,7 @@ QtObject {
   }
 
   function setAncScene(scene) {
+    if (!daemonConnected) return false
     const target = String(scene || "").trim()
     ancScene = target
     ancMode = "anc"
@@ -105,6 +113,7 @@ QtObject {
   }
 
   function setAncLevel(level) {
+    if (!daemonConnected) return false
     const lv = Math.max(1, Math.min(3, Math.round(Number(level) || 1)))
     ancLevel = lv
     ancMode = "anc"
@@ -113,6 +122,7 @@ QtObject {
   }
 
   function toggleGamingMode() {
+    if (!daemonConnected) return false
     const next = !gamingMode
     gamingMode = next
     lastError = ""
@@ -120,6 +130,7 @@ QtObject {
   }
 
   function toggleSleepMode() {
+    if (!daemonConnected) return false
     const next = !sleepMode
     sleepMode = next
     lastError = ""
@@ -237,6 +248,7 @@ QtObject {
     }
 
     function anc(mode: string): string {
+      if (!root.daemonConnected) return "disconnected"
       return root.setAncMode(mode) ? "ok" : "invalid"
     }
 

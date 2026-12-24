@@ -243,7 +243,7 @@ FlyoutMenu {
         IconButton {
           iconText: "sync"
           iconPixelSize: 15
-          enabled: !QcyService.busy
+          enabled: QcyService.deviceConnected
           baseColor: "transparent"
           contentColor: Theme.fgSurfaceVariant
           onClicked: QcyService.refresh()
@@ -254,6 +254,8 @@ FlyoutMenu {
       RowLayout {
         width: parent.width
         spacing: 6
+        enabled: QcyService.daemonConnected
+        opacity: QcyService.daemonConnected ? 1.0 : 0.45
 
         Repeater {
           model: [
@@ -310,6 +312,8 @@ FlyoutMenu {
       // ANC scene selector (shown when ANC is active)
       Column {
         visible: QcyService.ancMode === "anc"
+        enabled: QcyService.daemonConnected
+        opacity: QcyService.daemonConnected ? 1.0 : 0.45
         width: parent.width
         spacing: 6
 
@@ -382,9 +386,9 @@ FlyoutMenu {
 
           Repeater {
             model: [
-              { level: 1, label: "1" },
-              { level: 2, label: "2" },
-              { level: 3, label: "3" }
+              { level: 1, label: "Low" },
+              { level: 2, label: "Mid" },
+              { level: 3, label: "High" }
             ]
 
             delegate: Rectangle {
@@ -425,6 +429,8 @@ FlyoutMenu {
       RowLayout {
         width: parent.width
         spacing: 8
+        enabled: QcyService.daemonConnected
+        opacity: QcyService.daemonConnected ? 1.0 : 0.45
 
         MaterialSymbol {
           text: "sports_esports"
@@ -452,6 +458,8 @@ FlyoutMenu {
       RowLayout {
         width: parent.width
         spacing: 8
+        enabled: QcyService.daemonConnected
+        opacity: QcyService.daemonConnected ? 1.0 : 0.45
 
         MaterialSymbol {
           text: "bedtime"

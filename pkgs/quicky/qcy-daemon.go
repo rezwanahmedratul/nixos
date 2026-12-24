@@ -85,11 +85,13 @@ type daemon struct {
 	model   string
 	closing bool
 	discCh  chan struct{}
+	retryCh chan struct{}
 }
 
 func newDaemon() *daemon {
 	return &daemon{
-		discCh: make(chan struct{}, 1),
+		discCh:  make(chan struct{}, 1),
+		retryCh: make(chan struct{}, 1),
 	}
 }
 
@@ -133,7 +135,7 @@ func (d *daemon) connect(ctx context.Context) error {
 	emitStatus(false, "", "", "")
 	res, ok := d.scanOne(ctx, 10*time.Second)
 	if !ok {
-		return fmt.Errorf("earbuds not advertising nearby")
+		return fmt.Errorf("BLE unavailable (close QCY app on phone)")
 	}
 
 	mac := res.BLEAddress
@@ -144,7 +146,7 @@ func (d *daemon) connect(ctx context.Context) error {
 	if p, ok := res.GetProductInfo(); ok && p.Title != "" {
 		model = p.Title
 	}
-	vendor := string(res.Vendor)
+	vendor := res.Vendor.String()
 
 	if res.Advertisement != nil {
 		emit(map[string]any{
@@ -311,6 +313,8 @@ func main() {
 				emitErr(err.Error())
 				select {
 				case <-time.After(backoff):
+				case <-d.retryCh:
+					backoff = 2 * time.Second
 				case <-ctx.Done():
 					return
 				}
@@ -344,6 +348,11 @@ func main() {
 		switch msg.Cmd {
 		case "refresh":
 			go d.queryState()
+		case "retry":
+			select {
+			case d.retryCh <- struct{}{}:
+			default:
+			}
 		case "raw":
 			if err := d.sendRaw(msg.Hex); err != nil {
 				emitErr(err.Error())
