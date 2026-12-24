@@ -60,11 +60,11 @@ background = "{{colors.surface_container_highest.default.hex}}"
 outline = "{{colors.primary.default.hex}}"
 
 [colors.list.item.hover]
-background = { name = "{{colors.primary_container.default.hex}}", opacity = 0.25 }
+background = "{{colors.surface_container_highest.default.hex}}"
 foreground = "{{colors.on_surface.default.hex}}"
 
 [colors.list.item.selection]
-background = { name = "{{colors.primary_container.default.hex}}", opacity = 0.50 }
+background = "{{colors.primary_container.default.hex}}"
 foreground = "{{colors.on_primary_container.default.hex}}"
 secondary_background = "{{colors.primary_container.default.hex}}"
 secondary_foreground = "{{colors.on_primary_container.default.hex}}"
@@ -73,13 +73,13 @@ secondary_foreground = "{{colors.on_primary_container.default.hex}}"
 background = "{{colors.surface_container.default.hex}}"
 
 [colors.grid.item.hover]
-outline = { name = "{{colors.secondary.default.hex}}", opacity = 0.8 }
+outline = "{{colors.secondary.default.hex}}"
 
 [colors.grid.item.selection]
-outline = { name = "{{colors.primary.default.hex}}" }
+outline = "{{colors.primary.default.hex}}"
 
 [colors.scrollbars]
-background = { name = "{{colors.primary.default.hex}}", opacity = 0.2 }
+background = "{{colors.surface_container_highest.default.hex}}"
 
 [colors.loading]
 bar = "{{colors.primary.default.hex}}"
