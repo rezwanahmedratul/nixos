@@ -1,12 +1,20 @@
 # Graph Report - nixos  (2026-12-24)
 
 ## Corpus Check
-- Corpus is ~24,985 words - fits in a single context window. You may not need a graph.
+- 45 files · ~25,866 words
+- Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 218 file(s) not represented in the graph (top: .nix 111, .qml 92, (none) 12)
+- WARNING: 218 of 283 files seen (77%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 319 nodes · 423 edges · 37 communities (21 shown, 16 thin omitted)
-- Extraction: 86% EXTRACTED · 14% INFERRED · 0% AMBIGUOUS · INFERRED: 59 edges (avg confidence: 0.86)
+- 345 nodes · 460 edges · 37 communities (22 shown, 15 thin omitted)
+- Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 62 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `9de671cc`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Matugen Theme Templates & Color Tokens
@@ -36,34 +44,34 @@
 - Google Sans Flex Font License
 - Path URL Helper
 - Hyprland Lua Window Rules
-- Community 30
-- Community 31
-- Community 32
-- Community 33
+- GitHub Issue Tracker & Wayfinding Conventions
+- Canonical Triage Labels
+- Phase 3: Transparent Top Bar, Weather Readout & Status Group
+- Phase 4: Icon-Anchored FlyoutMenu & Redesigned Individual Menus
 
 ## God Nodes (most connected - your core abstractions)
 1. `install-nixos.sh script` - 12 edges
 2. `alacritty.toml.tpl Template` - 12 edges
 3. `colors.json.tpl Template` - 12 edges
 4. `nixos-theme (matugen)` - 12 edges
-5. `Token: colors.primary` - 11 edges
-6. `main()` - 10 edges
-7. `zen-colors.css.tpl Template` - 9 edges
-8. `granite_waves.png (desktop wallpaper)` - 9 edges
-9. `gtk-colors.css.tpl Template` - 8 edges
-10. `nixvim-colors.lua.tpl Template` - 8 edges
+5. `daemon` - 11 edges
+6. `Token: colors.primary` - 11 edges
+7. `main()` - 10 edges
+8. `zen-colors.css.tpl Template` - 9 edges
+9. `granite_waves.png (desktop wallpaper)` - 9 edges
+10. `gtk-colors.css.tpl Template` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `install-nixos.sh script` --calls--> `detect_gpu_profile()`  [EXTRACTED]
   install-nixos.sh → scripts/lib/host-tools.sh
-- `Domain Documentation Workflow` --references--> `Host`  [INFERRED]
-  docs/agents/domain.md → GLOSSARY.md
-- `Quickshell Desktop Shell (pkgs/nixos-shell)` --implements--> `Desktop Shell`  [EXTRACTED]
-  docs/adr/0001-custom-quickshell-desktop-shell.md → GLOSSARY.md
 - `nixos-theme Wrapper (matugen)` --implements--> `Theme Engine`  [EXTRACTED]
+  docs/adr/0003-declarative-runtime-boundary-and-theme-engine.md → GLOSSARY.md
+- `Runtime State Directory ($XDG_STATE_HOME/nixos/)` --implements--> `Runtime Layer`  [EXTRACTED]
   docs/adr/0003-declarative-runtime-boundary-and-theme-engine.md → GLOSSARY.md
 - `Declarative Hard-Gate Pipeline` --implements--> `Declarative Layer`  [INFERRED]
   docs/plans/single-shell-transparent-bar.md → GLOSSARY.md
+- `Settings Window (settings.qml / settings.json)` --shares_data_with--> `Runtime Layer`  [EXTRACTED]
+  docs/adr/0001-custom-quickshell-desktop-shell.md → GLOSSARY.md
 
 ## Import Cycles
 - None detected.
@@ -77,15 +85,15 @@
 - **Desktop UI & Browser Theme Templates** — pkgs_nixos_theme_templates_gtk_colors_css_template, pkgs_nixos_theme_templates_qt6ct_colors_conf_template, pkgs_nixos_theme_templates_hyprland_colors_lua_template, pkgs_nixos_theme_templates_zen_colors_css_template [INFERRED 0.85]
 - **16-Color ANSI Terminal Palette Templates** — pkgs_nixos_theme_templates_alacritty_toml_template, pkgs_nixos_theme_templates_ghostty_template, pkgs_nixos_theme_templates_kitty_conf_template, pkgs_nixos_theme_templates_osc_colors_sh_template, pkgs_nixos_theme_templates_vtrgb_template [INFERRED 0.95]
 
-## Communities (37 total, 16 thin omitted)
+## Communities (37 total, 15 thin omitted)
 
 ### Community 0 - "Matugen Theme Templates & Color Tokens"
 Cohesion: 0.07
 Nodes (52): Alacritty Terminal, alacritty.toml.tpl Template, nixos-theme (matugen), colors.json.tpl Template, Token: colors.error, Token: mode, Token: colors.on_error, Token: colors.on_primary (+44 more)
 
 ### Community 1 - "Hyprland UX, Launcher & Transparent Shell Bar"
-Cohesion: 0.08
-Nodes (31): ADR-0003: Declarative vs Runtime Layer Boundary and Theme Engine, nixos-theme Wrapper (matugen), Single wallpaper/ Directory, Runtime State Directory ($XDG_STATE_HOME/nixos/), ADR-0004: Split Lockscreen PAM, hypridle, and Lock-Before-Sleep, hypridle Idle Timeouts, lock-before-sleep Delay Inhibitor, Split Lockscreen PAM Services (+23 more)
+Cohesion: 0.10
+Nodes (24): ADR-0003: Declarative vs Runtime Layer Boundary and Theme Engine, nixos-theme Wrapper (matugen), Single wallpaper/ Directory, Runtime State Directory ($XDG_STATE_HOME/nixos/), ADR-0004: Split Lockscreen PAM, hypridle, and Lock-Before-Sleep, hypridle Idle Timeouts, lock-before-sleep Delay Inhibitor, Split Lockscreen PAM Services (+16 more)
 
 ### Community 2 - "Flake Architecture, Hosts & Hardware Profiles"
 Cohesion: 0.10
@@ -108,8 +116,8 @@ Cohesion: 0.16
 Nodes (14): ADR-0002: Host-Keyed Flake Layout and Baseline Stack, Host-Keyed Flake Configuration, Podman & sops-nix Baseline Services, Selectable Power Backend (nixos.power.backend), ADR-0005: Per-Profile GPU, PRIME Bus ID, NVIDIA, and VM Hardware, NVIDIA Open Kernel Modules & Hybrid iGPU-First, Null-Checked PRIME Bus IDs, VM VirtIO-GPU Hyprland Quirks (+6 more)
 
 ### Community 7 - "Quickshell Desktop Shell & Flyout Menus"
-Cohesion: 0.18
-Nodes (12): ADR-0001: Custom Quickshell Desktop Shell, Quickshell Desktop Shell (pkgs/nixos-shell), Settings Window (settings.qml / settings.json), wttr.in Weather Integration, On-Screen Keyboard (ydotool), ADR-0008: Modular Flyout Menus, Minimal Top Bar, and BlueZ, BlueZ Declarative Enablement, Dual-Access Flyout Menus & Control Center (+4 more)
+Cohesion: 0.10
+Nodes (21): ADR-0001: Custom Quickshell Desktop Shell, Quickshell Desktop Shell (pkgs/nixos-shell), Settings Window (settings.qml / settings.json), wttr.in Weather Integration, On-Screen Keyboard (ydotool), ADR-0006: Hyprland Lua UX, Keybinding Reconciliation, and Host Overrides, Borderless Material 3 Window Geometry, Hyprland Native Lua Config (configType = lua) (+13 more)
 
 ### Community 8 - "Cyan Landscape Wallpaper Analysis"
 Cohesion: 0.25
@@ -132,8 +140,8 @@ Cohesion: 0.29
 Nodes (8): ADR-0014 Material Symbols Rounded, ADR-0016 Single-Style Transparent Bar, Desktop Shell Documentation, Phase 5: Settings Window, Checks & Docs Cleanup, Implementation Plan: Single-Style Transparent Top Bar, Status Group & Flyout Redesign, Declarative-to-Runtime JSON Payloads, Architecture Deepening Plan, Status Group Trigger
 
 ### Community 13 - "Fuji Twilight Wallpaper Analysis"
-Cohesion: 0.43
-Nodes (5): applyJson(), clampInt(), coerceValue(), defaultFor(), resetAll()
+Cohesion: 0.60
+Nodes (3): clampInt(), coerceValue(), defaultFor()
 
 ### Community 15 - "Hyprland Lua Settings Helpers"
 Cohesion: 0.43
@@ -163,25 +171,29 @@ Nodes (5): Muted Warm-Neutral Smoky Palette, Minimal Moody Desktop Backdrop, Sec
 Cohesion: 1.00
 Nodes (3): build_shell_env_exports(), on_hyprland_start(), shell_quote()
 
+### Community 23 - "Bar Group Helper"
+Cohesion: 0.09
+Nodes (8): decodeANC(), emit(), emitErr(), emitStatus(), main(), newDaemon(), daemon, inMsg
+
 ## Knowledge Gaps
-- **65 isolated node(s):** `On-Screen Keyboard (ydotool)`, `wttr.in Weather Integration`, `Selectable Power Backend (nixos.power.backend)`, `Podman & sops-nix Baseline Services`, `hypridle Idle Timeouts` (+60 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 119 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **65 isolated node(s):** `Alacritty Terminal`, `Token: colors.on_error`, `Token: colors.on_primary`, `Token: colors.on_primary_container`, `Token: colors.on_secondary` (+60 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 134 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Runtime Layer` connect `Hyprland UX, Launcher & Transparent Shell Bar` to `Quickshell Desktop Shell & Flyout Menus`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `alacritty.toml.tpl Template` (e.g. with `Alacritty Terminal` and `ghostty.tpl Template`) actually correct?**
   _`alacritty.toml.tpl Template` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `On-Screen Keyboard (ydotool)`, `wttr.in Weather Integration`, `Selectable Power Backend (nixos.power.backend)` to the rest of the system?**
+- **What connects `Alacritty Terminal`, `Token: colors.on_error`, `Token: colors.on_primary` to the rest of the system?**
   _65 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Matugen Theme Templates & Color Tokens` be split into smaller, more focused modules?**
   _Cohesion score 0.06711915535444947 - nodes in this community are weakly interconnected._
 - **Are the 3 inferred relationships involving `nixos-theme (matugen)` (e.g. with `colors.json.tpl Template` and `qt6ct-colors.conf.tpl Template`) actually correct?**
   _`nixos-theme (matugen)` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Hyprland UX, Launcher & Transparent Shell Bar` be split into smaller, more focused modules?**
-  _Cohesion score 0.0846774193548387 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.10461538461538461 - nodes in this community are weakly interconnected._
 - **Should `Flake Architecture, Hosts & Hardware Profiles` be split into smaller, more focused modules?**
   _Cohesion score 0.09881422924901186 - nodes in this community are weakly interconnected._
