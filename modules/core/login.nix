@@ -188,11 +188,33 @@
             "asynchronous: false; opacity: root.ui",
             1,
         )
-        if not clock_24h:
-            field_text = field_text.replace('Qt.formatTime(new Date(), "HH:mm")', 'Qt.formatTime(new Date(), "h:mm AP")')
         field_main.write_text(field_text, encoding="utf-8")
 
+    # 6. Respect declarative bar.clock24h across all qylock themes.
+    if not clock_24h:
+        import re
+        fmt_re = re.compile(r'(Qt\.formatTime\([^,]+,\s*)"HH:mm"(\))')
+        for main_qml in Path("../themes").rglob("Main.qml"):
+            content = main_qml.read_text(encoding="utf-8")
+            updated = fmt_re.sub(r'\1"h:mm"\2', content)
+            if updated != content:
+                main_qml.write_text(updated, encoding="utf-8")
+
     shim_path.write_text(text, encoding="utf-8")
+  '';
+
+  sddmClockPatch = pkgs.writeText "qylock-sddm-clock.py" ''
+    from pathlib import Path
+    import re
+    import sys
+
+    root = Path(sys.argv[1])
+    fmt_re = re.compile(r'(Qt\.formatTime\([^,]+,\s*)"HH:mm"(\))')
+    for main_qml in root.rglob("Main.qml"):
+        content = main_qml.read_text(encoding="utf-8")
+        updated = fmt_re.sub(r'\1"h:mm"\2', content)
+        if updated != content:
+            main_qml.write_text(updated, encoding="utf-8")
   '';
 
   patchedQylockQuickshell =
@@ -204,12 +226,20 @@
         (old.installPhase or "")
         + ''
           chmod +w "$out/share/qylock/shim/SddmShim.qml" "$out/share/qylock/lock_shell.qml"
-          if [ -f "$out/share/qylock/themes/field/Main.qml" ]; then
-            chmod +w "$out/share/qylock/themes/field/Main.qml"
-          fi
+          find "$out/share/qylock/themes" -name Main.qml -exec chmod +w {} +
           pushd "$out/share/qylock/shim" >/dev/null
           ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName} ${lib.boolToString clock24h}
           popd >/dev/null
+
+          # Expose QtMultimedia backend plugins (FFmpeg/GStreamer) so video themes
+          # like sword render on the lockscreen instead of failing with
+          # "No QtMultimedia backends found".
+          chmod +w "$out/bin/qylock-lock"
+          substituteInPlace "$out/bin/qylock-lock" \
+            --replace-fail \
+              'exec "' \
+              'export QT_PLUGIN_PATH="${pkgs.qt6.qtmultimedia}/lib/qt-6/plugins''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+          exec "'
         '';
     });
 
@@ -220,11 +250,8 @@
       installPhase =
         (old.installPhase or "")
         + lib.optionalString (!clock24h) ''
-          if [ -f "$out/share/sddm/themes/field/Main.qml" ]; then
-            chmod +w "$out/share/sddm/themes/field/Main.qml"
-            substituteInPlace "$out/share/sddm/themes/field/Main.qml" \
-              --replace-quiet 'Qt.formatTime(new Date(), "HH:mm")' 'Qt.formatTime(new Date(), "h:mm AP")'
-          fi
+          find "$out/share/sddm/themes" -name Main.qml -exec chmod +w {} +
+          ${pkgs.python3}/bin/python3 ${sddmClockPatch} "$out/share/sddm/themes"
         '';
     });
 in {
