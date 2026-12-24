@@ -300,6 +300,12 @@ stage_console_palette() {
   fi
 }
 
+notify_vicinae() {
+  if command -v vicinae >/dev/null 2>&1; then
+    vicinae theme set matugen >/dev/null 2>&1 || true
+  fi
+}
+
 main() {
   trap cleanup EXIT
   parse_args "$@"
@@ -311,6 +317,7 @@ main() {
   notify_hyprland
   notify_terminals
   notify_gtk
+  notify_vicinae
   replay_osc
 }
 

@@ -7,6 +7,7 @@
     ./media.nix
     ./toolchains.nix
     ./desktop-shell
+    ./vicinae
     ./hyprland
     ./idle
     ./theme
