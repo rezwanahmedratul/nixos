@@ -144,6 +144,26 @@
         "type": "github"
       }
     },
+    "fprint-tui": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798114873,
+        "narHash": "sha256-DD+0uStczDhmxx2BVgo4LYT28so6C7hWBv1DCSSRQkE=",
+        "ref": "refs/heads/main",
+        "rev": "51c45c28d8f58d66a0dfe21a2a12ac9b825e02b9",
+        "revCount": 13,
+        "type": "git",
+        "url": "https://github.com/rezwanahmedratul/fprint-tui.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://github.com/rezwanahmedratul/fprint-tui.git"
+      }
+    },
     "ghee": {
       "inputs": {
         "nixpkgs": [
@@ -301,6 +321,7 @@
     "root": {
       "inputs": {
         "antigravity-nix": "antigravity-nix",
+        "fprint-tui": "fprint-tui",
         "ghee": "ghee",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",

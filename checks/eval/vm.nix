@@ -236,6 +236,7 @@
   # Issue #23: split PAM, hypridle timers, logind, and lock-before-sleep inhibitor (vm assertions)
   assert lib.assertMsg (!vmCfg.nixos.security.fingerprint.enable) "vm nixos.security.fingerprint.enable must default to false";
   assert lib.assertMsg (!vmCfg.services.fprintd.enable) "vm services.fprintd.enable must default to false";
+  assert lib.assertMsg (!(hasPkgPrefix "fprint-tui")) "vm must not install fprint-tui when fingerprint is disabled";
   assert lib.assertMsg (!vmCfg.nixos.idle.enable) "vm nixos.idle.enable must default to false";
   assert lib.assertMsg (vmCfg.security.pam.services ? nixos-lock-password) "nixos-lock-password PAM service must be declared on vm";
   assert lib.assertMsg (!vmCfg.security.pam.services.nixos-lock-password.fprintAuth) "nixos-lock-password must disable fprintAuth";

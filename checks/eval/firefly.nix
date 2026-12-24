@@ -14,6 +14,8 @@
   hasGfxPkg = prefix: hasPkgExactOrPrefix prefix gfxPkgNames;
   fireflyHmPkgNames = pkgNamesOf hmFirefly.home.packages;
   hasFireflyHmPkg = prefix: hasPkgExactOrPrefix prefix fireflyHmPkgNames;
+  fireflySysPkgNames = pkgNamesOf fireflyCfg.environment.systemPackages;
+  hasFireflySysPkg = prefix: hasPkgExactOrPrefix prefix fireflySysPkgNames;
   idleListeners = hmFirefly.services.hypridle.settings.listener;
   hasIdleTimeout = t: builtins.any (l: (l.timeout or 0) == t) idleListeners;
 in {
@@ -40,6 +42,7 @@ in {
   assert lib.assertMsg fireflyCfg.services.power-profiles-daemon.enable "firefly must enable ppd";
   assert lib.assertMsg hmFirefly.programs.alacritty.enable "firefly must enable alacritty";
   assert lib.assertMsg fireflyCfg.services.fprintd.enable "firefly must enable fprintd";
+  assert lib.assertMsg (hasFireflySysPkg "fprint-tui") "firefly must install fprint-tui";
   assert lib.assertMsg fireflyCfg.nixos.apps.antigravity.enable "firefly must enable nixos.apps.antigravity";
   assert lib.assertMsg (hasFireflyHmPkg "google-antigravity") "firefly must install google-antigravity-ide";
   assert lib.assertMsg (!fireflyCfg.nixos.apps.ai.geminiCli.enable) "firefly must disable nixos.apps.ai.geminiCli";

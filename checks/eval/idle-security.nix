@@ -3,7 +3,7 @@
   pkgs,
   checkLib,
 }: let
-  inherit (checkLib) vmCfg fprintSddmCfg mkSynthHost failedMessages;
+  inherit (checkLib) vmCfg fprintSddmCfg mkSynthHost failedMessages pkgNamesOf hasPkgExactOrPrefix;
 
   hmUser = vmCfg.home-manager.users.${vmCfg.nixos.user};
   fpCfg =
@@ -13,13 +13,18 @@
           host = "firefly";
           user = "ratul";
           hardware.profile = "intel";
-          security.fingerprint.enable = true;
+          security = {
+            fingerprint.enable = true;
+            fprintTui.enable = true;
+          };
         };
       }
     ]).config;
 
   fpFailed = failedMessages fpCfg;
   fpDrv = builtins.unsafeDiscardStringContext fpCfg.system.build.toplevel.drvPath;
+  fpSysPkgNames = pkgNamesOf fpCfg.environment.systemPackages;
+  hasFpSysPkg = prefix: hasPkgExactOrPrefix prefix fpSysPkgNames;
   hmFp = fpCfg.home-manager.users.${fpCfg.nixos.user};
   hypridleConf = hmFp.xdg.configFile."hypr/hypridle.conf".text;
   lockBeforeSleepExec = hmUser.systemd.user.services.lock-before-sleep.Service.ExecStart;
@@ -29,6 +34,7 @@ in {
   eval-idle-security = assert lib.assertMsg (fpFailed == []) "eval-idle-security failed assertions: ${lib.concatStringsSep "; " fpFailed}";
   assert lib.assertMsg fpCfg.nixos.security.fingerprint.enable "physical fpCfg must enable nixos.security.fingerprint";
   assert lib.assertMsg fpCfg.services.fprintd.enable "physical fpCfg must enable services.fprintd";
+  assert lib.assertMsg (hasFpSysPkg "fprint-tui") "physical fpCfg must install fprint-tui";
   assert lib.assertMsg fpCfg.nixos.idle.enable "physical host must default nixos.idle.enable = true";
   assert lib.assertMsg (fpCfg.nixos.idle.dimTimeout == 150) "default dimTimeout must be 150";
   assert lib.assertMsg (fpCfg.nixos.idle.lockTimeout == 300) "default lockTimeout must be 300";

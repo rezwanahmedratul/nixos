@@ -46,6 +46,11 @@
       url = "git+https://codeberg.org/justaguylinux/ghee.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    fprint-tui = {
+      url = "git+https://github.com/rezwanahmedratul/fprint-tui.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {

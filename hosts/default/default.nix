@@ -28,7 +28,10 @@ in {
 
     power.backend = vars.powerBackend;
     terminal.default = vars.defaultTerminal;
-    security.fingerprint.enable = vars.fingerprintEnable;
+    security = {
+      fingerprint.enable = vars.fingerprintEnable;
+      fprintTui.enable = vars.fprintTuiEnable;
+    };
     idle.enable = vars.idleEnable;
     bar = vars.bar;
     weather = vars.weather;

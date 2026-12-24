@@ -20,6 +20,7 @@
 
   # Security & idle
   fingerprintEnable = true;
+  fprintTuiEnable = true;
   idleEnable = true;
 
   # Login Screen (SDDM) & Lockscreen (qylock)
