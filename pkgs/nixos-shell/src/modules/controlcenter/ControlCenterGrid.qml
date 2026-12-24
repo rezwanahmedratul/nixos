@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import "../../components"
 import "../../services"
 
@@ -97,7 +98,11 @@ Column {
       AudioService.toggleMicMute()
     } else if (key === "clipboard") {
       ShellState.closeTransientPopups("")
-      ShellState.openLauncher("clipboard")
+      if (StyleConfig.launcherProvider === "vicinae") {
+        Quickshell.execDetached(["vicinae", "vicinae://launch/clipboard/history?toggle=true"])
+      } else {
+        ShellState.openLauncher("clipboard")
+      }
     } else if (key === "screenshot") {
       ShellState.closeTransientPopups("")
       CaptureService.begin("shot", "region")

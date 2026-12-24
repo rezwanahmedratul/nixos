@@ -25,6 +25,7 @@
     keyboardLayout = hyprCfg.keyboardLayout;
     keyboardVariant = hyprCfg.keyboardVariant;
     terminal = defaultTerminal;
+    launcherProvider = hostCtx.desktopShell.launcher.provider;
     dbusUpdateBin = "${pkgs.dbus}/bin/dbus-update-activation-environment";
     wlPasteBin = "${pkgs.wl-clipboard}/bin/wl-paste";
     cliphistBin = "${pkgs.cliphist}/bin/cliphist";

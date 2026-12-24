@@ -97,6 +97,7 @@ QtObject {
   readonly property string ccStyleGauges: _pickEnum("ccStyleGauges", ["rings", "bars", "tiles", "compact", "graph", "dial"], "tiles")
 
   // Launcher
+  readonly property string launcherProvider: _pickEnum("launcherProvider", ["quickshell", "vicinae"], "quickshell")
   readonly property bool launcherModes: _pickBool("launcherModes", true)
   readonly property string launcherWidth: _pickEnum("launcherWidth", ["compact", "standard", "wide"], "wide")
   readonly property string launcherDensity: _pickEnum("launcherDensity", ["compact", "comfortable"], "compact")
@@ -130,6 +131,7 @@ QtObject {
       ccStyleBigTiles: root.ccStyleBigTiles,
       ccStyleTiles: root.ccStyleTiles,
       ccStyleGauges: root.ccStyleGauges,
+      launcherProvider: root.launcherProvider,
       launcherModes: root.launcherModes,
       launcherWidth: root.launcherWidth,
       launcherDensity: root.launcherDensity,

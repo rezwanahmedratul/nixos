@@ -244,7 +244,13 @@ PanelWindow {
             id: launcherArea
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: Quickshell.execDetached(["vicinae", "toggle"])
+            onClicked: {
+              if (StyleConfig.launcherProvider === "vicinae") {
+                Quickshell.execDetached(["vicinae", "toggle"])
+              } else {
+                ShellState.openLauncher("apps")
+              }
+            }
           }
         }
       }

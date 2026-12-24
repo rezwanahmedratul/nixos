@@ -249,6 +249,15 @@
       };
 
       launcher = {
+        provider = lib.mkOption {
+          type = lib.types.enum [
+            "quickshell"
+            "vicinae"
+          ];
+          default = "quickshell";
+          description = "Launcher backend for keybinds, top-bar button, and clipboard tile ('quickshell' or 'vicinae').";
+        };
+
         modes = lib.mkOption {
           type = lib.types.bool;
           default = true;

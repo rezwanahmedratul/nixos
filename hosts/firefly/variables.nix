@@ -109,6 +109,7 @@
     };
 
     launcher = {
+      provider = "vicinae"; # "quickshell" | "vicinae"
       modes = true;
       width = "wide"; # "compact" | "standard" | "wide"
       density = "compact"; # "compact" | "comfortable"

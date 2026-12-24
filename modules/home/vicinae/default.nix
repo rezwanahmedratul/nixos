@@ -1,6 +1,7 @@
 {
   config,
   inputs,
+  lib,
   pkgs,
   self,
   ...
@@ -8,6 +9,7 @@
   hostCtx = config.desktop.host;
   dsCfg = hostCtx.desktopShell;
   hyprCfg = hostCtx.hyprland;
+  enabled = dsCfg.launcher.provider == "vicinae";
   vicinaeTheme = self.lib.state.generatedPath config.xdg.stateHome "vicinae.toml";
 
   # Mirror LauncherModal width presets from pkgs/nixos-shell/src/modules/launcher/LauncherModal.qml.
@@ -27,11 +29,12 @@ in {
   ];
 
   # Runtime Layer symlink so wallpaper switches re-theme Vicinae live without rebuilding.
-  xdg.dataFile."vicinae/themes/matugen.toml".source =
-    config.lib.file.mkOutOfStoreSymlink vicinaeTheme;
+  xdg.dataFile."vicinae/themes/matugen.toml" = lib.mkIf enabled {
+    source = config.lib.file.mkOutOfStoreSymlink vicinaeTheme;
+  };
 
   programs.vicinae = {
-    enable = true;
+    enable = enabled;
     systemd = {
       enable = true;
       autoStart = true;

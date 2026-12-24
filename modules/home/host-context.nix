@@ -174,6 +174,7 @@ in {
       ccStyleBigTiles = dsCcStylesCfg.bigTiles;
       ccStyleTiles = dsCcStylesCfg.tiles;
       ccStyleGauges = dsCcStylesCfg.gauges;
+      launcherProvider = dsLauncherCfg.provider;
       launcherModes = dsLauncherCfg.modes;
       launcherWidth = dsLauncherCfg.width;
       launcherDensity = dsLauncherCfg.density;

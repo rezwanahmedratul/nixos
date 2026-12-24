@@ -29,11 +29,20 @@ exec_bind(mod .. " + SHIFT + A", shell_ipc("capture", "text"), "OCR Region")
 exec_bind(mod .. " + CTRL + R", shell_ipc("capture", "record"), "Screen Recorder Toggle")
 
 -- Desktop Shell & session IPC (collision-free)
-exec_bind("ALT + SPACE", "vicinae toggle", "Unified Launcher")
-exec_bind(mod .. " + SHIFT + RETURN", "vicinae toggle", "Unified Launcher")
+local use_vicinae = (cfg.launcherProvider or "quickshell") == "vicinae"
+local launcher_toggle = use_vicinae and "vicinae toggle" or shell_ipc("launcher", "toggle")
+local clipboard_toggle = use_vicinae
+  and "vicinae 'vicinae://launch/clipboard/history?toggle=true'"
+  or shell_ipc("launcher", "clipboard")
+local emoji_toggle = use_vicinae
+  and "vicinae 'vicinae://extensions/vicinae/vicinae/search-emojis'"
+  or shell_ipc("launcher", "emoji")
+
+exec_bind("ALT + SPACE", launcher_toggle, "Unified Launcher")
+exec_bind(mod .. " + SHIFT + RETURN", launcher_toggle, "Unified Launcher")
 exec_bind(mod .. " + ESCAPE", shell_ipc("session", "toggle"), "Session / Power Screen")
-exec_bind(mod .. " + CTRL + V", "vicinae 'vicinae://launch/clipboard/history?toggle=true'", "Clipboard History")
-exec_bind(mod .. " + E", "vicinae 'vicinae://extensions/vicinae/vicinae/search-emojis'", "Emoji Picker")
+exec_bind(mod .. " + CTRL + V", clipboard_toggle, "Clipboard History")
+exec_bind(mod .. " + E", emoji_toggle, "Emoji Picker")
 exec_bind(mod .. " + TAB", shell_ipc("overview", "toggle"), "Window Overview")
 exec_bind(mod .. " + C", shell_ipc("controlCenter", "toggle"), "Control Center")
 exec_bind(mod .. " + COMMA", shell_ipc("settings", "toggle"), "Desktop Settings")
