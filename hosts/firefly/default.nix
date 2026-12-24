@@ -26,6 +26,11 @@ in {
     security = {
       fingerprint.enable = vars.fingerprintEnable;
       fprintTui.enable = vars.fprintTuiEnable;
+      faceAuth = {
+        enable = vars.faceAuthEnable;
+        devicePath = vars.faceAuthDevicePath;
+        sudoPolkit.enable = vars.faceAuthSudoPolkitEnable;
+      };
     };
     idle.enable = vars.idleEnable;
     bar = vars.bar;

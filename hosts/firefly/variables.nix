@@ -21,6 +21,9 @@
   # Security & idle
   fingerprintEnable = true;
   fprintTuiEnable = true;
+  faceAuthEnable = true;
+  faceAuthDevicePath = "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:1:1.2-video-index0";
+  faceAuthSudoPolkitEnable = true;
   idleEnable = true;
 
   # Login Screen (SDDM) & Lockscreen (qylock)

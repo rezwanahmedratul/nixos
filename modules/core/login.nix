@@ -7,6 +7,7 @@
 }: let
   cfg = config.nixos.login;
   fpEnabled = config.nixos.security.fingerprint.enable;
+  faceAuthEnabled = config.nixos.security.faceAuth.enable;
   clock24h = config.nixos.bar.clock24h;
   userFullName =
     if config.nixos.userFullName != null
@@ -22,10 +23,11 @@
     fp_enabled = sys.argv[1] == "true"
     full_name = sys.argv[2] if len(sys.argv) > 2 else ""
     clock_24h = (sys.argv[3] if len(sys.argv) > 3 else "true") == "true"
+    face_enabled = (sys.argv[4] if len(sys.argv) > 4 else "false") == "true"
     shim_path = Path("SddmShim.qml")
     text = shim_path.read_text(encoding="utf-8")
 
-    # 1. Add unlocked guard on shim so password and fingerprint never double-unlock.
+    # 1. Add unlocked guard on shim so password, fingerprint, and face never double-unlock.
     old_header = "    property bool configReady: false"
     new_header = (
         "    property bool configReady: false\n"
@@ -34,8 +36,10 @@
         "        if (unlocked) return;\n"
         "        unlocked = true;\n"
         "        if (fingerprintPam.active) fingerprintPam.abort();\n"
+        "        if (facePam.active) facePam.abort();\n"
         "        if (pam.active) pam.abort();\n"
         "        fingerprintRetryTimer.stop();\n"
+        "        faceRetryTimer.stop();\n"
         "        shim.sddm.loginSucceeded();\n"
         '        Quickshell.execDetached(["loginctl", "unlock-session"]);\n'
         "    }"
@@ -123,15 +127,47 @@
         "        }\n"
         "    }\n"
     )
+    # 3b. Add concurrent non-blocking face (Howdy) PamContext capped at 3 attempts
+    # with short backoff so the IR emitter LED does not blink indefinitely when away.
+    face_enabled_qml = "true" if face_enabled else "false"
+    face_block = (
+        "\n    property int faceAttempts: 0\n"
+        "    function startFace() {\n"
+        f"        if (!{face_enabled_qml} || shim.unlocked || facePam.active || facePam.user === \"\" || shim.faceAttempts >= 3) return;\n"
+        "        shim.faceAttempts += 1;\n"
+        "        facePam.start();\n"
+        "    }\n\n"
+        "    Timer {\n"
+        "        id: faceRetryTimer\n"
+        "        interval: 2000\n"
+        "        repeat: false\n"
+        "        onTriggered: shim.startFace()\n"
+        "    }\n\n"
+        "    PamContext {\n"
+        "        id: facePam\n"
+        '        config: "nixos-lock-face"\n'
+        '        user: Quickshell.env("USER") || ""\n\n'
+        "        onCompleted: (result) => {\n"
+        "            if (result === PamResult.Success) {\n"
+        "                shim.faceAttempts = 0;\n"
+        "                shim.finishUnlock();\n"
+        "            } else if (!shim.unlocked && shim.faceAttempts < 3) {\n"
+        "                faceRetryTimer.interval = 2000 * shim.faceAttempts;\n"
+        "                faceRetryTimer.restart();\n"
+        "            }\n"
+        "        }\n"
+        "    }\n"
+    )
     anchor = "    onThemePathChanged: loadConfig(themePath)"
     assert anchor in text, "SddmShim.qml: onThemePathChanged anchor not found"
-    text = text.replace(anchor, fp_block + "\n" + anchor, 1)
+    text = text.replace(anchor, fp_block + face_block + "\n" + anchor, 1)
 
     old_init = "    Component.onCompleted: sessionEnumerator.running = true"
     new_init = (
         "    Component.onCompleted: {\n"
         "        sessionEnumerator.running = true;\n"
         "        shim.startFingerprint();\n"
+        "        shim.startFace();\n"
         "    }"
     )
     assert old_init in text, "SddmShim.qml: Component.onCompleted not found"
@@ -241,7 +277,7 @@
         + ''
           chmod +w "$out/share/qylock/shim/SddmShim.qml" "$out/share/qylock/lock_shell.qml"
           pushd "$out/share/qylock/shim" >/dev/null
-          ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName} ${lib.boolToString clock24h}
+          ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName} ${lib.boolToString clock24h} ${lib.boolToString faceAuthEnabled}
           popd >/dev/null
         ''
         + lib.optionalString (!clock24h) ''
@@ -347,8 +383,14 @@ in {
     ];
 
     security.pam.services = {
-      sddm.fprintAuth = false;
-      sddm-greeter.fprintAuth = false;
+      sddm = {
+        fprintAuth = false;
+        howdy.enable = false;
+      };
+      sddm-greeter = {
+        fprintAuth = false;
+        howdy.enable = false;
+      };
     };
   };
 }
