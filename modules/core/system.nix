@@ -57,7 +57,11 @@ in {
 
   config = {
     nixpkgs = {
-      config.allowUnfree = lib.mkDefault true;
+      config = {
+        allowUnfree = lib.mkDefault true;
+        # graphify transitively pulls in python3.14-datamodel-code-generator, marked broken in nixpkgs.
+        problems.handlers.datamodel-code-generator.broken = "ignore";
+      };
       overlays = [
         inputs.antigravity-nix.overlays.default
         inputs.llm-agents.overlays.shared-nixpkgs
