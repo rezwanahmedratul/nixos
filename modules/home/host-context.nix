@@ -152,6 +152,10 @@ in {
     NIXOS_SHELL_PATH = "${pkgs.nixos-shell}/share/nixos/shell";
     NIXOS_WALLPAPER_DIR = writableWallpaperDir;
     NIXOS_WALLHAVEN_DIR = "${config.xdg.stateHome}/nixos/${self.lib.state.subdirs.wallpapers}";
+    NIXOS_WALLHAVEN_API_KEY_FILE =
+      if hasOs && (((osConfig.nixos.security or {}).wallhavenApiKey or {}).enable or false)
+      then osConfig.sops.secrets."wallhaven-api-key".path
+      else "";
     NIXOS_FALLBACK_WALLPAPER_DIR = hostCtx.theme.wallpaperDir;
     NIXOS_POWER_BACKEND = hostCtx.power.backend;
     NIXOS_DEFAULT_TERMINAL = hostCtx.terminal.default;

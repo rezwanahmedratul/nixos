@@ -26,6 +26,8 @@
   faceAuthSudoPolkitEnable = true;
   # Set to true after creating /var/lib/sops-nix/key.txt, .sops.yaml, and secrets/secrets.yaml.
   githubAccessTokenEnable = true;
+  # Set to true after adding `wallhaven_api_key` to secrets/secrets.yaml.
+  wallhavenApiKeyEnable = true;
   idleEnable = true;
 
   # Login Screen (SDDM) & Lockscreen (qylock)

@@ -35,6 +35,7 @@ in {
         sudoPolkit.enable = vars.faceAuthSudoPolkitEnable;
       };
       githubAccessToken.enable = vars.githubAccessTokenEnable;
+      wallhavenApiKey.enable = vars.wallhavenApiKeyEnable;
     };
     idle.enable = vars.idleEnable;
     bar = vars.bar;

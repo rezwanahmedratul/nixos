@@ -13,6 +13,8 @@
   faceDevicePath = config.nixos.security.faceAuth.devicePath;
   ghTokenCfg = config.nixos.security.githubAccessToken;
   ghTokenHasSecretSource = ghTokenCfg.sopsFile != null || options.sops.defaultSopsFile.isDefined;
+  whKeyCfg = config.nixos.security.wallhavenApiKey;
+  whKeyHasSecretSource = whKeyCfg.sopsFile != null || options.sops.defaultSopsFile.isDefined;
 in {
   imports = [
     inputs.sops-nix.nixosModules.sops
@@ -59,6 +61,19 @@ in {
         description = "Key name inside the sops secret file holding the fine-grained GitHub PAT.";
       };
     };
+    wallhavenApiKey = {
+      enable = lib.mkEnableOption "Wallhaven API key via sops-nix (required for NSFW purity and personal browsing filters)";
+      sopsFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.path;
+        default = null;
+        description = "Optional path to a sops-encrypted YAML/JSON secret file; falls back to sops.defaultSopsFile when null.";
+      };
+      key = lib.mkOption {
+        type = lib.types.str;
+        default = "wallhaven_api_key";
+        description = "Key name inside the sops secret file holding the Wallhaven API key.";
+      };
+    };
   };
 
   config = {
@@ -66,6 +81,10 @@ in {
       {
         assertion = !ghTokenCfg.enable || ghTokenHasSecretSource;
         message = "nixos.security.githubAccessToken.enable requires nixos.security.githubAccessToken.sopsFile or sops.defaultSopsFile to be set.";
+      }
+      {
+        assertion = !whKeyCfg.enable || whKeyHasSecretSource;
+        message = "nixos.security.wallhavenApiKey.enable requires nixos.security.wallhavenApiKey.sopsFile or sops.defaultSopsFile to be set.";
       }
     ];
 
@@ -78,6 +97,17 @@ in {
         }
         // lib.optionalAttrs (ghTokenCfg.sopsFile != null) {
           sopsFile = ghTokenCfg.sopsFile;
+        }
+      );
+
+      secrets."wallhaven-api-key" = lib.mkIf (whKeyCfg.enable && whKeyHasSecretSource) (
+        {
+          key = whKeyCfg.key;
+          owner = config.nixos.user;
+          mode = "0400";
+        }
+        // lib.optionalAttrs (whKeyCfg.sopsFile != null) {
+          sopsFile = whKeyCfg.sopsFile;
         }
       );
 
@@ -113,9 +143,14 @@ in {
       };
     };
 
-    environment.systemPackages = lib.optionals fprintTuiEnabled [
-      inputs.fprint-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
-    ];
+    environment.systemPackages =
+      [
+        pkgs.age
+        pkgs.sops
+      ]
+      ++ lib.optionals fprintTuiEnabled [
+        inputs.fprint-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
+      ];
 
     # Reset wedged USB fingerprint readers (e.g., Synaptics 06cb:00f0) after s2idle suspend.
     powerManagement.resumeCommands = lib.mkIf fpEnabled (lib.mkAfter ''

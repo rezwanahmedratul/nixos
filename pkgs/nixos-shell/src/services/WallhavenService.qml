@@ -9,11 +9,15 @@ QtObject {
   readonly property string curlBin: Quickshell.env("NIXOS_CURL_BIN") || "curl"
   readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "/tmp") + "/.local/state")
   readonly property string wallhavenDir: Quickshell.env("NIXOS_WALLHAVEN_DIR") || (stateHome + "/nixos/wallpapers")
+  readonly property string apiKeyFile: Quickshell.env("NIXOS_WALLHAVEN_API_KEY_FILE") || ""
 
   property string query: ""
   property bool catGeneral: true
   property bool catAnime: true
   property bool catPeople: true
+  property bool puritySfw: true
+  property bool puritySketchy: false
+  property bool purityNsfw: false
   property string sorting: "date_added"
   property bool sortingOverridden: false
   property string topRange: "1M"
@@ -22,6 +26,7 @@ QtObject {
 
   readonly property bool hasCustomFilters:
     !catGeneral || !catAnime || !catPeople
+    || !puritySfw || puritySketchy || purityNsfw
     || sortingOverridden
     || topRange !== "1M"
     || ratio !== "landscape"
@@ -47,6 +52,10 @@ QtObject {
     return (catGeneral ? "1" : "0") + (catAnime ? "1" : "0") + (catPeople ? "1" : "0")
   }
 
+  function _purityParam() {
+    return (puritySfw ? "1" : "0") + (puritySketchy ? "1" : "0") + (purityNsfw ? "1" : "0")
+  }
+
   function _effectiveSorting(q, overrideSorting) {
     if (overrideSorting) return overrideSorting
     if (sortingOverridden) return sorting || "date_added"
@@ -58,7 +67,7 @@ QtObject {
     const q = String(query || "").trim()
     if (q) params.push("q=" + encodeURIComponent(q))
     params.push("categories=" + _categoriesParam())
-    params.push("purity=100")
+    params.push("purity=" + _purityParam())
     const activeSort = _effectiveSorting(q, overrideSorting)
     params.push("sorting=" + encodeURIComponent(activeSort))
     if (activeSort === "toplist" && topRange) {
@@ -106,6 +115,22 @@ QtObject {
     if (hasSearched) search(1)
   }
 
+  function togglePurity(key) {
+    let sfw = puritySfw
+    let sketchy = puritySketchy
+    let nsfw = purityNsfw
+    if (key === "sfw") sfw = !sfw
+    else if (key === "sketchy") sketchy = !sketchy
+    else if (key === "nsfw") nsfw = !nsfw
+    else return
+    // Keep at least one purity enabled so Wallhaven doesn't reject "000".
+    if (!sfw && !sketchy && !nsfw) return
+    puritySfw = sfw
+    puritySketchy = sketchy
+    purityNsfw = nsfw
+    if (hasSearched) search(1)
+  }
+
   function setSorting(value) {
     const allowed = ["relevance", "date_added", "toplist", "hot", "favorites", "views", "random"]
     if (allowed.indexOf(value) < 0) return
@@ -139,6 +164,9 @@ QtObject {
     catGeneral = true
     catAnime = true
     catPeople = true
+    puritySfw = true
+    puritySketchy = false
+    purityNsfw = false
     sortingOverridden = false
     topRange = "1M"
     ratio = "landscape"
@@ -146,6 +174,24 @@ QtObject {
     const q = String(query || "").trim()
     sorting = q ? "relevance" : "date_added"
     if (hasSearched) search(1)
+  }
+
+  function _buildSearchCommand(url) {
+    return [
+      "sh", "-c",
+      "cbin=\"$1\"; url=\"$2\"; keyfile=\"$3\"; "
+      + "if [ -n \"$keyfile\" ] && [ -r \"$keyfile\" ]; then "
+      + "key=$(tr -d '\\r\\n' < \"$keyfile\"); "
+      + "if [ -n \"$key\" ]; then "
+      + "printf 'X-API-Key: %s\\n' \"$key\" | \"$cbin\" -sS --max-time 15 -H @- -w '\\n__HTTP__%{http_code}' \"$url\"; "
+      + "exit $?; "
+      + "fi; fi; "
+      + "exec \"$cbin\" -sS --max-time 15 -w '\\n__HTTP__%{http_code}' \"$url\"",
+      "sh",
+      curlBin,
+      url,
+      apiKeyFile
+    ]
   }
 
   function search(page, append) {
@@ -163,11 +209,7 @@ QtObject {
     const url = _buildSearchUrl(targetPage, "")
     searchProc.requestedPage = targetPage
     searchProc.append = shouldAppend
-    searchProc.command = [
-      curlBin, "-sS", "--max-time", "15",
-      "-w", "\n__HTTP__%{http_code}",
-      url
-    ]
+    searchProc.command = _buildSearchCommand(url)
     searchProc.running = true
     return true
   }
@@ -181,11 +223,7 @@ QtObject {
     const url = _buildSearchUrl(1, "random")
     searchProc.requestedPage = 1
     searchProc.append = false
-    searchProc.command = [
-      curlBin, "-sS", "--max-time", "15",
-      "-w", "\n__HTTP__%{http_code}",
-      url
-    ]
+    searchProc.command = _buildSearchCommand(url)
     searchProc.running = true
     return true
   }

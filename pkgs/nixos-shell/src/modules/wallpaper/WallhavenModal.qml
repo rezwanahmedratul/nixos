@@ -27,7 +27,7 @@ PanelWindow {
 
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
   property string activeTab: "browse" // "browse" | "downloaded"
-  property string openMenu: "" // "" | "categories" | "ratio" | "resolution" | "sort" | "topRange"
+  property string openMenu: "" // "" | "categories" | "purity" | "ratio" | "resolution" | "sort" | "topRange"
   property real menuAnchorX: 0
   property real menuAnchorY: 0
   readonly property bool isDownloadedTab: activeTab === "downloaded"
@@ -57,6 +57,15 @@ PanelWindow {
     if (WallhavenService.catPeople) on.push("People")
     if (on.length === 3) return "All"
     return on.join(", ")
+  }
+
+  function puritySummary() {
+    const on = []
+    if (WallhavenService.puritySfw) on.push("SFW")
+    if (WallhavenService.puritySketchy) on.push("Sketchy")
+    if (WallhavenService.purityNsfw) on.push("NSFW")
+    if (on.length === 3) return "All"
+    return on.join(" + ")
   }
   readonly property var downloadedWallpapers: {
     const all = WallpaperService.wallpapers || []
@@ -438,6 +447,12 @@ PanelWindow {
             menuKey: "categories"
             prefixText: "Categories:"
             valueText: root.categoriesSummary()
+          }
+
+          FilterButton {
+            menuKey: "purity"
+            prefixText: "Purity:"
+            valueText: root.puritySummary()
           }
 
           FilterButton {
@@ -984,6 +999,28 @@ PanelWindow {
             label: "People"
             selected: WallhavenService.catPeople
             onTriggered: WallhavenService.toggleCategory("people")
+          }
+
+          MenuItem {
+            visible: root.openMenu === "purity"
+            multi: true
+            label: "SFW"
+            selected: WallhavenService.puritySfw
+            onTriggered: WallhavenService.togglePurity("sfw")
+          }
+          MenuItem {
+            visible: root.openMenu === "purity"
+            multi: true
+            label: "Sketchy"
+            selected: WallhavenService.puritySketchy
+            onTriggered: WallhavenService.togglePurity("sketchy")
+          }
+          MenuItem {
+            visible: root.openMenu === "purity"
+            multi: true
+            label: "NSFW"
+            selected: WallhavenService.purityNsfw
+            onTriggered: WallhavenService.togglePurity("nsfw")
           }
 
           Repeater {
