@@ -12,10 +12,23 @@ QtObject {
 
   property string query: ""
   property bool catGeneral: true
-  property bool catAnime: false
-  property bool catPeople: false
-  property string sorting: "toplist"
-  property bool useMinResolution: true
+  property bool catAnime: true
+  property bool catPeople: true
+  property bool puritySfw: true
+  property bool puritySketchy: false
+  property string sorting: "date_added"
+  property bool sortingOverridden: false
+  property string topRange: "1M"
+  property string ratio: "landscape"
+  property string minResolution: ""
+
+  readonly property bool hasCustomFilters:
+    !catGeneral || !catAnime || !catPeople
+    || !puritySfw || puritySketchy
+    || sortingOverridden
+    || topRange !== "1M"
+    || ratio !== "landscape"
+    || minResolution !== ""
 
   property int currentPage: 1
   property int lastPage: 1
@@ -37,15 +50,30 @@ QtObject {
     return (catGeneral ? "1" : "0") + (catAnime ? "1" : "0") + (catPeople ? "1" : "0")
   }
 
+  function _purityParam() {
+    return (puritySfw ? "1" : "0") + (puritySketchy ? "1" : "0") + "0"
+  }
+
+  function _effectiveSorting(q, overrideSorting) {
+    if (overrideSorting) return overrideSorting
+    if (sortingOverridden) return sorting || "date_added"
+    return q ? "relevance" : "date_added"
+  }
+
   function _buildSearchUrl(page, overrideSorting) {
     const params = []
     const q = String(query || "").trim()
     if (q) params.push("q=" + encodeURIComponent(q))
     params.push("categories=" + _categoriesParam())
-    params.push("purity=100")
-    params.push("sorting=" + encodeURIComponent(overrideSorting || sorting || "toplist"))
+    params.push("purity=" + _purityParam())
+    const activeSort = _effectiveSorting(q, overrideSorting)
+    params.push("sorting=" + encodeURIComponent(activeSort))
+    if (activeSort === "toplist" && topRange) {
+      params.push("topRange=" + encodeURIComponent(topRange))
+    }
     params.push("order=desc")
-    if (useMinResolution) params.push("atleast=1920x1200")
+    if (ratio) params.push("ratios=" + encodeURIComponent(ratio))
+    if (minResolution) params.push("atleast=" + encodeURIComponent(minResolution))
     params.push("page=" + Math.max(1, Number(page) || 1))
     return "https://wallhaven.cc/api/v1/search?" + params.join("&")
   }
@@ -85,15 +113,60 @@ QtObject {
     if (hasSearched) search(1)
   }
 
-  function setSorting(value) {
-    const allowed = ["toplist", "hot", "favorites", "date_added", "random"]
-    if (allowed.indexOf(value) < 0) return
-    sorting = value
+  function togglePurity(key) {
+    let sfw = puritySfw
+    let sketchy = puritySketchy
+    if (key === "sfw") sfw = !sfw
+    else if (key === "sketchy") sketchy = !sketchy
+    else return
+    // Keep at least one purity enabled so Wallhaven doesn't reject "000".
+    if (!sfw && !sketchy) return
+    puritySfw = sfw
+    puritySketchy = sketchy
     if (hasSearched) search(1)
   }
 
-  function toggleMinResolution() {
-    useMinResolution = !useMinResolution
+  function setSorting(value) {
+    const allowed = ["relevance", "date_added", "toplist", "hot", "favorites", "views", "random"]
+    if (allowed.indexOf(value) < 0) return
+    sorting = value
+    sortingOverridden = true
+    if (hasSearched) search(1)
+  }
+
+  function setTopRange(value) {
+    const allowed = ["1d", "3d", "1w", "1M", "3M", "6M", "1y"]
+    if (allowed.indexOf(value) < 0) return
+    topRange = value
+    if (hasSearched) search(1)
+  }
+
+  function setRatio(value) {
+    const allowed = ["", "landscape", "16x9", "16x10"]
+    if (allowed.indexOf(value) < 0) return
+    ratio = value
+    if (hasSearched) search(1)
+  }
+
+  function setMinResolution(value) {
+    const allowed = ["", "1920x1080", "1920x1200", "2560x1440", "3840x2160"]
+    if (allowed.indexOf(value) < 0) return
+    minResolution = value
+    if (hasSearched) search(1)
+  }
+
+  function resetFilters() {
+    catGeneral = true
+    catAnime = true
+    catPeople = true
+    puritySfw = true
+    puritySketchy = false
+    sortingOverridden = false
+    topRange = "1M"
+    ratio = "landscape"
+    minResolution = ""
+    const q = String(query || "").trim()
+    sorting = q ? "relevance" : "date_added"
     if (hasSearched) search(1)
   }
 
@@ -101,6 +174,10 @@ QtObject {
     if (searchProc.running) return false
     const targetPage = Math.max(1, Number(page) || 1)
     const shouldAppend = append === true && targetPage > 1
+    const q = String(query || "").trim()
+    if (!sortingOverridden) {
+      sorting = q ? "relevance" : "date_added"
+    }
     loading = true
     _pendingRandomApply = false
     errorMessage = ""

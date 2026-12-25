@@ -27,7 +27,42 @@ PanelWindow {
 
   readonly property bool hyprlandAvailable: String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
   property string activeTab: "browse" // "browse" | "downloaded"
+  property string openMenu: "" // "" | "categories" | "purity" | "ratio" | "resolution" | "sort" | "topRange"
+  property real menuAnchorX: 0
+  property real menuAnchorY: 0
   readonly property bool isDownloadedTab: activeTab === "downloaded"
+
+  function toggleMenu(name, triggerItem) {
+    if (openMenu === name) {
+      openMenu = ""
+      return
+    }
+    const pos = triggerItem.mapToItem(modalCard, 0, triggerItem.height + 6)
+    menuAnchorX = Math.max(16, Math.min(pos.x, modalCard.width - 186))
+    menuAnchorY = pos.y
+    openMenu = name
+  }
+
+  function labelForOption(options, value, fallback) {
+    for (let i = 0; i < options.length; i++) {
+      if (options[i].id === value) return options[i].label
+    }
+    return fallback
+  }
+
+  function categoriesSummary() {
+    const on = []
+    if (WallhavenService.catGeneral) on.push("General")
+    if (WallhavenService.catAnime) on.push("Anime")
+    if (WallhavenService.catPeople) on.push("People")
+    if (on.length === 3) return "All"
+    return on.join(", ")
+  }
+
+  function puritySummary() {
+    if (WallhavenService.puritySfw && WallhavenService.puritySketchy) return "SFW + Sketchy"
+    return WallhavenService.puritySfw ? "SFW" : "Sketchy"
+  }
   readonly property var downloadedWallpapers: {
     const all = WallpaperService.wallpapers || []
     const out = []
@@ -37,11 +72,35 @@ PanelWindow {
     return out
   }
   readonly property var sortOptions: [
+    { id: "relevance", label: "Relevance" },
+    { id: "date_added", label: "Latest" },
     { id: "toplist", label: "Top" },
     { id: "hot", label: "Hot" },
     { id: "favorites", label: "Favorites" },
-    { id: "date_added", label: "Latest" },
+    { id: "views", label: "Views" },
     { id: "random", label: "Random" }
+  ]
+  readonly property var topRangeOptions: [
+    { id: "1d", label: "1d" },
+    { id: "3d", label: "3d" },
+    { id: "1w", label: "1w" },
+    { id: "1M", label: "1M" },
+    { id: "3M", label: "3M" },
+    { id: "6M", label: "6M" },
+    { id: "1y", label: "1y" }
+  ]
+  readonly property var ratioOptions: [
+    { id: "", label: "Any ratio" },
+    { id: "landscape", label: "Landscape" },
+    { id: "16x9", label: "16:9" },
+    { id: "16x10", label: "16:10" }
+  ]
+  readonly property var resolutionOptions: [
+    { id: "", label: "Any res" },
+    { id: "1920x1080", label: "1080p+" },
+    { id: "1920x1200", label: "1200p+" },
+    { id: "2560x1440", label: "1440p+" },
+    { id: "3840x2160", label: "4K+" }
   ]
 
   onVisibleChanged: {
@@ -56,6 +115,7 @@ PanelWindow {
         Qt.callLater(function() { searchInput.forceActiveFocus() })
       }
     } else {
+      openMenu = ""
       grabTimer.stop()
       focusGrab.active = false
       whJelly.rest()
@@ -98,7 +158,13 @@ PanelWindow {
     width: Math.min(920, Math.max(460, root.width - 80))
     height: Math.min(680, Math.max(380, root.height - 96))
 
-    Keys.onEscapePressed: ShellState.closePopup("wallhaven")
+    Keys.onEscapePressed: {
+      if (root.openMenu !== "") {
+        root.openMenu = ""
+      } else {
+        ShellState.closePopup("wallhaven")
+      }
+    }
 
     Rectangle {
       id: modalCard
@@ -182,6 +248,7 @@ PanelWindow {
                 hoverColor: root.isDownloadedTab ? Theme.primary : Theme.lucidTileHover
                 contentColor: root.isDownloadedTab ? Theme.fgPrimary : Theme.fgSurface
                 onClicked: {
+                  root.openMenu = ""
                   root.activeTab = "downloaded"
                   WallpaperService.refreshWallpapers()
                 }
@@ -306,70 +373,121 @@ PanelWindow {
           }
         }
 
-        // Category, sort, and min-resolution chips
-        Flow {
+        // Minimal Wallhaven-style filter dropdown bar
+        Row {
           visible: !root.isDownloadedTab
           Layout.fillWidth: true
           spacing: 6
 
-          IconButton {
-            labelText: "General"
-            active: WallhavenService.catGeneral
-            horizontalPadding: 10
-            baseColor: WallhavenService.catGeneral ? Theme.primaryContainer : Theme.lucidTileBg
-            contentColor: WallhavenService.catGeneral ? Theme.fgPrimaryContainer : Theme.fgSurface
-            onClicked: WallhavenService.toggleCategory("general")
-          }
+          component FilterButton: Rectangle {
+            id: btn
+            required property string menuKey
+            required property string valueText
+            property string prefixText: ""
+            readonly property bool isOpen: root.openMenu === menuKey
 
-          IconButton {
-            labelText: "Anime"
-            active: WallhavenService.catAnime
-            horizontalPadding: 10
-            baseColor: WallhavenService.catAnime ? Theme.primaryContainer : Theme.lucidTileBg
-            contentColor: WallhavenService.catAnime ? Theme.fgPrimaryContainer : Theme.fgSurface
-            onClicked: WallhavenService.toggleCategory("anime")
-          }
+            implicitWidth: btnRow.implicitWidth + 18
+            implicitHeight: 30
+            radius: Style.roundingSm
+            color: isOpen ? Theme.primaryContainer : (btnMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
+            border.width: isOpen ? 1 : 0
+            border.color: Theme.primary
 
-          IconButton {
-            labelText: "People"
-            active: WallhavenService.catPeople
-            horizontalPadding: 10
-            baseColor: WallhavenService.catPeople ? Theme.primaryContainer : Theme.lucidTileBg
-            contentColor: WallhavenService.catPeople ? Theme.fgPrimaryContainer : Theme.fgSurface
-            onClicked: WallhavenService.toggleCategory("people")
-          }
+            Behavior on color {
+              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+            }
 
-          Item {
-            width: 8
-            height: 1
-          }
+            Row {
+              id: btnRow
+              anchors.centerIn: parent
+              spacing: 4
 
-          Repeater {
-            model: root.sortOptions
+              Text {
+                visible: btn.prefixText !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: btn.prefixText
+                textFormat: Text.PlainText
+                color: btn.isOpen ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+                font.family: Style.fontFamily
+                font.pixelSize: 12
+              }
 
-            delegate: IconButton {
-              required property var modelData
-              labelText: modelData.label
-              active: WallhavenService.sorting === modelData.id
-              horizontalPadding: 10
-              baseColor: WallhavenService.sorting === modelData.id ? Theme.primary : Theme.lucidTileBg
-              contentColor: WallhavenService.sorting === modelData.id ? Theme.fgPrimary : Theme.fgSurface
-              onClicked: WallhavenService.setSorting(modelData.id)
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: btn.valueText
+                textFormat: Text.PlainText
+                color: btn.isOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
+                font.family: Style.fontFamily
+                font.pixelSize: 12
+                font.weight: Font.Medium
+              }
+
+              MaterialSymbol {
+                anchors.verticalCenter: parent.verticalCenter
+                text: btn.isOpen ? "expand_less" : "expand_more"
+                iconSize: 15
+                color: btn.isOpen ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+              }
+            }
+
+            MouseArea {
+              id: btnMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.toggleMenu(btn.menuKey, btn)
             }
           }
 
-          Item {
-            width: 8
-            height: 1
+          FilterButton {
+            menuKey: "categories"
+            prefixText: "Categories:"
+            valueText: root.categoriesSummary()
+          }
+
+          FilterButton {
+            menuKey: "purity"
+            prefixText: "Purity:"
+            valueText: root.puritySummary()
+          }
+
+          FilterButton {
+            menuKey: "ratio"
+            prefixText: "Ratio:"
+            valueText: root.labelForOption(root.ratioOptions, WallhavenService.ratio, "Any ratio")
+          }
+
+          FilterButton {
+            menuKey: "resolution"
+            prefixText: "Res:"
+            valueText: root.labelForOption(root.resolutionOptions, WallhavenService.minResolution, "Any res")
+          }
+
+          FilterButton {
+            menuKey: "sort"
+            prefixText: "Sort:"
+            valueText: root.labelForOption(root.sortOptions, WallhavenService.sorting, "Latest")
+          }
+
+          FilterButton {
+            visible: WallhavenService.sorting === "toplist"
+            menuKey: "topRange"
+            valueText: root.labelForOption(root.topRangeOptions, WallhavenService.topRange, "1M")
           }
 
           IconButton {
-            labelText: "1920x1200+"
-            active: WallhavenService.useMinResolution
+            visible: WallhavenService.hasCustomFilters
+            iconText: "restart_alt"
+            labelText: "Reset"
+            implicitHeight: 30
             horizontalPadding: 10
-            baseColor: WallhavenService.useMinResolution ? Theme.secondaryContainer : Theme.lucidTileBg
-            contentColor: WallhavenService.useMinResolution ? Theme.fgSecondaryContainer : Theme.fgSurface
-            onClicked: WallhavenService.toggleMinResolution()
+            baseColor: "transparent"
+            hoverColor: Theme.lucidTileHover
+            contentColor: Theme.fgSurfaceVariant
+            onClicked: {
+              root.openMenu = ""
+              WallhavenService.resetFilters()
+            }
           }
         }
 
@@ -774,6 +892,176 @@ PanelWindow {
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
             font.pixelSize: 12
+          }
+        }
+      }
+
+      // Click-outside overlay to dismiss open filter dropdown
+      MouseArea {
+        anchors.fill: parent
+        visible: root.openMenu !== ""
+        z: 40
+        onClicked: root.openMenu = ""
+      }
+
+      // Floating filter dropdown menu
+      Rectangle {
+        id: dropdownPopup
+        visible: root.openMenu !== ""
+        z: 50
+        x: root.menuAnchorX
+        y: root.menuAnchorY
+        width: 170
+        implicitHeight: menuCol.implicitHeight + 12
+        radius: Style.roundingMd
+        color: Theme.surfaceContainerHigh
+        border.width: 1
+        border.color: Theme.applyAlpha(Theme.fgSurface, 0.14)
+
+        component MenuItem: Rectangle {
+          id: mi
+          required property string label
+          property bool selected: false
+          property bool multi: false
+          signal triggered()
+
+          width: parent.width
+          height: 32
+          radius: Style.roundingSm
+          color: miMouse.containsMouse
+            ? Theme.lucidTileHover
+            : (selected && !multi ? Theme.primaryContainer : "transparent")
+
+          RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            spacing: 8
+
+            MaterialSymbol {
+              text: mi.multi
+                ? (mi.selected ? "check_box" : "check_box_outline_blank")
+                : (mi.selected ? "check" : "")
+              iconSize: 16
+              fill: mi.multi && mi.selected ? 1 : 0
+              color: mi.selected ? Theme.primary : Theme.fgSurfaceVariant
+              Layout.preferredWidth: 16
+            }
+
+            Text {
+              Layout.fillWidth: true
+              text: mi.label
+              textFormat: Text.PlainText
+              color: mi.selected && !mi.multi ? Theme.fgPrimaryContainer : Theme.fgSurface
+              font.family: Style.fontFamily
+              font.pixelSize: 12
+              font.weight: mi.selected ? Font.DemiBold : Font.Normal
+              elide: Text.ElideRight
+            }
+          }
+
+          MouseArea {
+            id: miMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: mi.triggered()
+          }
+        }
+
+        Column {
+          id: menuCol
+          anchors.fill: parent
+          anchors.margins: 6
+          spacing: 2
+
+          MenuItem {
+            visible: root.openMenu === "categories"
+            multi: true
+            label: "General"
+            selected: WallhavenService.catGeneral
+            onTriggered: WallhavenService.toggleCategory("general")
+          }
+          MenuItem {
+            visible: root.openMenu === "categories"
+            multi: true
+            label: "Anime"
+            selected: WallhavenService.catAnime
+            onTriggered: WallhavenService.toggleCategory("anime")
+          }
+          MenuItem {
+            visible: root.openMenu === "categories"
+            multi: true
+            label: "People"
+            selected: WallhavenService.catPeople
+            onTriggered: WallhavenService.toggleCategory("people")
+          }
+
+          MenuItem {
+            visible: root.openMenu === "purity"
+            multi: true
+            label: "SFW"
+            selected: WallhavenService.puritySfw
+            onTriggered: WallhavenService.togglePurity("sfw")
+          }
+          MenuItem {
+            visible: root.openMenu === "purity"
+            multi: true
+            label: "Sketchy"
+            selected: WallhavenService.puritySketchy
+            onTriggered: WallhavenService.togglePurity("sketchy")
+          }
+
+          Repeater {
+            model: root.openMenu === "ratio" ? root.ratioOptions : []
+            delegate: MenuItem {
+              required property var modelData
+              label: modelData.label
+              selected: WallhavenService.ratio === modelData.id
+              onTriggered: {
+                WallhavenService.setRatio(modelData.id)
+                root.openMenu = ""
+              }
+            }
+          }
+
+          Repeater {
+            model: root.openMenu === "resolution" ? root.resolutionOptions : []
+            delegate: MenuItem {
+              required property var modelData
+              label: modelData.label
+              selected: WallhavenService.minResolution === modelData.id
+              onTriggered: {
+                WallhavenService.setMinResolution(modelData.id)
+                root.openMenu = ""
+              }
+            }
+          }
+
+          Repeater {
+            model: root.openMenu === "sort" ? root.sortOptions : []
+            delegate: MenuItem {
+              required property var modelData
+              label: modelData.label
+              selected: WallhavenService.sorting === modelData.id
+              onTriggered: {
+                WallhavenService.setSorting(modelData.id)
+                root.openMenu = ""
+              }
+            }
+          }
+
+          Repeater {
+            model: root.openMenu === "topRange" ? root.topRangeOptions : []
+            delegate: MenuItem {
+              required property var modelData
+              label: modelData.label
+              selected: WallhavenService.topRange === modelData.id
+              onTriggered: {
+                WallhavenService.setTopRange(modelData.id)
+                root.openMenu = ""
+              }
+            }
           }
         }
       }
