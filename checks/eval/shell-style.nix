@@ -97,6 +97,7 @@
     notificationsShowIcons = false;
     notificationsProgress = true;
     notificationsInlineReply = false;
+    warpEnabled = false;
   };
 
   # Removed options must not exist in schema.

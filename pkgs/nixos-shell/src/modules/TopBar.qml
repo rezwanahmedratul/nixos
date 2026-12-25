@@ -84,6 +84,7 @@ PanelWindow {
     || SystemStatsService.showKbLayout
     || ShellState.stayAwake
     || ShellState.lidGuardActive
+    || WarpService.connected
     || (!SettingsService.barShowNotifications && ShellState.dndEnabled)
   )
   readonly property bool trayItemVisible: SettingsService.barShowTray && barWindow.activeTrayCount > 0
@@ -542,6 +543,14 @@ PanelWindow {
             iconText: "shield_lock"
             iconColor: Theme.primary
             onClicked: ShellState.toggleLidGuard()
+          }
+
+          BarIconBtn {
+            visible: SettingsService.barShowIndicators && WarpService.connected
+            fgColor: barWindow.rightFg
+            iconText: "vpn_lock"
+            iconColor: Theme.primary
+            onClicked: WarpService.disconnect()
           }
 
           BarIconBtn {

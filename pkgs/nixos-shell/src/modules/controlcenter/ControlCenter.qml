@@ -38,6 +38,7 @@ PanelWindow {
   onDrawerOpenChanged: {
     if (drawerOpen) {
       if (PowerProfileService.enabled) PowerProfileService.refresh()
+      if (WarpService.enabled) WarpService.refresh()
       SystemStatsService.refreshStats()
       ccJelly.kick(0.03)
     } else {

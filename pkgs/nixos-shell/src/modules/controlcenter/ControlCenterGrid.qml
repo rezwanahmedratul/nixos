@@ -24,68 +24,79 @@ Column {
   readonly property bool isWide: layoutPreset === "wide"
   readonly property bool isTwoCol: layoutPreset === "two-columns"
 
-  readonly property var tileItems: [
-    {
-      key: "dnd",
-      label: "Silence",
-      icon: ShellState.dndEnabled ? "do_not_disturb_on" : "notifications",
-      active: ShellState.dndEnabled
-    },
-    {
-      key: "awake",
-      label: "Awake",
-      icon: "coffee",
-      active: ShellState.stayAwake
-    },
-    {
-      key: "lidGuard",
-      label: "Lid Guard",
-      icon: ShellState.lidGuardActive ? "shield_lock" : "shield",
-      active: ShellState.lidGuardActive
-    },
-    {
-      key: "mic",
-      label: "Mic",
-      icon: AudioService.micMuted ? "mic_off" : "mic",
-      active: AudioService.micMuted
-    },
-    {
-      key: "clipboard",
-      label: "Clipboard",
-      icon: "content_paste",
-      active: false
-    },
-    {
-      key: "screenshot",
-      label: "Capture",
-      icon: "screenshot_region",
-      active: false
-    },
-    {
-      key: "record",
-      label: "Record",
-      icon: "screen_record",
-      active: SystemStatsService.recording
-    },
-    {
-      key: "timer",
-      label: "Timer",
-      icon: "timer",
-      active: PomodoroService.running
-    },
-    {
-      key: "wallpaper",
-      label: "Wallpaper",
-      icon: "wallpaper",
-      active: ShellState.wallhavenOpen
-    },
-    {
-      key: "keyboard",
-      label: "Keyboard",
-      icon: "keyboard",
-      active: ShellState.oskOpen
+  readonly property var tileItems: {
+    const items = [
+      {
+        key: "dnd",
+        label: "Silence",
+        icon: ShellState.dndEnabled ? "do_not_disturb_on" : "notifications",
+        active: ShellState.dndEnabled
+      },
+      {
+        key: "awake",
+        label: "Awake",
+        icon: "coffee",
+        active: ShellState.stayAwake
+      },
+      {
+        key: "lidGuard",
+        label: "Lid Guard",
+        icon: ShellState.lidGuardActive ? "shield_lock" : "shield",
+        active: ShellState.lidGuardActive
+      },
+      {
+        key: "mic",
+        label: "Mic",
+        icon: AudioService.micMuted ? "mic_off" : "mic",
+        active: AudioService.micMuted
+      },
+      {
+        key: "clipboard",
+        label: "Clipboard",
+        icon: "content_paste",
+        active: false
+      },
+      {
+        key: "screenshot",
+        label: "Capture",
+        icon: "screenshot_region",
+        active: false
+      },
+      {
+        key: "record",
+        label: "Record",
+        icon: "screen_record",
+        active: SystemStatsService.recording
+      },
+      {
+        key: "timer",
+        label: "Timer",
+        icon: "timer",
+        active: PomodoroService.running
+      },
+      {
+        key: "wallpaper",
+        label: "Wallpaper",
+        icon: "wallpaper",
+        active: ShellState.wallhavenOpen
+      },
+      {
+        key: "keyboard",
+        label: "Keyboard",
+        icon: "keyboard",
+        active: ShellState.oskOpen
+      }
+    ]
+    if (WarpService.enabled) {
+      items.push({
+        key: "warp",
+        label: "WARP",
+        icon: WarpService.iconGlyph(),
+        active: WarpService.active
+      })
     }
-  ]
+    return items
+  }
 
   function triggerTile(key) {
     if (key === "dnd") {
@@ -117,6 +128,8 @@ Column {
     } else if (key === "keyboard") {
       ShellState.closeTransientPopups("")
       ShellState.toggleOsk()
+    } else if (key === "warp") {
+      WarpService.toggle()
     }
   }
 

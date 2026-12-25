@@ -12,6 +12,7 @@ singleton QcyService 1.0 QcyService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton AudioService 1.0 AudioService.qml
 singleton NetworkService 1.0 NetworkService.qml
+singleton WarpService 1.0 WarpService.qml
 singleton SystemStatsService 1.0 SystemStatsService.qml
 singleton OsdService 1.0 OsdService.qml
 singleton LauncherService 1.0 LauncherService.qml

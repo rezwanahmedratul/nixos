@@ -109,6 +109,9 @@ QtObject {
   readonly property bool notificationsProgress: _pickBool("notificationsProgress", false)
   readonly property bool notificationsInlineReply: _pickBool("notificationsInlineReply", true)
 
+  // Services
+  readonly property bool warpEnabled: _pickBool("warpEnabled", false)
+
   function snapshot() {
     return {
       font: root.font,
@@ -139,7 +142,8 @@ QtObject {
       launcherModeBar: root.launcherModeBar,
       notificationsShowIcons: root.notificationsShowIcons,
       notificationsProgress: root.notificationsProgress,
-      notificationsInlineReply: root.notificationsInlineReply
+      notificationsInlineReply: root.notificationsInlineReply,
+      warpEnabled: root.warpEnabled
     }
   }
 

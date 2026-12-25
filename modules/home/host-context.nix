@@ -97,6 +97,10 @@ in {
       keyboardVariant = hypr.keyboardVariant or "";
     };
 
+    services = {
+      cloudflareWarp.enable = (nixos.services or {}).cloudflareWarp.enable or false;
+    };
+
     terminal = {
       default = term.default or "alacritty";
       alacritty.enable = (term.alacritty or {}).enable or true;
@@ -150,6 +154,7 @@ in {
     NIXOS_WALLHAVEN_DIR = "${config.xdg.stateHome}/nixos/${self.lib.state.subdirs.wallpapers}";
     NIXOS_FALLBACK_WALLPAPER_DIR = hostCtx.theme.wallpaperDir;
     NIXOS_POWER_BACKEND = hostCtx.power.backend;
+    NIXOS_DEFAULT_TERMINAL = hostCtx.terminal.default;
     NIXOS_CURL_BIN = "${pkgs.curl}/bin/curl";
     NIXOS_ZENITY_BIN = "${pkgs.zenity}/bin/zenity";
     NIXOS_YDOTOOL_BIN = "${pkgs.ydotool}/bin/ydotool";
@@ -183,6 +188,7 @@ in {
       notificationsShowIcons = dsNotifCfg.showIcons;
       notificationsProgress = dsNotifCfg.progress;
       notificationsInlineReply = dsNotifCfg.inlineReply;
+      warpEnabled = hostCtx.services.cloudflareWarp.enable;
     };
     NIXOS_SHELL_DEFAULTS_JSON = builtins.toJSON {
       barHeight = barCfg.height;

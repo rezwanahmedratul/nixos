@@ -51,4 +51,15 @@ Grid {
     active: ShellState.stayAwake
     onClicked: ShellState.toggleStayAwake()
   }
+
+  QuickTile {
+    visible: WarpService.enabled
+    width: root.tileWidth
+    iconText: WarpService.iconGlyph()
+    titleText: "WARP"
+    subtitleText: WarpService.statusText
+    active: WarpService.active
+    interactive: !WarpService.busy
+    onClicked: WarpService.toggle()
+  }
 }
