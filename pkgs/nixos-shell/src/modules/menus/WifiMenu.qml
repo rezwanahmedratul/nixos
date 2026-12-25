@@ -8,7 +8,8 @@ FlyoutMenu {
   id: root
 
   component WifiTelemetryCard: Rectangle {
-    visible: NetworkService.networkIface !== "" || NetworkService.ipAddress !== ""
+    visible: (NetworkService.wifiConnected || NetworkService.ethernetConnected)
+      && (NetworkService.networkIface !== "" || NetworkService.ipAddress !== "")
     width: parent ? parent.width : 340
     implicitHeight: telemetryGrid.implicitHeight + 18
     radius: Style.roundingMd
@@ -21,6 +22,31 @@ FlyoutMenu {
       columns: 4
       columnSpacing: 10
       rowSpacing: 5
+
+      Text { text: "Band"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignRight
+        text: {
+          const b = NetworkService.formatFreq(NetworkService.networkFreq)
+          if (b) return NetworkService.bandLabel(b)
+          return NetworkService.ethernetConnected ? "Wired" : "--"
+        }
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
+      Text { text: "Speed"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignRight
+        text: NetworkService.linkSpeed || "--"
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        font.family: Style.monoFamily
+        font.pixelSize: 11
+      }
 
       Text { text: "Ping"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
       Text {
@@ -358,16 +384,8 @@ FlyoutMenu {
   property bool passwordCardOpen: false
 
   readonly property string heroSubtitle: {
-    if (NetworkService.wifiConnected) {
-      const parts = []
-      const f = NetworkService.formatFreq(NetworkService.networkFreq)
-      if (f) parts.push(f)
-      if (NetworkService.linkSpeed) parts.push(NetworkService.linkSpeed)
-      return parts.length > 0 ? parts.join(" · ") : "Connected"
-    }
-    if (NetworkService.ethernetConnected) {
-      return NetworkService.linkSpeed || "Wired connection"
-    }
+    if (NetworkService.wifiConnected) return "Connected"
+    if (NetworkService.ethernetConnected) return "Wired connection"
     return NetworkService.wifiEnabled ? "Not connected" : "Wi-Fi off"
   }
 

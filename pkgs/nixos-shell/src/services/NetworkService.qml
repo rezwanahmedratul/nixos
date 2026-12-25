@@ -110,6 +110,11 @@ QtObject {
       + "  line=$(nmcli -t -f IN-USE,FREQ,RATE device wifi list ifname \"$iface\" --rescan no 2>/dev/null | awk -F: '$1==\"*\"{print; exit}'); "
       + "  freq=$(printf '%s' \"$line\" | cut -d: -f2 | tr -dc '0-9'); "
       + "  spd=$(printf '%s' \"$line\" | cut -d: -f3); "
+      + "  if command -v iw >/dev/null 2>&1; then "
+      + "    iw_out=$(iw dev \"$iface\" link 2>/dev/null); "
+      + "    iw_spd=$(printf '%s\\n' \"$iw_out\" | awk '/tx bitrate:/{tx=$3} /rx bitrate:/{rx=$3} END{v=(tx != \"\" ? tx : rx); if (v+0 > 0) printf \"%.0f Mbit/s\", v}'); "
+      + "    [ -n \"$iw_spd\" ] && spd=\"$iw_spd\"; "
+      + "  fi; "
       + "else "
       + "  s=$(cat \"/sys/class/net/$iface/speed\" 2>/dev/null); "
       + "  [ \"${s:-0}\" -gt 0 ] 2>/dev/null && spd=\"${s} Mbit/s\"; "
@@ -219,7 +224,20 @@ QtObject {
   function _updateTelemetry(raw) {
     const next = NetHelpers.parseKeyValue(raw)
     if (pendingBand !== "" && !next.iface) return
-    if (!next.iface) return
+    if (!next.iface) {
+      networkIface = ""
+      networkType = ""
+      activeConnectionName = ""
+      ipAddress = ""
+      gateway = ""
+      linkSpeed = ""
+      networkFreq = ""
+      rxBytes = 0
+      txBytes = 0
+      hasTransferStats = false
+      resetNetworkTelemetry()
+      return
+    }
 
     networkIface = next.iface || ""
     networkType = next.type || ""

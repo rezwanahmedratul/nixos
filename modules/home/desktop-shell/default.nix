@@ -10,6 +10,7 @@ in {
     pkgs.nixos-shell
     pkgs.quicky
     pkgs.curl
+    pkgs.iw
     pkgs.zenity
   ];
 
