@@ -330,10 +330,10 @@
     "semantic_hash": "cc296642ca0f5561d59c6c20adfa5d69"
   },
   "docs/adr/0016-single-shell-transparent-bar-and-flyouts.md": {
-    "mtime": 1798050566.3038466,
-    "seen": 1798052737.541283,
-    "ast_hash": "d4e74f7410b97291a76322df0d9fea8d",
-    "semantic_hash": "d4e74f7410b97291a76322df0d9fea8d"
+    "mtime": 1798195824.9662,
+    "seen": 1798215451.5758338,
+    "ast_hash": "adcfd91e63be9f195fbdbf44378e6216",
+    "semantic_hash": "adcfd91e63be9f195fbdbf44378e6216"
   },
   "docs/desktop-shell.md": {
     "mtime": 1798050566.3428464,
@@ -400,5 +400,11 @@
     "seen": 1798178433.0964565,
     "ast_hash": "ea4b810629a79d931e5fe6f969814240",
     "semantic_hash": "ea4b810629a79d931e5fe6f969814240"
+  },
+  ".sops.yaml": {
+    "mtime": 1798199888.4915416,
+    "seen": 1798215451.575752,
+    "ast_hash": "bcb7b6b67ec049a247271d3e04d5c6b7",
+    "semantic_hash": "bcb7b6b67ec049a247271d3e04d5c6b7"
   }
 }
