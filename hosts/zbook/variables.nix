@@ -1,14 +1,14 @@
-# Host variables template (consumed by hosts/default/default.nix).
+# Host variables for firefly (consumed by hosts/firefly/default.nix).
 {
   # ── Identity & Locale ───────────────────────────────────────────────────────
-  host = "zbook";
+  host = "firefly";
   user = "ratul";
   userFullName = "Rezwan Ahmed Ratul";
   timeZone = "Asia/Dhaka";
   consoleKeyMap = "us";
 
   # Optional Git identity (null to skip)
-  gitUsername = "rezwanahmedratul";
+  gitUsername = "Rezwan Ahmed Ratul";
   gitEmail = "rezwanahmedratul007@gmail.com";
 
   # ── System Defaults ─────────────────────────────────────────────────────────
@@ -21,29 +21,28 @@
   # Security & idle
   fingerprintEnable = true;
   fprintTuiEnable = true;
-  faceAuthEnable = false;
-  faceAuthDevicePath = "/dev/video2"; # prefer a stable /dev/v4l/by-path/... symlink
+  faceAuthEnable = true;
+  faceAuthDevicePath = "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:1:1.2-video-index0";
   faceAuthSudoPolkitEnable = true;
-  # Set to true after creating /var/lib/sops-nix/key.txt, .sops.yaml, secrets/secrets.yaml,
-  # and uncommenting sops.defaultSopsFile in default.nix.
-  githubAccessTokenEnable = false;
+  # Set to true after creating /var/lib/sops-nix/key.txt, .sops.yaml, and secrets/secrets.yaml.
+  githubAccessTokenEnable = true;
   # Set to true after adding `wallhaven_api_key` to secrets/secrets.yaml.
-  wallhavenApiKeyEnable = false;
+  wallhavenApiKeyEnable = true;
   idleEnable = true;
 
   # Login Screen (SDDM) & Lockscreen (qylock)
   loginEnable = true;
-  loginTheme = "material-you-dark"; # any directory under qylock's themes/
+  loginTheme = "sword"; # any directory under qylock's themes/
   loginThemeOptions = {}; # optional per-theme tweaks (e.g. clockwork.orbital, terraria, Genshin, osu)
 
   # ── Top Bar (strictly declarative) ──────────────────────────────────────────
   bar = {
     # Layout & Geometry
-    height = 38;
+    height = 25;
     clock24h = false;
     topMargin = 0;
     sideMargin = 4;
-    spacing = 3;
+    spacing = 2;
     contentScale = 1.0; # 0.75 – 1.5
     popupGap = 8;
 
@@ -66,7 +65,7 @@
 
       # Center
       clock = true;
-      weather = true; # hidden until WeatherService has data
+      weather = false; # hidden until WeatherService has data
 
       # Right (utility & notifications)
       indicators = true;
@@ -85,7 +84,7 @@
 
   # ── Weather ─────────────────────────────────────────────────────────────────
   weather = {
-    city = ""; # empty uses IP geolocation
+    city = "Shahzadpur";
     fahrenheit = false;
     intervalMin = 15;
   };
@@ -103,18 +102,18 @@
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
 
     controlCenter = {
-      layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"
+      layout = "column"; # "classic" | "column" | "two-columns" | "wide"
       cardBehindBlocks = true;
       styles = {
         sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
         bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
-        tiles = "round"; # "round" | "shapes" | "icons" | "square"
-        gauges = "tiles"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
+        tiles = "shapes"; # "round" | "shapes" | "icons" | "square"
+        gauges = "rings"; # "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
       };
     };
 
     launcher = {
-      provider = "quickshell"; # "quickshell" | "vicinae"
+      provider = "vicinae"; # "quickshell" | "vicinae"
       modes = true;
       width = "wide"; # "compact" | "standard" | "wide"
       density = "compact"; # "compact" | "comfortable"
@@ -130,7 +129,7 @@
   };
 
   # ── Hyprland ────────────────────────────────────────────────────────────────
-  monitors = [", preferred, auto, 1"];
+  monitors = ["eDP-1, 1920x1200@60, 0x0, 1.20"];
   keyboardLayout = "us";
   keyboardVariant = "";
 
@@ -139,8 +138,8 @@
   hyprAnimationsEnable = true;
   hyprTouchpadEnable = true;
 
-  hyprGapsIn = 4;
-  hyprGapsOut = 4;
+  hyprGapsIn = 1;
+  hyprGapsOut = 0;
   hyprBorderSize = 0;
   hyprRounding = 12;
 
@@ -172,5 +171,6 @@
   flatpakEnable = true;
   flatpakPackages = [
     "com.rustdesk.RustDesk"
+    "com.abdownloadmanager.abdownloadmanager"
   ];
 }
