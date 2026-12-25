@@ -244,7 +244,7 @@ elif [ "$profile" = "amd-nvidia-hybrid" ]; then
 fi
 
 print_header "Repository Setup"
-DEFAULT_REPO_URL="${NIXOS_REPO_URL:-https://github.com/rezwanahmedratul/nixos-rice.git}"
+DEFAULT_REPO_URL="${NIXOS_REPO_URL:-https://github.com/rezwanahmedratul/nixos.git}"
 DEFAULT_TARGET_DIR="${NIXOS_DIR:-$HOME/nixos}"
 
 TARGET_DIR=""

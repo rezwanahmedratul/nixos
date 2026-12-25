@@ -4,7 +4,7 @@
 
 ## Configuration Split
 
-- **`hosts/<host>/variables.nix` (`bar`)** owns all top bar config: mutable-default `height`, `clock24h`, and `show.*` (with `show.weather = true`), plus hard-gated `topMargin`, `sideMargin`, `spacing`, `contentScale`, `popupGap`, `joinedGroups`, and `styles.{clock,tray,notifications}`.
+- **`hosts/<host>/variables.nix` (`bar`)** owns all top bar config: mutable-default `height`, `clock24h`, and `show.*` (default `show.weather = true` in `modules/core/options.nix`; individual **Hosts** such as `firefly` may set it to `false`), plus hard-gated `topMargin`, `sideMargin`, `spacing`, `contentScale`, `popupGap`, `joinedGroups`, and `styles.{clock,tray,notifications}`.
 - **`hosts/<host>/variables.nix`** owns the read-only `desktopShell` block (`font`, `controlCenter`, `launcher`, `notifications`):
 
 ```nix
@@ -21,6 +21,7 @@ desktopShell = {
     };
   };
   launcher = {
+    provider = "quickshell";   # "quickshell" | "vicinae"
     modes = true;              # >, >theme, >wallpaper, ?, $, inline calc
     width = "wide";            # "compact" | "standard" | "wide"
     density = "compact";       # "compact" | "comfortable"
@@ -47,7 +48,7 @@ desktopShell = {
 - **Center**: Clock followed immediately by `[filled weather icon] [temp°]` (no `C`/`F` or city name; hidden until `WeatherService.hasData` is true).
   - Left-click clock → `ClockMenu`; right-click toggles full date.
   - Left-click weather → `WeatherPopup`; right/middle-click refreshes weather data.
-- **Right**: Optional active indicators, system tray, notification bell (middle-click toggles DND), optional todo icon, and the **Status Group** (`wifi`, `bluetooth`, `audio`, `battery`).
+- **Right**: Optional active indicators, system tray, notification bell (middle-click toggles DND), optional todo icon, and the **Status Group** (`wifi`, `bluetooth`, `brightness`, `audio`, `battery`).
   - **Left-click** any item in the **Status Group** → opens its dedicated **Flyout Menu** anchored horizontally beneath the clicked icon (clamped within `sideMargin`).
   - **Right-click** any item in the **Status Group** (or use keybind/IPC) → opens the right-aligned Control Center.
   - Middle-click audio toggles mute; scroll audio adjusts volume; scroll workspaces cycles workspaces.
