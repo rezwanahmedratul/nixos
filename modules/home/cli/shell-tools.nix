@@ -83,7 +83,6 @@
       dysk
       fastfetch
       fd
-      graphify
       jq
       killall
       libnotify
