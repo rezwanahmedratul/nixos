@@ -8,6 +8,7 @@ MediaControls 1.0 MediaControls.qml
 ControlCenter 1.0 controlcenter/ControlCenter.qml
 NotificationToasts 1.0 NotificationToasts.qml
 OsdOverlay 1.0 OsdOverlay.qml
+TooltipOverlay 1.0 TooltipOverlay.qml
 LauncherModal 1.0 launcher/LauncherModal.qml
 WallpaperPicker 1.0 wallpaper/WallpaperPicker.qml
 WallhavenModal 1.0 wallpaper/WallhavenModal.qml

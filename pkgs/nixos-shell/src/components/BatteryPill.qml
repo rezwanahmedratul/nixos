@@ -6,6 +6,9 @@ Rectangle {
 
   property color fgColor: Theme.fgSurface
   property bool useDarkFg: !Theme.isDarkMode
+  property string tooltipTitle: ""
+  property var tooltipRows: []
+  property var tooltipScreen: null
   signal clicked(int button)
 
   readonly property int pct: BatteryService.percentage
@@ -83,6 +86,16 @@ Rectangle {
     anchors.fill: parent
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: Qt.PointingHandCursor
-    onClicked: function(mouse) { batBtn.clicked(mouse.button) }
+    onClicked: function(mouse) {
+      TooltipService.hideAll()
+      batBtn.clicked(mouse.button)
+    }
+  }
+
+  TooltipTrigger {
+    enabledTooltip: batBtn.tooltipTitle !== "" || (Array.isArray(batBtn.tooltipRows) && batBtn.tooltipRows.length > 0)
+    targetScreen: batBtn.tooltipScreen
+    tooltipTitle: batBtn.tooltipTitle
+    tooltipRows: batBtn.tooltipRows
   }
 }

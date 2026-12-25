@@ -189,6 +189,100 @@ PanelWindow {
     return NetworkService.networkIcon()
   }
 
+  function wifiTooltipTitle() {
+    if (NetworkService.ethernetConnected) return "Wired"
+    if (NetworkService.wifiConnected) return NetworkService.networkName
+    return NetworkService.wifiEnabled ? "Disconnected" : "Wi-Fi off"
+  }
+
+  function wifiTooltipRows() {
+    if (!NetworkService.wifiConnected && !NetworkService.ethernetConnected) return []
+    const rows = []
+    if (NetworkService.hoverHasRate) {
+      rows.push({
+        label: "Speed",
+        value: "↓ " + NetworkService.formatRate(NetworkService.hoverDownloadRate) + "  ↑ " + NetworkService.formatRate(NetworkService.hoverUploadRate)
+      })
+    }
+    const band = NetworkService.formatFreq(NetworkService.networkFreq)
+    const linkVal = (band && NetworkService.linkSpeed)
+      ? (band + " · " + NetworkService.linkSpeed)
+      : (NetworkService.linkSpeed || band)
+    if (linkVal) rows.push({ label: "Link", value: linkVal })
+    if (NetworkService.ipAddress) rows.push({ label: "IP", value: NetworkService.ipAddress })
+    return rows
+  }
+
+  function btTooltipTitle() {
+    if (!BluetoothService.available) return "Bluetooth unavailable"
+    if (!BluetoothService.enabled) return "Bluetooth off"
+    if (BluetoothService.connectedCount === 0) return "No devices connected"
+    return "Bluetooth"
+  }
+
+  function btTooltipRows() {
+    if (!BluetoothService.available || !BluetoothService.enabled) return []
+    const devs = BluetoothService.connectedDevices
+    if (!devs || devs.length === 0) return []
+    const rows = []
+    const limit = Math.min(3, devs.length)
+    for (let i = 0; i < limit; i++) {
+      const d = devs[i]
+      rows.push({
+        label: BluetoothService.deviceLabel(d),
+        value: BluetoothService.batteryLabel(d)
+      })
+    }
+    if (devs.length > 3) {
+      rows.push({ label: "+" + (devs.length - 3) + " more", value: "" })
+    }
+    return rows
+  }
+
+  function audioTooltipTitle() {
+    if (!AudioService.hasAudio) return "No audio output"
+    return AudioService.sinkLabel(AudioService.sink) || "Audio"
+  }
+
+  function audioTooltipRows() {
+    if (!AudioService.hasAudio) return []
+    return [{ label: "Volume", value: AudioService.muted ? "Muted" : (AudioService.volumePercent + "%") }]
+  }
+
+  function batteryTooltipTitle() {
+    if (!BatteryService.hasBattery) return "AC Power"
+    const state = BatteryService.isCharging ? "Charging" : (BatteryService.isFull ? "Full" : "Discharging")
+    return BatteryService.percentage + "% · " + state
+  }
+
+  function batteryTooltipRows() {
+    if (!BatteryService.hasBattery) return []
+    const rows = []
+    if (BatteryService.timeRemainingLabel) {
+      rows.push({ label: BatteryService.isCharging ? "To full" : "Remaining", value: BatteryService.timeRemainingLabel })
+    }
+    if (BatteryService.energyRateLabel) {
+      rows.push({ label: "Rate", value: BatteryService.energyRateLabel })
+    }
+    return rows
+  }
+
+  function weatherTooltipTitle() {
+    const cond = WeatherService.condition || ""
+    const city = WeatherService.cityLabel || ""
+    if (cond && city) return cond + " · " + city
+    return cond || city || "Weather"
+  }
+
+  function weatherTooltipRows() {
+    if (!WeatherService.hasData) return []
+    const rows = []
+    if (WeatherService.feelsLikeLabel) rows.push({ label: "Feels like", value: WeatherService.feelsLikeLabel })
+    if (WeatherService.humidityLabel) rows.push({ label: "Humidity", value: WeatherService.humidityLabel })
+    if (WeatherService.windLabel) rows.push({ label: "Wind", value: WeatherService.windLabel })
+    return rows
+  }
+
   WallpaperSampler {
     id: sampler
     wallpaperPath: barWindow.activeWpPath
@@ -393,9 +487,15 @@ PanelWindow {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
             onClicked: function(mouse) {
+              TooltipService.hideAll()
               if (mouse.button === Qt.RightButton) barWindow.showFullDate = !barWindow.showFullDate
               else ShellState.toggleAnchoredPopup("clock", barWindow.anchorXOf(clockShell))
             }
+          }
+
+          TooltipTrigger {
+            targetScreen: barWindow.screen
+            tooltipTitle: Qt.formatDateTime(sysClock.date, "dddd, d MMMM yyyy")
           }
         }
       }
@@ -452,12 +552,20 @@ PanelWindow {
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             cursorShape: Qt.PointingHandCursor
             onClicked: function(mouse) {
+              TooltipService.hideAll()
               if (mouse.button === Qt.RightButton || mouse.button === Qt.MiddleButton) {
                 WeatherService.refresh()
               } else {
                 ShellState.toggleAnchoredPopup("weather", barWindow.anchorXOf(weatherShell))
               }
             }
+          }
+
+          TooltipTrigger {
+            targetScreen: barWindow.screen
+            enabledTooltip: WeatherService.hasData
+            tooltipTitle: barWindow.weatherTooltipTitle()
+            tooltipRows: barWindow.weatherTooltipRows()
           }
         }
       }
@@ -488,6 +596,11 @@ PanelWindow {
             height: 8
             radius: 4
             color: Theme.error
+
+            TooltipTrigger {
+              targetScreen: barWindow.screen
+              tooltipTitle: "Recording"
+            }
           }
 
           Rectangle {
@@ -497,6 +610,11 @@ PanelWindow {
             height: 7
             radius: 3.5
             color: Theme.tertiary
+
+            TooltipTrigger {
+              targetScreen: barWindow.screen
+              tooltipTitle: "Mic in use"
+            }
           }
 
           BarIconBtn {
@@ -505,6 +623,8 @@ PanelWindow {
             iconText: "timer"
             labelText: PomodoroService.formattedTime
             iconColor: Theme.primary
+            tooltipScreen: barWindow.screen
+            tooltipTitle: "Timer · " + PomodoroService.formattedTime
             onClicked: ShellState.toggleAnchoredPopup("clock", barWindow.anchorXOf(clockShell))
           }
 
@@ -513,6 +633,8 @@ PanelWindow {
             fgColor: barWindow.rightFg
             iconText: "keyboard_capslock"
             iconColor: Theme.primary
+            tooltipScreen: barWindow.screen
+            tooltipTitle: "Caps Lock"
             onClicked: {}
           }
 
@@ -527,6 +649,11 @@ PanelWindow {
             font.family: Style.monoFamily
             font.pixelSize: 10
             font.weight: Font.DemiBold
+
+            TooltipTrigger {
+              targetScreen: barWindow.screen
+              tooltipTitle: "Layout · " + SystemStatsService.kbLayout
+            }
           }
 
           BarIconBtn {
@@ -534,6 +661,8 @@ PanelWindow {
             fgColor: barWindow.rightFg
             iconText: "coffee"
             iconColor: Theme.primary
+            tooltipScreen: barWindow.screen
+            tooltipTitle: "Stay Awake"
             onClicked: ShellState.toggleStayAwake()
           }
 
@@ -542,6 +671,8 @@ PanelWindow {
             fgColor: barWindow.rightFg
             iconText: "shield_lock"
             iconColor: Theme.primary
+            tooltipScreen: barWindow.screen
+            tooltipTitle: "Lid Guard"
             onClicked: ShellState.toggleLidGuard()
           }
 
@@ -550,6 +681,8 @@ PanelWindow {
             fgColor: barWindow.rightFg
             iconText: "vpn_lock"
             iconColor: Theme.primary
+            tooltipScreen: barWindow.screen
+            tooltipTitle: "WARP · Connected"
             onClicked: WarpService.disconnect()
           }
 
@@ -558,6 +691,8 @@ PanelWindow {
             fgColor: barWindow.rightFg
             iconText: "notifications_off"
             iconColor: barWindow.rightFgMuted
+            tooltipScreen: barWindow.screen
+            tooltipTitle: "Do Not Disturb"
             onClicked: ShellState.dndEnabled = false
           }
         }
@@ -622,6 +757,7 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 cursorShape: Qt.PointingHandCursor
                 onClicked: function(mouse) {
+                  TooltipService.hideAll()
                   if (mouse.button === Qt.RightButton && trayDelegate.modelData.hasMenu) {
                     const pt = barWindow.contentItem.mapFromItem(trayDelegate, mouse.x, mouse.y)
                     trayDelegate.modelData.display(barWindow, pt.x, pt.y)
@@ -631,6 +767,15 @@ PanelWindow {
                     trayDelegate.modelData.activate()
                   }
                 }
+              }
+
+              TooltipTrigger {
+                targetScreen: barWindow.screen
+                readonly property string rawTitle: trayDelegate.modelData
+                  ? String(trayDelegate.modelData.tooltipTitle || trayDelegate.modelData.title || "")
+                  : ""
+                enabledTooltip: rawTitle !== ""
+                tooltipTitle: rawTitle
               }
             }
           }
@@ -678,6 +823,10 @@ PanelWindow {
           badgeDot: barWindow.notifStyle === "dot" && NotificationService.historyCount > 0 && !ShellState.notificationsOpen
           badgeCount: barWindow.notifStyle === "badge" && !ShellState.notificationsOpen ? NotificationService.historyCount : 0
           active: ShellState.notificationsOpen
+          tooltipScreen: barWindow.screen
+          tooltipTitle: ShellState.dndEnabled
+            ? "Do Not Disturb"
+            : (NotificationService.historyCount > 0 ? (NotificationService.historyCount + " notifications") : "No notifications")
           onClicked: function(button) {
             if (button === Qt.MiddleButton) ShellState.dndEnabled = !ShellState.dndEnabled
             else ShellState.toggleAnchoredPopup("notifications", barWindow.anchorXOf(notifShell))
@@ -698,6 +847,8 @@ PanelWindow {
           iconText: "check_circle"
           iconPixelSize: 17
           active: ShellState.todoMenuOpen
+          tooltipScreen: barWindow.screen
+          tooltipTitle: TodoService.pendingCount > 0 ? (TodoService.pendingCount + " pending") : "All done"
           onClicked: ShellState.toggleAnchoredPopup("todo", barWindow.anchorXOf(todoShell))
         }
       }
@@ -717,6 +868,10 @@ PanelWindow {
           iconText: barWindow.networkGlyph()
           iconPixelSize: 17
           active: ShellState.wifiMenuOpen
+          tooltipScreen: barWindow.screen
+          hoverKey: "wifi"
+          tooltipTitle: barWindow.wifiTooltipTitle()
+          tooltipRows: barWindow.wifiTooltipRows()
           onClicked: function(button) {
             if (button === Qt.RightButton) ShellState.toggleControlCenter()
             else ShellState.toggleAnchoredPopup("wifi", barWindow.anchorXOf(wifiShell))
@@ -737,6 +892,9 @@ PanelWindow {
           iconText: BluetoothService.iconGlyph()
           iconPixelSize: 17
           active: ShellState.bluetoothMenuOpen
+          tooltipScreen: barWindow.screen
+          tooltipTitle: barWindow.btTooltipTitle()
+          tooltipRows: barWindow.btTooltipRows()
           onClicked: function(button) {
             if (button === Qt.RightButton) ShellState.toggleControlCenter()
             else ShellState.toggleAnchoredPopup("bluetooth", barWindow.anchorXOf(btShell))
@@ -757,6 +915,9 @@ PanelWindow {
           iconText: BrightnessService.iconGlyph()
           iconPixelSize: 17
           active: ShellState.brightnessMenuOpen
+          tooltipScreen: barWindow.screen
+          tooltipTitle: "Display"
+          tooltipRows: [{ label: "Brightness", value: BrightnessService.percent + "%" }]
           onClicked: function(button) {
             if (button === Qt.RightButton) ShellState.toggleControlCenter()
             else ShellState.toggleAnchoredPopup("brightness", barWindow.anchorXOf(brightnessShell))
@@ -781,6 +942,9 @@ PanelWindow {
           iconText: AudioService.audioIcon()
           iconPixelSize: 17
           active: ShellState.audioMenuOpen
+          tooltipScreen: barWindow.screen
+          tooltipTitle: barWindow.audioTooltipTitle()
+          tooltipRows: barWindow.audioTooltipRows()
           onClicked: function(button) {
             if (button === Qt.MiddleButton) AudioService.toggleMute()
             else if (button === Qt.RightButton) ShellState.toggleControlCenter()
@@ -804,6 +968,9 @@ PanelWindow {
         BatteryPill {
           fgColor: barWindow.rightFg
           useDarkFg: barWindow.rightUseDarkFg
+          tooltipScreen: barWindow.screen
+          tooltipTitle: barWindow.batteryTooltipTitle()
+          tooltipRows: barWindow.batteryTooltipRows()
           onClicked: function(button) {
             if (button === Qt.RightButton) ShellState.toggleControlCenter()
             else ShellState.toggleAnchoredPopup("power", barWindow.anchorXOf(batteryShell))

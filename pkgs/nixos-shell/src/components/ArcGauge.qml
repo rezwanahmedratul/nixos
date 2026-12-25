@@ -22,6 +22,11 @@ Item {
   property bool clickable: false
   property bool compactRing: false
   property var history: []
+  property string tooltipTitle: ""
+  property var tooltipRows: []
+  property string tooltipPlacement: "above"
+  property bool allowTooltipWhilePopupOpen: false
+  property var tooltipScreen: null
 
   signal clicked()
 
@@ -489,6 +494,18 @@ Item {
     visible: root.clickable
     anchors.fill: parent
     cursorShape: Qt.PointingHandCursor
-    onClicked: root.clicked()
+    onClicked: {
+      TooltipService.hideAll()
+      root.clicked()
+    }
+  }
+
+  TooltipTrigger {
+    enabledTooltip: root.tooltipTitle !== "" || (Array.isArray(root.tooltipRows) && root.tooltipRows.length > 0)
+    placement: root.tooltipPlacement
+    allowWhilePopupOpen: root.allowTooltipWhilePopupOpen
+    targetScreen: root.tooltipScreen
+    tooltipTitle: root.tooltipTitle
+    tooltipRows: root.tooltipRows
   }
 }

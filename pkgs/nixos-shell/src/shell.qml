@@ -33,6 +33,7 @@ ShellRoot {
     void StyleConfig.font
     void WeatherService.hasData
     void OskService.shiftActive
+    void TooltipService.shown
   }
 
   // All active outputs: Wallpaper backdrop & Top Bar
@@ -225,6 +226,18 @@ ShellRoot {
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
         if (active) setSource("modules/OsdOverlay.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/TooltipOverlay.qml", { screen: modelData })
       }
     }
   }

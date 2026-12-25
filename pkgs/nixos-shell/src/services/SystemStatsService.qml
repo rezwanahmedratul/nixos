@@ -11,8 +11,15 @@ QtObject {
   property int cpuPercent: 0
   property int ramPercent: 0
   property string ramUsedLabel: "--"
+  property string ramTotalLabel: "--"
+  property bool hasSwap: false
+  property int swapPercent: 0
+  property string swapUsedLabel: "--"
+  property string swapTotalLabel: "--"
   property int diskPercent: 0
   property string diskFreeLabel: "--"
+  property string diskUsedLabel: "--"
+  property string diskTotalLabel: "--"
   property string tempLabel: "--"
   property string uptimeLabel: "--"
   property string loadLabel: "--"
@@ -61,10 +68,10 @@ QtObject {
     _statsProc.command = [
       "sh", "-c",
       "head -n 1 /proc/stat; "
-      + "awk '/MemTotal|MemAvailable/{print $1, $2}' /proc/meminfo; "
+      + "awk '/MemTotal|MemAvailable|SwapTotal|SwapFree/{print $1, $2}' /proc/meminfo; "
       + "echo UPTIME $(cut -d. -f1 /proc/uptime); "
       + "echo LOAD $(cut -d' ' -f1 /proc/loadavg); "
-      + "{ df -P /nix 2>/dev/null || df -P /; } | awk 'NR==2{print \"DISK\", $5, $4}'; "
+      + "{ df -P /nix 2>/dev/null || df -P /; } | awk 'NR==2{print \"DISK\", $5, $4, $3, $2}'; "
       + "awk 'NR>2 && $1 !~ /^lo:/{rx+=$2; tx+=$10} END{print \"NET\", rx+0, tx+0}' /proc/net/dev; "
       + "t=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -nr | head -n 1); "
       + "echo TEMP ${t:-0}"
@@ -76,6 +83,8 @@ QtObject {
     const lines = String(raw || "").trim().split("\n")
     let memTotal = 0
     let memAvail = 0
+    let swapTotal = 0
+    let swapFree = 0
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim()
       if (line.indexOf("cpu ") === 0) {
@@ -95,6 +104,10 @@ QtObject {
         memTotal = Number(line.split(/\s+/)[1]) || 0
       } else if (line.indexOf("MemAvailable:") === 0) {
         memAvail = Number(line.split(/\s+/)[1]) || 0
+      } else if (line.indexOf("SwapTotal:") === 0) {
+        swapTotal = Number(line.split(/\s+/)[1]) || 0
+      } else if (line.indexOf("SwapFree:") === 0) {
+        swapFree = Number(line.split(/\s+/)[1]) || 0
       } else if (line.indexOf("UPTIME ") === 0) {
         const secs = Number(line.slice(7)) || 0
         const d = Math.floor(secs / 86400)
@@ -113,6 +126,16 @@ QtObject {
           if (availKb > 0) {
             const availGb = availKb / 1048576
             diskFreeLabel = (availGb >= 10 ? Math.round(availGb) : availGb.toFixed(1)) + " GB free"
+          }
+          if (dp.length >= 5) {
+            const usedKb = Number(dp[3]) || 0
+            const totalKb = Number(dp[4]) || 0
+            if (totalKb > 0) {
+              const usedGb = usedKb / 1048576
+              const totalGb = totalKb / 1048576
+              diskUsedLabel = (usedGb >= 10 ? Math.round(usedGb) : usedGb.toFixed(1)) + " GB"
+              diskTotalLabel = (totalGb >= 10 ? Math.round(totalGb) : totalGb.toFixed(1)) + " GB"
+            }
           }
         }
       } else if (line.indexOf("NET ") === 0) {
@@ -143,7 +166,20 @@ QtObject {
       const usedKb = Math.max(0, memTotal - memAvail)
       ramPercent = Math.max(0, Math.min(100, Math.round((usedKb / memTotal) * 100)))
       ramUsedLabel = (usedKb / 1048576).toFixed(1) + " GB"
+      ramTotalLabel = (memTotal / 1048576).toFixed(1) + " GB"
       ramHistory = _pushSample(ramHistory, ramPercent / 100.0, 30)
+    }
+    if (swapTotal > 0) {
+      const swapUsedKb = Math.max(0, swapTotal - swapFree)
+      hasSwap = true
+      swapPercent = Math.max(0, Math.min(100, Math.round((swapUsedKb / swapTotal) * 100)))
+      swapUsedLabel = (swapUsedKb / 1048576).toFixed(1) + " GB"
+      swapTotalLabel = (swapTotal / 1048576).toFixed(1) + " GB"
+    } else {
+      hasSwap = false
+      swapPercent = 0
+      swapUsedLabel = "--"
+      swapTotalLabel = "--"
     }
   }
 

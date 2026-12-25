@@ -24,6 +24,7 @@ singleton TodoService 1.0 TodoService.qml
 singleton PomodoroService 1.0 PomodoroService.qml
 singleton SettingsService 1.0 SettingsService.qml
 singleton StyleConfig 1.0 StyleConfig.qml
+singleton TooltipService 1.0 TooltipService.qml
 singleton WeatherService 1.0 WeatherService.qml
 singleton OskService 1.0 OskService.qml
 singleton CaptureService 1.0 CaptureService.qml

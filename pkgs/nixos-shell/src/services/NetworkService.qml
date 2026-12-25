@@ -25,6 +25,29 @@ QtObject {
   property real downloadRate: 0
   property real uploadRate: 0
 
+  // Lightweight on-hover telemetry (no ICMP pings; polled only while hovering Wi-Fi item)
+  readonly property bool hoverTelemetryActive: TooltipService.hoverKey === "wifi"
+  property bool hoverHasRate: false
+  property real hoverDownloadRate: 0
+  property real hoverUploadRate: 0
+  property real _hoverPrevRx: -1
+  property real _hoverPrevTx: -1
+  property real _hoverPrevTs: 0
+  property string _hoverPrevIface: ""
+
+  onHoverTelemetryActiveChanged: {
+    if (hoverTelemetryActive) {
+      _hoverPrevRx = -1
+      _hoverPrevTx = -1
+      _hoverPrevTs = 0
+      _hoverPrevIface = ""
+      hoverHasRate = false
+      hoverDownloadRate = 0
+      hoverUploadRate = 0
+      refreshHoverNetworkDetails()
+    }
+  }
+
   property string _pingIface: ""
   property var _routerPingSamples: []
   property var _internetPingSamples: []
@@ -129,6 +152,68 @@ QtObject {
       + "  \"$iface\" \"$kind\" \"$con\" \"$ip_addr\" \"$gw\" \"$spd\" \"$freq\" \"$rx\" \"$tx\" \"$r_ms\" \"$i_ms\""
     ]
     _netInfoProc.running = true
+  }
+
+  function refreshHoverNetworkDetails() {
+    if (_hoverNetProc.running) return
+    _hoverNetProc.command = [
+      "sh", "-c",
+      "iface=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}'); "
+      + "[ -n \"$iface\" ] || iface=$(ip -o -6 route show default 2>/dev/null | awk '{print $5; exit}'); "
+      + "[ -n \"$iface\" ] || exit 0; "
+      + "nm_type=$(nmcli -t -g GENERAL.TYPE device show \"$iface\" 2>/dev/null | head -n1); "
+      + "case \"$nm_type\" in wifi|802-11-wireless) kind=wifi ;; ethernet|802-3-ethernet) kind=ethernet ;; *) kind=\"$nm_type\" ;; esac; "
+      + "addr=$(ip -o -4 addr show dev \"$iface\" scope global 2>/dev/null | awk '{print $4; exit}'); "
+      + "[ -n \"$addr\" ] || addr=$(ip -o -6 addr show dev \"$iface\" scope global 2>/dev/null | awk '{print $4; exit}'); "
+      + "ip_addr=${addr%%/*}; "
+      + "rx=$(cat \"/sys/class/net/$iface/statistics/rx_bytes\" 2>/dev/null || echo 0); "
+      + "tx=$(cat \"/sys/class/net/$iface/statistics/tx_bytes\" 2>/dev/null || echo 0); "
+      + "spd=''; freq=''; "
+      + "if [ \"$kind\" = wifi ]; then "
+      + "  line=$(nmcli -t -f IN-USE,FREQ,RATE device wifi list ifname \"$iface\" --rescan no 2>/dev/null | awk -F: '$1==\"*\"{print; exit}'); "
+      + "  freq=$(printf '%s' \"$line\" | cut -d: -f2 | tr -dc '0-9'); "
+      + "  spd=$(printf '%s' \"$line\" | cut -d: -f3); "
+      + "  if command -v iw >/dev/null 2>&1; then "
+      + "    iw_out=$(iw dev \"$iface\" link 2>/dev/null); "
+      + "    iw_spd=$(printf '%s\\n' \"$iw_out\" | awk '/tx bitrate:/{tx=$3} /rx bitrate:/{rx=$3} END{v=(tx != \"\" ? tx : rx); if (v+0 > 0) printf \"%.0f Mbit/s\", v}'); "
+      + "    [ -n \"$iw_spd\" ] && spd=\"$iw_spd\"; "
+      + "  fi; "
+      + "else "
+      + "  s=$(cat \"/sys/class/net/$iface/speed\" 2>/dev/null); "
+      + "  [ \"${s:-0}\" -gt 0 ] 2>/dev/null && spd=\"${s} Mbit/s\"; "
+      + "fi; "
+      + "printf 'iface\\t%s\\ntype\\t%s\\nip\\t%s\\nspeed\\t%s\\nfreq\\t%s\\nrx_bytes\\t%s\\ntx_bytes\\t%s\\n' "
+      + "  \"$iface\" \"$kind\" \"$ip_addr\" \"$spd\" \"$freq\" \"$rx\" \"$tx\""
+    ]
+    _hoverNetProc.running = true
+  }
+
+  function _updateHoverTelemetry(raw) {
+    const next = NetHelpers.parseKeyValue(raw)
+    if (!next.iface) {
+      hoverHasRate = false
+      return
+    }
+    networkIface = next.iface || ""
+    networkType = next.type || ""
+    ipAddress = next.ip || ""
+    linkSpeed = next.speed || ""
+    networkFreq = next.freq || ""
+    const rx = parseFloat(next.rx_bytes || "0")
+    const tx = parseFloat(next.tx_bytes || "0")
+    const now = Date.now() / 1000
+    if (isFinite(rx) && isFinite(tx)) {
+      if (_hoverPrevIface === networkIface && _hoverPrevRx >= 0 && _hoverPrevTs > 0 && now > _hoverPrevTs) {
+        const dt = now - _hoverPrevTs
+        hoverDownloadRate = Math.max(0, (rx - _hoverPrevRx) / dt)
+        hoverUploadRate = Math.max(0, (tx - _hoverPrevTx) / dt)
+        hoverHasRate = true
+      }
+      _hoverPrevIface = networkIface
+      _hoverPrevRx = rx
+      _hoverPrevTx = tx
+      _hoverPrevTs = now
+    }
   }
 
   function refreshWifiBand() {
@@ -349,6 +434,20 @@ QtObject {
       }
     }
   }
+  readonly property Timer _hoverNetTimer: Timer {
+    interval: 1000
+    repeat: true
+    running: root.hoverTelemetryActive
+    onTriggered: root.refreshHoverNetworkDetails()
+  }
+
+  readonly property Process _hoverNetProc: Process {
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root._updateHoverTelemetry(text)
+    }
+  }
+
   readonly property Process _netInfoProc: Process {
     stdout: StdioCollector {
       waitForEnd: true

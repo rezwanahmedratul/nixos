@@ -446,6 +446,20 @@ Column {
         detail: SystemStatsService.tempLabel
         tone: Theme.primary
         history: SystemStatsService.cpuHistory
+        tooltipPlacement: "above"
+        allowTooltipWhilePopupOpen: true
+        tooltipScreen: HyprlandService.focusedOutput
+        tooltipTitle: "CPU · " + SystemStatsService.cpuPercent + "%"
+        tooltipRows: {
+          const rows = []
+          if (SystemStatsService.tempLabel && SystemStatsService.tempLabel !== "--") {
+            rows.push({ label: "Temp", value: SystemStatsService.tempLabel })
+          }
+          if (SystemStatsService.loadLabel && SystemStatsService.loadLabel !== "--") {
+            rows.push({ label: "Load", value: SystemStatsService.loadLabel })
+          }
+          return rows
+        }
       }
 
       ArcGauge {
@@ -458,6 +472,19 @@ Column {
         detail: SystemStatsService.ramUsedLabel
         tone: Theme.secondary
         history: SystemStatsService.ramHistory
+        tooltipPlacement: "above"
+        allowTooltipWhilePopupOpen: true
+        tooltipScreen: HyprlandService.focusedOutput
+        tooltipTitle: "Memory · " + SystemStatsService.ramPercent + "%"
+        tooltipRows: {
+          const rows = [
+            { label: "RAM", value: SystemStatsService.ramUsedLabel + " / " + SystemStatsService.ramTotalLabel }
+          ]
+          if (SystemStatsService.hasSwap) {
+            rows.push({ label: "Swap", value: SystemStatsService.swapUsedLabel + " / " + SystemStatsService.swapTotalLabel })
+          }
+          return rows
+        }
       }
 
       ArcGauge {
@@ -469,6 +496,20 @@ Column {
         label: "Disk"
         detail: SystemStatsService.diskFreeLabel
         tone: Theme.tertiary
+        tooltipPlacement: "above"
+        allowTooltipWhilePopupOpen: true
+        tooltipScreen: HyprlandService.focusedOutput
+        tooltipTitle: "Disk · " + SystemStatsService.diskPercent + "%"
+        tooltipRows: {
+          const rows = []
+          if (SystemStatsService.diskUsedLabel !== "--" && SystemStatsService.diskTotalLabel !== "--") {
+            rows.push({ label: "Used", value: SystemStatsService.diskUsedLabel + " / " + SystemStatsService.diskTotalLabel })
+          }
+          if (SystemStatsService.diskFreeLabel && SystemStatsService.diskFreeLabel !== "--") {
+            rows.push({ label: "Free", value: SystemStatsService.diskFreeLabel.replace(" free", "") })
+          }
+          return rows
+        }
       }
 
       ArcGauge {
@@ -486,6 +527,26 @@ Column {
           ? Theme.error
           : Theme.primary
         clickable: true
+        tooltipPlacement: "above"
+        allowTooltipWhilePopupOpen: true
+        tooltipScreen: HyprlandService.focusedOutput
+        tooltipTitle: BatteryService.hasBattery
+          ? (BatteryService.percentage + "% · " + (BatteryService.isCharging ? "Charging" : (BatteryService.isFull ? "Full" : "Discharging")))
+          : "AC Power"
+        tooltipRows: {
+          if (!BatteryService.hasBattery) return []
+          const rows = []
+          if (BatteryService.timeRemainingLabel) {
+            rows.push({ label: BatteryService.isCharging ? "To full" : "Remaining", value: BatteryService.timeRemainingLabel })
+          }
+          if (BatteryService.energyRateLabel) {
+            rows.push({ label: "Rate", value: BatteryService.energyRateLabel })
+          }
+          if (BatteryService.healthPercent >= 0) {
+            rows.push({ label: "Health", value: BatteryService.healthPercent + "%" })
+          }
+          return rows
+        }
         onClicked: ShellState.togglePowerMenu()
       }
     }

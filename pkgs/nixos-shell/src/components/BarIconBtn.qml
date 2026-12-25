@@ -14,6 +14,10 @@ Rectangle {
   property string labelText: ""
   property real iconFill: 1
   property int iconWeight: Font.Normal
+  property string tooltipTitle: ""
+  property var tooltipRows: []
+  property var tooltipScreen: null
+  property string hoverKey: ""
   signal clicked(int button)
   signal scrolled(int deltaY)
 
@@ -93,7 +97,18 @@ Rectangle {
     anchors.fill: parent
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
     cursorShape: Qt.PointingHandCursor
-    onClicked: function(mouse) { btn.clicked(mouse.button) }
+    onClicked: function(mouse) {
+      TooltipService.hideAll()
+      btn.clicked(mouse.button)
+    }
     onWheel: function(wheel) { btn.scrolled(wheel.angleDelta.y) }
+  }
+
+  TooltipTrigger {
+    enabledTooltip: btn.tooltipTitle !== "" || (Array.isArray(btn.tooltipRows) && btn.tooltipRows.length > 0)
+    targetScreen: btn.tooltipScreen
+    hoverKey: btn.hoverKey
+    tooltipTitle: btn.tooltipTitle
+    tooltipRows: btn.tooltipRows
   }
 }
