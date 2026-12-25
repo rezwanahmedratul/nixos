@@ -24,6 +24,8 @@
   faceAuthEnable = true;
   faceAuthDevicePath = "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:1:1.2-video-index0";
   faceAuthSudoPolkitEnable = true;
+  # Set to true after creating /var/lib/sops-nix/key.txt, .sops.yaml, and secrets/secrets.yaml.
+  githubAccessTokenEnable = true;
   idleEnable = true;
 
   # Login Screen (SDDM) & Lockscreen (qylock)

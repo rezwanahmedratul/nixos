@@ -6,6 +6,9 @@ in {
     ./hardware.nix
   ];
 
+  # Uncomment after creating secrets/secrets.yaml with `sops secrets/secrets.yaml`:
+  sops.defaultSopsFile = ../../secrets/secrets.yaml;
+
   nixos = {
     host = vars.host;
     user = vars.user;
@@ -31,6 +34,7 @@ in {
         devicePath = vars.faceAuthDevicePath;
         sudoPolkit.enable = vars.faceAuthSudoPolkitEnable;
       };
+      githubAccessToken.enable = vars.githubAccessTokenEnable;
     };
     idle.enable = vars.idleEnable;
     bar = vars.bar;

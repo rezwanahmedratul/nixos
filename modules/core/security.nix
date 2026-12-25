@@ -113,14 +113,9 @@ in {
       };
     };
 
-    environment.systemPackages =
-      [
-        pkgs.age
-        pkgs.sops
-      ]
-      ++ lib.optionals fprintTuiEnabled [
-        inputs.fprint-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
-      ];
+    environment.systemPackages = lib.optionals fprintTuiEnabled [
+      inputs.fprint-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
+    ];
 
     # Reset wedged USB fingerprint readers (e.g., Synaptics 06cb:00f0) after s2idle suspend.
     powerManagement.resumeCommands = lib.mkIf fpEnabled (lib.mkAfter ''
