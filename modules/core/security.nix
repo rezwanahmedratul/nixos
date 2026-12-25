@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  options,
   pkgs,
   ...
 }: let
@@ -10,6 +11,8 @@
   faceEnabled = config.nixos.security.faceAuth.enable;
   faceSudoPolkitEnabled = faceEnabled && config.nixos.security.faceAuth.sudoPolkit.enable;
   faceDevicePath = config.nixos.security.faceAuth.devicePath;
+  ghTokenCfg = config.nixos.security.githubAccessToken;
+  ghTokenHasSecretSource = ghTokenCfg.sopsFile != null || options.sops.defaultSopsFile.isDefined;
 in {
   imports = [
     inputs.sops-nix.nixosModules.sops
@@ -43,10 +46,54 @@ in {
         description = "Whether to enable Howdy face authentication on sudo and polkit-1 (requires faceAuth.enable).";
       };
     };
+    githubAccessToken = {
+      enable = lib.mkEnableOption "GitHub access-token for Nix via sops-nix template (raises API rate limit from 60 to 5,000 req/hr)";
+      sopsFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.path;
+        default = null;
+        description = "Optional path to a sops-encrypted YAML/JSON secret file; falls back to sops.defaultSopsFile when null.";
+      };
+      key = lib.mkOption {
+        type = lib.types.str;
+        default = "github_access_token";
+        description = "Key name inside the sops secret file holding the fine-grained GitHub PAT.";
+      };
+    };
   };
 
   config = {
-    sops.age.keyFile = lib.mkDefault "/var/lib/sops-nix/key.txt";
+    assertions = [
+      {
+        assertion = !ghTokenCfg.enable || ghTokenHasSecretSource;
+        message = "nixos.security.githubAccessToken.enable requires nixos.security.githubAccessToken.sopsFile or sops.defaultSopsFile to be set.";
+      }
+    ];
+
+    sops = {
+      age.keyFile = lib.mkDefault "/var/lib/sops-nix/key.txt";
+
+      secrets."github-access-token" = lib.mkIf (ghTokenCfg.enable && ghTokenHasSecretSource) (
+        {
+          key = ghTokenCfg.key;
+        }
+        // lib.optionalAttrs (ghTokenCfg.sopsFile != null) {
+          sopsFile = ghTokenCfg.sopsFile;
+        }
+      );
+
+      templates."nix-access-tokens" = lib.mkIf (ghTokenCfg.enable && ghTokenHasSecretSource) {
+        content = ''
+          access-tokens = github.com=${config.sops.placeholder."github-access-token"}
+        '';
+        owner = "root";
+        group = config.users.users.${config.nixos.user}.group;
+        mode = "0440";
+      };
+    };
+
+    nix.extraOptions = lib.mkIf (ghTokenCfg.enable && ghTokenHasSecretSource) (lib.mkAfter ''
+      !include ${config.sops.templates."nix-access-tokens".path}
+    '');
 
     services.fprintd.enable = lib.mkDefault fpEnabled;
 
@@ -66,9 +113,14 @@ in {
       };
     };
 
-    environment.systemPackages = lib.optionals fprintTuiEnabled [
-      inputs.fprint-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
-    ];
+    environment.systemPackages =
+      [
+        pkgs.age
+        pkgs.sops
+      ]
+      ++ lib.optionals fprintTuiEnabled [
+        inputs.fprint-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
+      ];
 
     # Reset wedged USB fingerprint readers (e.g., Synaptics 06cb:00f0) after s2idle suspend.
     powerManagement.resumeCommands = lib.mkIf fpEnabled (lib.mkAfter ''
