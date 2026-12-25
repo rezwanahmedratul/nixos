@@ -19,21 +19,21 @@
   },
   "modules/home/hyprland/lua/keybinds.lua": {
     "mtime": 1798137423.4024138,
-    "seen": 1798137681.8065162,
+    "seen": 1798178433.0963843,
     "ast_hash": "89f33a07c9e76a550653d6715d10074a",
-    "semantic_hash": ""
+    "semantic_hash": "89f33a07c9e76a550653d6715d10074a"
   },
   "modules/home/hyprland/lua/rules.lua": {
     "mtime": 1798057259.31491,
-    "seen": 1798099360.961051,
+    "seen": 1798178433.096389,
     "ast_hash": "22c82cf440d011dd780680e17d76103d",
-    "semantic_hash": ""
+    "semantic_hash": "22c82cf440d011dd780680e17d76103d"
   },
   "modules/home/hyprland/lua/settings.lua": {
     "mtime": 1798057259.27891,
-    "seen": 1798099360.9610536,
+    "seen": 1798178433.096393,
     "ast_hash": "19ffb19637d194853f89874e4eabb357",
-    "semantic_hash": ""
+    "semantic_hash": "19ffb19637d194853f89874e4eabb357"
   },
   "modules/home/hyprland/lua/startup.lua": {
     "mtime": 1797937474.810079,
@@ -73,21 +73,21 @@
   },
   "pkgs/nixos-shell/src/services/internal/SettingsSchema.js": {
     "mtime": 1798053469.3013031,
-    "seen": 1798099360.9610763,
+    "seen": 1798178433.0964231,
     "ast_hash": "0b5adf4d7c167756abb11cc55f70571e",
-    "semantic_hash": ""
+    "semantic_hash": "0b5adf4d7c167756abb11cc55f70571e"
   },
   "pkgs/nixos-shell/src/services/internal/ThemePalette.js": {
     "mtime": 1798056428.707906,
-    "seen": 1798099360.9610786,
+    "seen": 1798178433.0964267,
     "ast_hash": "73447623b44cc713f71fb7720e43302b",
-    "semantic_hash": ""
+    "semantic_hash": "73447623b44cc713f71fb7720e43302b"
   },
   "pkgs/nixos-theme/nixos-theme.sh": {
     "mtime": 1798137246.2777486,
-    "seen": 1798137681.8065343,
+    "seen": 1798178433.0964336,
     "ast_hash": "89dc894097cc3d556bc397568e36d685",
-    "semantic_hash": ""
+    "semantic_hash": "89dc894097cc3d556bc397568e36d685"
   },
   "scripts/lib/host-tools.sh": {
     "mtime": 1797962230.3992682,
@@ -103,9 +103,9 @@
   },
   "GLOSSARY.md": {
     "mtime": 1798059843.1326683,
-    "seen": 1798099360.9610963,
+    "seen": 1798178433.0964444,
     "ast_hash": "bd476a943e4642104e277b837cae3f06",
-    "semantic_hash": ""
+    "semantic_hash": "bd476a943e4642104e277b837cae3f06"
   },
   "docs/adr/0001-custom-quickshell-desktop-shell.md": {
     "mtime": 1797935594.6411176,
@@ -354,10 +354,10 @@
     "semantic_hash": "8c953bb34d52bd6f2220b3cfd1bcf2e2"
   },
   "checks/js/test-wallpaper-math.js": {
-    "mtime": 1798050867.5945718,
-    "seen": 1798052737.5411808,
-    "ast_hash": "2c86c22342b2ddd7dcc4db28256388f5",
-    "semantic_hash": "2c86c22342b2ddd7dcc4db28256388f5"
+    "mtime": 1798177523.3640053,
+    "seen": 1798178433.0963573,
+    "ast_hash": "2e3724c514480133bcd292f89d269a9e",
+    "semantic_hash": "2e3724c514480133bcd292f89d269a9e"
   },
   "pkgs/nixos-shell/src/services/internal/CaptureMath.js": {
     "mtime": 1798052028.148674,
@@ -366,10 +366,10 @@
     "semantic_hash": "22c8a25534792bd1367f13cc5ddbabea"
   },
   "pkgs/nixos-shell/src/services/internal/WallpaperMath.js": {
-    "mtime": 1798050867.4655724,
-    "seen": 1798052737.541235,
-    "ast_hash": "ba4e085109e748b963b3798fe7ca217f",
-    "semantic_hash": "ba4e085109e748b963b3798fe7ca217f"
+    "mtime": 1798177523.1450071,
+    "seen": 1798178433.09643,
+    "ast_hash": "851bb9b8cf9cf2981e6ae71ebd5a69d9",
+    "semantic_hash": "851bb9b8cf9cf2981e6ae71ebd5a69d9"
   },
   "docs/plans/architecture-deepening.md": {
     "mtime": 1798050685.8443143,
@@ -379,26 +379,26 @@
   },
   "pkgs/quicky/qcy-daemon.go": {
     "mtime": 1798096785.8169668,
-    "seen": 1798099360.9610872,
+    "seen": 1798178433.0964375,
     "ast_hash": "bf6bb6aeb03717f0384182767b978007",
-    "semantic_hash": ""
+    "semantic_hash": "bf6bb6aeb03717f0384182767b978007"
   },
   "docs/adr/0017-declarative-only-shell-no-settings-window.md": {
     "mtime": 1798056428.863905,
-    "seen": 1798099360.9611397,
+    "seen": 1798178433.0964503,
     "ast_hash": "4aa4bb1564abd9836ac9c665942bf32d",
-    "semantic_hash": ""
+    "semantic_hash": "4aa4bb1564abd9836ac9c665942bf32d"
   },
   "docs/adr/0018-howdy-face-auth-and-pam-split.md": {
     "mtime": 1798129076.5202127,
-    "seen": 1798137681.806562,
+    "seen": 1798178433.0964534,
     "ast_hash": "9061af3f5a4fe2ce42dac258871e313f",
-    "semantic_hash": ""
+    "semantic_hash": "9061af3f5a4fe2ce42dac258871e313f"
   },
   "pkgs/nixos-theme/templates/vicinae.toml.tpl": {
     "mtime": 1798137246.2777486,
-    "seen": 1798137681.8065846,
+    "seen": 1798178433.0964565,
     "ast_hash": "ea4b810629a79d931e5fe6f969814240",
-    "semantic_hash": ""
+    "semantic_hash": "ea4b810629a79d931e5fe6f969814240"
   }
 }
