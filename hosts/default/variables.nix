@@ -21,6 +21,14 @@
   # Security & idle
   fingerprintEnable = true;
   fprintTuiEnable = true;
+  faceAuthEnable = false;
+  faceAuthDevicePath = "/dev/video2"; # prefer a stable /dev/v4l/by-path/... symlink
+  faceAuthSudoPolkitEnable = true;
+  # Set to true after creating /var/lib/sops-nix/key.txt, .sops.yaml, secrets/secrets.yaml,
+  # and uncommenting sops.defaultSopsFile in default.nix.
+  githubAccessTokenEnable = false;
+  # Set to true after adding `wallhaven_api_key` to secrets/secrets.yaml.
+  wallhavenApiKeyEnable = false;
   idleEnable = true;
 
   # Login Screen (SDDM) & Lockscreen (qylock)
@@ -80,6 +88,14 @@
     city = ""; # empty uses IP geolocation
     fahrenheit = false;
     intervalMin = 15;
+  };
+
+  # ── Theme Engine (scheme/transparency/transition declarative; wallpaper & mode stay live) ─
+  theme = {
+    mode = "dark"; # initial seed ("dark" | "light"); mutable at runtime
+    scheme = "tonal-spot"; # "tonal-spot" | "vibrant" | "expressive" | "fidelity" | "content" | "neutral" | "monochrome" | "rainbow" | "fruit-salad"
+    transparencyEnabled = true;
+    transitionKind = "slanted"; # "slanted" | "crossfade" | "instant"
   };
 
   # ── Desktop Shell (strictly declarative) ────────────────────────────────────

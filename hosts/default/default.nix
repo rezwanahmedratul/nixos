@@ -11,6 +11,9 @@ in {
     ./hardware.nix
   ];
 
+  # Uncomment after creating secrets/secrets.yaml with `sops secrets/secrets.yaml`:
+  # sops.defaultSopsFile = ../../secrets/secrets.yaml;
+
   nixos = {
     host = vars.host;
     user = vars.user;
@@ -31,10 +34,18 @@ in {
     security = {
       fingerprint.enable = vars.fingerprintEnable;
       fprintTui.enable = vars.fprintTuiEnable;
+      faceAuth = {
+        enable = vars.faceAuthEnable;
+        devicePath = vars.faceAuthDevicePath;
+        sudoPolkit.enable = vars.faceAuthSudoPolkitEnable;
+      };
+      githubAccessToken.enable = vars.githubAccessTokenEnable;
+      wallhavenApiKey.enable = vars.wallhavenApiKeyEnable;
     };
     idle.enable = vars.idleEnable;
     bar = vars.bar;
     weather = vars.weather;
+    theme = vars.theme;
     desktopShell = vars.desktopShell;
 
     # Required when using nvidia-laptop or amd-nvidia-hybrid Profiles (PCI:B:D:F decimal):
