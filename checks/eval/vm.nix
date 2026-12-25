@@ -127,6 +127,9 @@
   assert lib.assertMsg (!vmCfg.nixos.services.shadowsocks.enable) "shadowsocks must default to false";
   assert lib.assertMsg (!vmCfg.nixos.services.nfs.enable) "nfs must default to false";
   assert lib.assertMsg (!vmCfg.nixos.services.printing.enable) "printing must default to false";
+  assert lib.assertMsg vmCfg.services.udisks2.enable "udisks2 must be enabled by default";
+  assert lib.assertMsg vmCfg.services.gvfs.enable "gvfs must be enabled by default";
+  assert lib.assertMsg vmCfg.services.avahi.enable "avahi must be enabled by default";
   assert lib.assertMsg (!vmCfg.nixos.services.syncthing.enable) "syncthing must default to false";
   assert lib.assertMsg (!vmCfg.nixos.services.thunar.enable) "thunar must default to false";
   assert lib.assertMsg (!vmCfg.nixos.services.flatpak.enable) "flatpak must default to false";

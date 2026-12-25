@@ -37,6 +37,17 @@ in {
     {
       # Installs the privileged gsr-kms-server wrapper required for Wayland KMS capture.
       programs.gpu-screen-recorder.enable = true;
+
+      # Removable drive mounting (udisks2) and Nautilus virtual filesystems / volume monitors (gvfs).
+      services.udisks2.enable = true;
+      services.gvfs.enable = true;
+
+      # mDNS/Zeroconf discovery for network shares (NAS) and local devices.
+      services.avahi = {
+        enable = true;
+        nssmdns4 = true;
+        openFirewall = true;
+      };
     }
 
     (lib.mkIf cfg.nfs.enable {
@@ -49,11 +60,6 @@ in {
     (lib.mkIf cfg.printing.enable {
       services = {
         printing.enable = true;
-        avahi = {
-          enable = true;
-          nssmdns4 = true;
-          openFirewall = true;
-        };
         ipp-usb.enable = true;
       };
     })
