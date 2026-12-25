@@ -9,10 +9,22 @@ function relativeLuminance(r, g, b) {
   return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b)
 }
 
+function colorLuminance(c) {
+  if (!c) return 0
+  return relativeLuminance(Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255))
+}
+
 function contrastRatio(l1, l2) {
   const hi = Math.max(l1, l2)
   const lo = Math.min(l1, l2)
   return (hi + 0.05) / (lo + 0.05)
+}
+
+function pickReadableAccent(bgLum, primaryLum, altPrimaryLum, minContrast) {
+  const threshold = (typeof minContrast === "number" && isFinite(minContrast)) ? minContrast : 3.0
+  if (contrastRatio(bgLum, primaryLum) >= threshold) return "primary"
+  if (contrastRatio(bgLum, altPrimaryLum) >= threshold) return "alt"
+  return "fallback"
 }
 
 // Relative luminance of TopBar's dark (#141218) and light (#f5f2f7) ink.

@@ -6,6 +6,7 @@ import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import "../components"
 import "../services"
+import "../services/internal/WallpaperMath.js" as WallpaperMath
 import "topbar"
 
 PanelWindow {
@@ -37,6 +38,17 @@ PanelWindow {
   readonly property string activeWpPath: Theme.pendingWallpaper || Theme.activeWallpaper
 
   readonly property color leftFg: leftUseDarkFg ? "#141218" : "#f5f2f7"
+  readonly property color launcherFg: {
+    const choice = WallpaperMath.pickReadableAccent(
+      sampler.leftLuminance,
+      WallpaperMath.colorLuminance(Theme.primary),
+      WallpaperMath.colorLuminance(Theme.altPrimary),
+      3.0
+    )
+    if (choice === "primary") return Theme.primary
+    if (choice === "alt") return Theme.altPrimary
+    return barWindow.leftFg
+  }
   readonly property color leftFgMuted: leftUseDarkFg ? "#3a3642" : "#dcd6e3"
   readonly property color leftDotIdle: leftUseDarkFg
     ? Qt.rgba(0.08, 0.07, 0.09, 0.32)
@@ -229,7 +241,7 @@ PanelWindow {
             anchors.centerIn: parent
             text: "\uf313"
             textFormat: Text.PlainText
-            color: barWindow.leftFg
+            color: barWindow.launcherFg
             font.family: Style.monoFamily
             font.pixelSize: 16
             font.weight: Font.Normal

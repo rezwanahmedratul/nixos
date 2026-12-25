@@ -24,6 +24,13 @@ assert.ok(Math.abs(wm.contrastRatio(0.0, 1.0) - 21.0) < 1e-6)
 assert.equal(wm.preferDarkInk(0.95), true)
 assert.equal(wm.preferDarkInk(0.02), false)
 
+// Adaptive accent readability (prefers primary, then altPrimary, then fallback)
+assert.equal(wm.colorLuminance(null), 0)
+assert.ok(Math.abs(wm.colorLuminance({ r: 1, g: 1, b: 1 }) - 1.0) < 1e-6)
+assert.equal(wm.pickReadableAccent(0.02, 0.55, 0.10, 3.0), "primary")
+assert.equal(wm.pickReadableAccent(0.90, 0.55, 0.10, 3.0), "alt")
+assert.equal(wm.pickReadableAccent(0.35, 0.36, 0.34, 3.0), "fallback")
+
 // Zone luminance: left half black, right half white (4x2 RGBA)
 const data = new Uint8Array(4 * 2 * 4)
 for (let y = 0; y < 2; y++) {
