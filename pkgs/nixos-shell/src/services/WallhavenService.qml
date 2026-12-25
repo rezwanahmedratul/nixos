@@ -14,8 +14,6 @@ QtObject {
   property bool catGeneral: true
   property bool catAnime: true
   property bool catPeople: true
-  property bool puritySfw: true
-  property bool puritySketchy: false
   property string sorting: "date_added"
   property bool sortingOverridden: false
   property string topRange: "1M"
@@ -24,7 +22,6 @@ QtObject {
 
   readonly property bool hasCustomFilters:
     !catGeneral || !catAnime || !catPeople
-    || !puritySfw || puritySketchy
     || sortingOverridden
     || topRange !== "1M"
     || ratio !== "landscape"
@@ -50,10 +47,6 @@ QtObject {
     return (catGeneral ? "1" : "0") + (catAnime ? "1" : "0") + (catPeople ? "1" : "0")
   }
 
-  function _purityParam() {
-    return (puritySfw ? "1" : "0") + (puritySketchy ? "1" : "0") + "0"
-  }
-
   function _effectiveSorting(q, overrideSorting) {
     if (overrideSorting) return overrideSorting
     if (sortingOverridden) return sorting || "date_added"
@@ -65,7 +58,7 @@ QtObject {
     const q = String(query || "").trim()
     if (q) params.push("q=" + encodeURIComponent(q))
     params.push("categories=" + _categoriesParam())
-    params.push("purity=" + _purityParam())
+    params.push("purity=100")
     const activeSort = _effectiveSorting(q, overrideSorting)
     params.push("sorting=" + encodeURIComponent(activeSort))
     if (activeSort === "toplist" && topRange) {
@@ -113,19 +106,6 @@ QtObject {
     if (hasSearched) search(1)
   }
 
-  function togglePurity(key) {
-    let sfw = puritySfw
-    let sketchy = puritySketchy
-    if (key === "sfw") sfw = !sfw
-    else if (key === "sketchy") sketchy = !sketchy
-    else return
-    // Keep at least one purity enabled so Wallhaven doesn't reject "000".
-    if (!sfw && !sketchy) return
-    puritySfw = sfw
-    puritySketchy = sketchy
-    if (hasSearched) search(1)
-  }
-
   function setSorting(value) {
     const allowed = ["relevance", "date_added", "toplist", "hot", "favorites", "views", "random"]
     if (allowed.indexOf(value) < 0) return
@@ -159,8 +139,6 @@ QtObject {
     catGeneral = true
     catAnime = true
     catPeople = true
-    puritySfw = true
-    puritySketchy = false
     sortingOverridden = false
     topRange = "1M"
     ratio = "landscape"
