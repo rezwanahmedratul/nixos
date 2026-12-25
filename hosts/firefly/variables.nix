@@ -171,5 +171,6 @@
   flatpakEnable = true;
   flatpakPackages = [
     "com.rustdesk.RustDesk"
+    "com.abdownloadmanager.abdownloadmanager"
   ];
 }
