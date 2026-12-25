@@ -413,6 +413,7 @@ QtObject {
       const n = raw[i]
       if (!n || !n.name) continue
       checkNetworkActionCompletion(n)
+      if (!n.connected && (n.signalStrength || 0) <= 0) continue
       if (seen[n.name]) continue
       seen[n.name] = true
       list.push(n)
