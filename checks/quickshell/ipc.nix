@@ -402,7 +402,10 @@ in
         # Exercise Weather and OSK IPC handlers (Settings Window and settings IPC are removed)
         test "$(qs_ipc weather toggle)" = "true"
         test "$(qs_ipc weather close)" = "false"
-        qs_ipc weatherData status | jq -e 'has("hasData") and has("icon") and has("temp")' >/dev/null
+        qs_ipc weatherData status | jq -e 'has("hasData") and has("icon") and has("temp") and has("forecastCount") and has("retryCount") and has("online")' >/dev/null
+        qs_ipc battery status | jq -e 'has("hasBattery") and has("chargeRateFresh") and has("s0ixPct") and has("usageHasData")' >/dev/null
+        qs_ipc nightLight status | jq -e '.available == false and .enabled == false and .nightTemp == 4000 and .dayTemp == 6500' >/dev/null
+        test "$(qs_ipc nightLight toggle)" = "disabled"
         test "$(qs_ipc osk toggle)" = "true"
         test "$(qs_ipc osk close)" = "false"
 

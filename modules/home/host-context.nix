@@ -144,6 +144,7 @@ in {
     dsCcStylesCfg = dsCcCfg.styles;
     dsLauncherCfg = dsCfg.launcher;
     dsNotifCfg = dsCfg.notifications;
+    dsNightLightCfg = dsCfg.nightLight or {};
     writableWallpaperDir =
       if hostCtx.theme.writableWallpaperDir != null
       then hostCtx.theme.writableWallpaperDir
@@ -196,6 +197,9 @@ in {
       notificationsShowIcons = dsNotifCfg.showIcons;
       notificationsProgress = dsNotifCfg.progress;
       notificationsInlineReply = dsNotifCfg.inlineReply;
+      nightLightEnabled = dsNightLightCfg.enable or false;
+      nightLightTemp = dsNightLightCfg.temperature or 4000;
+      nightLightDayTemp = dsNightLightCfg.dayTemperature or 6500;
       warpEnabled = hostCtx.services.cloudflareWarp.enable;
     };
     NIXOS_SHELL_DEFAULTS_JSON = builtins.toJSON {

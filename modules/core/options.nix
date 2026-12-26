@@ -324,6 +324,22 @@
           description = "Show inline reply inputs on notifications supporting inline-reply.";
         };
       };
+
+      nightLight = {
+        enable = lib.mkEnableOption "Night Light (hyprsunset) blue-light filter support";
+
+        temperature = lib.mkOption {
+          type = lib.types.ints.between 1000 6500;
+          default = 4000;
+          description = "Night Light color temperature in Kelvin when enabled.";
+        };
+
+        dayTemperature = lib.mkOption {
+          type = lib.types.ints.between 3000 10000;
+          default = 6500;
+          description = "Daytime color temperature in Kelvin when Night Light is disabled.";
+        };
+      };
     };
 
     bar = {

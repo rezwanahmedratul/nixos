@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../components"
 import "../../services"
+import "../../services/internal/CalendarMath.js" as CalMath
 
 Rectangle {
   id: root
@@ -10,82 +11,46 @@ Rectangle {
   property date todayDate: new Date()
   property int viewYear: todayDate.getFullYear()
   property int viewMonth: todayDate.getMonth()
+  // In-session week-start preference (1 = Monday, 0 = Sunday; ADR-0017 compliant).
+  property int weekStart: 1
+  property real wheelAccumulator: 0
 
-  readonly property var weekdayNames: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   readonly property var monthNames: [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
   ]
+  readonly property var weekdayNames: CalMath.weekdayLabels(root.weekStart)
+  readonly property string todayKey: CalMath.dateKey(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate())
   readonly property bool isCurrentMonth: viewYear === todayDate.getFullYear() && viewMonth === todayDate.getMonth()
   readonly property string monthLabel: monthNames[viewMonth] + " " + viewYear
-  readonly property string todayLabel: weekdayNames[todayDate.getDay()] + ", " + monthNames[todayDate.getMonth()] + " " + todayDate.getDate()
-
-  readonly property var calendarCells: {
-    const firstOfMonth = new Date(viewYear, viewMonth, 1)
-    const startWeekday = firstOfMonth.getDay()
-    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
-    const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate()
-    const todayY = todayDate.getFullYear()
-    const todayM = todayDate.getMonth()
-    const todayD = todayDate.getDate()
-
-    const prevMonth = viewMonth === 0 ? 11 : viewMonth - 1
-    const prevYear = viewMonth === 0 ? viewYear - 1 : viewYear
-    const nextMonth = viewMonth === 11 ? 0 : viewMonth + 1
-    const nextYear = viewMonth === 11 ? viewYear + 1 : viewYear
-
-    const cells = []
-    for (let i = 0; i < 42; i++) {
-      let dayNum = 0
-      let cellMonth = viewMonth
-      let cellYear = viewYear
-      let inMonth = true
-
-      if (i < startWeekday) {
-        dayNum = daysInPrevMonth - startWeekday + i + 1
-        cellMonth = prevMonth
-        cellYear = prevYear
-        inMonth = false
-      } else if (i < startWeekday + daysInMonth) {
-        dayNum = i - startWeekday + 1
-      } else {
-        dayNum = i - (startWeekday + daysInMonth) + 1
-        cellMonth = nextMonth
-        cellYear = nextYear
-        inMonth = false
-      }
-
-      cells.push({
-        day: dayNum,
-        month: cellMonth,
-        year: cellYear,
-        inCurrentMonth: inMonth,
-        isToday: cellYear === todayY && cellMonth === todayM && dayNum === todayD
-      })
-    }
-    return cells
-  }
+  readonly property string todayLabel: CalMath.WEEKDAY_SHORT[todayDate.getDay()] + ", " + monthNames[todayDate.getMonth()] + " " + todayDate.getDate()
+  readonly property string nextWeekStartLabel: CalMath.toggledWeekStart(root.weekStart) === 1 ? "Monday" : "Sunday"
+  readonly property var weekRows: CalMath.monthGrid(viewYear, viewMonth, root.weekStart, root.todayKey)
 
   function refreshToday() {
     todayDate = new Date()
   }
 
+  function moveMonth(delta) {
+    const next = CalMath.stepMonth(root.viewYear, root.viewMonth, delta)
+    root.viewYear = next.year
+    root.viewMonth = next.month
+  }
+
+  function moveYear(delta) {
+    root.moveMonth(delta * 12)
+  }
+
   function prevMonth() {
-    if (viewMonth === 0) {
-      viewMonth = 11
-      viewYear -= 1
-    } else {
-      viewMonth -= 1
-    }
+    root.moveMonth(-1)
   }
 
   function nextMonth() {
-    if (viewMonth === 11) {
-      viewMonth = 0
-      viewYear += 1
-    } else {
-      viewMonth += 1
-    }
+    root.moveMonth(1)
+  }
+
+  function toggleWeekStart() {
+    root.weekStart = CalMath.toggledWeekStart(root.weekStart)
   }
 
   function goToday() {
@@ -103,6 +68,19 @@ Rectangle {
   Behavior on color {
     enabled: Theme.animateColors
     ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+  }
+
+  WheelHandler {
+    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+    onWheel: function(event) {
+      const res = CalMath.accumulateWheelSteps(root.wheelAccumulator, event.angleDelta.y, 120)
+      root.wheelAccumulator = res.remainder
+      if (res.steps !== 0) {
+        // Scroll down (negative deltaY) steps forward; scroll up steps back.
+        root.moveMonth(-res.steps)
+      }
+      event.accepted = true
+    }
   }
 
   Column {
@@ -221,7 +199,7 @@ Rectangle {
       }
     }
 
-    // Month grid container
+    // Month grid container (ISO week column + 7 weekday columns)
     Rectangle {
       width: parent.width
       implicitHeight: gridCol.implicitHeight + Style.spacingSm * 2
@@ -234,12 +212,47 @@ Rectangle {
         anchors.margins: Style.spacingSm
         spacing: Style.spacingXs
 
-        readonly property int cellWidth: Math.floor((width - Style.spacingXs * 6) / 7)
+        readonly property int weekColWidth: 26
+        readonly property int cellWidth: Math.floor((width - weekColWidth - Style.spacingXs * 7) / 7)
 
-        // Weekday labels
+        // Clickable "W" header (toggles Monday/Sunday start) + weekday labels
         Row {
           width: parent.width
           spacing: Style.spacingXs
+
+          Rectangle {
+            width: gridCol.weekColWidth
+            height: 24
+            radius: Style.roundingSm
+            color: weekToggleHover.hovered ? Theme.layer3 : "transparent"
+
+            Text {
+              anchors.centerIn: parent
+              text: "W"
+              textFormat: Text.PlainText
+              color: weekToggleHover.hovered ? Theme.primary : Theme.fgSurfaceVariant
+              font.family: Style.monoFamily
+              font.pixelSize: 10
+              font.weight: Font.Bold
+            }
+
+            HoverHandler { id: weekToggleHover }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: {
+                TooltipService.hideAll()
+                root.toggleWeekStart()
+              }
+            }
+
+            TooltipTrigger {
+              allowWhilePopupOpen: true
+              placement: "below"
+              tooltipTitle: "Start week on " + root.nextWeekStartLabel
+            }
+          }
 
           Repeater {
             model: root.weekdayNames
@@ -260,56 +273,74 @@ Rectangle {
           }
         }
 
-        // Day cells (6 rows x 7 columns)
-        Grid {
-          width: parent.width
-          columns: 7
-          columnSpacing: Style.spacingXs
-          rowSpacing: Style.spacingXs
+        // 6 ISO-numbered week rows x 7 day cells
+        Repeater {
+          model: root.weekRows
 
-          Repeater {
-            model: root.calendarCells
+          delegate: Row {
+            id: weekRow
+            required property var modelData
+            width: gridCol.width
+            spacing: Style.spacingXs
 
-            delegate: Rectangle {
-              id: dayCell
-              required property var modelData
-
-              readonly property bool inCurrent: !!modelData.inCurrentMonth
-              readonly property bool isTodayCell: !!modelData.isToday
-
-              width: gridCol.cellWidth
+            Text {
+              width: gridCol.weekColWidth
               height: 36
-              radius: Style.roundingFull
-              color: isTodayCell
-                ? Theme.primary
-                : (cellHover.hovered && inCurrent ? Theme.layer3 : (cellHover.hovered ? Theme.layer1Hover : "transparent"))
+              horizontalAlignment: Text.AlignHCenter
+              verticalAlignment: Text.AlignVCenter
+              text: String(weekRow.modelData.week)
+              textFormat: Text.PlainText
+              color: Theme.fgSurfaceVariant
+              opacity: 0.65
+              font.family: Style.monoFamily
+              font.pixelSize: 10
+              font.weight: Font.Medium
+            }
 
-              Behavior on color {
-                ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-              }
+            Repeater {
+              model: weekRow.modelData.days
 
-              Text {
-                anchors.centerIn: parent
-                text: String(dayCell.modelData.day)
-                textFormat: Text.PlainText
-                color: dayCell.isTodayCell
-                  ? Theme.fgPrimary
-                  : (dayCell.inCurrent ? Theme.fgSurface : Theme.fgSurfaceVariant)
-                opacity: dayCell.isTodayCell || dayCell.inCurrent ? 1.0 : 0.42
-                font.family: Style.monoFamily
-                font.pixelSize: Style.fontSizeBody
-                font.weight: dayCell.isTodayCell ? Font.Bold : (dayCell.inCurrent ? Font.Medium : Font.Normal)
-              }
+              delegate: Rectangle {
+                id: dayCell
+                required property var modelData
 
-              HoverHandler { id: cellHover }
+                readonly property bool inCurrent: !!modelData.inCurrentMonth
+                readonly property bool isTodayCell: !!modelData.isToday
 
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: dayCell.inCurrent ? Qt.ArrowCursor : Qt.PointingHandCursor
-                enabled: !dayCell.inCurrent
-                onClicked: {
-                  root.viewYear = dayCell.modelData.year
-                  root.viewMonth = dayCell.modelData.month
+                width: gridCol.cellWidth
+                height: 36
+                radius: Style.roundingFull
+                color: isTodayCell
+                  ? Theme.primary
+                  : (cellHover.hovered && inCurrent ? Theme.layer3 : (cellHover.hovered ? Theme.layer1Hover : "transparent"))
+
+                Behavior on color {
+                  ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+                }
+
+                Text {
+                  anchors.centerIn: parent
+                  text: String(dayCell.modelData.day)
+                  textFormat: Text.PlainText
+                  color: dayCell.isTodayCell
+                    ? Theme.fgPrimary
+                    : (dayCell.inCurrent ? Theme.fgSurface : Theme.fgSurfaceVariant)
+                  opacity: dayCell.isTodayCell || dayCell.inCurrent ? 1.0 : 0.42
+                  font.family: Style.monoFamily
+                  font.pixelSize: Style.fontSizeBody
+                  font.weight: dayCell.isTodayCell ? Font.Bold : (dayCell.inCurrent ? Font.Medium : Font.Normal)
+                }
+
+                HoverHandler { id: cellHover }
+
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: dayCell.inCurrent ? Qt.ArrowCursor : Qt.PointingHandCursor
+                  enabled: !dayCell.inCurrent
+                  onClicked: {
+                    root.viewYear = dayCell.modelData.year
+                    root.viewMonth = dayCell.modelData.month
+                  }
                 }
               }
             }

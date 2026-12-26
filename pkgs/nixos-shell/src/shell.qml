@@ -32,6 +32,7 @@ ShellRoot {
     void SettingsService.barHeight
     void StyleConfig.font
     void WeatherService.hasData
+    void NightLightService.active
     void UpdatesService.hasUpdates
     void OskService.shiftActive
     void TooltipService.shown

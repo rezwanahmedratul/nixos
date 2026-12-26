@@ -10,8 +10,39 @@ FlyoutMenu {
 
   popupName: "weather"
   layerNamespace: "nixos-weather"
-  panelWidth: 332
+  panelWidth: 340
   centerAnchor: true
+  enableNavKeys: true
+  itemCount: WeatherService.forecastDays.length
+
+  property bool cursorActive: false
+  readonly property int navIndex: weatherMenu.cursorActive ? weatherMenu.selectedIndex : -1
+
+  onOpened: {
+    weatherMenu.cursorActive = false
+    weatherMenu.selectedIndex = -1
+  }
+
+  onNavMoveRequested: function(dx) {
+    const count = WeatherService.forecastDays.length
+    if (count <= 0) return
+    if (!weatherMenu.cursorActive) {
+      weatherMenu.cursorActive = true
+      if (weatherMenu.selectedIndex < 0) weatherMenu.selectedIndex = 0
+      return
+    }
+    if (dx !== 0) {
+      weatherMenu.selectedIndex = (weatherMenu.selectedIndex + dx + count) % count
+    }
+  }
+
+  onNavActivateRequested: {
+    WeatherService.refresh()
+  }
+
+  onNavShortcutRequested: function(key) {
+    if (key === "r") WeatherService.refresh()
+  }
 
   FlyoutHeader {
     iconName: WeatherService.hasData ? WeatherService.iconName : "partly_cloudy_day"
@@ -101,6 +132,101 @@ FlyoutMenu {
           color: Theme.fgSurfaceVariant
           font.family: Style.fontFamily
           font.pixelSize: Style.fontSizeBody
+        }
+      }
+    }
+  }
+
+  // 4-day daily forecast compact cards
+  RowLayout {
+    visible: WeatherService.hasData && WeatherService.forecastDays.length > 0
+    width: parent.width
+    spacing: 6
+
+    Repeater {
+      model: WeatherService.forecastDays
+
+      delegate: Rectangle {
+        id: dayCard
+        required property var modelData
+        required property int index
+        readonly property bool selected: weatherMenu.navIndex === index
+
+        Layout.fillWidth: true
+        implicitHeight: 82
+        radius: 16
+        color: selected ? Theme.lucidTileHover : Theme.lucidCardBg
+        border.width: selected ? 1 : 0
+        border.color: Theme.primary
+
+        Column {
+          anchors.centerIn: parent
+          spacing: 4
+
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: String(dayCard.modelData.dayLabel || "")
+            textFormat: Text.PlainText
+            color: Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: 10
+            font.weight: Font.DemiBold
+          }
+
+          MaterialSymbol {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: String(dayCard.modelData.iconName || "partly_cloudy_day")
+            iconSize: 20
+            fill: 1
+            color: Theme.primary
+          }
+
+          Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 4
+
+            Text {
+              text: String(dayCard.modelData.highLabel || "--")
+              textFormat: Text.PlainText
+              color: Theme.fgSurface
+              font.family: Style.monoFamily
+              font.pixelSize: 10
+              font.weight: Font.Bold
+            }
+
+            Text {
+              text: String(dayCard.modelData.lowLabel || "--")
+              textFormat: Text.PlainText
+              color: Theme.fgSurfaceVariant
+              font.family: Style.monoFamily
+              font.pixelSize: 10
+            }
+          }
+        }
+
+        MouseArea {
+          anchors.fill: parent
+          hoverEnabled: true
+          onEntered: {
+            weatherMenu.cursorActive = true
+            weatherMenu.selectedIndex = dayCard.index
+          }
+        }
+
+        TooltipTrigger {
+          allowWhilePopupOpen: true
+          placement: "above"
+          tooltipTitle: String(dayCard.modelData.date || dayCard.modelData.dayLabel || "")
+          tooltipRows: {
+            const rows = []
+            if (dayCard.modelData.condition) {
+              rows.push({ label: "Sky", value: String(dayCard.modelData.condition) })
+            }
+            if (dayCard.modelData.precipChance > 0) {
+              rows.push({ label: "Rain", value: dayCard.modelData.precipChance + "%" })
+            }
+            return rows
+          }
         }
       }
     }

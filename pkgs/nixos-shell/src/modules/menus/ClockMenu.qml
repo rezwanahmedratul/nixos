@@ -11,8 +11,9 @@ FlyoutMenu {
 
   popupName: "clock"
   layerNamespace: "nixos-clock"
-  panelWidth: 348
+  panelWidth: 364
   centerAnchor: true
+  enableNavKeys: true
 
   property string activeTab: "calendar"
 
@@ -23,6 +24,28 @@ FlyoutMenu {
 
   onOpened: {
     calendarSection.refreshToday()
+  }
+
+  onNavMoveRequested: function(dx, dy) {
+    if (root.activeTab !== "calendar") return
+    if (dx !== 0) calendarSection.moveMonth(dx)
+    if (dy !== 0) calendarSection.moveYear(dy)
+  }
+
+  onNavActivateRequested: {
+    if (root.activeTab === "calendar") calendarSection.goToday()
+    else PomodoroService.toggle()
+  }
+
+  onNavShortcutRequested: function(key) {
+    if (key === "1") root.activeTab = "calendar"
+    else if (key === "2") root.activeTab = "timer"
+    else if (key === "t" && root.activeTab === "calendar") calendarSection.goToday()
+    else if (key === "w" && root.activeTab === "calendar") calendarSection.toggleWeekStart()
+    else if (key === "[" && root.activeTab === "calendar") calendarSection.moveMonth(-1)
+    else if (key === "]" && root.activeTab === "calendar") calendarSection.moveMonth(1)
+    else if (key === "{" && root.activeTab === "calendar") calendarSection.moveYear(-1)
+    else if (key === "}" && root.activeTab === "calendar") calendarSection.moveYear(1)
   }
 
   FlyoutHeader {

@@ -112,6 +112,11 @@ QtObject {
   readonly property bool notificationsProgress: _pickBool("notificationsProgress", false)
   readonly property bool notificationsInlineReply: _pickBool("notificationsInlineReply", true)
 
+  // Night Light (hyprsunset)
+  readonly property bool nightLightEnabled: _pickBool("nightLightEnabled", false)
+  readonly property int nightLightTemp: _pickInt("nightLightTemp", 1000, 6500, 4000)
+  readonly property int nightLightDayTemp: _pickInt("nightLightDayTemp", 3000, 10000, 6500)
+
   // Services
   readonly property bool warpEnabled: _pickBool("warpEnabled", false)
 
@@ -148,6 +153,9 @@ QtObject {
       notificationsShowIcons: root.notificationsShowIcons,
       notificationsProgress: root.notificationsProgress,
       notificationsInlineReply: root.notificationsInlineReply,
+      nightLightEnabled: root.nightLightEnabled,
+      nightLightTemp: root.nightLightTemp,
+      nightLightDayTemp: root.nightLightDayTemp,
       warpEnabled: root.warpEnabled
     }
   }

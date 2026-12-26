@@ -62,4 +62,14 @@ Grid {
     interactive: !WarpService.busy
     onClicked: WarpService.toggle()
   }
+
+  QuickTile {
+    visible: NightLightService.available
+    width: root.tileWidth
+    iconText: NightLightService.active ? "nightlight" : "light_mode"
+    titleText: "Night Light"
+    subtitleText: NightLightService.active ? (NightLightService.nightTemperature + "K") : "Off"
+    active: NightLightService.active
+    onClicked: NightLightService.toggle()
+  }
 }

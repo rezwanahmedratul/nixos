@@ -14,6 +14,7 @@ QtObject {
   readonly property string colorsJsonPath: generatedDir + "/colors.json"
   readonly property string todoJsonPath: stateRoot + "/todo.json"
   readonly property string notificationsJsonPath: stateRoot + "/notifications.json"
+  readonly property string batteryUsageJsonPath: stateRoot + "/battery-usage.json"
 
   property var _queue: []
   property bool _busy: false

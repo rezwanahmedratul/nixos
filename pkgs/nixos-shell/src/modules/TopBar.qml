@@ -89,6 +89,7 @@ PanelWindow {
     || SystemStatsService.capsLock
     || SystemStatsService.showKbLayout
     || ShellState.stayAwake
+    || NightLightService.active
     || (ShellState.lidGuardActive && !barWindow.clockActionsOwnsLidGuard)
     || (WarpService.connected && !barWindow.clockActionsOwnsWarp)
     || (!SettingsService.barShowNotifications && ShellState.dndEnabled)
@@ -797,6 +798,16 @@ PanelWindow {
             tooltipScreen: barWindow.screen
             tooltipTitle: "Stay Awake"
             onClicked: ShellState.toggleStayAwake()
+          }
+
+          BarIconBtn {
+            visible: SettingsService.barShowIndicators && NightLightService.active
+            fgColor: barWindow.rightFg
+            iconText: "nightlight"
+            iconColor: Theme.primary
+            tooltipScreen: barWindow.screen
+            tooltipTitle: "Night Light · " + NightLightService.nightTemperature + "K"
+            onClicked: NightLightService.toggle()
           }
 
           BarIconBtn {

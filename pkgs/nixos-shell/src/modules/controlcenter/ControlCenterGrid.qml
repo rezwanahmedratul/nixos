@@ -95,6 +95,14 @@ Column {
         active: WarpService.active
       })
     }
+    if (NightLightService.available) {
+      items.push({
+        key: "nightLight",
+        label: "Night Light",
+        icon: NightLightService.active ? "nightlight" : "light_mode",
+        active: NightLightService.active
+      })
+    }
     return items
   }
 
@@ -130,6 +138,8 @@ Column {
       ShellState.toggleOsk()
     } else if (key === "warp") {
       WarpService.toggle()
+    } else if (key === "nightLight") {
+      NightLightService.toggle()
     }
   }
 

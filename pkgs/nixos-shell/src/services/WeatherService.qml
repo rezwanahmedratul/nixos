@@ -2,11 +2,14 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
+import "internal/WeatherMath.js" as WeatherMath
 
 QtObject {
   id: root
 
   readonly property string curlBin: Quickshell.env("NIXOS_CURL_BIN") || "curl"
+  readonly property int maxRetries: WeatherMath.MAX_RETRIES
 
   property bool loading: false
   property bool hasData: false
@@ -25,23 +28,28 @@ QtObject {
   property string sunriseLabel: ""
   property string sunsetLabel: ""
   property string lastUpdated: ""
+  property var forecastDays: []
+
+  property int _retryCount: 0
+  property bool _fetchSucceeded: false
+  readonly property bool isOnline: Networking.connectivity === NetworkConnectivity.Full
+
+  onIsOnlineChanged: {
+    if (root.isOnline && SettingsService.barShowWeather) {
+      root._retryCount = 0
+      retryTimer.stop()
+      root.refresh()
+    }
+  }
 
   function _iconForCode(code) {
-    const c = String(code || "113")
-    if (c === "113") return "sunny"
-    if (c === "116") return "partly_cloudy_day"
-    if (c === "119" || c === "122") return "cloud"
-    if (c === "143" || c === "248" || c === "260") return "foggy"
-    if (["176", "263", "266", "293", "296", "299", "302", "305", "308", "353", "356", "359"].indexOf(c) >= 0) return "rainy"
-    if (["179", "182", "185", "227", "230", "281", "284", "311", "314", "317", "320", "323", "326", "329", "332", "335", "338", "350", "362", "365", "368", "371", "374", "377"].indexOf(c) >= 0) return "weather_snowy"
-    if (["200", "386", "389", "392", "395"].indexOf(c) >= 0) return "thunderstorm"
-    return "partly_cloudy_day"
+    return WeatherMath.iconForWttrCode(code)
   }
 
   function _applyData(d) {
     if (!d || !d.current_condition || !d.current_condition.length) {
       lastError = "Unexpected weather response"
-      return
+      return false
     }
     const cur = d.current_condition[0]
     const area = (d.nearest_area && d.nearest_area.length > 0) ? d.nearest_area[0] : null
@@ -73,19 +81,36 @@ QtObject {
     uvLabel = String(cur.uvIndex || "0")
     sunriseLabel = astro ? String(astro.sunrise || "") : ""
     sunsetLabel = astro ? String(astro.sunset || "") : ""
+    forecastDays = WeatherMath.parseWttrForecast(d.weather, useF, WeatherMath.MAX_FORECAST_DAYS)
     lastUpdated = Qt.formatDateTime(new Date(), "HH:mm")
     hasData = true
     lastError = ""
+    _retryCount = 0
+    return true
   }
 
-  function refresh() {
+  function _startFetch() {
     if (fetchProc.running) return false
     loading = true
+    _fetchSucceeded = false
     const city = String(SettingsService.weatherCity || "").trim()
     const url = "https://wttr.in/" + (city ? encodeURIComponent(city) : "") + "?format=j1"
     fetchProc.command = [curlBin, "-fsSL", "--max-time", "8", url]
     fetchProc.running = true
     return true
+  }
+
+  function _scheduleRetry() {
+    if (!WeatherMath.shouldRetry(root._retryCount, root.maxRetries)) return false
+    root._retryCount += 1
+    retryTimer.restart()
+    return true
+  }
+
+  function refresh() {
+    root._retryCount = 0
+    retryTimer.stop()
+    return root._startFetch()
   }
 
   Component.onCompleted: {
@@ -99,6 +124,13 @@ QtObject {
     interval: 1500
     repeat: false
     onTriggered: root.refresh()
+  }
+
+  readonly property Timer _retryTimer: Timer {
+    id: retryTimer
+    interval: WeatherMath.RETRY_INTERVAL_MS
+    repeat: false
+    onTriggered: root._startFetch()
   }
 
   readonly property Timer _pollTimer: Timer {
@@ -116,16 +148,20 @@ QtObject {
         const raw = String(text || "").trim()
         if (!raw) return
         try {
-          root._applyData(JSON.parse(raw))
+          root._fetchSucceeded = root._applyData(JSON.parse(raw))
         } catch (e) {
           root.lastError = "Weather parse error"
+          root._fetchSucceeded = false
         }
       }
     }
     onExited: function(exitCode) {
       root.loading = false
-      if (exitCode !== 0 && !root.hasData) {
-        root.lastError = "Offline"
+      if (exitCode !== 0 || !root._fetchSucceeded) {
+        if (exitCode !== 0 && !root.hasData) {
+          root.lastError = "Offline"
+        }
+        root._scheduleRetry()
       }
     }
   }
@@ -140,6 +176,9 @@ QtObject {
         temp: root.tempLabel,
         condition: root.condition,
         icon: root.iconName,
+        forecastCount: root.forecastDays.length,
+        retryCount: root._retryCount,
+        online: root.isOnline,
         lastError: root.lastError
       })
     }

@@ -114,6 +114,9 @@
     notificationsShowIcons = false;
     notificationsProgress = true;
     notificationsInlineReply = false;
+    nightLightEnabled = false;
+    nightLightTemp = 4000;
+    nightLightDayTemp = 6500;
     warpEnabled = false;
   };
 
