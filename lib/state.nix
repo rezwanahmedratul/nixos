@@ -70,6 +70,11 @@
       template = "vicinae.toml.tpl";
       output = "vicinae.toml";
     }
+    {
+      key = "btop_theme";
+      template = "btop.theme.tpl";
+      output = "btop.theme";
+    }
   ];
 
   generatedTargets = map (t: t.output) targets;
