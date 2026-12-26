@@ -5,7 +5,7 @@ A multi-profile NixOS and Home Manager configuration featuring a Hyprland compos
 ## Language
 
 **Host**:
-A specific physical or virtual machine (such as `firefly`) that defines hardware specifics, monitor layout, and machine-local overrides on top of a **Profile**.
+A specific physical or virtual machine (such as `zbook`) that defines hardware specifics, monitor layout, and machine-local overrides on top of a **Profile**.
 _Avoid_: Machine, node, device
 
 **Profile**:
@@ -17,7 +17,7 @@ The unified Quickshell QML layer providing the bar, Control Center, Flyout Menus
 _Avoid_: Bar, status bar, widget suite, panel
 
 **Status Group**:
-A tightly spaced cluster of connectivity, display brightness, audio, and battery items on the top bar with no surrounding container, where primary click opens an item's **Flyout Menu** and secondary click opens the Control Center.
+A tightly spaced cluster of connectivity, display brightness, audio, and battery items on the top bar with no surrounding container, where primary click opens an item's **Flyout Menu** and secondary click performs a contextual quick-toggle (or opens the Control Center for brightness).
 _Avoid_: Status pill, tray box, indicator capsule, gear button
 
 **Flyout Menu**:
@@ -57,7 +57,7 @@ The session mode in the **Desktop Shell** that prevents closing the laptop lid f
 _Avoid_: Stay Awake, caffeine, clamshell mode, logind override
 
 **Clock Actions**:
-The hover-reveal cluster of quick-action icons anchored immediately to the left of the top-bar clock (screenshot, screen recording, WARP VPN, and **Lid Guard**), with currently active states remaining subtly visible while idle items stay hidden.
+The hover-reveal cluster of quick-action icons anchored immediately to the left of the top-bar clock (screenshot, OCR, screen recording, WARP VPN, and **Lid Guard**), with currently active states remaining subtly visible while idle items stay hidden.
 _Avoid_: Quick bar, clock tray, hover icons
 
 **Updates Menu**:
