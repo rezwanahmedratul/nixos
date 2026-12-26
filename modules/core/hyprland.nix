@@ -32,6 +32,12 @@ in {
         description = "Whether to enable Hyprland animations.";
       };
 
+      autoSoftwareFallback = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Detect CPU/software rendering at startup (e.g. llvmpipe/softpipe or missing GPU driver) and automatically disable animations, blur, and shadows.";
+      };
+
       touchpad.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
@@ -142,7 +148,7 @@ in {
       InhibitDelayMaxSec = 15;
       HoldoffTimeoutSec = 2;
       HandleLidSwitch = "suspend";
-      HandleLidSwitchExternalPower = "suspend";
+      HandleLidSwitchExternalPower = lib.mkDefault "suspend";
       HandleLidSwitchDocked = "ignore";
       HandlePowerKey = "ignore";
     };

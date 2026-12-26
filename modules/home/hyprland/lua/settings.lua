@@ -41,9 +41,10 @@ end
 -- Strictly declarative Hyprland settings from NIXOS_HYPR
 local visual_defaults = cfg.visualDefaults or {}
 
-local blur_enabled = cfg.blurEnable ~= false
-local shadow_enabled = cfg.shadowEnable ~= false
-local animations_enabled = cfg.animationsEnable ~= false
+local force_sw_fallback = cfg.autoSoftwareFallback ~= false and cfg.softwareRender == true
+local blur_enabled = (cfg.blurEnable ~= false) and not force_sw_fallback
+local shadow_enabled = (cfg.shadowEnable ~= false) and not force_sw_fallback
+local animations_enabled = (cfg.animationsEnable ~= false) and not force_sw_fallback
 
 hl.config({
   general = {

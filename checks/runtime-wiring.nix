@@ -26,6 +26,7 @@ in
       pkgs.lua
       pkgs.python3
       pkgs.gnugrep
+      pkgs.nodejs
     ];
   } ''
     set -euo pipefail
@@ -155,6 +156,143 @@ in
       assert(hl_calls["Normal"] and type(hl_calls["Normal"].bg) == "string", "expected Normal highlight group set")
       assert(notify_bg and notify_bg ~= "#000000", "expected notify background updated from palette")
     EOF
+
+    # 3. Validate sleep stats hook, smart lid policy, software-render detector, and SleepStats.js integration
+    sleep_stats_bin=${lib.escapeShellArg vmCfg.environment.etc."systemd/system-sleep/nixos-sleep-stats".source}
+    smart_lid_cfg_bin=${
+      let
+        sc =
+          (self.nixosConfigurations.vm.extendModules {
+            modules = [{nixos.power.smartLid.enable = true;}];
+          }).config;
+        lidPkg = builtins.head (builtins.filter (p: (p.pname or p.name or "") == "nixos-lid-policy") sc.environment.systemPackages);
+      in
+        lib.escapeShellArg "${lidPkg}/bin/nixos-lid-policy"
+    }
+    sw_detect_bin="$(grep -o '/nix/store/[^"]*-nixos-detect-software-render/bin/nixos-detect-software-render' ${lib.escapeShellArg hmUser.xdg.configFile."hypr/nixos/vars.lua".source} | head -n 1)"
+    test -x "$sw_detect_bin"
+
+    fix="$TMPDIR/sysfs-fixture"
+    mkdir -p "$fix/ps/BAT0" "$fix/ps/hidpp_battery_0" "$fix/ps/AC" "$fix/ps/USBPD" "$fix/run" "$fix/state" "$fix/suspend_stats" "$fix/cpuidle" "$fix/pmc" "$fix/drm/card0-eDP-1" "$fix/drm/card0-HDMI-A-1" "$fix/empty-drm"
+    echo "[s2idle] deep" > "$fix/mem_sleep"
+
+    # Case 3a: energy-based battery + normal Intel PMC S0ix + exclude scope=Device peripheral
+    echo Battery > "$fix/ps/BAT0/type"
+    echo 1 > "$fix/ps/BAT0/present"
+    echo Discharging > "$fix/ps/BAT0/status"
+    echo 40000000 > "$fix/ps/BAT0/energy_now"
+    echo 50000000 > "$fix/ps/BAT0/energy_full"
+    echo Battery > "$fix/ps/hidpp_battery_0/type"
+    echo Device > "$fix/ps/hidpp_battery_0/scope"
+    echo 9999999 > "$fix/ps/hidpp_battery_0/energy_now"
+    echo 9999999 > "$fix/ps/hidpp_battery_0/energy_full"
+    echo Mains > "$fix/ps/AC/type"
+    echo 0 > "$fix/ps/AC/online"
+    echo "100.00 100.00" > "$fix/uptime"
+    echo 10000000 > "$fix/cpuidle/low_power_idle_system_residency_us"
+    echo 10000000 > "$fix/pmc/slp_s0_residency_usec"
+
+    NIXOS_POWER_SUPPLY_PATH="$fix/ps" \
+    NIXOS_SLEEP_RUN_DIR="$fix/run" \
+    NIXOS_SLEEP_STATE_DIR="$fix/state" \
+    NIXOS_SUSPEND_STATS_PATH="$fix/suspend_stats" \
+    NIXOS_CPUIDLE_PATH="$fix/cpuidle" \
+    NIXOS_MEM_SLEEP_PATH="$fix/mem_sleep" \
+    NIXOS_UPTIME_PATH="$fix/uptime" \
+    NIXOS_PMC_DEBUG_PATH="$fix/pmc" \
+      "$sleep_stats_bin" pre suspend
+
+    # 1 hour sleep, 2 Wh drained (4%), 90% S0ix
+    echo 38000000 > "$fix/ps/BAT0/energy_now"
+    echo "3700.00 3700.00" > "$fix/uptime"
+    echo 3250000000 > "$fix/cpuidle/low_power_idle_system_residency_us"
+    echo 3250000000 > "$fix/pmc/slp_s0_residency_usec"
+    echo 3240000000 > "$fix/suspend_stats/last_hw_sleep"
+
+    NIXOS_POWER_SUPPLY_PATH="$fix/ps" \
+    NIXOS_SLEEP_RUN_DIR="$fix/run" \
+    NIXOS_SLEEP_STATE_DIR="$fix/state" \
+    NIXOS_SUSPEND_STATS_PATH="$fix/suspend_stats" \
+    NIXOS_CPUIDLE_PATH="$fix/cpuidle" \
+    NIXOS_MEM_SLEEP_PATH="$fix/mem_sleep" \
+    NIXOS_UPTIME_PATH="$fix/uptime" \
+    NIXOS_PMC_DEBUG_PATH="$fix/pmc" \
+      "$sleep_stats_bin" post suspend
+
+    node - "$fix/state/last-sleep" ${lib.escapeShellArg "${self}/pkgs/nixos-shell/src/services/internal/SleepStats.js"} <<'NODEEOF'
+      const assert = require("node:assert/strict")
+      const fs = require("node:fs")
+      const vm = require("node:vm")
+      const src = fs.readFileSync(process.argv[3], "utf8").replace(/^\s*\.pragma\s+library\s*\n/, "")
+      const ctx = {}
+      vm.createContext(ctx)
+      vm.runInContext(src, ctx)
+      const rec = ctx.parseLastSleep(fs.readFileSync(process.argv[2], "utf8"))
+      assert.equal(rec.mode, "s2idle")
+      assert.equal(rec.durationS, 3600)
+      assert.equal(rec.acPlugged, false)
+      assert.equal(rec.deltaPct, 4)
+      assert.equal(rec.deltaWh, 2)
+      assert.equal(rec.s0ixPct, 90)
+    NODEEOF
+
+    # Case 3b: charge-based battery + 32-bit Intel PMC wraparound (>71.6m sleep) falls back to 64-bit LPI
+    rm -f "$fix/ps/BAT0/energy_now" "$fix/ps/BAT0/energy_full" "$fix/suspend_stats/last_hw_sleep"
+    echo 4000000 > "$fix/ps/BAT0/charge_now"
+    echo 5000000 > "$fix/ps/BAT0/charge_full"
+    echo 10000000 > "$fix/ps/BAT0/voltage_min_design"
+    echo "100.00 100.00" > "$fix/uptime"
+    echo 0 > "$fix/cpuidle/low_power_idle_system_residency_us"
+    echo 0 > "$fix/pmc/slp_s0_residency_usec"
+    NIXOS_POWER_SUPPLY_PATH="$fix/ps" NIXOS_SLEEP_RUN_DIR="$fix/run" NIXOS_SLEEP_STATE_DIR="$fix/state" \
+      NIXOS_SUSPEND_STATS_PATH="$fix/suspend_stats" NIXOS_CPUIDLE_PATH="$fix/cpuidle" \
+      NIXOS_MEM_SLEEP_PATH="$fix/mem_sleep" NIXOS_UPTIME_PATH="$fix/uptime" NIXOS_PMC_DEBUG_PATH="$fix/pmc" \
+      "$sleep_stats_bin" pre suspend
+
+    # 2h sleep (7200s = 7.2e9 us); PMC wraps mod 2^32 to ~2.9e9 us, LPI stays true at 7.0e9 us (97%)
+    echo 3800000 > "$fix/ps/BAT0/charge_now"
+    echo "7300.00 7300.00" > "$fix/uptime"
+    echo 7000000000 > "$fix/cpuidle/low_power_idle_system_residency_us"
+    echo 2705032704 > "$fix/pmc/slp_s0_residency_usec"
+    NIXOS_POWER_SUPPLY_PATH="$fix/ps" NIXOS_SLEEP_RUN_DIR="$fix/run" NIXOS_SLEEP_STATE_DIR="$fix/state" \
+      NIXOS_SUSPEND_STATS_PATH="$fix/suspend_stats" NIXOS_CPUIDLE_PATH="$fix/cpuidle" \
+      NIXOS_MEM_SLEEP_PATH="$fix/mem_sleep" NIXOS_UPTIME_PATH="$fix/uptime" NIXOS_PMC_DEBUG_PATH="$fix/pmc" \
+      "$sleep_stats_bin" post suspend
+    grep -qF $'s0ix_pct\t97' "$fix/state/last-sleep"
+    grep -qF $'delta_pct\t4.0' "$fix/state/last-sleep"
+
+    # Case 3c: USB-PD online=2 detected as AC when battery is not discharging
+    echo Full > "$fix/ps/BAT0/status"
+    echo USB_PD > "$fix/ps/USBPD/type"
+    echo 2 > "$fix/ps/USBPD/online"
+    echo "10.00 10.00" > "$fix/uptime"
+    NIXOS_POWER_SUPPLY_PATH="$fix/ps" NIXOS_SLEEP_RUN_DIR="$fix/run" NIXOS_SLEEP_STATE_DIR="$fix/state" \
+      NIXOS_SUSPEND_STATS_PATH="$fix/suspend_stats" NIXOS_CPUIDLE_PATH="$fix/cpuidle" \
+      NIXOS_MEM_SLEEP_PATH="$fix/mem_sleep" NIXOS_UPTIME_PATH="$fix/uptime" NIXOS_PMC_DEBUG_PATH="$fix/pmc" \
+      "$sleep_stats_bin" pre suspend
+    echo "610.00 610.00" > "$fix/uptime"
+    NIXOS_POWER_SUPPLY_PATH="$fix/ps" NIXOS_SLEEP_RUN_DIR="$fix/run" NIXOS_SLEEP_STATE_DIR="$fix/state" \
+      NIXOS_SUSPEND_STATS_PATH="$fix/suspend_stats" NIXOS_CPUIDLE_PATH="$fix/cpuidle" \
+      NIXOS_MEM_SLEEP_PATH="$fix/mem_sleep" NIXOS_UPTIME_PATH="$fix/uptime" NIXOS_PMC_DEBUG_PATH="$fix/pmc" \
+      "$sleep_stats_bin" post suspend
+    grep -qF $'ac_plugged\t1' "$fix/state/last-sleep"
+
+    # Case 3d: smart lid policy decisions
+    echo connected > "$fix/drm/card0-eDP-1/status"
+    echo connected > "$fix/drm/card0-HDMI-A-1/status"
+    echo 1 > "$fix/ps/AC/online"
+    test "$(NIXOS_SKIP_HYPRCTL=1 NIXOS_POWER_SUPPLY_PATH="$fix/ps" NIXOS_DRM_PATH="$fix/drm" "$smart_lid_cfg_bin" --decide)" = "awake"
+    echo disconnected > "$fix/drm/card0-HDMI-A-1/status"
+    test "$(NIXOS_SKIP_HYPRCTL=1 NIXOS_POWER_SUPPLY_PATH="$fix/ps" NIXOS_DRM_PATH="$fix/drm" "$smart_lid_cfg_bin" --decide)" = "lock"
+    echo 0 > "$fix/ps/AC/online"
+    echo 0 > "$fix/ps/USBPD/online"
+    echo Discharging > "$fix/ps/BAT0/status"
+    test "$(NIXOS_SKIP_HYPRCTL=1 NIXOS_POWER_SUPPLY_PATH="$fix/ps" NIXOS_DRM_PATH="$fix/drm" "$smart_lid_cfg_bin" --decide)" = "suspend"
+
+    # Case 3e: software-render detector
+    NIXOS_GL_RENDERER="llvmpipe (LLVM 19.1.0, 256 bits)" "$sw_detect_bin"
+    ! NIXOS_GL_RENDERER="Mesa Intel(R) Iris(R) Xe Graphics" "$sw_detect_bin"
+    NIXOS_DRM_DEV_DIR="$fix/empty-drm" "$sw_detect_bin"
 
     touch $out
   ''

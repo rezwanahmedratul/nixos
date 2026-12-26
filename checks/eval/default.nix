@@ -13,4 +13,5 @@ lib.mergeAttrsList [
   (import ./firefly.nix {inherit lib pkgs self checkLib;})
   (import ./profiles.nix {inherit lib pkgs checkLib;})
   (import ./shell-style.nix {inherit lib pkgs checkLib;})
+  (import ./system-polish.nix {inherit lib pkgs self checkLib;})
 ]

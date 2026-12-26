@@ -3,6 +3,8 @@ local dbus_update = cfg.dbusUpdateBin or "dbus-update-activation-environment"
 local wl_paste = cfg.wlPasteBin or "wl-paste"
 local cliphist = cfg.cliphistBin or "cliphist"
 local quickshell = cfg.quickshellBin or "quickshell"
+local sw_detect = cfg.softwareRenderDetectBin or ""
+local auto_sw_fallback = cfg.autoSoftwareFallback ~= false
 local desktop_shell = cfg.desktopShellPath or ""
 local shell_env = cfg.shellEnv or {}
 
@@ -25,6 +27,23 @@ end
 
 local function on_hyprland_start()
   local session = (os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or "default"):gsub("[^%w_.-]", "_")
+  local sw_fallback_cmd = ""
+  if auto_sw_fallback and sw_detect ~= "" then
+    sw_fallback_cmd = [[
+(
+  for _ in $(seq 1 12); do
+    rc=0
+    ]] .. shell_quote(sw_detect) .. [[ >/dev/null 2>&1 || rc=$?
+    if [ "$rc" -eq 0 ]; then
+      hyprctl eval "hl.config({ animations = { enabled = false }, decoration = { blur = { enabled = false }, shadow = { enabled = false } } })" >/dev/null 2>&1 || true
+      break
+    fi
+    [ "$rc" -eq 1 ] && break
+    sleep 0.5
+  done
+) >/dev/null 2>&1 &
+]]
+  end
   local script = [[
 runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export XDG_RUNTIME_DIR="$runtime"
@@ -52,7 +71,7 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
 fi
 
 touch "$marker"
-]] .. shell_quote(dbus_update) .. [[ --systemd --all >/dev/null 2>&1 || true
+]] .. sw_fallback_cmd .. shell_quote(dbus_update) .. [[ --systemd --all >/dev/null 2>&1 || true
 systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP NIXOS_OZONE_WL ELECTRON_OZONE_PLATFORM_HINT QT_QPA_PLATFORM GDK_BACKEND >/dev/null 2>&1 || true
 ]] .. shell_quote(wl_paste) .. [[ --type text --watch ]] .. shell_quote(cliphist) .. [[ store >/dev/null 2>&1 &
 ]] .. shell_quote(wl_paste) .. [[ --type image --watch ]] .. shell_quote(cliphist) .. [[ store >/dev/null 2>&1 &

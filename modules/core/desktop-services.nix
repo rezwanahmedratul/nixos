@@ -6,6 +6,43 @@
   ...
 }: let
   cfg = config.nixos.services;
+
+  gvfsUnmountFuse = pkgs.writeShellApplication {
+    name = "nixos-gvfs-unmount-fuse";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.fuse3
+      pkgs.systemd
+    ];
+    text = ''
+      # Lazy-unmount gvfsd-fuse filesystems before suspend/hibernate to prevent
+      # the kernel freeze from timing out on uninterruptible FUSE I/O, then
+      # schedule a delayed user-level gvfs-daemon restart after wake.
+      action="''${1:-}"
+
+      if [[ "$action" == "pre" ]]; then
+        while IFS=' ' read -r _ mountpoint fstype _; do
+          if [[ "$fstype" == "fuse.gvfsd-fuse" ]]; then
+            mountpoint=$(printf '%b' "$mountpoint")
+            fusermount3 -uz "$mountpoint" 2>/dev/null || true
+          fi
+        done </proc/mounts
+      elif [[ "$action" == "post" ]]; then
+        for uid_dir in /run/user/*; do
+          [[ -d "$uid_dir" ]] || continue
+          uid=$(basename "$uid_dir")
+          [[ "$uid" =~ ^[0-9]+$ ]] || continue
+          if [[ -S "$uid_dir/bus" ]]; then
+            systemd-run --quiet --no-block --collect --on-active=5 --timer-property=AccuracySec=1s \
+              --uid="$uid" \
+              --setenv=DBUS_SESSION_BUS_ADDRESS="unix:path=$uid_dir/bus" \
+              --setenv=XDG_RUNTIME_DIR="$uid_dir" \
+              systemctl --user restart gvfs-daemon.service 2>/dev/null || true
+          fi
+        done
+      fi
+    '';
+  };
 in {
   imports = [
     inputs.nix-flatpak.nixosModules.nix-flatpak
@@ -31,6 +68,12 @@ in {
     };
 
     virtManager.enable = lib.mkEnableOption "libvirtd and virt-manager for virtual machines";
+
+    gvfsSleepFix.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Lazy-unmount gvfsd-fuse pre-sleep and schedule a delayed gvfs-daemon restart post-wake.";
+    };
   };
 
   config = lib.mkMerge [
@@ -41,6 +84,11 @@ in {
       # Removable drive mounting (udisks2) and Nautilus virtual filesystems / volume monitors (gvfs).
       services.udisks2.enable = true;
       services.gvfs.enable = true;
+
+      environment.etc."systemd/system-sleep/nixos-gvfs-unmount-fuse" = lib.mkIf cfg.gvfsSleepFix.enable {
+        source = "${gvfsUnmountFuse}/bin/nixos-gvfs-unmount-fuse";
+        mode = "0755";
+      };
 
       # mDNS/Zeroconf discovery for network shares (NAS) and local devices.
       services.avahi = {

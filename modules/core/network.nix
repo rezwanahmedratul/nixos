@@ -2,7 +2,17 @@
   config,
   lib,
   ...
-}: {
+}: let
+  sshCfg = config.nixos.services.openssh;
+  sshRl = sshCfg.rateLimit;
+  sshPorts = config.services.openssh.ports;
+  nftPerMinute = let
+    scaled = (sshRl.hitCount * 60) / sshRl.seconds;
+  in
+    if scaled < 1
+    then 1
+    else scaled;
+in {
   options.nixos = {
     network = {
       hostId = lib.mkOption {
@@ -20,7 +30,26 @@
 
     services = {
       cloudflareWarp.enable = lib.mkEnableOption "Cloudflare WARP client service";
-      openssh.enable = lib.mkEnableOption "OpenSSH server with firewall port open";
+      openssh = {
+        enable = lib.mkEnableOption "OpenSSH server with firewall port open";
+        rateLimit = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Rate-limit incoming SSH connections in the firewall when openssh.enable is true.";
+          };
+          seconds = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 30;
+            description = "Sliding window in seconds for SSH connection rate limiting.";
+          };
+          hitCount = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 6;
+            description = "Maximum new SSH connections allowed per source IP within seconds.";
+          };
+        };
+      };
     };
   };
 
@@ -29,6 +58,22 @@
       hostName = config.nixos.host;
       hostId = lib.mkIf (config.nixos.network.hostId != null) config.nixos.network.hostId;
       networkmanager.enable = lib.mkDefault config.nixos.network.networkmanager.enable;
+      firewall = lib.mkIf (sshCfg.enable && sshRl.enable) {
+        extraCommands = lib.mkIf (!config.networking.nftables.enable) (
+          lib.concatMapStringsSep "\n" (port: ''
+            ip46tables -A nixos-fw -p tcp --dport ${toString port} -m conntrack --ctstate NEW -m recent --set --name SSH
+            ip46tables -A nixos-fw -p tcp --dport ${toString port} -m conntrack --ctstate NEW -m recent --update --seconds ${toString sshRl.seconds} --hitcount ${toString (sshRl.hitCount + 1)} --name SSH -j nixos-fw-log-refuse
+            ip46tables -A nixos-fw -p tcp --dport ${toString port} -m conntrack --ctstate NEW -j nixos-fw-accept
+          '')
+          sshPorts
+        );
+        extraInputRules = lib.mkIf config.networking.nftables.enable (
+          lib.concatMapStringsSep "\n" (
+            port: ''tcp dport ${toString port} ct state new limit rate ${toString nftPerMinute}/minute burst ${toString sshRl.hitCount} packets accept comment "rate-limited SSH"''
+          )
+          sshPorts
+        );
+      };
     };
 
     hardware.bluetooth = {
@@ -43,9 +88,9 @@
 
     services.cloudflare-warp.enable = lib.mkIf config.nixos.services.cloudflareWarp.enable true;
 
-    services.openssh = lib.mkIf config.nixos.services.openssh.enable {
+    services.openssh = lib.mkIf sshCfg.enable {
       enable = true;
-      openFirewall = true;
+      openFirewall = !sshRl.enable;
     };
   };
 }

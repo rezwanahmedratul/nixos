@@ -88,6 +88,7 @@ in {
       blur.enable = (hypr.blur or {}).enable or true;
       shadow.enable = (hypr.shadow or {}).enable or true;
       animations.enable = (hypr.animations or {}).enable or true;
+      autoSoftwareFallback = hypr.autoSoftwareFallback or true;
       touchpad.enable = (hypr.touchpad or {}).enable or true;
       gapsIn = hypr.gapsIn or 4;
       gapsOut = hypr.gapsOut or 4;

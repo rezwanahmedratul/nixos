@@ -53,6 +53,14 @@ in {
         description = "Whether to theme the Boot Console (Linux virtual console 16-color palette) from the active wallpaper.";
       };
     };
+
+    system = {
+      oomd.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable systemd-oomd targeting only user app.slice so the compositor (session.slice) is never killed.";
+      };
+    };
   };
 
   config = {
@@ -185,42 +193,59 @@ in {
       })
     ];
 
-    systemd = lib.mkIf config.nixos.boot.consoleTheme.enable {
-      tmpfiles.rules = [
-        "d /var/lib/nixos-console 0755 ${config.nixos.user} users -"
-      ];
-
-      services.nixos-console-theme = {
-        description = "Apply runtime-synced Boot Console palette via setvtrgb";
-        wantedBy = ["multi-user.target"];
-        after = ["local-fs.target" "systemd-vconsole-setup.service"];
-        before = ["display-manager.service" "getty@tty1.service"];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
+    systemd = lib.mkMerge [
+      (lib.mkIf config.nixos.system.oomd.enable {
+        oomd = {
+          enable = true;
+          # Never mark root, system, or user@.service / session.slice as kill
+          # candidates; only user app.slice apps should be eligible for oomd.
+          enableRootSlice = false;
+          enableSystemSlice = false;
+          enableUserSlices = false;
         };
-        script = ''
-          set -euo pipefail
-          vtrgb="/var/lib/nixos-console/vtrgb"
-          if [ ! -f "$vtrgb" ] || [ -L "$vtrgb" ]; then
-            exit 0
-          fi
-          if ${pkgs.gawk}/bin/awk -F',' '
-            NF != 16 { bad = 1 }
-            {
-              for (i = 1; i <= NF; i++) {
-                if ($i !~ /^[0-9]+$/ || $i + 0 < 0 || $i + 0 > 255) bad = 1
+        user.slices."app".sliceConfig = {
+          # Pressure-only trigger (no swap kill) so runaway apps are killed
+          # instead of idle apps holding cold swapped pages.
+          ManagedOOMMemoryPressure = "kill";
+        };
+      })
+      (lib.mkIf config.nixos.boot.consoleTheme.enable {
+        tmpfiles.rules = [
+          "d /var/lib/nixos-console 0755 ${config.nixos.user} users -"
+        ];
+
+        services.nixos-console-theme = {
+          description = "Apply runtime-synced Boot Console palette via setvtrgb";
+          wantedBy = ["multi-user.target"];
+          after = ["local-fs.target" "systemd-vconsole-setup.service"];
+          before = ["display-manager.service" "getty@tty1.service"];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            set -euo pipefail
+            vtrgb="/var/lib/nixos-console/vtrgb"
+            if [ ! -f "$vtrgb" ] || [ -L "$vtrgb" ]; then
+              exit 0
+            fi
+            if ${pkgs.gawk}/bin/awk -F',' '
+              NF != 16 { bad = 1 }
+              {
+                for (i = 1; i <= NF; i++) {
+                  if ($i !~ /^[0-9]+$/ || $i + 0 < 0 || $i + 0 > 255) bad = 1
+                }
               }
-            }
-            END { exit (NR == 3 && !bad ? 0 : 1) }
-          ' "$vtrgb"; then
-            ${pkgs.kbd}/bin/setvtrgb "$vtrgb"
-          else
-            echo "nixos-console-theme: ignoring invalid $vtrgb (keeping declarative console.colors)" >&2
-          fi
-        '';
-      };
-    };
+              END { exit (NR == 3 && !bad ? 0 : 1) }
+            ' "$vtrgb"; then
+              ${pkgs.kbd}/bin/setvtrgb "$vtrgb"
+            else
+              echo "nixos-console-theme: ignoring invalid $vtrgb (keeping declarative console.colors)" >&2
+            fi
+          '';
+        };
+      })
+    ];
 
     system.stateVersion = config.nixos.stateVersion;
   };
