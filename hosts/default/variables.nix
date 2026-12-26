@@ -1,7 +1,7 @@
 # Host variables template (consumed by hosts/default/default.nix).
 {
   # ── Identity & Locale ───────────────────────────────────────────────────────
-  host = "firefly";
+  host = "myhost";
   user = "ratul";
   userFullName = "Rezwan Ahmed Ratul";
   timeZone = "Asia/Dhaka";
@@ -77,7 +77,7 @@
       notifications = true;
       todo = false;
 
-      # Right (Status Group: left-click flyout, right-click Control Center)
+      # Right (Status Group: left-click flyout, right-click quick-toggle; brightness opens Control Center)
       wifi = true;
       bluetooth = true;
       brightness = true; # hidden when BrightnessService has no backlight device

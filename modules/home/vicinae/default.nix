@@ -18,7 +18,9 @@
       compact = 460;
       standard = 560;
       wide = 680;
-    }.${dsCfg.launcher.width};
+    }.${
+      dsCfg.launcher.width
+    };
   launcherHeight =
     if dsCfg.launcher.width == "compact"
     then 380

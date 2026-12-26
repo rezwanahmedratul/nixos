@@ -1,5 +1,4 @@
 import QtQuick
-import "../services"
 
 // Damped spring squash-and-stretch transform modeled on Lucid's Jelly.qml.
 Scale {
@@ -46,7 +45,7 @@ Scale {
       jelly.kick(amp)
       return
     }
-    jelly._delay.amp = amp
+    delayTimer.amp = amp
     jelly._delay.interval = ms
     jelly._delay.restart()
   }

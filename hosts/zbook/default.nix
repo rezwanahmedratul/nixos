@@ -1,6 +1,5 @@
-# Template Host definition — never built directly (hosts/default is excluded
-# from flake.nix auto-discovery). Copy this directory to hosts/<hostname>/ or
-# run ./install-nixos.sh to generate a real Host with hardware.nix.
+# Live Host definition for zbook (auto-discovered by flake.nix).
+# Host-specific settings live in ./variables.nix and ./hardware.nix.
 {...}: let
   vars = import ./variables.nix;
 in {
