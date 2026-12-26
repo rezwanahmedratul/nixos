@@ -34,11 +34,11 @@
   # Two-step activation: run `sudo ./scripts/setup-hibernation.sh` (or
   # `sudo nixos-setup-hibernation`), paste the printed resumeOffset below,
   # and set hibernationEnable = true before rebuilding.
-  hibernationEnable = false;
+  hibernationEnable = true;
   hibernationSizeGB = 20;
   hibernationSwapfilePath = "/swap/swapfile";
   hibernationResumeDevice = "/dev/disk/by-uuid/12cc9cc3-3f62-4502-8289-24d319724bbf";
-  hibernationResumeOffset = null;
+  hibernationResumeOffset = 17048832;
   hibernationRamGB = 16;
 
   # Login Screen (SDDM) & Lockscreen (qylock)
