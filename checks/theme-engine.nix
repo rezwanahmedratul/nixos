@@ -183,6 +183,39 @@ in
       ' "$GEN_DIR/qt6ct-colors.conf"
       grep -q -- '--zen-colors-primary:' "$GEN_DIR/zen-colors.css"
 
+      # Validate btop theme target
+      python3 -c '
+        import re, sys
+        text = open(sys.argv[1]).read()
+        assert text.strip(), "btop.theme is empty"
+        assert "{{" not in text and "}}" not in text, "btop.theme contains unrendered template placeholders"
+        entries = {}
+        for line in text.splitlines():
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            m = re.match(r"^theme\[([a-z_]+)\]=\"(#[0-9a-fA-F]{6})\"$", s)
+            assert m, f"invalid btop theme line: {s!r}"
+            entries[m.group(1)] = m.group(2)
+        required = {
+            "main_bg", "main_fg", "title", "hi_fg",
+            "selected_bg", "selected_fg", "inactive_fg",
+            "graph_text", "meter_bg", "proc_misc",
+            "cpu_box", "mem_box", "net_box", "proc_box", "div_line",
+            "temp_start", "temp_mid", "temp_end",
+            "cpu_start", "cpu_mid", "cpu_end",
+            "free_start", "free_mid", "free_end",
+            "cached_start", "cached_mid", "cached_end",
+            "available_start", "available_mid", "available_end",
+            "used_start", "used_mid", "used_end",
+            "download_start", "download_mid", "download_end",
+            "upload_start", "upload_mid", "upload_end",
+            "process_start", "process_mid", "process_end",
+        }
+        missing = required - entries.keys()
+        assert not missing, f"btop.theme missing keys: {sorted(missing)}"
+      ' "$GEN_DIR/btop.theme"
+
       # Validate vtrgb Boot Console palette (3 rows x 16 integers in 0..255)
       python3 -c '
         import sys
