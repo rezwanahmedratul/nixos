@@ -63,6 +63,7 @@
     "brightnessctl"
     "hyprpicker"
     "ocr-region"
+    "nixos-capture-qr"
     "nixos-record"
     "gpu-screen-recorder"
     "kdeconnect"

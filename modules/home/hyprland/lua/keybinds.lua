@@ -53,6 +53,7 @@ exec_bind(mod .. " + S", shell_ipc("capture", "region"), "Screenshot Capture Ove
 exec_bind(mod .. " + SHIFT + S", shell_ipc("capture", "screen"), "Screenshot Output")
 exec_bind(mod .. " + SHIFT + Z", shell_ipc("capture", "region"), "Screenshot Capture Overlay")
 exec_bind(mod .. " + SHIFT + A", shell_ipc("capture", "text"), "OCR Region")
+exec_bind(mod .. " + SHIFT + O", shell_ipc("capture", "qr"), "Scan QR Code (Sensitive)")
 exec_bind(mod .. " + CTRL + R", shell_ipc("capture", "record"), "Screen Recorder Toggle")
 
 -- Desktop Shell & session IPC (collision-free)

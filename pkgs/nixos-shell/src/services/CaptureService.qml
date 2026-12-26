@@ -98,6 +98,13 @@ QtObject {
     return root.begin("record", "region")
   }
 
+  function captureQr() {
+    root.cancel()
+    ShellState.closeTransientPopups("")
+    Quickshell.execDetached(["nixos-capture-qr"])
+    return true
+  }
+
   function setTarget(nextTarget) {
     const t = String(nextTarget || "region")
     if (t === "region" || t === "window") {
@@ -468,6 +475,7 @@ QtObject {
     function screen(): bool { return root.begin("shot", "screen") }
     function text(): bool { return root.begin("text", "region") }
     function color(): bool { return root.begin("colour", "region") }
+    function qr(): bool { return root.captureQr() }
     function open(mode: string, target: string): bool { return root.begin(mode, target) }
     function close(): bool {
       root.cancel()

@@ -545,6 +545,7 @@
     assert(seen_layouts["dwindle"], "SUPER+BACKSLASH must cycle back to dwindle workspace layout")
     assert(not seen_binds["SUPER+COMMA"], "Dead SUPER+COMMA settings toggle bind must be removed")
     assert(bind_cmds["CTRL+SUPER+R"] == "qs ipc call capture record", "CTRL+SUPER+R must invoke capture record IPC, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
+    assert(bind_cmds["SHIFT+SUPER+O"] == "qs ipc call capture qr", "SHIFT+SUPER+O must invoke capture qr IPC, got: " .. tostring(bind_cmds["SHIFT+SUPER+O"]))
     assert(bind_cmds["SUPER+ESCAPE"]:find("session toggle", 1, true), "SUPER+ESCAPE must invoke session toggle, got: " .. tostring(bind_cmds["SUPER+ESCAPE"]))
     assert(not bind_cmds["SUPER+ESCAPE"]:find("launcher power", 1, true), "SUPER+ESCAPE must not invoke launcher power")
     -- Verify SUPER+P stays Pseudo Tile and XF86DISPLAY / SHIFT+SUPER+P are Mirror/Extend toggles

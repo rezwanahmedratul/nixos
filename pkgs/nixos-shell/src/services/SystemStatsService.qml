@@ -187,7 +187,7 @@ QtObject {
 
   function _checkLightweightStatus() {
     if (!_recProc.running) {
-      _recProc.command = ["sh", "-c", "pgrep -f '(^|/)gpu-screen-recorder( |$)' >/dev/null 2>&1 && echo 1 || echo 0"]
+      _recProc.command = ["sh", "-c", "if command -v nixos-record >/dev/null 2>&1; then nixos-record --status >/dev/null 2>&1 && echo 1 || echo 0; else pgrep -f '(^|/)(gpu-screen-recorder|wf-recorder)( |$)' >/dev/null 2>&1 && echo 1 || echo 0; fi"]
       _recProc.running = true
     }
     if (hyprlandAvailable && !_kbProc.running) {
