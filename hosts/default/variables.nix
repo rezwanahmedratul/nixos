@@ -51,7 +51,7 @@
     joinedGroups = [
       ["wifi" "bluetooth" "brightness" "audio" "battery"]
     ];
-    clockActions = ["screenshot" "record" "warp" "lidGuard"];
+    clockActions = ["screenshot" "ocr" "record" "warp" "lidGuard"];
 
     styles = {
       clock = "inline"; # "accent" | "inline" | "stacked"

@@ -418,19 +418,31 @@ PanelWindow {
       }
     }
 
-    // Center: Clock Actions (hover-reveal) + Clock + compact weather readout ([filled icon] [4°])
+    // Center: Clock Actions (single fixed-size, always-visible zone covering the
+    // full length of all action icons left of the clock so hover never shifts,
+    // flickers, or loses tracking across icons and gaps) + Clock + Updates + Weather
     Item {
-      id: clockActionsRevealZone
-      visible: barWindow.clockActionsVisible && clockActionsCluster.revealReach > 0
+      id: clockActionsZone
+      visible: barWindow.clockActionsVisible
       anchors.right: centerGroup.left
-      anchors.verticalCenter: centerGroup.verticalCenter
-      width: clockActionsCluster.revealReach
-      height: Style.barHeight
-      z: -1
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      width: Math.max(28, Math.round(clockActionsCluster.idleFullWidth + clockActionsCluster.activeFullWidth) + 8)
 
       HoverHandler {
-        id: clockActionsRevealHover
+        id: clockActionsZoneHover
         blocking: false
+      }
+
+      ClockActions {
+        id: clockActionsCluster
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        fgColor: barWindow.centerFg
+        fgMuted: barWindow.centerFgMuted
+        targetScreen: barWindow.screen
+        clockHovered: false
+        zoneHovered: clockActionsZoneHover.hovered
       }
     }
 
@@ -453,17 +465,6 @@ PanelWindow {
       id: centerGroup
       anchors.centerIn: parent
       spacing: 0
-
-      ClockActions {
-        id: clockActionsCluster
-        visible: barWindow.clockActionsVisible
-        anchors.verticalCenter: parent.verticalCenter
-        fgColor: barWindow.centerFg
-        fgMuted: barWindow.centerFgMuted
-        targetScreen: barWindow.screen
-        clockHovered: clockHoverHandler.hovered
-        zoneHovered: clockActionsRevealHover.hovered
-      }
 
       BarItemShell {
         id: clockShell
@@ -567,22 +568,6 @@ PanelWindow {
             }
           }
 
-          // Subtle active-flyout anchor indicator
-          Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 1
-            width: Math.max(18, Math.min(36, clockHost.implicitWidth - 12))
-            height: 2
-            radius: 1
-            color: barWindow.centerFg
-            opacity: ShellState.clockMenuOpen ? 0.9 : 0.0
-
-            Behavior on opacity {
-              NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
-            }
-          }
-
           MouseArea {
             id: clockArea
             anchors.fill: parent
@@ -664,22 +649,6 @@ PanelWindow {
                 enabled: Theme.animateColors
                 ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
               }
-            }
-          }
-
-          // Subtle active-flyout anchor indicator
-          Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 1
-            width: Math.max(14, Math.min(28, weatherRow.implicitWidth))
-            height: 2
-            radius: 1
-            color: barWindow.centerFg
-            opacity: ShellState.weatherOpen ? 0.9 : 0.0
-
-            Behavior on opacity {
-              NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
             }
           }
 

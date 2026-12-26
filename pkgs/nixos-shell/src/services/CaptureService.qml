@@ -17,7 +17,7 @@ QtObject {
   property bool open: false
   property bool countdownActive: false
   property int countdownRemaining: 0
-  property string mode: "shot"       // "shot" | "record" | "text" | "colour"
+  property string mode: "shot"       // "shot" | "record" | "text" | "qr" | "colour"
   property string target: "region"   // "region" | "window"
   property string format: "hex"      // "hex" | "rgb" | "hsl"
   property bool markup: false
@@ -59,7 +59,7 @@ QtObject {
 
   function setMode(nextMode) {
     const m = String(nextMode || "shot")
-    if (["shot", "record", "text", "colour"].indexOf(m) >= 0) {
+    if (["shot", "record", "text", "qr", "colour"].indexOf(m) >= 0) {
       root.mode = m
       if (m === "record") root.refreshMics()
     }
@@ -99,10 +99,7 @@ QtObject {
   }
 
   function captureQr() {
-    root.cancel()
-    ShellState.closeTransientPopups("")
-    Quickshell.execDetached(["nixos-capture-qr"])
-    return true
+    return root.begin("qr", "region")
   }
 
   function setTarget(nextTarget) {
@@ -341,6 +338,22 @@ QtObject {
       ? ("-g " + _shellQuote(act.geom))
       : (act.outputName !== "" ? ("-o " + _shellQuote(act.outputName)) : "")
 
+    if (act.mode === "qr") {
+      if (_qrProc.running) {
+        NotificationService.pushSynthetic("QR scan busy", "Wait for the previous QR scan to finish.", "Capture")
+        return
+      }
+      const qrCmd = ["nixos-capture-qr"]
+      if (act.geom !== "") {
+        qrCmd.push("--geometry", act.geom)
+      } else if (act.outputName !== "") {
+        qrCmd.push("--output", act.outputName)
+      }
+      _qrProc.command = qrCmd
+      _qrProc.running = true
+      return
+    }
+
     if (act.mode === "text") {
       if (_ocrProc.running) {
         NotificationService.pushSynthetic("OCR busy", "Wait for the previous OCR scan to finish.", "Capture")
@@ -456,6 +469,8 @@ QtObject {
       }
     }
   }
+
+  readonly property Process _qrProc: Process {}
 
   readonly property Process _micsProc: Process {
     command: ["nixos-record", "--list-mics"]

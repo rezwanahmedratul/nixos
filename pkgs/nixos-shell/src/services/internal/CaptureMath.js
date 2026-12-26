@@ -51,6 +51,7 @@ function clampRect(rect, boundsW, boundsH) {
 
 function hintTextFor(mode, target) {
   if (mode === "colour") return "Click anywhere to copy colour"
+  if (mode === "qr") return "Drag over a QR code to copy"
   if (mode === "text") return "Drag over text to copy"
   if (mode === "record") return "Select area to record, or press Enter"
   if (target === "window") return "Click a window to capture"

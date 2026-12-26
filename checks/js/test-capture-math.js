@@ -41,6 +41,7 @@ assert.deepEqual({ ...cm.clampRect({ x: -10, y: 10, w: 200, h: 300 }, 150, 200) 
 
 // hintTextFor
 assert.equal(cm.hintTextFor("colour", "region"), "Click anywhere to copy colour")
+assert.equal(cm.hintTextFor("qr", "region"), "Drag over a QR code to copy")
 assert.equal(cm.hintTextFor("text", "region"), "Drag over text to copy")
 assert.equal(cm.hintTextFor("record", "region"), "Select area to record, or press Enter")
 assert.equal(cm.hintTextFor("shot", "window"), "Click a window to capture")

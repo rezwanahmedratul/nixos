@@ -151,10 +151,10 @@ in {
     assert lib.assertMsg (defaultVars.bar.show.weather or false) "hosts/default/variables.nix must enable bar.show.weather";
     assert lib.assertMsg (defaultVars.bar.show.clockActions or false) "hosts/default/variables.nix must enable bar.show.clockActions";
     assert lib.assertMsg (defaultVars.bar.show.updates or false) "hosts/default/variables.nix must enable bar.show.updates";
-    assert lib.assertMsg ((defaultVars.bar.clockActions or []) == ["screenshot" "record" "warp" "lidGuard"]) "hosts/default/variables.nix clockActions default mismatch";
+    assert lib.assertMsg ((defaultVars.bar.clockActions or []) == ["screenshot" "ocr" "record" "warp" "lidGuard"]) "hosts/default/variables.nix clockActions default mismatch";
     assert lib.assertMsg vmDefaults.barShowClockActions "vm barShowClockActions default must be true";
     assert lib.assertMsg vmDefaults.barShowUpdates "vm barShowUpdates default must be true";
-    assert lib.assertMsg (vmStyle.barClockActions == ["screenshot" "record" "warp" "lidGuard"]) "vm barClockActions default mismatch";
+    assert lib.assertMsg (vmStyle.barClockActions == ["screenshot" "ocr" "record" "warp" "lidGuard"]) "vm barClockActions default mismatch";
     assert lib.assertMsg (!customDefaults.barShowClockActions) "custom barShowClockActions must be false";
     assert lib.assertMsg (!customDefaults.barShowUpdates) "custom barShowUpdates must be false";
     assert lib.assertMsg (customStyle.barClockActions == ["lidGuard" "screenshot"]) "custom barClockActions reorder/filter mismatch";

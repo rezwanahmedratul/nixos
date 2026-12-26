@@ -32,14 +32,13 @@ Item {
   readonly property bool revealed: cluster.hasIdleActions && cluster.hoverRevealHeld
   readonly property real iconPixelSize: Math.min(16, Math.max(13, Style.barHeight - 10))
   readonly property real idleFullWidth: idleRow.implicitWidth
+  readonly property real activeFullWidth: activeRow.implicitWidth
   readonly property real idleCurrentWidth: idleClip.width
-  // Covers the exact half-shift reveal area while collapsed so hovering the zone
-  // never flickers as centerGroup re-centers during expansion.
-  readonly property real revealReach: cluster.hasIdleActions
-    ? Math.max(0, Math.round((cluster.idleFullWidth - cluster.idleCurrentWidth) * 0.5))
-    : 0
+  // Kept for backwards compatibility; now that ClockActions is anchored to
+  // centerGroup.left outside the Row flow, centerGroup never shifts on reveal.
+  readonly property real revealReach: 0
 
-  readonly property bool pointerInside: cluster.clockHovered || cluster.zoneHovered || clusterHover.hovered
+  readonly property bool pointerInside: cluster.clockHovered || cluster.zoneHovered
 
   function syncHoverReveal() {
     if (!cluster.hasIdleActions) {
@@ -47,7 +46,7 @@ Item {
       cluster.hoverRevealHeld = false
       return
     }
-    if (cluster.pointerInside) {
+    if (cluster.clockHovered || cluster.zoneHovered) {
       hideTimer.stop()
       cluster.hoverRevealHeld = true
     } else {
@@ -58,6 +57,8 @@ Item {
   function triggerAction(actionId) {
     if (actionId === "screenshot") {
       CaptureService.begin("shot", "region")
+    } else if (actionId === "ocr") {
+      CaptureService.begin("text", "region")
     } else if (actionId === "record") {
       CaptureService.toggleRecord()
     } else if (actionId === "warp") {
@@ -67,8 +68,7 @@ Item {
     }
   }
 
-  onClockHoveredChanged: cluster.syncHoverReveal()
-  onZoneHoveredChanged: cluster.syncHoverReveal()
+  onPointerInsideChanged: cluster.syncHoverReveal()
   onHasIdleActionsChanged: cluster.syncHoverReveal()
 
   implicitWidth: cluster.hasAnyAction ? (idleClip.width + activeRow.implicitWidth) : 0
@@ -76,17 +76,13 @@ Item {
   width: implicitWidth
   height: implicitHeight
 
-  HoverHandler {
-    id: clusterHover
-    blocking: false
-    onHoveredChanged: cluster.syncHoverReveal()
-  }
-
   Timer {
     id: hideTimer
     interval: 180
     onTriggered: {
-      if (!cluster.pointerInside) cluster.hoverRevealHeld = false
+      if (!(cluster.clockHovered || cluster.zoneHovered)) {
+        cluster.hoverRevealHeld = false
+      }
     }
   }
 

@@ -396,12 +396,14 @@
       clockActions = lib.mkOption {
         type = lib.types.listOf (lib.types.enum [
           "screenshot"
+          "ocr"
           "record"
           "warp"
           "lidGuard"
         ]);
         default = [
           "screenshot"
+          "ocr"
           "record"
           "warp"
           "lidGuard"

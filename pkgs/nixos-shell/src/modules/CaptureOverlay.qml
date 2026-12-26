@@ -209,6 +209,9 @@ PanelWindow {
       } else if (event.key === Qt.Key_T) {
         CaptureService.setMode("text")
         event.accepted = true
+      } else if (event.key === Qt.Key_Q) {
+        CaptureService.setMode("qr")
+        event.accepted = true
       } else if (event.key === Qt.Key_C) {
         CaptureService.setMode("colour")
         event.accepted = true
@@ -454,8 +457,8 @@ PanelWindow {
         overlay.curX = mouse.x
         overlay.curY = mouse.y
         overlay.hasSelection = true
-        // In text mode or non-markup quick shot, capture immediately on release
-        if (overlay.mode === "text" || overlay.mode === "record" || (overlay.mode === "shot" && !CaptureService.markup && CaptureService.timerSeconds === 0)) {
+        // In text/qr/record mode or non-markup quick shot, capture immediately on release
+        if (overlay.mode === "text" || overlay.mode === "qr" || overlay.mode === "record" || (overlay.mode === "shot" && !CaptureService.markup && CaptureService.timerSeconds === 0)) {
           CaptureService.submitRect({ x: overlay.selX, y: overlay.selY, w: overlay.selW, h: overlay.selH })
         }
       }
@@ -626,6 +629,7 @@ PanelWindow {
               { id: "shot", icon: "screenshot_region", label: "Screenshot" },
               { id: "record", icon: "screen_record", label: "Record" },
               { id: "text", icon: "text_fields", label: "Text" },
+              { id: "qr", icon: "qr_code_scanner", label: "QR" },
               { id: "colour", icon: "colorize", label: "Colour" }
             ]
 
@@ -812,7 +816,8 @@ PanelWindow {
           anchors.centerIn: parent
           text: CaptureService.mode === "record" ? "videocam"
             : (CaptureService.mode === "text" ? "text_fields"
-            : (CaptureService.mode === "colour" ? "colorize" : "photo_camera"))
+            : (CaptureService.mode === "qr" ? "qr_code_scanner"
+            : (CaptureService.mode === "colour" ? "colorize" : "photo_camera")))
           iconSize: 24
           fill: 1
           color: Theme.fgPrimary

@@ -15,13 +15,13 @@ function loadQmlJs(relPath) {
 const ca = loadQmlJs("../../pkgs/nixos-shell/src/services/internal/ClockActions.js")
 
 // Defaults and parsing
-assert.deepEqual([...ca.DEFAULT_ACTIONS], ["screenshot", "record", "warp", "lidGuard"])
-assert.deepEqual([...ca.parseList(undefined)], ["screenshot", "record", "warp", "lidGuard"])
-assert.deepEqual([...ca.parseList("bad")], ["screenshot", "record", "warp", "lidGuard"])
+assert.deepEqual([...ca.DEFAULT_ACTIONS], ["screenshot", "ocr", "record", "warp", "lidGuard"])
+assert.deepEqual([...ca.parseList(undefined)], ["screenshot", "ocr", "record", "warp", "lidGuard"])
+assert.deepEqual([...ca.parseList("bad")], ["screenshot", "ocr", "record", "warp", "lidGuard"])
 assert.deepEqual([...ca.parseList([])], [], "explicit empty list must stay empty")
 assert.deepEqual(
-  [...ca.parseList(["lidGuard", "unknown", "screenshot", "lidGuard", 42, " warp "])],
-  ["lidGuard", "screenshot", "warp"],
+  [...ca.parseList(["lidGuard", "unknown", "ocr", "screenshot", "lidGuard", 42, " warp "])],
+  ["lidGuard", "ocr", "screenshot", "warp"],
   "parseList must preserve order, trim, deduplicate, and drop invalid entries"
 )
 
@@ -30,16 +30,16 @@ assert.equal(ca.hasAction(["screenshot", "record"], "warp"), false)
 
 // filterAvailable gates warp on warpEnabled
 assert.deepEqual(
-  [...ca.filterAvailable(["screenshot", "record", "warp", "lidGuard"], { warpEnabled: false })],
-  ["screenshot", "record", "lidGuard"]
+  [...ca.filterAvailable(["screenshot", "ocr", "record", "warp", "lidGuard"], { warpEnabled: false })],
+  ["screenshot", "ocr", "record", "lidGuard"]
 )
 assert.deepEqual(
-  [...ca.filterAvailable(["screenshot", "record", "warp", "lidGuard"], { warpEnabled: true })],
-  ["screenshot", "record", "warp", "lidGuard"]
+  [...ca.filterAvailable(["screenshot", "ocr", "record", "warp", "lidGuard"], { warpEnabled: true })],
+  ["screenshot", "ocr", "record", "warp", "lidGuard"]
 )
 
 // splitActions preserves declarative order in both active and idle groups
-const splitIdle = ca.splitActions(["screenshot", "record", "warp", "lidGuard"], {
+const splitIdle = ca.splitActions(["screenshot", "ocr", "record", "warp", "lidGuard"], {
   warpEnabled: true,
   recording: false,
   warpConnected: false,
@@ -47,7 +47,7 @@ const splitIdle = ca.splitActions(["screenshot", "record", "warp", "lidGuard"], 
   lidGuardActive: false
 })
 assert.deepEqual([...splitIdle.active], [])
-assert.deepEqual([...splitIdle.idle], ["screenshot", "record", "warp", "lidGuard"])
+assert.deepEqual([...splitIdle.idle], ["screenshot", "ocr", "record", "warp", "lidGuard"])
 
 const splitActive = ca.splitActions(["lidGuard", "screenshot", "warp", "record"], {
   warpEnabled: true,
@@ -71,6 +71,8 @@ assert.deepEqual([...splitConnecting.idle], ["record"])
 
 // metaFor tooltips and states
 assert.equal(ca.metaFor("screenshot", {}).tooltip, "Screenshot · Region")
+assert.equal(ca.metaFor("ocr", {}).icon, "text_fields")
+assert.equal(ca.metaFor("ocr", {}).tooltip, "OCR · Extract text")
 assert.equal(ca.metaFor("record", { recording: false }).active, false)
 assert.equal(ca.metaFor("record", { recording: true }).urgent, true)
 assert.match(ca.metaFor("record", { recording: true }).tooltip, /stop/i)

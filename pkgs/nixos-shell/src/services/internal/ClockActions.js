@@ -1,7 +1,7 @@
 .pragma library
 
-var VALID_ACTIONS = ["screenshot", "record", "warp", "lidGuard"]
-var DEFAULT_ACTIONS = ["screenshot", "record", "warp", "lidGuard"]
+var VALID_ACTIONS = ["screenshot", "ocr", "record", "warp", "lidGuard"]
+var DEFAULT_ACTIONS = ["screenshot", "ocr", "record", "warp", "lidGuard"]
 
 function parseList(raw) {
   if (!Array.isArray(raw)) return DEFAULT_ACTIONS.slice()
@@ -64,6 +64,15 @@ function metaFor(id, state) {
       active: false,
       urgent: false,
       tooltip: "Screenshot · Region"
+    }
+  }
+  if (id === "ocr") {
+    return {
+      id: "ocr",
+      icon: "text_fields",
+      active: false,
+      urgent: false,
+      tooltip: "OCR · Extract text"
     }
   }
   if (id === "record") {
