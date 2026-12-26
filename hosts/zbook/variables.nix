@@ -61,6 +61,7 @@
     joinedGroups = [
       ["wifi" "bluetooth" "brightness" "audio" "battery"]
     ];
+    clockActions = ["screenshot" "record" "warp" "lidGuard"];
 
     styles = {
       clock = "inline"; # "accent" | "inline" | "stacked"
@@ -75,6 +76,7 @@
       workspaces = true;
 
       # Center
+      clockActions = true;
       clock = true;
       weather = false; # hidden until WeatherService has data
 

@@ -6,6 +6,7 @@ import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import "../components"
 import "../services"
+import "../services/internal/ClockActions.js" as ClockActionsLib
 import "../services/internal/WallpaperMath.js" as WallpaperMath
 import "topbar"
 
@@ -66,6 +67,10 @@ PanelWindow {
 
   readonly property bool weatherItemVisible: SettingsService.barShowWeather && WeatherService.hasData
   readonly property bool brightnessItemVisible: SettingsService.barShowBrightness && BrightnessService.available
+  readonly property bool clockActionsVisible: SettingsService.barShowClockActions && ClockActionsLib.filterAvailable(StyleConfig.barClockActions, { warpEnabled: WarpService.enabled }).length > 0
+  readonly property bool clockActionsOwnsRecord: barWindow.clockActionsVisible && ClockActionsLib.hasAction(StyleConfig.barClockActions, "record")
+  readonly property bool clockActionsOwnsLidGuard: barWindow.clockActionsVisible && ClockActionsLib.hasAction(StyleConfig.barClockActions, "lidGuard")
+  readonly property bool clockActionsOwnsWarp: barWindow.clockActionsVisible && ClockActionsLib.hasAction(StyleConfig.barClockActions, "warp") && WarpService.enabled
 
   readonly property int activeTrayCount: {
     const vals = (SystemTray.items && SystemTray.items.values) ? SystemTray.items.values : []
@@ -78,14 +83,14 @@ PanelWindow {
   }
 
   readonly property bool anyIndicatorVisible: SettingsService.barShowIndicators && (
-    SystemStatsService.recording
+    (SystemStatsService.recording && !barWindow.clockActionsOwnsRecord)
     || AudioService.micInUse
     || PomodoroService.running
     || SystemStatsService.capsLock
     || SystemStatsService.showKbLayout
     || ShellState.stayAwake
-    || ShellState.lidGuardActive
-    || WarpService.connected
+    || (ShellState.lidGuardActive && !barWindow.clockActionsOwnsLidGuard)
+    || (WarpService.connected && !barWindow.clockActionsOwnsWarp)
     || (!SettingsService.barShowNotifications && ShellState.dndEnabled)
   )
   readonly property bool trayItemVisible: SettingsService.barShowTray && barWindow.activeTrayCount > 0
@@ -407,17 +412,48 @@ PanelWindow {
       }
     }
 
-    // Center: Clock + compact weather readout ([filled icon] [4°])
+    // Center: Clock Actions (hover-reveal) + Clock + compact weather readout ([filled icon] [4°])
+    Item {
+      id: clockActionsRevealZone
+      visible: barWindow.clockActionsVisible && clockActionsCluster.revealReach > 0
+      anchors.right: centerGroup.left
+      anchors.verticalCenter: centerGroup.verticalCenter
+      width: clockActionsCluster.revealReach
+      height: Style.barHeight
+      z: -1
+
+      HoverHandler {
+        id: clockActionsRevealHover
+        blocking: false
+      }
+    }
+
     Row {
       id: centerGroup
       anchors.centerIn: parent
       spacing: 0
+
+      ClockActions {
+        id: clockActionsCluster
+        visible: barWindow.clockActionsVisible
+        anchors.verticalCenter: parent.verticalCenter
+        fgColor: barWindow.centerFg
+        fgMuted: barWindow.centerFgMuted
+        targetScreen: barWindow.screen
+        clockHovered: clockHoverHandler.hovered
+        zoneHovered: clockActionsRevealHover.hovered
+      }
 
       BarItemShell {
         id: clockShell
         activeItem: SettingsService.barShowClock
         padLeft: barWindow.clockStyle === "accent" ? 10 : 8
         padRight: barWindow.weatherItemVisible ? 4 : (barWindow.clockStyle === "accent" ? 6 : 8)
+
+        HoverHandler {
+          id: clockHoverHandler
+          blocking: false
+        }
 
         Item {
           id: clockHost
@@ -652,7 +688,7 @@ PanelWindow {
           spacing: 2
 
           Rectangle {
-            visible: SettingsService.barShowIndicators && SystemStatsService.recording
+            visible: SettingsService.barShowIndicators && SystemStatsService.recording && !barWindow.clockActionsOwnsRecord
             anchors.verticalCenter: parent.verticalCenter
             width: 8
             height: 8
@@ -729,7 +765,7 @@ PanelWindow {
           }
 
           BarIconBtn {
-            visible: SettingsService.barShowIndicators && ShellState.lidGuardActive
+            visible: SettingsService.barShowIndicators && ShellState.lidGuardActive && !barWindow.clockActionsOwnsLidGuard
             fgColor: barWindow.rightFg
             iconText: "shield_lock"
             iconColor: Theme.primary
@@ -739,7 +775,7 @@ PanelWindow {
           }
 
           BarIconBtn {
-            visible: SettingsService.barShowIndicators && WarpService.connected
+            visible: SettingsService.barShowIndicators && WarpService.connected && !barWindow.clockActionsOwnsWarp
             fgColor: barWindow.rightFg
             iconText: "vpn_lock"
             iconColor: Theme.primary

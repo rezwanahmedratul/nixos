@@ -176,6 +176,7 @@ in {
       barContentScale = barCfg.contentScale;
       barPopupGap = barCfg.popupGap;
       barJoinedGroups = barCfg.joinedGroups;
+      barClockActions = barCfg.clockActions;
       barStyleClock = barStylesCfg.clock;
       barStyleTray = barStylesCfg.tray;
       barStyleNotifications = barStylesCfg.notifications;
@@ -201,6 +202,7 @@ in {
       barClock24h = barCfg.clock24h;
       barShowLauncher = barShowCfg.launcher;
       barShowWorkspaces = barShowCfg.workspaces;
+      barShowClockActions = barShowCfg.clockActions;
       barShowClock = barShowCfg.clock;
       barShowWeather = barShowCfg.weather;
       barShowIndicators = barShowCfg.indicators;

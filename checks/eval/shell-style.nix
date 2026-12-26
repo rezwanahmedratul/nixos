@@ -30,11 +30,16 @@
             ["wifi" "bluetooth" "audio"]
             ["battery"]
           ];
+          clockActions = [
+            "lidGuard"
+            "screenshot"
+          ];
           styles = {
             clock = "stacked";
             tray = "collapsed";
             notifications = "badge";
           };
+          show.clockActions = false;
         };
         nixos.desktopShell = {
           font = "Inter";
@@ -86,6 +91,10 @@
       ["wifi" "bluetooth" "audio"]
       ["battery"]
     ];
+    barClockActions = [
+      "lidGuard"
+      "screenshot"
+    ];
     barStyleClock = "stacked";
     barStyleTray = "collapsed";
     barStyleNotifications = "badge";
@@ -136,6 +145,12 @@ in {
     assert lib.assertMsg (vmEnv ? NIXOS_SHELL_PATH) "NIXOS_SHELL_PATH must remain exported";
     assert lib.assertMsg (defaultVars ? desktopShell && !(defaultVars ? shellStyle) && !(defaultVars ? lucid)) "hosts/default/variables.nix must use desktopShell only";
     assert lib.assertMsg (defaultVars.bar.show.weather or false) "hosts/default/variables.nix must enable bar.show.weather";
+    assert lib.assertMsg (defaultVars.bar.show.clockActions or false) "hosts/default/variables.nix must enable bar.show.clockActions";
+    assert lib.assertMsg ((defaultVars.bar.clockActions or []) == ["screenshot" "record" "warp" "lidGuard"]) "hosts/default/variables.nix clockActions default mismatch";
+    assert lib.assertMsg vmDefaults.barShowClockActions "vm barShowClockActions default must be true";
+    assert lib.assertMsg (vmStyle.barClockActions == ["screenshot" "record" "warp" "lidGuard"]) "vm barClockActions default mismatch";
+    assert lib.assertMsg (!customDefaults.barShowClockActions) "custom barShowClockActions must be false";
+    assert lib.assertMsg (customStyle.barClockActions == ["lidGuard" "screenshot"]) "custom barClockActions reorder/filter mismatch";
     assert lib.assertMsg (!fireflyDefaults.barShowWeather) "firefly barShowWeather must be false";
     assert lib.assertMsg vmDefaults.barShowWeather "vm barShowWeather must be true";
     assert lib.assertMsg (vmStyle.font == "Google Sans Flex") "default style font mismatch";

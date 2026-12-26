@@ -12,6 +12,7 @@ var KEYS = [
   { key: "barClock24h", type: "bool", fallback: false },
   { key: "barShowLauncher", type: "bool", fallback: true },
   { key: "barShowWorkspaces", type: "bool", fallback: true },
+  { key: "barShowClockActions", type: "bool", fallback: true },
   { key: "barShowClock", type: "bool", fallback: true },
   { key: "barShowIndicators", type: "bool", fallback: true },
   { key: "barShowTray", type: "bool", fallback: true },

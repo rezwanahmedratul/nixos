@@ -377,6 +377,22 @@
         description = "Groups of top bar item names tightly spaced together as a Status Group.";
       };
 
+      clockActions = lib.mkOption {
+        type = lib.types.listOf (lib.types.enum [
+          "screenshot"
+          "record"
+          "warp"
+          "lidGuard"
+        ]);
+        default = [
+          "screenshot"
+          "record"
+          "warp"
+          "lidGuard"
+        ];
+        description = "Ordered list of quick-action icons shown in the Clock Actions cluster left of the clock.";
+      };
+
       styles = {
         clock = lib.mkOption {
           type = lib.types.enum [
@@ -418,6 +434,12 @@
           type = lib.types.bool;
           default = true;
           description = "Show the workspace indicator cluster on the top bar.";
+        };
+
+        clockActions = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the hover-reveal Clock Actions cluster immediately to the left of the clock.";
         };
 
         clock = lib.mkOption {

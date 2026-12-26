@@ -23,6 +23,15 @@ assert.equal(schema.defaultFor(weatherSpec, {}), true)
 assert.equal(schema.defaultFor(weatherSpec, { barShowWeather: false }), false)
 assert.equal(schema.defaultFor(weatherSpec, { barShowWeather: "false" }), true)
 
+// barShowClockActions default must align with modules/core/options.nix (true)
+const clockActionsSpec = schema.specFor("barShowClockActions")
+assert.ok(clockActionsSpec, "barShowClockActions spec must exist")
+assert.equal(clockActionsSpec.type, "bool")
+assert.equal(clockActionsSpec.fallback, true)
+assert.equal(schema.defaultFor(clockActionsSpec, {}), true)
+assert.equal(schema.defaultFor(clockActionsSpec, { barShowClockActions: false }), false)
+assert.equal(schema.defaultFor(clockActionsSpec, { barShowClockActions: "false" }), true)
+
 // clampInt boundaries
 assert.equal(schema.clampInt(10, 22, 56, 38), 22)
 assert.equal(schema.clampInt(99, 22, 56, 38), 56)

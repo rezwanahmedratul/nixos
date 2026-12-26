@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "internal/ClockActions.js" as ClockActions
 
 QtObject {
   id: root
@@ -85,6 +86,7 @@ QtObject {
   readonly property real barContentScale: _pickFloat("barContentScale", 0.75, 1.5, 1.0)
   readonly property int barPopupGap: _pickInt("barPopupGap", 0, 32, 8)
   readonly property var barJoinedGroups: _parseJoinedGroups()
+  readonly property var barClockActions: ClockActions.parseList(_payload.barClockActions)
   readonly property string barStyleClock: _pickEnum("barStyleClock", ["accent", "inline", "stacked"], "inline")
   readonly property string barStyleTray: _pickEnum("barStyleTray", ["icons", "collapsed"], "icons")
   readonly property string barStyleNotifications: _pickEnum("barStyleNotifications", ["dot", "badge"], "dot")
@@ -127,6 +129,7 @@ QtObject {
       barContentScale: root.barContentScale,
       barPopupGap: root.barPopupGap,
       barJoinedGroups: root.barJoinedGroups,
+      barClockActions: root.barClockActions,
       barStyleClock: root.barStyleClock,
       barStyleTray: root.barStyleTray,
       barStyleNotifications: root.barStyleNotifications,

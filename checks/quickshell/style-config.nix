@@ -19,6 +19,8 @@ in
       "ccLayout": "wide",
       "barWorkspaceStyle": "dots",
       "barShowControlCenter": true,
+      "barShowClockActions": true,
+      "barClockActions": ["screenshot"],
       "rounding": 14
     }
     EOF
@@ -29,8 +31,8 @@ in
       XDG_STATE_HOME="$XDG_STATE_HOME" \
       XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
       NIXOS_THEME_BIN="${pkgsWithOverlay.nixos-theme}/bin/nixos-theme" \
-      NIXOS_SHELL_DEFAULTS_JSON='{"barShowWeather":true}' \
-      NIXOS_SHELL_STYLE_JSON='{"font":"Google Sans Flex","reduceMotion":true,"barTopMargin":2,"barSideMargin":12,"barSpacing":6,"barContentScale":1.1,"barPopupGap":4,"barJoinedGroups":[["wifi","bluetooth"],["audio","battery"]],"barStyleClock":"stacked","barStyleTray":"collapsed","barStyleNotifications":"badge","ccLayout":"two-columns","ccCardBehindBlocks":false,"ccStyleSliders":"wavy","ccStyleBigTiles":"outline","ccStyleTiles":"shapes","ccStyleGauges":"dial","launcherModes":true,"launcherWidth":"wide","launcherDensity":"comfortable","launcherSearchPosition":"top","launcherModeBar":false,"notificationsShowIcons":false,"notificationsProgress":true,"notificationsInlineReply":false}' \
+      NIXOS_SHELL_DEFAULTS_JSON='{"barShowWeather":true,"barShowClockActions":false}' \
+      NIXOS_SHELL_STYLE_JSON='{"font":"Google Sans Flex","reduceMotion":true,"barTopMargin":2,"barSideMargin":12,"barSpacing":6,"barContentScale":1.1,"barPopupGap":4,"barJoinedGroups":[["wifi","bluetooth"],["audio","battery"]],"barClockActions":["lidGuard","record","screenshot"],"barStyleClock":"stacked","barStyleTray":"collapsed","barStyleNotifications":"badge","ccLayout":"two-columns","ccCardBehindBlocks":false,"ccStyleSliders":"wavy","ccStyleBigTiles":"outline","ccStyleTiles":"shapes","ccStyleGauges":"dial","launcherModes":true,"launcherWidth":"wide","launcherDensity":"comfortable","launcherSearchPosition":"top","launcherModeBar":false,"notificationsShowIcons":false,"notificationsProgress":true,"notificationsInlineReply":false}' \
       QT_QPA_PLATFORM=offscreen \
       "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_LOG" 2>&1 &
     qs_pid=$!
@@ -66,6 +68,7 @@ in
       and ((.barContentScale - 1.1) | fabs < 0.001)
       and .barPopupGap == 4
       and (.barJoinedGroups == [["wifi","bluetooth"],["audio","battery"]])
+      and (.barClockActions == ["lidGuard","record","screenshot"])
       and .barStyleClock == "stacked"
       and .barStyleTray == "collapsed"
       and .barStyleNotifications == "badge"
