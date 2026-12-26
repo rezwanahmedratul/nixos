@@ -15,6 +15,8 @@ in {
           "workbench.colorTheme" = lib.mkDefault "Dark Modern";
           "files.autoSave" = lib.mkDefault "afterDelay";
           "files.autoSaveDelay" = lib.mkDefault 1000;
+          "git.confirmSync" = lib.mkDefault "false";
+          "workbench.activityBar.compact" = lib.mkDefault "true";
         };
       };
     })
