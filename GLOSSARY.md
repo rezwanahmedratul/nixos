@@ -55,3 +55,11 @@ _Avoid_: Caffeine, Lid Guard, inhibit mode
 **Lid Guard**:
 The session mode in the **Desktop Shell** that prevents closing the laptop lid from suspending the machine while idle timeouts and explicit suspend continue to work normally.
 _Avoid_: Stay Awake, caffeine, clamshell mode, logind override
+
+**Clock Actions**:
+The hover-reveal cluster of quick-action icons anchored immediately to the left of the top-bar clock (screenshot, screen recording, WARP VPN, and **Lid Guard**), with currently active states remaining subtly visible while idle items stay hidden.
+_Avoid_: Quick bar, clock tray, hover icons
+
+**Updates Menu**:
+The **Flyout Menu** anchored immediately to the right of the top-bar clock that checks for flake input updates and launches interactive `nixcli` maintenance actions.
+_Avoid_: Update notifier, software center, package manager popup
