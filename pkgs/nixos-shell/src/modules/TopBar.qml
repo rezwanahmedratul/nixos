@@ -221,6 +221,8 @@ PanelWindow {
   }
 
   function wifiTooltipTitle() {
+    if (NetworkService.hasCaptivePortal) return "Sign-in required"
+    if (NetworkService.connectivity === "limited") return "Limited internet access"
     if (NetworkService.ethernetConnected) return "Wired"
     if (NetworkService.wifiConnected) return NetworkService.networkName
     return NetworkService.wifiEnabled ? "Disconnected" : "Wi-Fi off"
@@ -999,8 +1001,12 @@ PanelWindow {
 
         BarIconBtn {
           fgColor: barWindow.rightFg
+          iconColor: NetworkService.hasCaptivePortal
+            ? Theme.error
+            : (NetworkService.connectivity === "limited" ? Theme.tertiary : barWindow.rightFg)
           iconText: barWindow.networkGlyph()
           iconPixelSize: 17
+          badgeDot: NetworkService.hasCaptivePortal
           active: ShellState.wifiMenuOpen
           tooltipScreen: barWindow.screen
           hoverKey: "wifi"

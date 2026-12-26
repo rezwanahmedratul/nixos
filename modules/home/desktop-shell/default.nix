@@ -11,6 +11,7 @@ in {
     pkgs.quicky
     pkgs.curl
     pkgs.iw
+    pkgs.qrencode
     pkgs.zenity
   ];
 

@@ -134,6 +134,14 @@ hl.window_rule({
   center = true,
 })
 
+hl.window_rule({
+  name = "captive-portal",
+  match = { class = "^(nixos-captive-portal|chrome-ping[.]omacom[.]io__.*)$" },
+  float = true,
+  center = true,
+  size = "960 720",
+})
+
 -- Layer rules (Desktop Shell surfaces & slurp region selection)
 hl.layer_rule({
   name = "slurp-no-anim",

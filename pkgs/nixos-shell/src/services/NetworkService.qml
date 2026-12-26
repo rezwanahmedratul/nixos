@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import "internal/NetworkHelpers.js" as NetHelpers
@@ -7,10 +8,14 @@ import "internal/NetworkHelpers.js" as NetHelpers
 QtObject {
   id: root
 
+  readonly property string qrencodeBin: Quickshell.env("NIXOS_QRENCODE_BIN") || "qrencode"
+  readonly property string curlBin: Quickshell.env("NIXOS_CURL_BIN") || "curl"
+
   // Live network telemetry (polled while WifiMenu is open)
   property string networkIface: ""
   property string networkType: ""
   property string activeConnectionName: ""
+  property string activeConnectionUuid: ""
   property string ipAddress: ""
   property string gateway: ""
   property string linkSpeed: ""
@@ -56,7 +61,134 @@ QtObject {
   property int internetPingPacketLoss: 0
   readonly property int _pingHistoryWindow: 24
   readonly property int _pingAverageWindow: 5
-  readonly property bool hasInternetPing: _internetPingSamples.length > 0
+  readonly property bool hasInternetPing: NetHelpers.internetPingReadable(_internetPingSamples, connectivity)
+
+  // Captive portal / connectivity state (native NetworkManager + multi-NIC promotion)
+  readonly property var _connectivityStates: ({
+    Portal: NetworkConnectivity.Portal,
+    Limited: NetworkConnectivity.Limited,
+    Full: NetworkConnectivity.Full,
+    None: NetworkConnectivity.None
+  })
+  readonly property var _failReasons: ({
+    NoSecrets: ConnectionFailReason.NoSecrets,
+    WifiAuthTimeout: ConnectionFailReason.WifiAuthTimeout,
+    WifiNetworkLost: ConnectionFailReason.WifiNetworkLost,
+    WifiClientDisconnected: ConnectionFailReason.WifiClientDisconnected,
+    WifiClientFailed: ConnectionFailReason.WifiClientFailed
+  })
+  readonly property bool connectivityChecksEnabled: networkManagerAvailable
+    && Networking.canCheckConnectivity && Networking.connectivityCheckEnabled
+  readonly property bool nativeLimited: Networking.connectivity === NetworkConnectivity.Limited
+  readonly property bool nativeFull: Networking.connectivity === NetworkConnectivity.Full
+  property bool limitedSettled: false
+  property string portalIface: ""
+  property int _detailsGen: 0
+  property int _detailsReq: -1
+
+  readonly property string connectionKind: {
+    if (ethernetConnected) return "ethernet"
+    if (wifiConnected) return "wifi"
+    return "disconnected"
+  }
+  readonly property string connectedLinksKey: {
+    const list = devices || []
+    const names = []
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i]
+      if (d && d.connected && d.name) names.push(d.name)
+    }
+    return names.sort().join(",")
+  }
+  readonly property string connectionKey: connectionKind === "wifi" && wifiDevice
+    ? ("wifi:" + wifiDevice.name)
+    : (connectionKind === "ethernet" ? ("ethernet:" + connectedLinksKey) : "")
+
+  readonly property string connectivity: NetHelpers.connectivityState(
+    connectionKind !== "disconnected",
+    Networking.connectivity,
+    _connectivityStates,
+    connectivityChecksEnabled,
+    limitedSettled,
+    portalIface
+  )
+  readonly property bool hasCaptivePortal: connectivity === "portal"
+  readonly property bool isRestricted: hasCaptivePortal || connectivity === "limited"
+
+  onNativeLimitedChanged: if (!nativeLimited) limitedSettled = false
+  onNativeFullChanged: if (nativeFull) _resetPortalIface()
+  onConnectedLinksKeyChanged: _resetPortalIface()
+  onConnectionKeyChanged: {
+    _resetPortalIface()
+    Qt.callLater(checkConnectivity)
+  }
+  onConnectivityChecksEnabledChanged: {
+    if (!connectivityChecksEnabled) _resetPortalIface()
+    Qt.callLater(checkConnectivity)
+  }
+
+  function _resetPortalIface() {
+    _detailsGen += 1
+    const gen = _detailsGen
+    Qt.callLater(function() {
+      if (root._detailsGen === gen && root.portalIface !== "") root.portalIface = ""
+    })
+  }
+
+  function checkConnectivity() {
+    if (connectivityChecksEnabled && connectionKind !== "disconnected") {
+      Networking.checkConnectivity()
+    }
+  }
+
+  function openCaptivePortal() {
+    if (!hasCaptivePortal) return false
+    const url = NetHelpers.CAPTIVE_PORTAL_URL
+    const script = [
+      "url=\"$1\"",
+      "if command -v chromium >/dev/null 2>&1; then",
+      "  profile=$(mktemp -d \"${XDG_RUNTIME_DIR:-/tmp}/nixos-captive-portal.XXXXXX\")",
+      "  ( chromium --app=\"$url\" --class=nixos-captive-portal --user-data-dir=\"$profile\" \\",
+      "      --no-proxy-server --disable-extensions --no-first-run --no-default-browser-check \\",
+      "      --password-store=basic \\",
+      "      --disable-features=HttpsUpgrades,HttpsFirstBalancedMode,HttpsFirstModeV2,HttpsFirstModeV2ForEngagedSites,HttpsFirstModeV2ForTypicallySecureUsers \\",
+      "      >/dev/null 2>&1; rm -rf \"$profile\" ) &",
+      "else",
+      "  xdg-open \"$url\" >/dev/null 2>&1 &",
+      "fi"
+    ].join("\n")
+    Quickshell.execDetached(["sh", "-c", script, "nixos-captive-portal", url])
+    return true
+  }
+
+  // OWE transition-mode active-AP signal fallback
+  property int activeApSignal: -1
+  property int _activeApGen: 0
+  property int _activeApReq: -1
+  readonly property bool needsActiveApSignal: connectionKind === "wifi"
+    && !(connectedWifi && (connectedWifi.signalStrength || 0) > 0)
+  readonly property int connectedSignalPercent: connectionKind === "wifi"
+    ? NetHelpers.connectedSignalStrength(connectedWifi ? connectedWifi.signalStrength : 0, activeApSignal)
+    : -1
+
+  onConnectionKindChanged: {
+    if (connectionKind !== "wifi") _resetActiveApSignal()
+  }
+
+  function _resetActiveApSignal() {
+    activeApSignal = -1
+    _activeApGen += 1
+  }
+
+  function pollActiveApSignal() {
+    if (_activeApProc.running || !wifiDevice || !wifiDevice.name) return
+    _activeApReq = _activeApGen
+    _activeApProc.command = [
+      "nmcli", "-t", "-f", "IN-USE,SIGNAL", "device", "wifi", "list",
+      "ifname", wifiDevice.name, "--rescan", "no"
+    ]
+    _activeApProc.running = true
+  }
 
   // Wi-Fi band state
   property string bandCurrent: ""
@@ -70,15 +202,125 @@ QtObject {
   property bool passwordFetching: false
   property bool _pwCancelled: false
 
+  // Active Wi-Fi QR share state (temp file deleted on hide/close)
+  property string qrImagePath: ""
+  property string qrError: ""
+  property bool qrGenerating: false
+  property int _qrGen: 0
+  property bool _qrCancelled: false
+  property bool _qrPendingAfterPw: false
+  property string _qrPayload: ""
+  property string _qrTargetPath: ""
+  property int _qrTargetGen: -1
+
+  // DNS provider state (loaded/edited inside collapsed Advanced section)
+  readonly property var dnsProviders: NetHelpers.DNS_PROVIDERS
+  property string dnsProvider: "DHCP"
+  property string pendingDnsProvider: ""
+  property string _dnsTargetProvider: ""
+  property string dnsCustomValue: ""
+  property string dnsError: ""
+  readonly property string dnsEffective: pendingDnsProvider !== "" ? pendingDnsProvider : dnsProvider
+  readonly property bool dnsBusy: pendingDnsProvider !== "" || _dnsApplyProc.running
+
+  // Lightweight curl speed test state (inside collapsed Advanced section)
+  property string speedTestState: "idle" // "idle" | "download" | "upload" | "done" | "error"
+  property string speedTestDown: ""
+  property string speedTestUp: ""
+  property string speedTestError: ""
+  readonly property bool speedTestRunning: speedTestState === "download" || speedTestState === "upload"
+  property int _speedGen: 0
+  property int _speedTargetGen: -1
+  property string _speedPhase: "download"
+
+  // Deferred failure metadata (gives NM connectionFailed a short head start)
+  property string _failDelaySsid: ""
+  property int _failDelayReason: -1
+  property string _failDelayMsg: ""
+  property string _enterpriseSecret: ""
+
   // Clipboard feedback
   property string copiedField: ""
 
   // Per-row Wi-Fi action state
   property string networkActionSsid: ""
   property string networkActionKind: "" // "connect" | "disconnect" | "forget"
+  property bool _actionIsEnterprise: false
+  property bool _actionNeedsCreds: false
+  property string _actionIdentity: ""
+  property var _actionNetworkObj: null
   property string networkFailureSsid: ""
+  property string networkFailureKind: ""
   property string networkFailureReason: ""
   readonly property bool networkBusy: networkActionKind !== ""
+
+  signal repromptRequested(string ssid, string reason, bool enterprise, string identity)
+
+  // Multi-monitor scan ownership (matches BluetoothService pattern)
+  property var _scanOwners: ({})
+  readonly property bool hasScanOwners: Object.keys(_scanOwners).length > 0
+  property bool _manualScanPaused: false
+  property bool _manualScanOverride: false
+  property var _scannerDevice: null
+
+  function registerScanOwner(ownerId) {
+    const id = String(ownerId || "").trim()
+    if (!id) return
+    const next = Object.assign({}, _scanOwners)
+    next[id] = true
+    _scanOwners = next
+    _manualScanPaused = false
+    _syncScannerState()
+  }
+
+  function unregisterScanOwner(ownerId) {
+    const id = String(ownerId || "").trim()
+    if (!id || !_scanOwners[id]) return
+    const next = Object.assign({}, _scanOwners)
+    delete next[id]
+    _scanOwners = next
+    if (Object.keys(next).length === 0) _manualScanOverride = false
+    _syncScannerState()
+  }
+
+  function toggleManualScan() {
+    if (!wifiDevice || !wifiEnabled) return false
+    if (wifiScanning) {
+      _manualScanPaused = true
+      _manualScanOverride = false
+    } else {
+      _manualScanPaused = false
+      _manualScanOverride = true
+    }
+    _syncScannerState()
+    return true
+  }
+
+  function _syncScannerState() {
+    const dev = wifiDevice
+    if (_scannerDevice && _scannerDevice !== dev) {
+      _scannerDevice.scannerEnabled = false
+    }
+    _scannerDevice = dev
+    if (!dev) return
+    const want = wifiEnabled && ((hasScanOwners && !_manualScanPaused) || _manualScanOverride)
+    if (dev.scannerEnabled !== want) {
+      dev.scannerEnabled = want
+    }
+  }
+
+  function setWifiScanning(enabled) {
+    if (!wifiDevice) return false
+    if (enabled) {
+      _manualScanPaused = false
+      _manualScanOverride = true
+    } else {
+      _manualScanPaused = true
+      _manualScanOverride = false
+    }
+    _syncScannerState()
+    return true
+  }
 
   // Sealed formatting helpers (keeps internal/NetworkHelpers.js private to services/)
   function formatRate(bytesPerSec) { return NetHelpers.formatRate(bytesPerSec) }
@@ -90,13 +332,13 @@ QtObject {
   function bandLabel(band) { return NetHelpers.bandLabel(band) }
   function wifiSectionTitle(rows, index) { return NetHelpers.wifiSectionTitle(rows, index) }
   function wifiIcon(strength) { return NetHelpers.wifiIcon(strength) }
+  function wifiRowActions(row) { return NetHelpers.wifiRowActions(row) }
+  function clampActionIndex(index, actions) { return NetHelpers.clampActionIndex(index, actions) }
+  function sortWifiRows(rows, held) { return NetHelpers.sortWifiRows(rows, held) }
 
   function networkIcon() {
-    if (ethernetConnected) return "lan"
-    if (wifiConnected) {
-      return NetHelpers.wifiIcon(connectedWifi ? connectedWifi.signalStrength : 1.0)
-    }
-    return "signal_wifi_off"
+    const strength = connectionKind === "wifi" ? (connectedSignalPercent / 100) : 1.0
+    return NetHelpers.connectionIcon(connectionKind, strength, connectivity)
   }
 
   function resetNetworkTelemetry() {
@@ -115,13 +357,17 @@ QtObject {
 
   function refreshNetworkDetails() {
     if (_netInfoProc.running) return
+    _detailsReq = _detailsGen
     _netInfoProc.command = [
       "sh", "-c",
-      "iface=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}'); "
+      "portal_iface=$(nmcli -t -f DEVICE,TYPE,STATE,IP4-CONNECTIVITY,IP6-CONNECTIVITY device status 2>/dev/null "
+      + "| awk -F: '$2!=\"loopback\" && $2!=\"wifi-p2p\" && $3==\"connected\" && ($4==\"portal\" || $5==\"portal\"){print $1; exit}'); "
+      + "iface=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}'); "
       + "[ -n \"$iface\" ] || iface=$(ip -o -6 route show default 2>/dev/null | awk '{print $5; exit}'); "
-      + "[ -n \"$iface\" ] || exit 0; "
+      + "if [ -z \"$iface\" ]; then printf 'portal_iface\\t%s\\n' \"$portal_iface\"; exit 0; fi; "
       + "nm_type=$(nmcli -t -g GENERAL.TYPE device show \"$iface\" 2>/dev/null | head -n1); "
       + "con=$(nmcli -t -g GENERAL.CONNECTION device show \"$iface\" 2>/dev/null | head -n1); "
+      + "uuid=$(nmcli -t -g GENERAL.CON-UUID device show \"$iface\" 2>/dev/null | head -n1); "
       + "case \"$nm_type\" in wifi|802-11-wireless) kind=wifi ;; ethernet|802-3-ethernet) kind=ethernet ;; *) kind=\"$nm_type\" ;; esac; "
       + "addr=$(ip -o -4 addr show dev \"$iface\" scope global 2>/dev/null | awk '{print $4; exit}'); "
       + "[ -n \"$addr\" ] || addr=$(ip -o -6 addr show dev \"$iface\" scope global 2>/dev/null | awk '{print $4; exit}'); "
@@ -149,8 +395,8 @@ QtObject {
       + "  ( m=$(ping -n -c1 -W1 -I \"$iface\" 1.1.1.1 2>/dev/null | sed -n 's/.*time=\\([0-9.]*\\).*/\\1/p' | head -n1); printf '%s' \"${m:--1}\" >\"$tmp/i\" ) & "
       + "  wait; r_ms=$(cat \"$tmp/r\" 2>/dev/null); i_ms=$(cat \"$tmp/i\" 2>/dev/null); rm -rf \"$tmp\"; "
       + "fi; "
-      + "printf 'iface\\t%s\\ntype\\t%s\\ncon\\t%s\\nip\\t%s\\ngateway\\t%s\\nspeed\\t%s\\nfreq\\t%s\\nrx_bytes\\t%s\\ntx_bytes\\t%s\\nrouter_ping_ms\\t%s\\ninternet_ping_ms\\t%s\\n' "
-      + "  \"$iface\" \"$kind\" \"$con\" \"$ip_addr\" \"$gw\" \"$spd\" \"$freq\" \"$rx\" \"$tx\" \"$r_ms\" \"$i_ms\""
+      + "printf 'iface\\t%s\\ntype\\t%s\\ncon\\t%s\\nuuid\\t%s\\nip\\t%s\\ngateway\\t%s\\nspeed\\t%s\\nfreq\\t%s\\nrx_bytes\\t%s\\ntx_bytes\\t%s\\nrouter_ping_ms\\t%s\\ninternet_ping_ms\\t%s\\nportal_iface\\t%s\\n' "
+      + "  \"$iface\" \"$kind\" \"$con\" \"$uuid\" \"$ip_addr\" \"$gw\" \"$spd\" \"$freq\" \"$rx\" \"$tx\" \"$r_ms\" \"$i_ms\" \"$portal_iface\""
     ]
     _netInfoProc.running = true
   }
@@ -159,9 +405,11 @@ QtObject {
     if (_hoverNetProc.running) return
     _hoverNetProc.command = [
       "sh", "-c",
-      "iface=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}'); "
+      "portal_iface=$(nmcli -t -f DEVICE,TYPE,STATE,IP4-CONNECTIVITY,IP6-CONNECTIVITY device status 2>/dev/null "
+      + "| awk -F: '$2!=\"loopback\" && $2!=\"wifi-p2p\" && $3==\"connected\" && ($4==\"portal\" || $5==\"portal\"){print $1; exit}'); "
+      + "iface=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}'); "
       + "[ -n \"$iface\" ] || iface=$(ip -o -6 route show default 2>/dev/null | awk '{print $5; exit}'); "
-      + "[ -n \"$iface\" ] || exit 0; "
+      + "if [ -z \"$iface\" ]; then printf 'portal_iface\\t%s\\n' \"$portal_iface\"; exit 0; fi; "
       + "nm_type=$(nmcli -t -g GENERAL.TYPE device show \"$iface\" 2>/dev/null | head -n1); "
       + "case \"$nm_type\" in wifi|802-11-wireless) kind=wifi ;; ethernet|802-3-ethernet) kind=ethernet ;; *) kind=\"$nm_type\" ;; esac; "
       + "addr=$(ip -o -4 addr show dev \"$iface\" scope global 2>/dev/null | awk '{print $4; exit}'); "
@@ -183,14 +431,17 @@ QtObject {
       + "  s=$(cat \"/sys/class/net/$iface/speed\" 2>/dev/null); "
       + "  [ \"${s:-0}\" -gt 0 ] 2>/dev/null && spd=\"${s} Mbit/s\"; "
       + "fi; "
-      + "printf 'iface\\t%s\\ntype\\t%s\\nip\\t%s\\nspeed\\t%s\\nfreq\\t%s\\nrx_bytes\\t%s\\ntx_bytes\\t%s\\n' "
-      + "  \"$iface\" \"$kind\" \"$ip_addr\" \"$spd\" \"$freq\" \"$rx\" \"$tx\""
+      + "printf 'iface\\t%s\\ntype\\t%s\\nip\\t%s\\nspeed\\t%s\\nfreq\\t%s\\nrx_bytes\\t%s\\ntx_bytes\\t%s\\nportal_iface\\t%s\\n' "
+      + "  \"$iface\" \"$kind\" \"$ip_addr\" \"$spd\" \"$freq\" \"$rx\" \"$tx\" \"$portal_iface\""
     ]
     _hoverNetProc.running = true
   }
 
   function _updateHoverTelemetry(raw) {
     const next = NetHelpers.parseKeyValue(raw)
+    if (connectivityChecksEnabled && connectionKind !== "disconnected" && !nativeFull) {
+      portalIface = next.portal_iface || ""
+    }
     if (!next.iface) {
       hoverHasRate = false
       return
@@ -282,6 +533,205 @@ QtObject {
     passwordFetching = false
   }
 
+  function _qrSecurityType() {
+    if (!connectedWifi) return "WPA"
+    const s = connectedWifi.security
+    if (s === WifiSecurityType.Open || s === WifiSecurityType.Owe) return "nopass"
+    if (s === WifiSecurityType.StaticWep || s === WifiSecurityType.DynamicWep) return "WEP"
+    return "WPA"
+  }
+
+  function _runQrEncode(payload) {
+    if (!payload) {
+      qrGenerating = false
+      qrError = "Unable to build QR payload"
+      return
+    }
+    _qrGen += 1
+    const gen = _qrGen
+    const oldPath = qrImagePath
+    if (oldPath) {
+      qrImagePath = ""
+      Quickshell.execDetached(["rm", "-f", oldPath])
+    }
+    const baseDir = Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    const outPath = baseDir + "/nixos-wifi-qr-" + gen + "-" + Math.floor(Math.random() * 1000000) + ".png"
+    _qrCancelled = false
+    qrError = ""
+    qrGenerating = true
+    _qrPayload = payload
+    _qrTargetPath = outPath
+    _qrTargetGen = gen
+    _qrProc.command = [
+      "sh", "-c",
+      "umask 077; bin=\"$1\"; out=\"$2\"; "
+      + "command -v \"$bin\" >/dev/null 2>&1 || exit 127; "
+      + "IFS= read -r payload || exit 1; "
+      + "printf '%s' \"$payload\" | \"$bin\" -t PNG -l M -s 8 -m 2 -o \"$out\"",
+      "nixos-qr", root.qrencodeBin, outPath
+    ]
+    _qrProc.running = true
+  }
+
+  function generateActiveWifiQr() {
+    if (!wifiConnected || !connectedWifi) {
+      qrError = "No active Wi-Fi network"
+      return false
+    }
+    const ssid = connectedWifi.name || ""
+    if (!ssid) {
+      qrError = "Hidden SSID cannot be shared"
+      return false
+    }
+    const secType = _qrSecurityType()
+    if (secType === "nopass") {
+      const payload = NetHelpers.formatWifiQrPayload(ssid, "", "nopass", false)
+      _runQrEncode(payload)
+      return true
+    }
+    if (activeWifiPassword !== "") {
+      const payload = NetHelpers.formatWifiQrPayload(ssid, activeWifiPassword, secType, false)
+      _runQrEncode(payload)
+      return true
+    }
+    qrError = ""
+    qrGenerating = true
+    _qrPendingAfterPw = true
+    if (!_pwProc.running) {
+      if (!fetchActiveWifiPassword()) {
+        _qrPendingAfterPw = false
+        qrGenerating = false
+        qrError = "No active interface"
+        return false
+      }
+    }
+    return true
+  }
+
+  function clearActiveWifiQr() {
+    _qrPendingAfterPw = false
+    _qrGen += 1
+    if (_qrProc.running) {
+      _qrCancelled = true
+      _qrProc.running = false
+    }
+    const oldPath = qrImagePath
+    qrImagePath = ""
+    qrError = ""
+    qrGenerating = false
+    _qrPayload = ""
+    if (oldPath) {
+      Quickshell.execDetached(["rm", "-f", oldPath])
+    }
+  }
+
+  // DNS provider read & switch (active connection via nmcli)
+  function refreshDnsProvider() {
+    if (_dnsReadProc.running) return
+    _dnsReadProc.command = [
+      "sh", "-c",
+      "uuid=\"$1\"; "
+      + "if [ -z \"$uuid\" ]; then "
+      + "  iface=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}'); "
+      + "  [ -n \"$iface\" ] || iface=$(ip -o -6 route show default 2>/dev/null | awk '{print $5; exit}'); "
+      + "  [ -n \"$iface\" ] && uuid=$(nmcli -t -g GENERAL.CON-UUID device show \"$iface\" 2>/dev/null | head -n1); "
+      + "fi; "
+      + "[ -n \"$uuid\" ] || exit 0; "
+      + "ig4=$(nmcli -t -g ipv4.ignore-auto-dns connection show uuid \"$uuid\" 2>/dev/null | head -n1); "
+      + "dns4=$(nmcli -t -g ipv4.dns connection show uuid \"$uuid\" 2>/dev/null | head -n1); "
+      + "dns6=$(nmcli -t -g ipv6.dns connection show uuid \"$uuid\" 2>/dev/null | head -n1); "
+      + "printf 'ignore\\t%s\\ndns\\t%s %s\\n' \"$ig4\" \"$dns4\" \"$dns6\"",
+      "nixos-dns-read", activeConnectionUuid
+    ]
+    _dnsReadProc.running = true
+  }
+
+  function setDnsProvider(provider, customInput) {
+    if (dnsBusy) return false
+    const target = String(provider || "").trim()
+    if (dnsProviders.indexOf(target) < 0) return false
+    let ignoreAuto = false
+    let ipv4 = ""
+    let ipv6 = ""
+    if (target === "Custom") {
+      const parsed = NetHelpers.parseCustomDnsServers(customInput)
+      if (!parsed.valid) {
+        dnsError = parsed.invalid.length > 0
+          ? ("Invalid DNS: " + parsed.invalid[0])
+          : "Enter one or more DNS IPs"
+        return false
+      }
+      ignoreAuto = true
+      ipv4 = parsed.ipv4
+      ipv6 = parsed.ipv6
+      dnsCustomValue = String(customInput || "").trim()
+    } else {
+      const preset = NetHelpers.dnsPresetServers(target)
+      ignoreAuto = preset.ignoreAuto
+      ipv4 = preset.ipv4
+      ipv6 = preset.ipv6
+    }
+
+    dnsError = ""
+    pendingDnsProvider = target
+    _dnsTargetProvider = target
+    _dnsApplyProc.command = [
+      "sh", "-c",
+      "uuid=\"$1\"; iface=\"$2\"; ig=\"$3\"; d4=\"$4\"; d6=\"$5\"; "
+      + "if [ -z \"$iface\" ]; then "
+      + "  iface=$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}'); "
+      + "  [ -n \"$iface\" ] || iface=$(ip -o -6 route show default 2>/dev/null | awk '{print $5; exit}'); "
+      + "fi; "
+      + "if [ -z \"$uuid\" ] && [ -n \"$iface\" ]; then "
+      + "  uuid=$(nmcli -t -g GENERAL.CON-UUID device show \"$iface\" 2>/dev/null | head -n1); "
+      + "fi; "
+      + "[ -n \"$uuid\" ] || { echo 'No active connection' >&2; exit 1; }; "
+      + "nmcli connection modify uuid \"$uuid\" "
+      + "  ipv4.ignore-auto-dns \"$ig\" ipv4.dns \"$d4\" "
+      + "  ipv6.ignore-auto-dns \"$ig\" ipv6.dns \"$d6\" || exit 1; "
+      + "if [ -n \"$iface\" ]; then "
+      + "  nmcli device reapply \"$iface\" >/dev/null 2>&1 || nmcli connection up uuid \"$uuid\" >/dev/null 2>&1 || exit 1; "
+      + "fi",
+      "nixos-dns-set",
+      activeConnectionUuid,
+      networkIface,
+      ignoreAuto ? "yes" : "no",
+      ipv4,
+      ipv6
+    ]
+    _dnsApplyProc.running = true
+    return true
+  }
+
+  // Lightweight curl speed test (download -> upload)
+  function runSpeedTest() {
+    if (speedTestRunning) return false
+    _speedGen += 1
+    speedTestDown = ""
+    speedTestUp = ""
+    speedTestError = ""
+    speedTestState = "download"
+    _speedTargetGen = _speedGen
+    _speedPhase = "download"
+    _speedProc.command = [
+      "sh", "-c",
+      "bin=\"$1\"; command -v \"$bin\" >/dev/null 2>&1 || exit 127; "
+      + "\"$bin\" -sS -o /dev/null --max-time 12 -w '%{speed_download}' 'https://speed.cloudflare.com/__down?bytes=25000000'",
+      "nixos-speed-down", root.curlBin
+    ]
+    _speedProc.running = true
+    return true
+  }
+
+  function cancelSpeedTest() {
+    _speedGen += 1
+    if (_speedProc.running) _speedProc.running = false
+    if (speedTestRunning) {
+      speedTestState = "idle"
+      speedTestError = ""
+    }
+  }
+
   function copyText(value, fieldName) {
     const str = String(value || "")
     if (!str) return false
@@ -298,26 +748,49 @@ QtObject {
     return copyText(ipAddress, "ip")
   }
 
+  // Safer forget: match exact SSID strictly across 802-11-wireless profiles and delete by UUID.
   function forgetWifiNetwork(ssid) {
-    const name = String(ssid || "").trim()
-    if (!name || networkBusy || _forgetProc.running) return false
+    const name = String(ssid || "")
+    if (!name.trim() || networkBusy || _forgetProc.running) return false
     networkActionSsid = name
     networkActionKind = "forget"
+    _actionNeedsCreds = false
+    _actionIsEnterprise = false
+    _actionIdentity = ""
+    _actionNetworkObj = networkForSsid(name)
     networkFailureSsid = ""
+    networkFailureKind = ""
     networkFailureReason = ""
     _actionTimeoutTimer.restart()
-    _forgetProc.command = ["nmcli", "connection", "delete", "id", name]
+    _forgetProc.command = [
+      "bash", "-c",
+      "target=\"$1\"; found=0; rc=0; "
+      + "while IFS=: read -r uuid type; do "
+      + "  [ -n \"$uuid\" ] && [ \"$type\" = \"802-11-wireless\" ] || continue; "
+      + "  prof_ssid=$(nmcli -g 802-11-wireless.ssid connection show uuid \"$uuid\" 2>/dev/null | head -n1); "
+      + "  if [ \"$prof_ssid\" = \"$target\" ]; then "
+      + "    found=1; "
+      + "    nmcli connection delete uuid \"$uuid\" >/dev/null 2>&1 || rc=1; "
+      + "  fi; "
+      + "done < <(nmcli -t -f UUID,TYPE connection show 2>/dev/null); "
+      + "if [ \"$found\" -eq 0 ]; then exit 2; fi; exit \"$rc\"",
+      "nixos-forget", name
+    ]
     _forgetProc.running = true
     return true
   }
 
   function _updateTelemetry(raw) {
     const next = NetHelpers.parseKeyValue(raw)
+    if (_detailsReq === _detailsGen && connectivityChecksEnabled && connectionKind !== "disconnected" && !nativeFull) {
+      portalIface = next.portal_iface || ""
+    }
     if (pendingBand !== "" && !next.iface) return
     if (!next.iface) {
       networkIface = ""
       networkType = ""
       activeConnectionName = ""
+      activeConnectionUuid = ""
       ipAddress = ""
       gateway = ""
       linkSpeed = ""
@@ -332,6 +805,7 @@ QtObject {
     networkIface = next.iface || ""
     networkType = next.type || ""
     activeConnectionName = next.con || ""
+    activeConnectionUuid = next.uuid || ""
     ipAddress = next.ip || ""
     gateway = next.gateway || ""
     linkSpeed = next.speed || ""
@@ -379,11 +853,77 @@ QtObject {
 
   function _clearNetworkAction() {
     _actionTimeoutTimer.stop()
+    _failDelayTimer.stop()
     networkActionSsid = ""
     networkActionKind = ""
+    _actionIsEnterprise = false
+    _actionNeedsCreds = false
+    _actionIdentity = ""
+    _actionNetworkObj = null
     networkFailureSsid = ""
+    networkFailureKind = ""
     networkFailureReason = ""
     refreshNetworkDetails()
+  }
+
+  function _failNetworkAction(reasonEnum, overrideMessage) {
+    if (!networkActionKind) return
+    _actionTimeoutTimer.stop()
+    _failDelayTimer.stop()
+    const ssid = networkActionSsid
+    const kind = networkActionKind
+    const needsCreds = _actionNeedsCreds
+    const isEnterprise = _actionIsEnterprise
+    const ident = _actionIdentity
+    const msg = overrideMessage || NetHelpers.networkFailureReason(reasonEnum, needsCreds, _failReasons)
+    const shouldReprompt = kind === "connect"
+      && NetHelpers.shouldRepromptPassphrase(reasonEnum, needsCreds, _failReasons)
+
+    networkFailureSsid = ssid
+    networkFailureKind = kind
+    networkFailureReason = msg
+    networkActionSsid = ""
+    networkActionKind = ""
+    _actionIsEnterprise = false
+    _actionNeedsCreds = false
+    _actionIdentity = ""
+    _actionNetworkObj = null
+    refreshNetworkDetails()
+
+    if (shouldReprompt && ssid !== "") {
+      repromptRequested(ssid, msg, isEnterprise, ident)
+    }
+  }
+
+  readonly property Connections _actionNetConn: Connections {
+    target: root._actionNetworkObj
+    ignoreUnknownSignals: true
+    function onConnectionFailed(reason) {
+      if (!root.networkActionKind || root.networkActionKind !== "connect") return
+      root._failNetworkAction(reason, "")
+    }
+  }
+
+  readonly property Timer _limitedSettleTimer: Timer {
+    interval: 3000
+    repeat: false
+    running: root.nativeLimited
+    onTriggered: root.limitedSettled = true
+  }
+
+  readonly property Timer _connectivityPollTimer: Timer {
+    interval: 10000
+    repeat: true
+    running: root.isRestricted && root.connectivityChecksEnabled
+    onTriggered: root.checkConnectivity()
+  }
+
+  readonly property Timer _activeApSignalTimer: Timer {
+    interval: 3000
+    repeat: true
+    triggeredOnStart: true
+    running: root.needsActiveApSignal
+    onTriggered: root.pollActiveApSignal()
   }
 
   readonly property Timer _copiedResetTimer: Timer {
@@ -397,48 +937,78 @@ QtObject {
     repeat: false
     onTriggered: {
       if (!root.networkActionKind) return
-      root.networkFailureSsid = root.networkActionSsid
-      root.networkFailureReason = root.networkActionKind === "connect"
+      const msg = root.networkActionKind === "connect"
         ? "Timed out connecting"
         : (root.networkActionKind === "disconnect" ? "Timed out disconnecting" : "Timed out forgetting")
-      root.networkActionSsid = ""
-      root.networkActionKind = ""
+      root._failNetworkAction(-1, msg)
+    }
+  }
+
+  readonly property Timer _failDelayTimer: Timer {
+    interval: 750
+    repeat: false
+    onTriggered: {
+      if (!root.networkActionKind || root.networkActionSsid !== root._failDelaySsid) return
+      root._failNetworkAction(root._failDelayReason, root._failDelayMsg)
+    }
+  }
+
+  readonly property Process _activeApProc: Process {
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        if (root._activeApReq !== root._activeApGen) {
+          if (root.needsActiveApSignal) root._activeApSignalTimer.restart()
+          return
+        }
+        root.activeApSignal = NetHelpers.parseActiveApSignal(text)
+      }
     }
   }
 
   readonly property Process _copyProc: Process {}
+
   readonly property Process _forgetProc: Process {
     onExited: function(exitCode) {
-      if (root.networkActionKind === "forget") {
-        if (exitCode === 0) root._clearNetworkAction()
-        else {
-          root._actionTimeoutTimer.stop()
-          root.networkFailureSsid = root.networkActionSsid
-          root.networkFailureReason = "Failed to forget"
-          root.networkActionSsid = ""
-          root.networkActionKind = ""
-        }
+      if (root.networkActionKind !== "forget") return
+      if (exitCode === 0) {
+        root._clearNetworkAction()
+      } else {
+        const msg = exitCode === 2 ? "Saved profile not found" : "Failed to forget"
+        root._failNetworkAction(-1, msg)
       }
     }
   }
+
   readonly property Process _enterpriseProc: Process {
-    property string secret: ""
     stdinEnabled: true
+    stderr: StdioCollector {
+      id: entStderr
+      waitForEnd: true
+    }
     onStarted: {
-      write(secret + "\n")
-      secret = ""
+      write(root._enterpriseSecret + "\n")
+      root._enterpriseSecret = ""
     }
     onExited: function(exitCode) {
-      if (exitCode === 0) root._clearNetworkAction()
-      else {
-        root._actionTimeoutTimer.stop()
-        root.networkFailureSsid = root.networkActionSsid
-        root.networkFailureReason = "Connection failed"
-        root.networkActionSsid = ""
-        root.networkActionKind = ""
+      if (root.networkActionKind !== "connect") return
+      if (exitCode === 0) {
+        root._clearNetworkAction()
+        return
       }
+      const err = String(entStderr.text || "")
+      root._failDelaySsid = root.networkActionSsid
+      if (err.indexOf("Secrets were required") >= 0) {
+        root._failDelayReason = root._failReasons.NoSecrets
+        root._failDelayMsg = ""
+      } else {
+        root._failDelayReason = root._failReasons.WifiAuthTimeout
+        root._failDelayMsg = "Authentication failed"
+      }
+      root._failDelayTimer.restart()
     }
   }
+
   readonly property Timer _hoverNetTimer: Timer {
     interval: 1000
     repeat: true
@@ -459,6 +1029,7 @@ QtObject {
       onStreamFinished: root._updateTelemetry(text)
     }
   }
+
   readonly property Process _bandProc: Process {
     stdout: StdioCollector {
       waitForEnd: true
@@ -476,6 +1047,7 @@ QtObject {
       }
     }
   }
+
   readonly property Process _bandActionProc: Process {
     onExited: function(exitCode) {
       if (exitCode === 0 && root.pendingBand !== "") {
@@ -486,6 +1058,7 @@ QtObject {
       root.refreshWifiBand()
     }
   }
+
   readonly property Timer _actionPollTimer: Timer {
     interval: 250
     repeat: true
@@ -507,10 +1080,117 @@ QtObject {
       root.passwordFetching = false
       if (root._pwCancelled) {
         root._pwCancelled = false
+        root._qrPendingAfterPw = false
         return
       }
       if (exitCode !== 0 || !root.activeWifiPassword) {
         root.passwordFetchError = "No stored password"
+        if (root._qrPendingAfterPw) {
+          root._qrPendingAfterPw = false
+          root.qrGenerating = false
+          root.qrError = "No stored password"
+        }
+      } else if (root._qrPendingAfterPw) {
+        root._qrPendingAfterPw = false
+        const ssid = root.connectedWifi ? (root.connectedWifi.name || "") : ""
+        const payload = NetHelpers.formatWifiQrPayload(ssid, root.activeWifiPassword, root._qrSecurityType(), false)
+        root._runQrEncode(payload)
+      }
+    }
+  }
+
+  readonly property Process _qrProc: Process {
+    stdinEnabled: true
+    onStarted: {
+      write(root._qrPayload + "\n")
+      root._qrPayload = ""
+    }
+    onExited: function(exitCode) {
+      const path = root._qrTargetPath
+      const gen = root._qrTargetGen
+      root._qrTargetPath = ""
+      if (root._qrCancelled || gen !== root._qrGen) {
+        root._qrCancelled = false
+        if (path) Quickshell.execDetached(["rm", "-f", path])
+        return
+      }
+      root.qrGenerating = false
+      if (exitCode === 0 && path) {
+        root.qrImagePath = path
+        root.qrError = ""
+      } else {
+        if (path) Quickshell.execDetached(["rm", "-f", path])
+        root.qrImagePath = ""
+        root.qrError = exitCode === 127 ? "qrencode unavailable" : "Failed to generate QR code"
+      }
+    }
+  }
+
+  readonly property Process _dnsReadProc: Process {
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        const kv = NetHelpers.parseKeyValue(text)
+        const ignore = kv.ignore || ""
+        const dns = kv.dns || ""
+        const parsed = NetHelpers.parseDnsProvider(ignore, dns)
+        root.dnsProvider = parsed
+        if (parsed === "Custom" && String(dns).trim() !== "") {
+          root.dnsCustomValue = String(dns).trim()
+        }
+      }
+    }
+  }
+
+  readonly property Process _dnsApplyProc: Process {
+    stderr: StdioCollector {
+      id: dnsStderr
+      waitForEnd: true
+    }
+    onExited: function(exitCode) {
+      const errText = String(dnsStderr.text || "").trim()
+      const applied = root._dnsTargetProvider
+      root.pendingDnsProvider = ""
+      root._dnsTargetProvider = ""
+      if (exitCode === 0) {
+        root.dnsProvider = applied
+        root.dnsError = ""
+      } else {
+        root.dnsError = errText !== "" ? errText.split("\n")[0] : "Failed to update DNS"
+      }
+      root.refreshDnsProvider()
+      root.refreshNetworkDetails()
+    }
+  }
+
+  readonly property Process _speedProc: Process {
+    stdout: StdioCollector {
+      id: speedStdout
+      waitForEnd: true
+    }
+    onExited: function(exitCode) {
+      if (root._speedTargetGen !== root._speedGen) return
+      const raw = String(speedStdout.text || "").trim()
+      const bps = parseFloat(raw)
+      if (exitCode !== 0 || !isFinite(bps) || bps <= 0) {
+        root.speedTestState = "error"
+        root.speedTestError = exitCode === 127 ? "curl unavailable" : "Speed test failed"
+        return
+      }
+      if (root._speedPhase === "download") {
+        root.speedTestDown = NetHelpers.formatSpeedMbps(bps)
+        root.speedTestState = "upload"
+        root._speedPhase = "upload"
+        command = [
+          "sh", "-c",
+          "bin=\"$1\"; head -c 5000000 /dev/zero | \"$bin\" -sS -o /dev/null --max-time 12 --data-binary @- -w '%{speed_upload}' 'https://speed.cloudflare.com/__up'",
+          "nixos-speed-up", root.curlBin
+        ]
+        running = true
+      } else {
+        root.speedTestUp = NetHelpers.formatSpeedMbps(bps)
+        root.speedTestState = "done"
+        root.speedTestError = ""
       }
     }
   }
@@ -523,6 +1203,9 @@ QtObject {
   readonly property bool wifiAvailable: !!wifiDevice
   readonly property bool wifiScanning: wifiDevice ? !!wifiDevice.scannerEnabled : false
   readonly property var ethernetDevice: findDevice(DeviceType.None)
+
+  onWifiDeviceChanged: _syncScannerState()
+  onWifiEnabledChanged: _syncScannerState()
 
   readonly property bool ethernetConnected: {
     for (let i = 0; i < devices.length; i++) {
@@ -542,17 +1225,20 @@ QtObject {
     return null
   }
 
+  readonly property var _rawWifiNetworks: (wifiDevice && wifiDevice.networks) ? wifiDevice.networks.values : []
+  readonly property string wifiStateKey: NetHelpers.wifiStateKey(_rawWifiNetworks)
+
   readonly property var wifiNetworks: {
-    if (!wifiDevice || !wifiDevice.networks) return []
-    const raw = wifiDevice.networks.values
+    const raw = _rawWifiNetworks
     const seen = ({})
     const list = []
     for (let i = 0; i < raw.length; i++) {
       const n = raw[i]
-      if (!n || !n.name) continue
+      if (!n) continue
       if (!n.connected && (n.signalStrength || 0) <= 0) continue
-      if (seen[n.name]) continue
-      seen[n.name] = true
+      const key = n.name || ("hidden:" + String(n.security) + ":" + String(n.connected))
+      if (seen[key]) continue
+      seen[key] = true
       list.push(n)
     }
     list.sort(function(a, b) {
@@ -561,6 +1247,18 @@ QtObject {
       return (b.signalStrength || 0) - (a.signalStrength || 0)
     })
     return list
+  }
+
+  // Primitive-only snapshots (includes hidden SSIDs rendered as "Hidden").
+  readonly property var wifiNetworkRows: {
+    const rows = NetHelpers.buildWifiRows(_rawWifiNetworks, {
+      openSecurity: WifiSecurityType.Open,
+      oweSecurity: WifiSecurityType.Owe,
+      wpa2Eap: WifiSecurityType.Wpa2Eap,
+      wpaEap: WifiSecurityType.WpaEap,
+      activeApSignal: activeApSignal
+    })
+    return NetHelpers.sortWifiRows(rows, null)
   }
 
   onWifiNetworksChanged: {
@@ -576,26 +1274,6 @@ QtObject {
     if (net) checkNetworkActionCompletion(net)
   }
 
-  readonly property var wifiNetworkRows: {
-    const nets = wifiNetworks
-    const rows = []
-    for (let i = 0; i < nets.length; i++) {
-      const n = nets[i]
-      if (!n) continue
-      rows.push({
-        ssid: n.name || "",
-        connected: !!n.connected,
-        known: !!n.known,
-        signalStrength: n.signalStrength || 0,
-        signal: Math.round((n.signalStrength || 0) * 100),
-        security: n.security,
-        needsPsk: !n.known && !n.connected && n.security !== WifiSecurityType.Open && n.security !== WifiSecurityType.Owe,
-        isEnterprise: n.security === WifiSecurityType.Wpa2Eap || n.security === WifiSecurityType.WpaEap
-      })
-    }
-    return rows
-  }
-
   readonly property bool wifiConnected: !!connectedWifi || (!!wifiDevice && wifiDevice.connected)
   readonly property bool connectedWifiSecured: {
     if (!connectedWifi) return false
@@ -604,7 +1282,15 @@ QtObject {
       && connectedWifi.security !== WifiSecurityType.Wpa2Eap
       && connectedWifi.security !== WifiSecurityType.WpaEap
   }
-  readonly property string networkName: connectedWifi ? (connectedWifi.name || "Wi-Fi") : (ethernetConnected ? "Wired" : (wifiEnabled ? "Disconnected" : "Offline"))
+  readonly property bool canShareWifiQr: {
+    if (!wifiConnected || !connectedWifi) return false
+    if (!(connectedWifi.name && connectedWifi.name.trim() !== "")) return false
+    return connectedWifi.security !== WifiSecurityType.Wpa2Eap
+      && connectedWifi.security !== WifiSecurityType.WpaEap
+  }
+  readonly property string networkName: connectedWifi
+    ? NetHelpers.ssidDisplayName(connectedWifi.name)
+    : (ethernetConnected ? "Wired" : (wifiEnabled ? "Disconnected" : "Offline"))
 
   function findDevice(deviceType) {
     for (let i = 0; i < devices.length; i++) {
@@ -619,13 +1305,13 @@ QtObject {
     const raw = wifiDevice.networks.values
     for (let i = 0; i < raw.length; i++) {
       const n = raw[i]
-      if (n && n.name === ssid) return n
+      if (n && String(n.name || "") === String(ssid || "")) return n
     }
     return null
   }
 
   function checkNetworkActionCompletion(network) {
-    if (!network || !networkActionKind || networkActionSsid !== (network.name || "")) return
+    if (!network || !networkActionKind || networkActionSsid !== String(network.name || "")) return
     if (networkActionKind === "connect" && network.connected) _clearNetworkAction()
     else if (networkActionKind === "disconnect" && !network.connected && !network.stateChanging) _clearNetworkAction()
     else if (networkActionKind === "forget" && !network.known && !network.stateChanging) _clearNetworkAction()
@@ -637,22 +1323,21 @@ QtObject {
     return true
   }
 
-  function setWifiScanning(enabled) {
-    if (!wifiDevice) return false
-    wifiDevice.scannerEnabled = !!enabled
-    return true
-  }
-
   function networkNeedsPsk(network) {
     if (!network || network.known || network.connected) return false
-    return network.security !== WifiSecurityType.Open && network.security !== WifiSecurityType.Owe
+    return NetHelpers.requiresCredentials(network.security, WifiSecurityType.Open, WifiSecurityType.Owe)
   }
 
   function toggleWifiNetwork(network) {
     const net = (typeof network === "string") ? networkForSsid(network) : network
     if (!net || networkBusy) return false
-    networkActionSsid = net.name || ""
+    networkActionSsid = String(net.name || "")
+    _actionNetworkObj = net
+    _actionNeedsCreds = NetHelpers.requiresCredentials(net.security, WifiSecurityType.Open, WifiSecurityType.Owe)
+    _actionIsEnterprise = NetHelpers.isEnterpriseSecurity(net.security, WifiSecurityType.Wpa2Eap, WifiSecurityType.WpaEap)
+    _actionIdentity = ""
     networkFailureSsid = ""
+    networkFailureKind = ""
     networkFailureReason = ""
     if (net.connected) {
       networkActionKind = "disconnect"
@@ -669,9 +1354,14 @@ QtObject {
   function connectWifiWithPsk(network, psk) {
     const net = (typeof network === "string") ? networkForSsid(network) : network
     if (!net || networkBusy) return false
-    networkActionSsid = net.name || ""
+    networkActionSsid = String(net.name || "")
+    _actionNetworkObj = net
+    _actionNeedsCreds = NetHelpers.requiresCredentials(net.security, WifiSecurityType.Open, WifiSecurityType.Owe)
+    _actionIsEnterprise = false
+    _actionIdentity = ""
     networkActionKind = "connect"
     networkFailureSsid = ""
+    networkFailureKind = ""
     networkFailureReason = ""
     _actionTimeoutTimer.restart()
     net.connectWithPsk(String(psk || ""))
@@ -682,11 +1372,16 @@ QtObject {
     const name = String(ssid || "").trim()
     if (!name || !identity || !password || networkBusy || _enterpriseProc.running) return false
     networkActionSsid = name
+    _actionNetworkObj = networkForSsid(name)
+    _actionNeedsCreds = true
+    _actionIsEnterprise = true
+    _actionIdentity = String(identity)
     networkActionKind = "connect"
     networkFailureSsid = ""
+    networkFailureKind = ""
     networkFailureReason = ""
     _actionTimeoutTimer.restart()
-    _enterpriseProc.secret = String(password)
+    _enterpriseSecret = String(password)
     _enterpriseProc.command = [
       "bash", "-c",
       "u=$(uuidgen); IFS= read -r pw; "

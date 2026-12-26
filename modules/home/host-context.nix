@@ -161,6 +161,7 @@ in {
     NIXOS_POWER_BACKEND = hostCtx.power.backend;
     NIXOS_DEFAULT_TERMINAL = hostCtx.terminal.default;
     NIXOS_CURL_BIN = "${pkgs.curl}/bin/curl";
+    NIXOS_QRENCODE_BIN = "${pkgs.qrencode}/bin/qrencode";
     NIXOS_ZENITY_BIN = "${pkgs.zenity}/bin/zenity";
     NIXOS_YDOTOOL_BIN = "${pkgs.ydotool}/bin/ydotool";
     NIXOS_SHELL_STYLE_JSON = builtins.toJSON {
