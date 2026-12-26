@@ -118,6 +118,26 @@ const owe = built.find((r) => r.ssid === "CafeOpen")
 assert.equal(owe.needsPsk, false) // OWE needs no password
 assert.ok(built.some((r) => r.isHidden && r.displayName === "Hidden"))
 
+// Array-like QML list (ObjectModel.values fails Array.isArray in Qt/QML)
+// plus duplicate of index 0 must deduplicate instead of appending.
+const qmlList = {
+  0: { name: "DupFirst", connected: false, known: true, signalStrength: 0.40, security: SEC.Wpa2Psk },
+  1: { name: "DupFirst", connected: false, known: true, signalStrength: 0.90, security: SEC.Wpa2Psk },
+  2: { name: "Second", connected: false, known: false, signalStrength: 0.60, security: SEC.Wpa2Psk },
+  length: 3
+}
+const fromQmlList = net.buildWifiRows(qmlList, {
+  openSecurity: SEC.Open,
+  oweSecurity: SEC.Owe,
+  wpa2Eap: SEC.Wpa2Eap,
+  wpaEap: SEC.WpaEap,
+  activeApSignal: -1
+})
+assert.equal(fromQmlList.length, 2)
+assert.equal(fromQmlList[0].ssid, "DupFirst")
+assert.equal(fromQmlList[0].signal, 90)
+assert.equal(fromQmlList[1].ssid, "Second")
+
 // ------------------------------------------------ Sorting & holding while typing
 const initial = net.sortWifiRows(built, null)
 assert.equal(initial[0].ssid, "Campus") // connected first

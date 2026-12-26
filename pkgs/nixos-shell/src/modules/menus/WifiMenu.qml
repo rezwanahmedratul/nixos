@@ -1184,8 +1184,6 @@ FlyoutMenu {
 
   WifiTelemetryCard {}
 
-  WifiBandControls {}
-
   Text {
     visible: !NetworkService.wifiAvailable && !NetworkService.ethernetConnected
     width: parent.width
@@ -1500,6 +1498,18 @@ FlyoutMenu {
         anchors.top: parent.top
         anchors.margins: 10
         spacing: 10
+
+        WifiBandControls {
+          id: bandControls
+        }
+
+        Rectangle {
+          visible: bandControls.visible
+          width: parent.width
+          height: 1
+          color: Theme.outlineVariant
+          opacity: 0.4
+        }
 
         // DNS provider switcher
         Column {

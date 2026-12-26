@@ -274,10 +274,20 @@ function wifiStateKey(networks) {
   return keys.sort().join("\u001e")
 }
 
+function toArray(values) {
+  if (!values) return []
+  if (Array.isArray(values)) return values.slice()
+  const length = Number(values.length || 0)
+  if (!isFinite(length) || length <= 0) return []
+  const list = []
+  for (let i = 0; i < length; i++) list.push(values[i])
+  return list
+}
+
 // Filters zero-signal non-connected entries, deduplicates by rowKey (keeping
 // the strongest / connected / known entry), and keeps hidden networks as "Hidden".
 function buildWifiRows(networks, opts) {
-  const raw = Array.isArray(networks) ? networks : []
+  const raw = toArray(networks)
   const byKey = Object.create(null)
   const out = []
   for (let i = 0; i < raw.length; i++) {
@@ -287,16 +297,16 @@ function buildWifiRows(networks, opts) {
     const row = wifiRow(n, opts)
     if (!row) continue
     const prev = byKey[row.rowKey]
-    if (!prev) {
+    if (prev === undefined) {
       byKey[row.rowKey] = out.length
       out.push(row)
       continue
     }
-    const existing = out[byKey[row.rowKey]]
+    const existing = out[prev]
     const replace = (row.connected && !existing.connected)
       || (row.connected === existing.connected && row.known && !existing.known)
       || (row.connected === existing.connected && row.known === existing.known && row.signal > existing.signal)
-    if (replace) out[byKey[row.rowKey]] = row
+    if (replace) out[prev] = row
   }
   return out
 }
@@ -305,9 +315,9 @@ function buildWifiRows(networks, opts) {
 // keep their exact position and last signal reading so scans never reshuffle
 // the list under the prompt.
 function sortWifiRows(rows, held) {
-  const nets = Array.isArray(rows) ? rows.slice() : []
+  const nets = toArray(rows)
   const place = Object.create(null)
-  const heldList = Array.isArray(held) ? held : []
+  const heldList = toArray(held)
   for (let i = 0; i < heldList.length; i++) {
     if (heldList[i] && heldList[i].rowKey) {
       place[heldList[i].rowKey] = i
