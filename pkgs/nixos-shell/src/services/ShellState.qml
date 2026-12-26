@@ -264,8 +264,8 @@ QtObject {
     onExited: function(exitCode) {
       if (root._lidGuardRecheckQueued) {
         root._lidGuardRecheckQueued = false
-        _lidGuardCheckProc.command = ["systemctl", "--user", "is-active", "--quiet", root._lidGuardUnit]
-        _lidGuardCheckProc.running = true
+        root._lidGuardCheckProc.command = ["systemctl", "--user", "is-active", "--quiet", root._lidGuardUnit]
+        root._lidGuardCheckProc.running = true
         return
       }
       const active = exitCode === 0
@@ -294,11 +294,11 @@ QtObject {
         root.lidGuardBusy = false
         root._notifyLidGuard("Lid Guard", "Failed to update lid-close inhibitor.", "critical")
       }
-      if (_lidGuardCheckProc.running) {
+      if (root._lidGuardCheckProc.running) {
         root._lidGuardRecheckQueued = true
       } else {
-        _lidGuardCheckProc.command = ["systemctl", "--user", "is-active", "--quiet", root._lidGuardUnit]
-        _lidGuardCheckProc.running = true
+        root._lidGuardCheckProc.command = ["systemctl", "--user", "is-active", "--quiet", root._lidGuardUnit]
+        root._lidGuardCheckProc.running = true
       }
     }
   }

@@ -120,8 +120,21 @@ in
             -I "${pkgs.qt6.qtwayland}/lib/qt-6/qml" \
             "''${qml_files[@]}" 2>&1
         )"
-        if printf '%s\n' "$lint_out" | grep -qE '^(Warning|Error|Info):'; then
-          printf '%s\n' "$lint_out" >&2
+        # Narrowly filter known upstream Quickshell qmltypes limitations while
+        # keeping all other qmllint diagnostics strictly blocking:
+        # 1. UntypedObjectModel exposes `.values` at runtime, missing in qmltypes.
+        # 2. Quickshell.Bluetooth omits BluetoothAdapter from declarative qmltypes.
+        # Filter the 3-line block (header, source line, caret line) for each match.
+        filtered_lint_out="$(
+          printf '%s\n' "$lint_out" | awk '
+            skip > 0 { skip--; next }
+            /^Warning: .*Member "values" not found on type "UntypedObjectModel" \[missing-property\]$/ { skip = 2; next }
+            /^Warning: .*Type "BluetoothAdapter" of property "defaultAdapter" not found\..*\[unresolved-type\]$/ { skip = 2; next }
+            { print }
+          '
+        )"
+        if printf '%s\n' "$filtered_lint_out" | grep -qE '^(Warning|Error|Info):'; then
+          printf '%s\n' "$filtered_lint_out" >&2
           echo "FAIL: qmllint reported diagnostics" >&2
           exit 1
         fi

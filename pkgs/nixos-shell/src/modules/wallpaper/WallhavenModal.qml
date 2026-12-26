@@ -300,7 +300,7 @@ PanelWindow {
 
           Rectangle {
             Layout.fillWidth: true
-            height: 38
+            Layout.preferredHeight: 38
             radius: Style.roundingMd
             color: Theme.lucidTileBg
 

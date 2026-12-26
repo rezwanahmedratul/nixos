@@ -10,7 +10,7 @@ lib.mergeAttrsList [
   (import ./secrets-containers.nix {inherit lib pkgs checkLib;})
   (import ./opt-ins.nix {inherit lib pkgs checkLib;})
   (import ./idle-security.nix {inherit lib pkgs checkLib;})
-  (import ./firefly.nix {inherit lib pkgs self checkLib;})
+  (import ./zbook.nix {inherit lib pkgs self checkLib;})
   (import ./profiles.nix {inherit lib pkgs checkLib;})
   (import ./shell-style.nix {inherit lib pkgs checkLib;})
   (import ./system-polish.nix {inherit lib pkgs self checkLib;})
