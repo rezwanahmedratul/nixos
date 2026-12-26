@@ -45,13 +45,17 @@ desktopShell = {
 
 ## Top Bar & Status Group Interactions
 
-- **Center**: Clock followed immediately by `[filled weather icon] [temp°]` (no `C`/`F` or city name; hidden until `WeatherService.hasData` is true).
-  - Left-click clock → `ClockMenu`; right-click toggles full date.
-  - Left-click weather → `WeatherPopup`; right/middle-click refreshes weather data.
+- **Left**: Launcher button (right-click toggles Control Center) and workspace strip (right-click toggles Overview; scroll cycles workspaces).
+- **Center**:
+  - **Clock Actions** (`bar.show.clockActions`, left of clock): hover-reveal quick-action icons (screenshot, OCR, screen recording, WARP VPN, **Lid Guard**); active states stay subtly visible.
+  - **Clock**: left-click → `ClockMenu`; right-click → Control Center; middle-click → toggle full date.
+  - **Weather**: `[filled weather icon] [temp°]` (no `C`/`F` or city name; hidden until `WeatherService.hasData` is true). Left-click → `WeatherPopup`; right/middle-click refreshes weather data.
+  - **Updates Menu** (`bar.show.updates`, right of clock): swaps to the `system_update_alt` icon without a numeric badge when flake updates exist; hover-reveal when current. Right/middle-click refreshes update status.
 - **Right**: Optional active indicators, system tray, notification bell (middle-click toggles DND), optional todo icon, and the **Status Group** (`wifi`, `bluetooth`, `brightness`, `audio`, `battery`).
   - **Left-click** any item in the **Status Group** → opens its dedicated **Flyout Menu** anchored horizontally beneath the clicked icon (clamped within `sideMargin`).
-  - **Right-click** any item in the **Status Group** (or use keybind/IPC) → opens the right-aligned Control Center.
-  - Middle-click audio toggles mute; scroll audio adjusts volume; scroll workspaces cycles workspaces.
+  - **Right-click** any item in the **Status Group** → contextual quick-toggle: Wi-Fi toggle, Bluetooth adapter toggle, audio mute/unmute, battery **Stay Awake** toggle, or right-aligned Control Center for brightness.
+  - **Middle-click** audio toggles mute; middle-click battery toggles **Stay Awake**; scroll audio adjusts volume.
+  - **Control Center** opens via keybind/IPC, right-clicking the Launcher, Clock, or Brightness icon, or the header button inside **Flyout Menus**.
 
 ## Flyout Menus
 
