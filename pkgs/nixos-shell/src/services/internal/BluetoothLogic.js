@@ -5,6 +5,7 @@ var AUDIO_SWITCH_INTERVAL_MS = 500
 var AUDIO_SWITCH_MAX_ATTEMPTS = 8
 var DISCOVERY_RETRY_MS = 1000
 var DISCOVERY_STOP_MAX_ATTEMPTS = 3
+var AUTO_CONNECT_INTERVAL_MS = 5000
 
 function toArray(values) {
   if (!values) return []
@@ -285,36 +286,85 @@ function sectionDevices(lists, section) {
 
 function buildFlatRows(connectedRows, knownRows, discoveredRows, includeDiscovered) {
   var out = []
+  var seen = {}
   var conn = toArray(connectedRows)
   var known = toArray(knownRows)
   var disc = includeDiscovered ? toArray(discoveredRows) : []
 
+  var connAdded = 0
   for (var i = 0; i < conn.length; i++) {
+    var connKey = rowKey(conn[i])
+    if (!connKey || seen[connKey]) continue
+    seen[connKey] = true
     out.push({
-      key: rowKey(conn[i]),
+      key: connKey,
       section: "connected",
-      sectionTitle: i === 0 ? "CONNECTED" : "",
-      indexInSection: i,
+      sectionTitle: connAdded === 0 ? "CONNECTED" : "",
+      indexInSection: connAdded,
       dev: conn[i]
     })
+    connAdded += 1
   }
+  var knownAdded = 0
   for (var j = 0; j < known.length; j++) {
+    var knownKey = rowKey(known[j])
+    if (!knownKey || seen[knownKey]) continue
+    seen[knownKey] = true
     out.push({
-      key: rowKey(known[j]),
+      key: knownKey,
       section: "known",
-      sectionTitle: j === 0 ? "PAIRED" : "",
-      indexInSection: j,
+      sectionTitle: knownAdded === 0 ? "PAIRED" : "",
+      indexInSection: knownAdded,
       dev: known[j]
     })
+    knownAdded += 1
   }
+  var discAdded = 0
   for (var k = 0; k < disc.length; k++) {
+    var discKey = rowKey(disc[k])
+    if (!discKey || seen[discKey]) continue
+    seen[discKey] = true
     out.push({
-      key: rowKey(disc[k]),
+      key: discKey,
       section: "discovered",
-      sectionTitle: k === 0 ? "AVAILABLE" : "",
-      indexInSection: k,
+      sectionTitle: discAdded === 0 ? "AVAILABLE" : "",
+      indexInSection: discAdded,
       dev: disc[k]
     })
+    discAdded += 1
+  }
+  return out
+}
+
+function parseAutoConnectState(rawText) {
+  var text = String(rawText || "").trim()
+  if (!text) return false
+  try {
+    var parsed = JSON.parse(text)
+    if (parsed && typeof parsed === "object" && typeof parsed.autoConnect === "boolean") {
+      return parsed.autoConnect
+    }
+  } catch (_e) {}
+  return false
+}
+
+function serializeAutoConnectState(enabled) {
+  return JSON.stringify({ autoConnect: !!enabled }, null, 2) + "\n"
+}
+
+function autoConnectCandidates(knownRows, manualDisconnectAddresses) {
+  var list = toArray(knownRows)
+  var skipped = manualDisconnectAddresses || {}
+  var out = []
+  var seen = {}
+  for (var i = 0; i < list.length; i++) {
+    var dev = list[i]
+    if (!dev || dev.connected || dev.blocked) continue
+    if (!dev.trusted) continue
+    var key = addressKey(dev.address)
+    if (!key || seen[key] || skipped[key]) continue
+    seen[key] = true
+    out.push(dev)
   }
   return out
 }

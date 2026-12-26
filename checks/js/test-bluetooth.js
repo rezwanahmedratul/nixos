@@ -157,6 +157,48 @@ assert.equal(flat[4].sectionTitle, "")
 const flatNoScan = bt.buildFlatRows(lists.connected, lists.known, manyDiscovered, false)
 assert.equal(flatNoScan.length, 3)
 
+// Cross-section deduplication in buildFlatRows
+const dupFlat = bt.buildFlatRows(
+  [bt.deviceRow({ address: "11:22:33:44:55:66", name: "GX-Rocket", connected: true, paired: true })],
+  [
+    bt.deviceRow({ address: "11:22:33:44:55:66", name: "GX-Rocket", connected: false, paired: true }),
+    bt.deviceRow({ address: "aa:bb:cc:dd:ee:01", name: "Bose QC45", connected: false, paired: true })
+  ],
+  [bt.deviceRow({ address: "11:22:33:44:55:66", name: "GX-Rocket", connected: false, paired: false })],
+  true
+)
+assert.equal(dupFlat.length, 2)
+assert.equal(dupFlat[0].key, "11:22:33:44:55:66")
+assert.equal(dupFlat[0].section, "connected")
+assert.equal(dupFlat[0].sectionTitle, "CONNECTED")
+assert.equal(dupFlat[1].key, "aa:bb:cc:dd:ee:01")
+assert.equal(dupFlat[1].section, "known")
+assert.equal(dupFlat[1].sectionTitle, "PAIRED")
+
+// ------------------------------------------------ Auto-connect helpers
+assert.equal(bt.parseAutoConnectState(""), false)
+assert.equal(bt.parseAutoConnectState("{bad json"), false)
+assert.equal(bt.parseAutoConnectState('{"autoConnect": true}'), true)
+assert.equal(bt.parseAutoConnectState('{"autoConnect": false}'), false)
+assert.equal(bt.parseAutoConnectState('{"autoConnect": "yes"}'), false)
+assert.equal(bt.parseAutoConnectState(bt.serializeAutoConnectState(true)), true)
+assert.equal(bt.parseAutoConnectState(bt.serializeAutoConnectState(false)), false)
+
+const candidates = bt.autoConnectCandidates(
+  [
+    bt.deviceRow({ address: "AA:00:00:00:00:01", name: "Trusted Paired", paired: true, trusted: true, connected: false }),
+    bt.deviceRow({ address: "AA:00:00:00:00:02", name: "Untrusted Paired", paired: true, trusted: false, connected: false }),
+    bt.deviceRow({ address: "AA:00:00:00:00:03", name: "Already Connected", paired: true, trusted: true, connected: true }),
+    bt.deviceRow({ address: "AA:00:00:00:00:04", name: "Blocked", paired: true, trusted: true, blocked: true, connected: false }),
+    bt.deviceRow({ address: "AA:00:00:00:00:05", name: "Manually Disconnected", paired: true, trusted: true, connected: false }),
+    bt.deviceRow({ address: "AA:00:00:00:00:06", name: "Bonded Trusted", bonded: true, trusted: true, connected: false }),
+    bt.deviceRow({ address: "AA:00:00:00:00:07", name: "Trusted Only (ephemeral pairing)", paired: false, bonded: false, trusted: true, connected: false }),
+    bt.deviceRow({ address: "AA:00:00:00:00:01", name: "Duplicate", paired: true, trusted: true, connected: false })
+  ],
+  { "aa:00:00:00:00:05": true }
+)
+assert.deepEqual([...candidates.map((d) => d.address)], ["AA:00:00:00:00:01", "AA:00:00:00:00:06", "AA:00:00:00:00:07"])
+
 // ------------------------------------------------ Keyboard action slots
 assert.deepEqual([...bt.rowActions(lists.connected[0], "connected")], ["main", "trust", "forget"])
 assert.deepEqual([...bt.rowActions(lists.known[0], "known")], ["main", "trust", "forget"])

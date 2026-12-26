@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Services.Pipewire
+import "internal"
 import "internal/BluetoothLogic.js" as BtLogic
 
 QtObject {
@@ -58,11 +59,34 @@ QtObject {
   // Addresses queued to auto-trust (and connect) as soon as pairing completes.
   property var _autoTrustAddresses: ({})
 
+  // Persisted auto-connect toggle for trusted paired devices.
+  readonly property string stateFilePath: RuntimeState.bluetoothJsonPath
+  property bool autoConnect: false
+  property bool _autoConnectLoaded: false
+  property var _manualDisconnectAddresses: ({})
+  property var _autoConnectLastAttempt: ({})
+  readonly property var _autoConnectTargets: BtLogic.autoConnectCandidates(pairedDevices, _manualDisconnectAddresses)
+
   // Bounded auto-switch to newly connected PipeWire Bluetooth audio output sink.
   property var _pendingAudioDevice: null
   property int _pendingAudioAttempts: 0
 
   on_RawDevicesChanged: Qt.callLater(root.syncPendingActions)
+
+  readonly property FileView _stateFile: FileView {
+    path: root.stateFilePath
+    preload: true
+    onLoaded: {
+      root.autoConnect = BtLogic.parseAutoConnectState(text())
+      root._autoConnectLoaded = true
+      if (root.autoConnect && root.enabled && root.connectedCount === 0) {
+        root._runAutoConnect()
+      }
+    }
+    onLoadFailed: {
+      root._autoConnectLoaded = true
+    }
+  }
 
   readonly property Connections _adapterConn: Connections {
     target: root.adapter
@@ -75,7 +99,30 @@ QtObject {
       if (root.adapter && root.adapter.enabled === root._powerTargetOn) {
         root.powerError = ""
       }
+      root._autoConnectLastAttempt = ({})
+      if (!root.adapter || !root.adapter.enabled) {
+        root._manualDisconnectAddresses = ({})
+        root._autoConnectTimer.stop()
+      } else if (root.autoConnect) {
+        root._autoConnectTimer.restart()
+      }
     }
+  }
+
+  // Periodically retry connecting to trusted disconnected devices while
+  // auto-connect is enabled, Bluetooth is powered on, and nothing is connected.
+  // Skips devices manually disconnected in the current session.
+  readonly property Timer _autoConnectTimer: Timer {
+    interval: BtLogic.AUTO_CONNECT_INTERVAL_MS
+    repeat: true
+    triggeredOnStart: true
+    running: root.autoConnect
+      && root._autoConnectLoaded
+      && root.available
+      && root.enabled
+      && root.connectedCount === 0
+      && root._autoConnectTargets.length > 0
+    onTriggered: root._runAutoConnect()
   }
 
   // Keep nudging StartDiscovery while at least one popup owner is open and
@@ -232,6 +279,71 @@ QtObject {
   function toggleAdapter() {
     if (!adapter) return false
     return setAdapterEnabled(!enabled)
+  }
+
+  function _clearManualDisconnect(address) {
+    const key = BtLogic.addressKey(address)
+    if (!key || !_manualDisconnectAddresses[key]) return
+    const next = BtLogic.cloneMap(_manualDisconnectAddresses)
+    delete next[key]
+    _manualDisconnectAddresses = next
+  }
+
+  function _markManualDisconnect(address) {
+    const key = BtLogic.addressKey(address)
+    if (!key) return
+    const next = BtLogic.cloneMap(_manualDisconnectAddresses)
+    next[key] = true
+    _manualDisconnectAddresses = next
+  }
+
+  function _persistAutoConnect(enabled) {
+    RuntimeState.writeAtomic(stateFilePath, BtLogic.serializeAutoConnectState(enabled))
+  }
+
+  function _runAutoConnect() {
+    if (!autoConnect || !available || !enabled || connectedCount > 0) return
+    const candidates = BtLogic.autoConnectCandidates(pairedDevices, _manualDisconnectAddresses)
+    if (candidates.length === 0) return
+    const now = Date.now()
+    const nextAttempts = BtLogic.cloneMap(_autoConnectLastAttempt)
+    for (let i = 0; i < candidates.length; i++) {
+      const addr = candidates[i].address
+      const key = BtLogic.addressKey(addr)
+      if (!key || pendingAction(key)) continue
+      const lastTs = Number(nextAttempts[key] || 0)
+      if (lastTs > 0 && now - lastTs < BtLogic.AUTO_CONNECT_INTERVAL_MS) continue
+      const live = _resolveDevice(key)
+      if (!live || live.connected || !live.trusted || live.blocked) continue
+      nextAttempts[key] = now
+      try {
+        // Silent background connect attempt so powered-off devices do not
+        // produce repeated timeout error banners in the menu.
+        live.connect()
+      } catch (_e) {}
+    }
+    _autoConnectLastAttempt = nextAttempts
+  }
+
+  function setAutoConnect(on) {
+    const next = !!on
+    if (autoConnect === next) return true
+    autoConnect = next
+    _persistAutoConnect(next)
+    if (next) {
+      _manualDisconnectAddresses = ({})
+      _autoConnectLastAttempt = ({})
+      if (available && enabled && connectedCount === 0) {
+        _runAutoConnect()
+      }
+    } else {
+      _autoConnectTimer.stop()
+    }
+    return true
+  }
+
+  function toggleAutoConnect() {
+    return setAutoConnect(!autoConnect)
   }
 
   function registerDiscoveryOwner(ownerId) {
@@ -490,6 +602,7 @@ QtObject {
     if (!dev || dev.connected) return false
     const key = BtLogic.addressKey(dev.address)
     clearError(key)
+    _clearManualDisconnect(key)
     if (!dev.paired && !dev.bonded && !dev.trusted) {
       return pairDevice(dev)
     }
@@ -509,6 +622,7 @@ QtObject {
     if (!dev || !dev.connected) return false
     const key = BtLogic.addressKey(dev.address)
     clearError(key)
+    _markManualDisconnect(key)
     _setPending(key, "disconnecting")
     try {
       dev.disconnect()

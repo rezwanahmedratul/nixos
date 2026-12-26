@@ -220,11 +220,18 @@ FlyoutMenu {
     }
   }
 
+  readonly property string headerSubtitle: {
+    if (!BluetoothService.available) return "Unavailable"
+    if (!BluetoothService.enabled) return "Off"
+    if (BluetoothService.connectedCount > 0) return BluetoothService.connectedCount + " connected"
+    return "On"
+  }
+
   FlyoutHeader {
     iconName: BluetoothService.iconGlyph()
     iconActive: BluetoothService.enabled && BluetoothService.connectedCount > 0
     titleText: "Bluetooth"
-    subtitleText: BluetoothService.statusText
+    subtitleText: root.headerSubtitle
 
     Rectangle {
       visible: BluetoothService.available && BluetoothService.enabled
@@ -308,6 +315,67 @@ FlyoutMenu {
     color: Theme.fgSurfaceVariant
     font.family: Style.fontFamily
     font.pixelSize: Style.fontSizeSm
+  }
+
+  // Auto-connect toggle for trusted paired devices
+  Rectangle {
+    visible: BluetoothService.available
+    width: parent.width
+    height: 44
+    radius: 16
+    color: Theme.lucidCardBg
+
+    RowLayout {
+      anchors.fill: parent
+      anchors.leftMargin: 10
+      anchors.rightMargin: 10
+      spacing: 8
+
+      Rectangle {
+        Layout.preferredWidth: 28
+        Layout.preferredHeight: 28
+        radius: 14
+        color: BluetoothService.autoConnect ? Theme.primaryContainer : Theme.lucidTileBg
+
+        MaterialSymbol {
+          anchors.centerIn: parent
+          text: "autorenew"
+          iconSize: 16
+          color: BluetoothService.autoConnect ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+        }
+      }
+
+      Column {
+        Layout.fillWidth: true
+        spacing: 1
+
+        Text {
+          width: parent.width
+          text: "Auto-connect"
+          textFormat: Text.PlainText
+          elide: Text.ElideRight
+          color: Theme.fgSurface
+          font.family: Style.fontFamily
+          font.pixelSize: Style.fontSizeSm
+          font.weight: Font.Medium
+        }
+
+        Text {
+          width: parent.width
+          text: BluetoothService.autoConnect ? "Connect trusted devices automatically" : "Manual connection only"
+          textFormat: Text.PlainText
+          elide: Text.ElideRight
+          color: Theme.fgSurfaceVariant
+          font.family: Style.fontFamily
+          font.pixelSize: 10
+        }
+      }
+
+      ToggleSwitch {
+        checked: BluetoothService.autoConnect
+        onToggled: BluetoothService.toggleAutoConnect()
+      }
+    }
   }
 
   // QCY Earbuds controls (shown when a QCY device is connected)
@@ -651,9 +719,13 @@ FlyoutMenu {
       function refreshRows() {
         const rows = root.flatRows
         const byKey = root.flatRowsByKey
+        const seen = {}
         for (let i = deviceListModel.count - 1; i >= 0; i--) {
-          if (!byKey[deviceListModel.get(i).deviceKey]) {
+          const existingKey = deviceListModel.get(i).deviceKey
+          if (!byKey[existingKey] || seen[existingKey]) {
             deviceListModel.remove(i)
+          } else {
+            seen[existingKey] = true
           }
         }
         for (let index = 0; index < rows.length; index++) {
@@ -667,6 +739,9 @@ FlyoutMenu {
           } else if (existing !== index) {
             deviceListModel.move(existing, index, 1)
           }
+        }
+        while (deviceListModel.count > rows.length) {
+          deviceListModel.remove(deviceListModel.count - 1)
         }
       }
 

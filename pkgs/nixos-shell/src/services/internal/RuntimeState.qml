@@ -15,6 +15,7 @@ QtObject {
   readonly property string todoJsonPath: stateRoot + "/todo.json"
   readonly property string notificationsJsonPath: stateRoot + "/notifications.json"
   readonly property string batteryUsageJsonPath: stateRoot + "/battery-usage.json"
+  readonly property string bluetoothJsonPath: stateRoot + "/bluetooth.json"
 
   property var _queue: []
   property bool _busy: false
