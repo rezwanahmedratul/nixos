@@ -111,7 +111,7 @@ PanelWindow {
     width: Math.min(760, Math.max(420, root.width - 80))
     height: Math.min(580, Math.max(380, root.height - 96))
     radius: Style.cardRadius + 4
-    fillColor: Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.96)
+    fillColor: Theme.glassSurface(Theme.surfaceContainer, 0.96)
     strokeColor: Theme.outlineVariant
 
     MouseArea {

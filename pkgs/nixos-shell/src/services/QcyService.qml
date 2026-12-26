@@ -42,6 +42,8 @@ QtObject {
   property bool busy: deviceConnected && !daemonConnected
   property string statusText: ""
   property string lastError: ""
+  property int _restartAttempts: 0
+  readonly property int _maxRestartAttempts: 5
 
   readonly property bool sceneHasLevels: ancScene === "noisy" || ancScene === "commuting" || ancScene === "indoor"
 
@@ -86,7 +88,13 @@ QtObject {
     if (!deviceConnected) return false
     lastError = ""
     if (!daemonConnected) {
-      if (!daemonProc.running) return false
+      if (!daemonProc.running) {
+        _restartAttempts = 0
+        restartTimer.stop()
+        statusText = "Connecting…"
+        daemonProc.running = true
+        return true
+      }
       statusText = "Connecting…"
       daemonProc.write(JSON.stringify({ cmd: "retry" }) + "\n")
       return true
@@ -155,6 +163,8 @@ QtObject {
       if (msg.vendor) vendor = String(msg.vendor)
       if (msg.model) modelName = String(msg.model)
       if (daemonConnected) {
+        _restartAttempts = 0
+        restartTimer.stop()
         lastError = ""
         statusText = ""
       } else {
@@ -185,6 +195,9 @@ QtObject {
 
   onDeviceConnectedChanged: {
     if (!deviceConnected) {
+      restartTimer.stop()
+      _restartAttempts = 0
+      daemonProc.running = false
       daemonConnected = false
       bleMac = ""
       modelName = ""
@@ -195,15 +208,36 @@ QtObject {
       statusText = ""
       lastError = ""
     } else {
+      restartTimer.stop()
+      _restartAttempts = 0
       statusText = "Connecting…"
       lastError = ""
+      if (!daemonProc.running) daemonProc.running = true
+    }
+  }
+
+  Component.onCompleted: {
+    if (deviceConnected && !daemonProc.running) {
+      statusText = "Connecting…"
+      daemonProc.running = true
+    }
+  }
+
+  readonly property Timer _restartTimer: Timer {
+    id: restartTimer
+    interval: 1000
+    repeat: false
+    onTriggered: {
+      if (root.deviceConnected && !daemonProc.running) {
+        root.statusText = "Reconnecting…"
+        daemonProc.running = true
+      }
     }
   }
 
   readonly property Process _daemonProc: Process {
     id: daemonProc
     command: [root.daemonBin]
-    running: root.deviceConnected
     stdinEnabled: true
     stdout: SplitParser {
       onRead: function(line) { root._handleLine(line) }
@@ -217,6 +251,18 @@ QtObject {
     }
     onExited: function() {
       root.daemonConnected = false
+      if (!root.deviceConnected) return
+      if (root._restartAttempts < root._maxRestartAttempts) {
+        root._restartAttempts += 1
+        restartTimer.interval = Math.min(30000, 1000 * Math.pow(2, root._restartAttempts - 1))
+        root.statusText = "Reconnecting…"
+        restartTimer.restart()
+      } else {
+        root.statusText = "Disconnected"
+        if (!root.lastError) {
+          root.lastError = "qcy-daemon stopped after " + root._maxRestartAttempts + " restarts"
+        }
+      }
     }
   }
 

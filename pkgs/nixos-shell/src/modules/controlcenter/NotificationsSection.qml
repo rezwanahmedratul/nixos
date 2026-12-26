@@ -8,14 +8,27 @@ Item {
   implicitHeight: notifCol.implicitHeight
 
   property var expandedGroups: ({})
+  property int ageTick: 0
 
   readonly property bool showIcons: StyleConfig.notificationsShowIcons
   readonly property bool showProgress: StyleConfig.notificationsProgress
   readonly property bool showInlineReply: StyleConfig.notificationsInlineReply
 
-  readonly property var groupedList: {
+  readonly property var bucketedList: {
     void NotificationService.historyCount
-    return NotificationService.groupHistory()
+    void sectionRoot.ageTick
+    return NotificationService.groupHistoryByBucket()
+  }
+
+  onVisibleChanged: {
+    if (visible) ageTick += 1
+  }
+
+  Timer {
+    interval: 30000
+    repeat: true
+    running: sectionRoot.visible && NotificationService.historyCount > 0
+    onTriggered: sectionRoot.ageTick += 1
   }
 
   function isGroupExpanded(appName) {
@@ -63,99 +76,141 @@ Item {
       }
     }
 
-    // Grouped notification cards (borderless, calm tonal surface)
+    // Bucketed & grouped notification cards (New / Earlier today / Earlier)
     Repeater {
-      model: sectionRoot.groupedList
+      model: sectionRoot.bucketedList
 
-      delegate: Rectangle {
-        id: groupCard
+      delegate: Column {
+        id: bucketCol
         required property var modelData
-        readonly property string appName: String(modelData.appName || "System")
-        readonly property var items: (modelData && modelData.items && modelData.items.length !== undefined) ? modelData.items : []
-        readonly property bool multi: items.length > 1
-        readonly property bool expanded: !multi || sectionRoot.isGroupExpanded(appName)
-        readonly property var leadItem: items.length > 0 ? items[0] : ({})
+        readonly property string bucketLabel: String(modelData.label || "")
+        readonly property bool isNew: Boolean(modelData.isNew)
+        readonly property var groups: (modelData && modelData.groups && modelData.groups.length !== undefined) ? modelData.groups : []
 
         width: notifCol.width
-        implicitHeight: groupCol.implicitHeight
-        height: groupCol.implicitHeight
-        radius: 14
-        color: Theme.lucidCardBg
-        clip: true
+        spacing: 6
 
-        Column {
-          id: groupCol
-          width: parent.width
-          spacing: 0
+        Text {
+          leftPadding: 4
+          topPadding: 2
+          text: bucketCol.bucketLabel.toUpperCase()
+          textFormat: Text.PlainText
+          color: bucketCol.isNew ? Theme.primary : Theme.applyAlpha(Theme.fgSurfaceVariant, 0.72)
+          font.family: Style.fontFamily
+          font.pixelSize: 10
+          font.weight: Font.Bold
+          font.letterSpacing: 0.7
+        }
 
-          Repeater {
-            model: groupCard.expanded ? groupCard.items : (groupCard.items.length > 0 ? [groupCard.leadItem] : [])
+        Repeater {
+          model: bucketCol.groups
 
-            delegate: Item {
-              id: entryCard
-              required property var modelData
-              required property int index
-              readonly property int notifId: Number(modelData.notifId || 0)
-              readonly property int progressVal: modelData.progress !== undefined ? Number(modelData.progress) : -1
-              readonly property bool replySupported: Boolean(modelData.hasReply)
-              readonly property var parsedActions: NotificationService.parseActions(String(modelData.actionsJson || "[]"))
-              readonly property bool isLead: index === 0
-              readonly property bool isUrgent: entryCard.modelData.urgency === 2
+          delegate: Rectangle {
+            id: groupCard
+            required property var modelData
+            readonly property string appName: String(modelData.appName || "System")
+            readonly property string appIcon: String(modelData.appIcon || "")
+            readonly property var items: (modelData && modelData.items && modelData.items.length !== undefined) ? modelData.items : []
+            readonly property bool multi: items.length > 1
+            readonly property bool expanded: !multi || sectionRoot.isGroupExpanded(appName)
+            readonly property var leadItem: items.length > 0 ? items[0] : ({})
 
-              width: groupCol.width
-              implicitHeight: entryRow.implicitHeight + 20
-              height: entryRow.implicitHeight + 20
+            width: bucketCol.width
+            implicitHeight: groupCol.implicitHeight
+            height: groupCol.implicitHeight
+            radius: 14
+            color: Theme.lucidCardBg
+            clip: true
 
-              // Hairline divider between expanded items inside the same app group
-              Rectangle {
-                visible: entryCard.index > 0
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                height: 1
-                color: Theme.applyAlpha(Theme.fgSurface, 0.06)
-              }
+            Column {
+              id: groupCol
+              width: parent.width
+              spacing: 0
 
-              MouseArea {
-                id: cardHover
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
-              }
+              Repeater {
+                model: groupCard.expanded ? groupCard.items : (groupCard.items.length > 0 ? [groupCard.leadItem] : [])
 
-              Row {
-                id: entryRow
-                x: 12
-                y: 10
-                width: parent.width - 24
-                spacing: 10
+                delegate: Item {
+                  id: entryCard
+                  required property var modelData
+                  required property int index
+                  readonly property int notifId: Number(modelData.notifId || 0)
+                  readonly property int progressVal: modelData.progress !== undefined ? Number(modelData.progress) : -1
+                  readonly property bool replySupported: Boolean(modelData.hasReply)
+                  readonly property string itemImage: String(modelData.image || "")
+                  readonly property string itemIcon: String(modelData.appIcon || groupCard.appIcon || "")
+                  readonly property string iconSource: itemImage !== ""
+                    ? itemImage
+                    : (itemIcon !== "" ? LauncherService.resolveIcon(itemIcon) : "")
+                  readonly property bool showAvatar: sectionRoot.showIcons && (entryCard.isLead || entryCard.itemImage !== "")
+                  readonly property var parsedActions: NotificationService.parseActions(String(modelData.actionsJson || "[]"))
+                  readonly property bool isLead: index === 0
+                  readonly property bool isUrgent: entryCard.modelData.urgency === 2
 
-                // Restrained initial avatar (no stacked corner badge)
-                Rectangle {
-                  visible: sectionRoot.showIcons && entryCard.isLead
-                  width: 28
-                  height: 28
-                  radius: 14
-                  anchors.top: parent.top
-                  anchors.topMargin: 2
-                  color: Theme.applyAlpha(Theme.primary, 0.14)
+                  width: groupCol.width
+                  implicitHeight: entryRow.implicitHeight + 20
+                  height: entryRow.implicitHeight + 20
 
-                  Text {
-                    anchors.centerIn: parent
-                    text: sectionRoot.appInitial(groupCard.appName)
-                    textFormat: Text.PlainText
-                    font.family: Style.fontFamily
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    color: Theme.primary
+                  // Hairline divider between expanded items inside the same app group
+                  Rectangle {
+                    visible: entryCard.index > 0
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    height: 1
+                    color: Theme.applyAlpha(Theme.fgSurface, 0.06)
                   }
-                }
 
-                Column {
-                  width: Math.max(80, parent.width - (sectionRoot.showIcons && entryCard.isLead ? 38 : 0))
-                  spacing: 2
+                  MouseArea {
+                    id: cardHover
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
+                  }
+
+                  Row {
+                    id: entryRow
+                    x: 12
+                    y: 10
+                    width: parent.width - 24
+                    spacing: 10
+
+                    // Notification image, resolved app icon, or initial avatar
+                    Rectangle {
+                      visible: entryCard.showAvatar
+                      width: 28
+                      height: 28
+                      radius: entryCard.itemImage !== "" ? 8 : 14
+                      anchors.top: parent.top
+                      anchors.topMargin: 2
+                      color: Theme.applyAlpha(Theme.primary, 0.14)
+                      clip: true
+
+                      Image {
+                        id: avatarImg
+                        anchors.fill: parent
+                        visible: entryCard.iconSource !== "" && status !== Image.Error
+                        source: entryCard.iconSource
+                        fillMode: Image.PreserveAspectCrop
+                      }
+
+                      Text {
+                        visible: !avatarImg.visible
+                        anchors.centerIn: parent
+                        text: sectionRoot.appInitial(groupCard.appName)
+                        textFormat: Text.PlainText
+                        font.family: Style.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        color: Theme.primary
+                      }
+                    }
+
+                    Column {
+                      width: Math.max(80, parent.width - (entryCard.showAvatar ? 38 : 0))
+                      spacing: 2
 
                   // App name + age + optional count toggle + dismiss
                   Item {
@@ -376,6 +431,8 @@ Item {
                         if (NotificationService.invokeInlineReply(entryCard.notifId, replyInput.text)) {
                           replyInput.text = ""
                         }
+                      }
+                    }
                       }
                     }
                   }

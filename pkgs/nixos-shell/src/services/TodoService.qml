@@ -26,7 +26,8 @@ QtObject {
   }
   readonly property int pendingCount: Math.max(0, count - doneCount)
 
-  property bool _writing: false
+  property int _pendingWrites: 0
+  readonly property bool _writing: _pendingWrites > 0
 
   function _normalizeItems(rawItems, rawNextId) {
     const out = []
@@ -102,20 +103,22 @@ QtObject {
   }
 
   function _schedulePersist() {
-    _writing = true
+    _pendingWrites += 1
     const payload = JSON.stringify({
       version: 1,
       nextId: nextId,
       items: items
     }, null, 2) + "\n"
     RuntimeState.writeAtomic(todoPath, payload, function(exitCode, stderrText) {
-      root._writing = false
+      root._pendingWrites = Math.max(0, root._pendingWrites - 1)
       if (exitCode !== 0) {
         root.lastError = stderrText || ("todo.json write exited with code " + exitCode)
       } else {
         root.lastError = ""
       }
-      todoFile.reload()
+      if (root._pendingWrites === 0) {
+        todoFile.reload()
+      }
     })
   }
 

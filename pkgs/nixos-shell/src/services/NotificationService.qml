@@ -19,6 +19,14 @@ QtObject {
 
   readonly property int historyCount: historyModel.count
   readonly property int toastCount: toastsModel.count
+  readonly property bool hasReplyToast: {
+    void toastsModel.count
+    for (let i = 0; i < toastsModel.count; i++) {
+      const row = toastsModel.get(i)
+      if (row && row.hasReply) return true
+    }
+    return false
+  }
 
   function _formatTime(ts) {
     const d = new Date(ts)
@@ -144,6 +152,7 @@ QtObject {
       if (root._liveRefs[id] === notif) {
         delete root._liveRefs[id]
       }
+      delete root._actionsById[id]
       root._removeByIdFromModel(root.toastsModel, id)
     })
 
@@ -290,19 +299,6 @@ QtObject {
         return true
       } catch (e) {}
     }
-    const actions = _actionsById[notifId]
-    if (actions) {
-      for (let i = 0; i < actions.length; i++) {
-        const a = actions[i]
-        if (!a) continue
-        const id = String(a.identifier || "").toLowerCase()
-        if (id === "inline-reply" || id === "reply") {
-          try { a.invoke() } catch (e) {}
-          dismissToast(notifId)
-          return true
-        }
-      }
-    }
     return false
   }
 
@@ -411,7 +407,18 @@ QtObject {
 
   function clearHistory() {
     historyModel.clear()
-    _actionsById = ({})
+    const activeToastIds = ({})
+    for (let i = 0; i < toastsModel.count; i++) {
+      const row = toastsModel.get(i)
+      if (row) activeToastIds[row.notifId] = true
+    }
+    const nextActions = ({})
+    for (const key in _actionsById) {
+      if (Object.prototype.hasOwnProperty.call(_actionsById, key) && activeToastIds[key]) {
+        nextActions[key] = _actionsById[key]
+      }
+    }
+    _actionsById = nextActions
   }
 
   function statusJson() {
@@ -427,8 +434,9 @@ QtObject {
     keepOnReload: false
     imageSupported: true
     actionsSupported: true
-    bodyMarkupSupported: true
-    bodyHyperlinksSupported: true
+    bodyMarkupSupported: false
+    bodyHyperlinksSupported: false
+    inlineReplySupported: StyleConfig.notificationsInlineReply
     persistenceSupported: false
     onNotification: function(notification) {
       root.handleNotification(notification)

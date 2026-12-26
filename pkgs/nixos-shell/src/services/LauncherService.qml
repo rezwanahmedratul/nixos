@@ -235,12 +235,29 @@ QtObject {
       }
     }
 
+    if (trimmed === ">theme" || trimmed.indexOf(">theme ") === 0) {
+      const q = trimmed.slice(6).trim().toLowerCase()
+      const modeRows = [
+        { kind: "theme-toggle", id: "toggle-mode", name: "Toggle Dark / Light Mode", subtitle: "Flip theme polarity live", icon: "contrast", keywords: "theme toggle dark light mode" },
+        { kind: "theme-mode", id: "dark", name: "Dark Mode", subtitle: "Switch theme polarity to dark", icon: "dark_mode", keywords: "theme dark mode" },
+        { kind: "theme-mode", id: "light", name: "Light Mode", subtitle: "Switch theme polarity to light", icon: "light_mode", keywords: "theme light mode" }
+      ]
+      const rows = []
+      for (let i = 0; i < modeRows.length; i++) {
+        const r = modeRows[i]
+        if (!q || (r.name + " " + r.subtitle + " " + r.keywords).toLowerCase().indexOf(q) >= 0) {
+          rows.push(r)
+        }
+      }
+      return { kind: "commands", badge: "THEME", rows: rows }
+    }
+
     if (trimmed.charAt(0) === ">") {
       const q = trimmed.slice(1).trim().toLowerCase()
       const extra = [
         { kind: "open-wallpaper", id: "wallpaper", name: "Wallpaper Picker", subtitle: "Browse and apply wallpapers", icon: "wallpaper", keywords: "wallpaper bg theme" },
         { kind: "theme-toggle", id: "toggle-mode", name: "Toggle Dark / Light Mode", subtitle: "Flip theme polarity live", icon: "contrast", keywords: "theme dark light mode" },
-        { kind: "open-theme", id: "theme-menu", name: "Switch Theme Scheme", subtitle: "Type >theme to choose polarity or matugen scheme", icon: "palette", keywords: "theme scheme color matugen" }
+        { kind: "open-theme", id: "theme-menu", name: "Switch Theme Mode", subtitle: "Type >theme to choose dark or light polarity live", icon: "palette", keywords: "theme dark light polarity mode" }
       ]
       const all = []
       for (let i = 0; i < powerActions.length; i++) {
@@ -334,6 +351,17 @@ QtObject {
       ShellState.openPopup("wallpaper")
       return true
     }
+    if (item.kind === "theme-toggle") {
+      Theme.toggleMode()
+      ShellState.closePopup("launcher")
+      return true
+    }
+    if (item.kind === "theme-mode") {
+      const nextMode = item.id === "light" ? "light" : "dark"
+      Theme.requestTheme(Theme.pendingWallpaper || Theme.activeWallpaper, nextMode, Theme.scheme)
+      ShellState.closePopup("launcher")
+      return true
+    }
     if (item.kind === "url") {
       Quickshell.execDetached(["xdg-open", String(item.id)])
       ShellState.closePopup("launcher")
@@ -345,8 +373,13 @@ QtObject {
       return true
     }
     if (item.kind === "run-term") {
-      const term = String(Quickshell.env("TERMINAL") || "alacritty")
-      Quickshell.execDetached([term, "-e", "sh", "-c", String(item.id) + "; printf '\\nPress Enter to close...'; read -r _"])
+      const term = String(Quickshell.env("NIXOS_DEFAULT_TERMINAL") || Quickshell.env("TERMINAL") || "alacritty").trim() || "alacritty"
+      const script = String(item.id) + "; printf '\\nPress Enter to close...'; read -r _"
+      if (term === "kitty") {
+        Quickshell.execDetached([term, "sh", "-c", script])
+      } else {
+        Quickshell.execDetached([term, "-e", "sh", "-c", script])
+      }
       ShellState.closePopup("launcher")
       return true
     }

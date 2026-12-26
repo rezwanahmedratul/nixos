@@ -34,12 +34,12 @@ QtObject {
     if (altActive) seq.push(kcAlt + ":0")
     if (ctrlActive) seq.push(kcCtrl + ":0")
 
-    shiftActive = false
-    ctrlActive = false
-    altActive = false
-    superActive = false
-
-    _runYdotool(["key"].concat(seq))
+    if (_runYdotool(["key"].concat(seq))) {
+      shiftActive = false
+      ctrlActive = false
+      altActive = false
+      superActive = false
+    }
   }
 
   function toggleShift() {
@@ -72,9 +72,10 @@ QtObject {
   }
 
   function _runYdotool(args) {
-    if (proc.running) return
+    if (proc.running) return false
     proc.command = [ydotoolBin].concat(args)
     proc.running = true
+    return true
   }
 
   readonly property Process _proc: Process {

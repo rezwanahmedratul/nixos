@@ -68,6 +68,7 @@ QtObject {
   property string activeWifiPassword: ""
   property string passwordFetchError: ""
   property bool passwordFetching: false
+  property bool _pwCancelled: false
 
   // Clipboard feedback
   property string copiedField: ""
@@ -255,6 +256,7 @@ QtObject {
 
   function fetchActiveWifiPassword() {
     if (_pwProc.running || !networkIface) return false
+    _pwCancelled = false
     passwordFetchError = ""
     passwordFetching = true
     _pwProc.command = [
@@ -271,7 +273,10 @@ QtObject {
   }
 
   function clearActiveWifiPassword() {
-    if (_pwProc.running) _pwProc.running = false
+    if (_pwProc.running) {
+      _pwCancelled = true
+      _pwProc.running = false
+    }
     activeWifiPassword = ""
     passwordFetchError = ""
     passwordFetching = false
@@ -295,7 +300,7 @@ QtObject {
 
   function forgetWifiNetwork(ssid) {
     const name = String(ssid || "").trim()
-    if (!name) return false
+    if (!name || networkBusy || _forgetProc.running) return false
     networkActionSsid = name
     networkActionKind = "forget"
     networkFailureSsid = ""
@@ -481,13 +486,29 @@ QtObject {
       root.refreshWifiBand()
     }
   }
+  readonly property Timer _actionPollTimer: Timer {
+    interval: 250
+    repeat: true
+    running: root.networkBusy
+    onTriggered: {
+      const net = root.networkForSsid(root.networkActionSsid)
+      if (net) root.checkNetworkActionCompletion(net)
+    }
+  }
+
   readonly property Process _pwProc: Process {
     stdout: StdioCollector {
       waitForEnd: true
-      onStreamFinished: root.activeWifiPassword = String(text || "").trim()
+      onStreamFinished: {
+        if (!root._pwCancelled) root.activeWifiPassword = String(text || "").trim()
+      }
     }
     onExited: function(exitCode) {
       root.passwordFetching = false
+      if (root._pwCancelled) {
+        root._pwCancelled = false
+        return
+      }
       if (exitCode !== 0 || !root.activeWifiPassword) {
         root.passwordFetchError = "No stored password"
       }
@@ -529,7 +550,6 @@ QtObject {
     for (let i = 0; i < raw.length; i++) {
       const n = raw[i]
       if (!n || !n.name) continue
-      checkNetworkActionCompletion(n)
       if (!n.connected && (n.signalStrength || 0) <= 0) continue
       if (seen[n.name]) continue
       seen[n.name] = true
@@ -541,6 +561,19 @@ QtObject {
       return (b.signalStrength || 0) - (a.signalStrength || 0)
     })
     return list
+  }
+
+  onWifiNetworksChanged: {
+    if (!networkActionKind || !networkActionSsid) return
+    const net = networkForSsid(networkActionSsid)
+    if (net) checkNetworkActionCompletion(net)
+    else if (networkActionKind === "forget") _clearNetworkAction()
+  }
+
+  onConnectedWifiChanged: {
+    if (!networkActionKind || !networkActionSsid) return
+    const net = networkForSsid(networkActionSsid)
+    if (net) checkNetworkActionCompletion(net)
   }
 
   readonly property var wifiNetworkRows: {
@@ -647,7 +680,7 @@ QtObject {
 
   function connectWifiEnterprise(ssid, identity, password) {
     const name = String(ssid || "").trim()
-    if (!name || !identity || !password || networkBusy) return false
+    if (!name || !identity || !password || networkBusy || _enterpriseProc.running) return false
     networkActionSsid = name
     networkActionKind = "connect"
     networkFailureSsid = ""
@@ -657,10 +690,11 @@ QtObject {
     _enterpriseProc.command = [
       "bash", "-c",
       "u=$(uuidgen); IFS= read -r pw; "
+      + "pw_esc=${pw//\\\\/\\\\\\\\}; pw_esc=${pw_esc//\\\"/\\\\\\\"}; "
       + "nmcli connection add type wifi con-name \"$1\" ssid \"$1\" connection.uuid \"$u\" "
       + "wifi-sec.key-mgmt wpa-eap 802-1x.eap peap 802-1x.phase2-auth mschapv2 "
       + "802-1x.identity \"$2\" 802-1x.auth-timeout 8 >/dev/null "
-      + "&& printf 'set 802-1x.password %s\\nsave\\nquit\\n' \"$pw\" | nmcli connection edit uuid \"$u\" >/dev/null "
+      + "&& printf 'set 802-1x.password \"%s\"\\nsave\\nquit\\n' \"$pw_esc\" | nmcli connection edit uuid \"$u\" >/dev/null "
       + "&& nmcli connection up uuid \"$u\" "
       + "|| { nmcli connection delete uuid \"$u\" >/dev/null 2>&1; false; }",
       "nmcli-eap", name, String(identity)

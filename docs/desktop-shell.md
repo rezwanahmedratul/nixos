@@ -4,7 +4,7 @@
 
 ## Configuration Split
 
-- **`hosts/<host>/variables.nix` (`bar`)** owns all top bar config: mutable-default `height`, `clock24h`, and `show.*` (default `show.weather = true` in `modules/core/options.nix`; individual **Hosts** such as `firefly` may set it to `false`), plus hard-gated `topMargin`, `sideMargin`, `spacing`, `contentScale`, `popupGap`, `joinedGroups`, and `styles.{clock,tray,notifications}`.
+- **`hosts/<host>/variables.nix` (`bar`)** owns all top bar config: mutable-default `height`, `clock24h`, and `show.*` (default `show.weather = true` in `modules/core/options.nix`; individual **Hosts** such as `zbook` may set it to `false`), plus hard-gated `topMargin`, `sideMargin`, `spacing`, `contentScale`, `popupGap`, `joinedGroups`, and `styles.{clock,tray,notifications}`.
 - **`hosts/<host>/variables.nix`** owns the read-only `desktopShell` block (`font`, `controlCenter`, `launcher`, `notifications`):
 
 ```nix

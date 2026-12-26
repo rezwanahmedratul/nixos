@@ -186,7 +186,11 @@ Column {
 
     readonly property real halfW: Math.max(100, (width - spacing) / 2)
     readonly property int tileH: gridRoot.bigTileStyle === "compact" ? 50 : 62
-    readonly property int tileRad: gridRoot.bigTileStyle === "shapes" ? 28 : (gridRoot.bigTileStyle === "compact" ? 16 : 18)
+    readonly property int tileRad: gridRoot.bigTileStyle === "shapes"
+      ? 28
+      : (gridRoot.bigTileStyle === "compact"
+        ? 16
+        : (gridRoot.bigTileStyle === "pill" ? Math.round(tileH / 2) : 18))
 
     // Wi-Fi tile
     Rectangle {

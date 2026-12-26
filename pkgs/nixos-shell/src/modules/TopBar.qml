@@ -68,10 +68,11 @@ PanelWindow {
   readonly property bool brightnessItemVisible: SettingsService.barShowBrightness && BrightnessService.available
 
   readonly property int activeTrayCount: {
+    const vals = (SystemTray.items && SystemTray.items.values) ? SystemTray.items.values : []
     let count = 0
-    for (let i = 0; i < trayRepeater.count; i++) {
-      const item = trayRepeater.itemAt(i)
-      if (item && item.objectName === "active") count += 1
+    for (let i = 0; i < vals.length; i++) {
+      const item = vals[i]
+      if (item && item.status !== Status.Passive) count += 1
     }
     return count
   }
@@ -740,12 +741,13 @@ PanelWindow {
                 sourceSize.width: 30
                 sourceSize.height: 30
                 source: trayDelegate.iconSource
-                visible: false
-                layer.enabled: true
+                visible: !trayDelegate.isSymbolic
+                layer.enabled: trayDelegate.isSymbolic
               }
 
               MultiEffect {
                 anchors.fill: trayImg
+                visible: trayDelegate.isSymbolic
                 source: trayImg
                 saturation: -1.0
                 colorization: 1.0

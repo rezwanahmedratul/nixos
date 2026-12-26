@@ -128,7 +128,7 @@ FlyoutMenu {
         iconPixelSize: 15
         baseColor: "transparent"
         contentColor: Theme.fgPrimaryContainer
-        onClicked: btRow.dev.disconnect()
+        onClicked: if (btRow.dev) btRow.dev.disconnect()
       }
 
       IconButton {

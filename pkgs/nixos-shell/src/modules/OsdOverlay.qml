@@ -22,7 +22,7 @@ PanelWindow {
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   visible: HyprlandService.isFocusedScreen(osdWindow.screen) && OsdService.active
 
-  readonly property color osdBg: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.96)
+  readonly property color osdBg: Theme.glassSurface(Theme.surfaceContainerHigh, 0.96)
 
   onVisibleChanged: {
     if (visible) {

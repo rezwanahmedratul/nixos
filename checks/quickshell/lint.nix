@@ -70,6 +70,20 @@ in
           exit 1
         fi
 
+        # Focused contract checks against T1 (#38) regressions
+        grep -q 'toastWindow\.showProgress' "${shellRoot}/modules/NotificationToasts.qml"
+        grep -q 'toastWindow\.isTargetScreen' "${shellRoot}/modules/NotificationToasts.qml"
+        grep -q 'bodyMarkupSupported: false' "${shellRoot}/services/NotificationService.qml"
+        grep -q 'groupHistoryByBucket' "${shellRoot}/modules/controlcenter/NotificationsSection.qml"
+        if grep -q 'onWeatherFahrenheitChanged' "${shellRoot}/services/WeatherService.qml"; then
+          echo "FAIL: Dead SettingsService connection found in WeatherService.qml" >&2
+          exit 1
+        fi
+        if grep -q '/home/ratul/' "${shellRoot}/modules/CaptureOverlay.qml"; then
+          echo "FAIL: Hardcoded local path found in CaptureOverlay.qml" >&2
+          exit 1
+        fi
+
         # 3. Run qmllint across all QML files in the Desktop Shell package
         export HOME="$TMPDIR/home"
         export XDG_STATE_HOME="$TMPDIR/state"

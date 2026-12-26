@@ -94,7 +94,7 @@ QtObject {
 
   function sinkLabel(node) {
     if (!node) return ""
-    const props = node.properties
+    const props = (node.ready && node.properties) ? node.properties : null
     if (props && typeof props === "object") {
       if (props["node.description"]) return String(props["node.description"])
       if (props["device.description"]) return String(props["device.description"])
@@ -103,7 +103,7 @@ QtObject {
   }
 
   function _setDefaultNode(node) {
-    if (!node || !node.id) return false
+    if (!node || !node.id || _wpctlProc.running) return false
     _wpctlProc.command = ["wpctl", "set-default", String(node.id)]
     _wpctlProc.running = true
     return true

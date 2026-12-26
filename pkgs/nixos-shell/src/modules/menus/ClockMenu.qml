@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import "../../components"
 import "../../services"
 import "../controlcenter"
@@ -15,6 +16,11 @@ FlyoutMenu {
 
   property string activeTab: "calendar"
 
+  SystemClock {
+    id: clockMenuClock
+    precision: SystemClock.Minutes
+  }
+
   onOpened: {
     calendarSection.refreshToday()
   }
@@ -23,7 +29,7 @@ FlyoutMenu {
     iconName: root.activeTab === "calendar" ? "calendar_month" : "timer"
     iconActive: root.activeTab === "timer" && PomodoroService.running
     titleText: root.activeTab === "calendar" ? "Calendar" : "Focus timer"
-    subtitleText: root.activeTab === "timer" ? PomodoroService.formattedTime : Qt.formatDate(new Date(), "dddd, MMM d")
+    subtitleText: root.activeTab === "timer" ? PomodoroService.formattedTime : Qt.formatDate(clockMenuClock.date, "dddd, MMM d")
   }
 
   // Compact icon-only segmented tabs aligned with tonal primaryContainer

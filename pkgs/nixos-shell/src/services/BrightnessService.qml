@@ -14,6 +14,8 @@ QtObject {
   property bool _hasInitialReading: false
   property bool _emitOsdOnNextRead: false
   property bool _suppressNextOsd: false
+  property bool _rePollPending: false
+  property int _queuedPercent: -1
 
   signal brightnessChangedOsd(int percent)
 
@@ -26,7 +28,11 @@ QtObject {
 
   function refresh(emitOsd) {
     if (emitOsd) _emitOsdOnNextRead = true
-    if (pollProc.running) return
+    if (pollProc.running) {
+      if (emitOsd) _rePollPending = true
+      return
+    }
+    _rePollPending = false
     pollProc.command = [brightnessctlBin, "-m", "-c", "backlight"]
     pollProc.running = true
   }
@@ -39,6 +45,11 @@ QtObject {
       brightnessChangedOsd(clamped)
     }
     _suppressNextOsd = true
+    if (setProc.running) {
+      _queuedPercent = clamped
+      return true
+    }
+    _queuedPercent = -1
     setProc.command = [brightnessctlBin, "-c", "backlight", "-q", "set", clamped + "%"]
     setProc.running = true
     return true
@@ -90,11 +101,24 @@ QtObject {
         root._emitOsdOnNextRead = false
         root._suppressNextOsd = false
       }
+      if (root._rePollPending) {
+        root._rePollPending = false
+        root.refresh(true)
+      }
     }
   }
 
   readonly property Process _setProc: Process {
     id: setProc
-    onExited: root.refresh(false)
+    onExited: {
+      if (root._queuedPercent >= 0) {
+        const next = root._queuedPercent
+        root._queuedPercent = -1
+        setProc.command = [root.brightnessctlBin, "-c", "backlight", "-q", "set", next + "%"]
+        setProc.running = true
+      } else {
+        root.refresh(false)
+      }
+    }
   }
 }

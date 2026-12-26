@@ -120,7 +120,7 @@ nixos/
 ├── flake.nix                  # Flake inputs, overlays, packages, checks, auto host discovery
 ├── hosts/
 │   ├── default/               # Template copied when creating a new Host
-│   ├── firefly/               # Author's example laptop Host
+│   ├── zbook/                 # Author's laptop Host
 │   ├── vm/                    # VM Host example
 │   └── nixos-vm/              # Additional VM Host
 ├── profiles/                  # Reusable GPU & platform stacks (intel, amd, nvidia, hybrid, vm)

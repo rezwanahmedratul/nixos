@@ -30,9 +30,17 @@ QtObject {
     _openOsd("volume", AudioService.audioIcon(), lbl, pct, true)
   }
 
-  function showBrightness() {
-    BrightnessService.refresh(false)
+  function _showBrightnessNow() {
     _openOsd("brightness", BrightnessService.iconGlyph(), BrightnessService.percent + "%", BrightnessService.percent, true)
+  }
+
+  function showBrightness() {
+    if (!BrightnessService.available) {
+      BrightnessService.refresh(true)
+      _showBrightnessNow()
+      return
+    }
+    BrightnessService.refresh(true)
   }
 
   function setCapsLockState(isOn) {
@@ -95,7 +103,7 @@ QtObject {
   readonly property Connections _brightnessConn: Connections {
     target: BrightnessService
     function onBrightnessChangedOsd() {
-      root.showBrightness()
+      root._showBrightnessNow()
     }
   }
 

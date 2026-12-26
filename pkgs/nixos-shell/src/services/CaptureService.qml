@@ -39,6 +39,11 @@ QtObject {
   property var _pendingAction: null
   property bool _busyFreeze: false
   property bool _wantWholeOnShow: false
+  property bool _freezeDone: false
+  property bool _windowsDone: false
+  property bool _freezeFailed: false
+  property string _shotFilename: ""
+  property bool _shotMarkup: false
 
   function _stamp() {
     return Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss")
@@ -143,18 +148,39 @@ QtObject {
     root._pendingAction = null
     root._busyFreeze = false
     root._wantWholeOnShow = false
+    root._freezeDone = false
+    root._windowsDone = false
+    root._freezeFailed = false
     root.open = false
   }
 
   function _startFreeze() {
+    root._freezeDone = false
+    root._windowsDone = false
+    root._freezeFailed = false
     const outArg = root.outputName !== "" ? ("-o " + _shellQuote(root.outputName) + " ") : ""
     _freezeProc.command = [
       "sh", "-c",
       "mkdir -p \"$1\" && chmod 700 \"$1\" && rm -f \"$1\"/freeze-*.png && grim " + outArg + "-l 0 \"$2\"",
       "sh", root.runtimeDir, root.freezePath
     ]
-    _freezeProc.running = true
-    _windowsProc.running = true
+    if (!_freezeProc.running) _freezeProc.running = true
+    if (!_windowsProc.running) _windowsProc.running = true
+  }
+
+  function _maybeFinishFreeze() {
+    if (!root._freezeDone || !root._windowsDone) return
+    root._busyFreeze = false
+    if (root._freezeFailed) {
+      NotificationService.pushSynthetic("Capture failed", "Could not freeze display with grim.", "Capture")
+      return
+    }
+    if (root._wantWholeOnShow) {
+      root._wantWholeOnShow = false
+      root.submitRect(null)
+      return
+    }
+    root.open = true
   }
 
   function _shellQuote(s) {
@@ -309,6 +335,10 @@ QtObject {
       : (act.outputName !== "" ? ("-o " + _shellQuote(act.outputName)) : "")
 
     if (act.mode === "text") {
+      if (_ocrProc.running) {
+        NotificationService.pushSynthetic("OCR busy", "Wait for the previous OCR scan to finish.", "Capture")
+        return
+      }
       _ocrProc.command = [
         "sh", "-c",
         "txt=\"$(grim " + targetArg + " - | tesseract - - 2>/dev/null | sed -e 's/[[:space:]]*$//')\"; "
@@ -318,20 +348,21 @@ QtObject {
       return
     }
 
+    if (_shotProc.running) {
+      NotificationService.pushSynthetic("Capture busy", "Wait for the previous screenshot to finish.", "Capture")
+      return
+    }
+
     const filename = root.shotsDir + "/screenshot_" + root._stamp() + ".png"
-    const openSatty = act.markup ? (" && satty -f " + _shellQuote(filename) + " &") : ""
-    Quickshell.execDetached([
+    root._shotFilename = filename
+    root._shotMarkup = !!act.markup
+    _shotProc.command = [
       "sh", "-c",
       "mkdir -p " + _shellQuote(root.shotsDir)
       + " && grim " + targetArg + " " + _shellQuote(filename)
       + " && wl-copy --type image/png < " + _shellQuote(filename)
-      + openSatty
-    ])
-    NotificationService.pushSynthetic(
-      act.markup ? "Opening in Satty" : "Screenshot saved",
-      "Copied to clipboard · " + filename.split("/").pop(),
-      "Capture"
-    )
+    ]
+    _shotProc.running = true
   }
 
   readonly property Timer _settleBeforeFreeze: Timer {
@@ -360,25 +391,47 @@ QtObject {
 
   readonly property Process _freezeProc: Process {
     onExited: function(exitCode) {
-      root._busyFreeze = false
-      if (exitCode !== 0) {
-        NotificationService.pushSynthetic("Capture failed", "Could not freeze display with grim.", "Capture")
-        return
-      }
-      if (root._wantWholeOnShow) {
-        root._wantWholeOnShow = false
-        root.submitRect(null)
-        return
-      }
-      root.open = true
+      root._freezeFailed = exitCode !== 0
+      root._freezeDone = true
+      root._maybeFinishFreeze()
     }
   }
 
   readonly property Process _windowsProc: Process {
     command: ["sh", "-c", "printf '{\"monitors\":%s,\"clients\":%s}' \"$(hyprctl -j monitors 2>/dev/null || echo '[]')\" \"$(hyprctl -j clients 2>/dev/null || echo '[]')\""]
     stdout: StdioCollector {
+      id: windowsOut
       waitForEnd: true
-      onStreamFinished: root._parseWindows(text)
+    }
+    onExited: function() {
+      root._parseWindows(windowsOut.text)
+      root._windowsDone = true
+      root._maybeFinishFreeze()
+    }
+  }
+
+  readonly property Process _shotProc: Process {
+    stderr: StdioCollector {
+      id: shotErr
+    }
+    onExited: function(exitCode) {
+      const filename = root._shotFilename
+      const openSatty = root._shotMarkup
+      root._shotFilename = ""
+      root._shotMarkup = false
+      if (exitCode !== 0) {
+        const err = String(shotErr.text || "").trim()
+        NotificationService.pushSynthetic("Capture failed", err !== "" ? err : "Could not save screenshot.", "Capture")
+        return
+      }
+      if (openSatty && filename !== "") {
+        Quickshell.execDetached(["satty", "-f", filename])
+      }
+      NotificationService.pushSynthetic(
+        openSatty ? "Opening in Satty" : "Screenshot saved",
+        "Copied to clipboard · " + filename.split("/").pop(),
+        "Capture"
+      )
     }
   }
 

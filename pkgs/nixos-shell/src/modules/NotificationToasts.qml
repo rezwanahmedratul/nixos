@@ -18,10 +18,15 @@ PanelWindow {
 
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
+  readonly property bool showIcons: StyleConfig.notificationsShowIcons
+  readonly property bool showProgress: StyleConfig.notificationsProgress
+  readonly property bool showInlineReply: StyleConfig.notificationsInlineReply
+  readonly property bool isTargetScreen: HyprlandService.isFocusedScreen(toastWindow.screen)
   WlrLayershell.namespace: "nixos-toasts"
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-  readonly property bool isTargetScreen: HyprlandService.isFocusedScreen(toastWindow.screen)
+  WlrLayershell.keyboardFocus: (toastWindow.isTargetScreen && toastWindow.showInlineReply && NotificationService.hasReplyToast)
+    ? WlrKeyboardFocus.OnDemand
+    : WlrKeyboardFocus.None
   visible: isTargetScreen && NotificationService.toastCount > 0
 
   mask: Region {
@@ -33,8 +38,8 @@ PanelWindow {
     anchors.top: Style.barIsBottom ? undefined : parent.top
     anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
     anchors.right: parent.right
-    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barEdgeMargin + Style.barMarginTop + Style.spacingSm
-    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barEdgeMargin + Style.spacingSm : 0
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barTopMargin + Style.barPopupGap
+    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barTopMargin + Style.barPopupGap : 0
     anchors.rightMargin: Style.spacingMd
     width: 344
     spacing: Style.spacingSm
@@ -46,6 +51,7 @@ PanelWindow {
         id: toastCard
         required property int notifId
         required property string appName
+        required property string appIcon
         required property string summary
         required property string body
         required property string image
@@ -53,13 +59,19 @@ PanelWindow {
         required property int timeoutMs
         required property string timeLabel
         required property string actionsJson
+        required property int progress
+        required property bool hasReply
 
         property real remainingFraction: 1.0
+        readonly property bool showCountdownBar: toastWindow.showProgress && toastCard.timeoutMs > 0
+        readonly property string iconSource: toastCard.image !== ""
+          ? toastCard.image
+          : (toastCard.appIcon !== "" ? LauncherService.resolveIcon(toastCard.appIcon) : "")
 
         width: toastColumn.width
-        implicitHeight: toastInner.implicitHeight + Style.spacingMd * 2 + (toastCard.timeoutMs > 0 ? 7 : 0)
+        implicitHeight: toastInner.implicitHeight + Style.spacingMd * 2 + (toastCard.showCountdownBar ? 7 : 0)
         radius: Style.roundingLg
-        color: Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.96)
+        color: Theme.glassSurface(Theme.surfaceContainerHigh, 0.96)
         border.width: 0
         clip: true
 
@@ -70,7 +82,11 @@ PanelWindow {
         Timer {
           interval: 50
           repeat: true
-          running: NotificationService.toastCount > 0 && toastCard.timeoutMs > 0 && !hoverHandler.hovered
+          running: toastWindow.isTargetScreen
+            && NotificationService.toastCount > 0
+            && toastCard.timeoutMs > 0
+            && !hoverHandler.hovered
+            && !replyInput.activeFocus
           onTriggered: {
             toastCard.remainingFraction -= 50.0 / toastCard.timeoutMs
             if (toastCard.remainingFraction <= 0) {
@@ -122,7 +138,7 @@ PanelWindow {
             spacing: Style.spacingSm
 
             Rectangle {
-              visible: toastCard.image !== ""
+              visible: toastWindow.showIcons && toastCard.iconSource !== "" && toastImg.status !== Image.Error
               Layout.preferredWidth: 38
               Layout.preferredHeight: 38
               radius: Style.chipRadius
@@ -130,8 +146,9 @@ PanelWindow {
               clip: true
 
               Image {
+                id: toastImg
                 anchors.fill: parent
-                source: toastCard.image
+                source: toastCard.iconSource
                 fillMode: Image.PreserveAspectCrop
               }
             }
@@ -166,6 +183,21 @@ PanelWindow {
                 font.family: Style.fontFamily
                 font.pixelSize: Style.fontSizeSm
               }
+
+              Rectangle {
+                visible: toastWindow.showProgress && toastCard.progress >= 0
+                width: parent.width
+                height: 4
+                radius: 2
+                color: Theme.surfaceContainerHighest
+
+                Rectangle {
+                  width: Math.max(0, Math.min(parent.width, parent.width * (toastCard.progress / 100.0)))
+                  height: parent.height
+                  radius: 2
+                  color: toastCard.urgency === 2 ? Theme.error : Theme.primary
+                }
+              }
             }
           }
 
@@ -188,11 +220,55 @@ PanelWindow {
               }
             }
           }
+
+          Row {
+            visible: toastWindow.showInlineReply && toastCard.hasReply
+            width: parent.width
+            topPadding: 2
+            spacing: Style.spacingXs
+
+            Rectangle {
+              width: Math.max(80, parent.width - 34)
+              height: 28
+              radius: 14
+              color: Theme.applyAlpha(Theme.fgSurface, 0.08)
+
+              TextInput {
+                id: replyInput
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.fgSurface
+                font.family: Style.fontFamily
+                font.pixelSize: Style.fontSizeSm
+                clip: true
+                onAccepted: {
+                  if (NotificationService.invokeInlineReply(toastCard.notifId, text)) {
+                    text = ""
+                  }
+                }
+              }
+            }
+
+            IconButton {
+              iconText: "send"
+              iconPixelSize: 14
+              horizontalPadding: 6
+              baseColor: Theme.primary
+              contentColor: Theme.fgPrimary
+              onClicked: {
+                if (NotificationService.invokeInlineReply(toastCard.notifId, replyInput.text)) {
+                  replyInput.text = ""
+                }
+              }
+            }
+          }
         }
 
         Rectangle {
           id: progressTrack
-          visible: toastCard.timeoutMs > 0
+          visible: toastCard.showCountdownBar
           anchors.left: parent.left
           anchors.right: parent.right
           anchors.bottom: parent.bottom

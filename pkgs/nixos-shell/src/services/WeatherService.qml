@@ -25,7 +25,6 @@ QtObject {
   property string sunriseLabel: ""
   property string sunsetLabel: ""
   property string lastUpdated: ""
-  property var _rawData: null
 
   function _iconForCode(code) {
     const c = String(code || "113")
@@ -44,7 +43,6 @@ QtObject {
       lastError = "Unexpected weather response"
       return
     }
-    _rawData = d
     const cur = d.current_condition[0]
     const area = (d.nearest_area && d.nearest_area.length > 0) ? d.nearest_area[0] : null
     const astro = (d.weather && d.weather.length > 0 && d.weather[0].astronomy && d.weather[0].astronomy.length > 0)
@@ -108,16 +106,6 @@ QtObject {
     running: SettingsService.barShowWeather
     repeat: true
     onTriggered: root.refresh()
-  }
-
-  readonly property Connections _settingsConn: Connections {
-    target: SettingsService
-    function onWeatherFahrenheitChanged() {
-      if (root._rawData) root._applyData(root._rawData)
-    }
-    function onWeatherCityChanged() {
-      if (SettingsService.barShowWeather) root.refresh()
-    }
   }
 
   readonly property Process _fetchProc: Process {

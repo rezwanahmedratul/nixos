@@ -27,6 +27,8 @@ QtObject {
   property bool capsLock: false
   property string kbLayout: ""
   property string primaryKbLayout: ""
+  property string _rawKbLayout: ""
+  property string _rawPrimaryKbLayout: ""
 
   // Rolling 30-sample histories (0..1 for CPU/RAM; KB/s for net RX/TX)
   property var cpuHistory: []
@@ -44,7 +46,7 @@ QtObject {
 
   readonly property bool activeStatsNeeded: ShellState.powerMenuOpen
     || ShellState.controlCenterOpen
-  readonly property bool showKbLayout: kbLayout !== "" && primaryKbLayout !== "" && kbLayout !== primaryKbLayout
+  readonly property bool showKbLayout: _rawKbLayout !== "" && _rawPrimaryKbLayout !== "" && _rawKbLayout !== _rawPrimaryKbLayout
 
   onActiveStatsNeededChanged: {
     if (activeStatsNeeded) refreshStats()
@@ -220,6 +222,17 @@ QtObject {
     }
   }
 
+  function _shortKbLayout(name) {
+    const s = String(name || "").trim()
+    if (!s) return ""
+    const m = s.match(/\(([^)]+)\)/)
+    if (m && m[1]) {
+      const inner = m[1].trim()
+      return inner.length <= 6 ? inner.toUpperCase() : inner.slice(0, 4).toUpperCase()
+    }
+    return s.length <= 4 ? s.toUpperCase() : s.slice(0, 2).toUpperCase()
+  }
+
   readonly property Process _kbProc: Process {
     stdout: StdioCollector {
       onStreamFinished: {
@@ -230,8 +243,12 @@ QtObject {
         root.capsLock = raw.slice(0, idx) === "true"
         const layout = raw.slice(idx + 1).trim()
         if (layout) {
-          const shortLayout = layout.length > 2 ? layout.slice(0, 2).toUpperCase() : layout.toUpperCase()
-          if (!root.primaryKbLayout) root.primaryKbLayout = shortLayout
+          const shortLayout = root._shortKbLayout(layout)
+          if (!root._rawPrimaryKbLayout) {
+            root._rawPrimaryKbLayout = layout
+            root.primaryKbLayout = shortLayout
+          }
+          root._rawKbLayout = layout
           root.kbLayout = shortLayout
         }
       }

@@ -6,8 +6,7 @@ import "../components"
 import "../services"
 import "../services/internal/CaptureMath.js" as CaptureMath
 
-// Fullscreen LucidShot-inspired capture overlay.
-// Matches /home/ratul/Github/lucid/assets/lucidshot.webp:
+// Fullscreen capture overlay:
 // - frozen frame background with carved 4-rect dark veil
 // - crosshair guides + window hover snap + selection handles + WxH badge
 // - top center hint pill

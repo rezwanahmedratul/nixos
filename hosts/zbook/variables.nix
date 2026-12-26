@@ -1,4 +1,4 @@
-# Host variables for firefly (consumed by hosts/firefly/default.nix).
+# Host variables for zbook (consumed by hosts/zbook/default.nix).
 {
   # ── Identity & Locale ───────────────────────────────────────────────────────
   host = "zbook";

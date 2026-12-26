@@ -176,24 +176,30 @@ QtObject {
   readonly property color layer4Hover: solveOverlayColor(layer3Base, mix(layer4Base, fgSurface, 0.90), 1 - contentTransparency)
   readonly property color layer4Active: solveOverlayColor(layer3Base, mix(layer4Base, fgSurface, 0.80), 1 - contentTransparency)
 
-  // Lucid glass surface helpers (no-op opaque pass-through when clean or glass disabled)
-  readonly property color glassLayer1: glassSurface(layer1Base, 1.0)
-  readonly property color glassLayer2: glassSurface(layer2Base, 1.0)
-  readonly property color glassLayer3: glassSurface(layer3Base, 1.0)
+  // Glass surface helpers governed by declarative theme.transparencyEnabled
+  readonly property color glassLayer1: glassSurface(layer1Base)
+  readonly property color glassLayer2: glassSurface(layer2Base)
+  readonly property color glassLayer3: glassSurface(layer3Base)
   readonly property color glassBorder: layer0Border
 
   // Tonal depth helpers (separating shell, elevated card, and tiles over dark/light matugen)
-  readonly property color lucidShellBg: glassSurface(isDarkMode ? surfaceContainerLowest : surfaceContainerLow, 1.0)
-  readonly property color lucidCardBg: glassSurface(isDarkMode ? surfaceContainerLow : surfaceContainer, 1.0)
+  readonly property color lucidShellBg: glassSurface(isDarkMode ? surfaceContainerLowest : surfaceContainerLow)
+  readonly property color lucidCardBg: glassSurface(
+    isDarkMode ? surfaceContainerLow : surfaceContainer,
+    transparencyEnabled ? Math.min(1.0, 1.0 - backgroundTransparency * 0.5) : 1.0
+  )
   readonly property color lucidTileBg: isDarkMode ? surfaceContainerHigh : surfaceContainerHighest
   readonly property color lucidTileHover: isDarkMode ? surfaceContainerHighest : surfaceContainerHigh
   readonly property color lucidDivider: applyAlpha(fgSurface, isDarkMode ? 0.12 : 0.10)
 
   function glassSurface(baseColor, fallbackOpacity) {
+    if (!transparencyEnabled) {
+      return applyAlpha(baseColor, 1.0)
+    }
     if (fallbackOpacity !== undefined) {
       return applyAlpha(baseColor, fallbackOpacity)
     }
-    return baseColor
+    return transparentize(baseColor, backgroundTransparency)
   }
 
   // ii rounding & motion tokens (single source of truth; aliased in Style.qml)

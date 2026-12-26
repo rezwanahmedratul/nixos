@@ -181,21 +181,24 @@ QtObject {
   property Process _statusProc: Process {
     command: [root.warpBin, "--json", "status"]
     stdout: StdioCollector {
-      onStreamFinished: {
-        if (!root._applyJsonStatus(text)) {
-          root.status = "unable"
-          root.statusDetail = "Invalid status response"
-        }
-      }
+      id: statusOut
     }
     stderr: StdioCollector {
       id: statusErr
     }
     onExited: function(exitCode) {
-      if (exitCode !== 0 && root.status === "unknown") {
+      const out = String(statusOut.text || "").trim()
+      const err = String(statusErr.text || "").trim()
+      if (exitCode !== 0) {
+        if (out === "" || !root._applyJsonStatus(out)) {
+          root.status = "unable"
+          root.statusDetail = err !== "" ? err : "Daemon unreachable"
+        }
+        return
+      }
+      if (!root._applyJsonStatus(out)) {
         root.status = "unable"
-        const err = String(statusErr.text || "").trim()
-        root.statusDetail = err !== "" ? err : "Daemon unreachable"
+        root.statusDetail = err !== "" ? err : "Invalid status response"
       }
     }
   }

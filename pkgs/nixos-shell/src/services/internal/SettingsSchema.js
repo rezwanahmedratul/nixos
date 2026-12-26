@@ -8,7 +8,7 @@ function clampInt(val, minV, maxV, fallback) {
 
 var KEYS = [
   { key: "barHeight", type: "int", min: 22, max: 56, fallback: 38 },
-  { key: "barShowWeather", type: "bool", fallback: false },
+  { key: "barShowWeather", type: "bool", fallback: true },
   { key: "barClock24h", type: "bool", fallback: false },
   { key: "barShowLauncher", type: "bool", fallback: true },
   { key: "barShowWorkspaces", type: "bool", fallback: true },

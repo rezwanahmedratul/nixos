@@ -12,7 +12,7 @@ QtObject {
   readonly property bool isFull: !!device && device.state === UPowerDeviceState.FullyCharged
   readonly property bool isDischarging: !!device && device.state === UPowerDeviceState.Discharging
   readonly property int percentage: {
-    if (!device || !device.ready) return 100
+    if (!device || !device.ready) return -1
     const raw = device.percentage <= 1 ? device.percentage * 100 : device.percentage
     return Math.max(0, Math.min(100, Math.round(raw)))
   }

@@ -131,18 +131,20 @@ Scope {
 
           Rectangle {
             id: progressFill
+            property real remaining: 1.0
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
+            width: parent.width * Math.max(0.0, Math.min(1.0, progressFill.remaining))
             radius: Style.roundingFull
             color: popup.fgColor
 
-            PropertyAnimation {
+            NumberAnimation {
               id: dismissAnim
               target: progressFill
-              property: "width"
-              from: progressTrack.width
-              to: 0
+              property: "remaining"
+              from: 1.0
+              to: 0.0
               duration: root.failed ? 10000 : 1200
               paused: hoverArea.containsMouse
               onFinished: popupLoader.active = false

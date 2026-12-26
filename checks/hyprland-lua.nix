@@ -365,7 +365,7 @@
       "SUPER+RETURN", "SUPER+B", "SUPER+F", "SUPER+Y",
       "CTRL+SUPER+L", "ALT+SPACE", "SHIFT+SUPER+RETURN",
       "SUPER+ESCAPE", "CTRL+SUPER+V", "SUPER+E", "SUPER+TAB",
-      "SUPER+C", "SUPER+COMMA", "SUPER+M", "SHIFT+SUPER+N", "SHIFT+SUPER+W",
+      "SUPER+C", "SUPER+M", "SHIFT+SUPER+N", "SHIFT+SUPER+W",
       "CTRL+SUPER+W", "CTRL+SUPER+I", "CTRL+SUPER+K",
       "CAPS_LOCK",
       "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE",
@@ -400,7 +400,8 @@
     for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN" }) do
       assert(bind_cmds[k]:find("osd showBrightness", 1, true), k .. " must trigger osd showBrightness")
     end
-    assert(bind_cmds["CTRL+SUPER+R"] == "nixos-record", "CTRL+SUPER+R must invoke nixos-record wrapper, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
+    assert(not seen_binds["SUPER+COMMA"], "Dead SUPER+COMMA settings toggle bind must be removed")
+    assert(bind_cmds["CTRL+SUPER+R"] == "qs ipc call capture record", "CTRL+SUPER+R must invoke capture record IPC, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
     assert(bind_cmds["SUPER+ESCAPE"]:find("session toggle", 1, true), "SUPER+ESCAPE must invoke session toggle, got: " .. tostring(bind_cmds["SUPER+ESCAPE"]))
     assert(not bind_cmds["SUPER+ESCAPE"]:find("launcher power", 1, true), "SUPER+ESCAPE must not invoke launcher power")
 
@@ -410,6 +411,7 @@
     for _, r in ipairs(state.window_rules) do
       if r.idle_inhibit == "fullscreen" then has_idle_inhibit = true end
       if r.no_screen_share == true then has_no_screen_share = true end
+      assert(r.name ~= "desktop-settings", "Dead desktop-settings window rule must be removed")
     end
     assert(has_idle_inhibit, "Missing idle_inhibit = 'fullscreen' window rule")
     assert(has_no_screen_share, "Missing no_screen_share window rule")
@@ -423,6 +425,7 @@
       ["nixos-media-controls"] = false,
       ["nixos-wifi"] = false,
       ["nixos-bluetooth"] = false,
+      ["nixos-brightness"] = false,
       ["nixos-audio"] = false,
       ["nixos-power"] = false,
       ["nixos-clock"] = false,
