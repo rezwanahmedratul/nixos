@@ -487,7 +487,7 @@
     assert(bind_cmds["ALT+XF86AUDIORAISEVOLUME"]:find("1%+", 1, true), "ALT volume up must adjust by 1%")
     assert(bind_cmds["ALT+XF86AUDIOLOWERVOLUME"]:find("1%-", 1, true), "ALT volume down must adjust by 1%")
     for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN", "ALT+XF86MONBRIGHTNESSUP", "ALT+XF86MONBRIGHTNESSDOWN", "SHIFT+XF86MONBRIGHTNESSUP", "SHIFT+XF86MONBRIGHTNESSDOWN" }) do
-      assert(bind_cmds[k]:find("osd showBrightness", 1, true), k .. " must trigger osd showBrightness")
+      assert(bind_cmds[k]:find("nixos-brightness-display", 1, true), k .. " must invoke nixos-brightness-display")
     end
     assert(bind_cmds["XF86MONBRIGHTNESSUP"]:find("+5%", 1, true), "normal brightness up must adjust by +5%")
     assert(bind_cmds["XF86MONBRIGHTNESSDOWN"]:find("5%-", 1, true), "normal brightness down must adjust by 5%-")

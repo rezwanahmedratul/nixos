@@ -86,6 +86,7 @@ PanelWindow {
     (SystemStatsService.recording && !barWindow.clockActionsOwnsRecord)
     || AudioService.micInUse
     || PomodoroService.running
+    || RemindersService.active
     || SystemStatsService.capsLock
     || SystemStatsService.showKbLayout
     || ShellState.stayAwake
@@ -761,6 +762,21 @@ PanelWindow {
             tooltipScreen: barWindow.screen
             tooltipTitle: "Timer · " + PomodoroService.formattedTime
             onClicked: ShellState.toggleAnchoredPopup("clock", barWindow.anchorXOf(clockShell))
+          }
+
+          BarIconBtn {
+            visible: SettingsService.barShowIndicators && RemindersService.active
+            fgColor: barWindow.rightFg
+            iconText: "alarm"
+            labelText: RemindersService.badgeLabel
+            iconColor: Theme.primary
+            tooltipScreen: barWindow.screen
+            tooltipTitle: RemindersService.tooltipTitle
+            tooltipRows: RemindersService.tooltipRows
+            onClicked: function(button) {
+              if (button === Qt.RightButton) RemindersService.refresh()
+              else RemindersService.notifySummary()
+            }
           }
 
           BarIconBtn {

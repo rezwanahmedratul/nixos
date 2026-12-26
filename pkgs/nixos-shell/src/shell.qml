@@ -29,6 +29,7 @@ ShellRoot {
     void OverviewService.ready
     void TodoService.count
     void PomodoroService.mode
+    void RemindersService.active
     void SettingsService.barHeight
     void StyleConfig.font
     void WeatherService.hasData

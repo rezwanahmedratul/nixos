@@ -74,6 +74,12 @@ in {
       default = true;
       description = "Lazy-unmount gvfsd-fuse pre-sleep and schedule a delayed gvfs-daemon restart post-wake.";
     };
+
+    crashWatch.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Run a lightweight user service watching coredumpctl/journald for crashes and notifying the user.";
+    };
   };
 
   config = lib.mkMerge [

@@ -47,12 +47,20 @@
         exit 0
       fi
 
+      has_drm_devices() {
+        local entry
+        for entry in "$drm_dir"/*; do
+          [[ -e "$entry" ]] && return 0
+        done
+        return 1
+      }
+
       drm_dir="''${NIXOS_DRM_DEV_DIR:-/dev/dri}"
-      if [[ "''${WLR_RENDERER_ALLOW_SOFTWARE:-}" == "1" ]] && ! compgen -G "$drm_dir/*" >/dev/null; then
+      if [[ "''${WLR_RENDERER_ALLOW_SOFTWARE:-}" == "1" ]] && ! has_drm_devices; then
         [[ "''${1:-}" == "--print" ]] && printf 'llvmpipe (env)\n'
         exit 0
       fi
-      if ! compgen -G "$drm_dir/*" >/dev/null; then
+      if ! has_drm_devices; then
         [[ "''${1:-}" == "--print" ]] && printf 'no-drm-device\n'
         exit 0
       fi
@@ -170,6 +178,498 @@
       low = renderer.lower()
       sys.exit(0 if any(name in low for name in SOFTWARE_RENDERERS) else 1)
       PYEOF
+    '';
+  };
+
+  brightnessDisplay = pkgs.writeShellApplication {
+    name = "nixos-brightness-display";
+    runtimeInputs = [
+      pkgs.brightnessctl
+      pkgs.coreutils
+      pkgs.ddcutil
+      pkgs.gawk
+      pkgs.jq
+      pkgs.util-linux
+    ];
+    text = ''
+      # Adjust or query brightness for the focused display.
+      # Uses kernel backlight for internal panels (skipping bogus devices like
+      # Touch Bar backlights), DRM connector backlights when present, and
+      # cached/coalesced DDC/CI via ddcutil for external monitors.
+      set -uo pipefail
+
+      backlight_path="''${NIXOS_BACKLIGHT_PATH:-/sys/class/backlight}"
+      drm_path="''${NIXOS_DRM_PATH:-/sys/class/drm}"
+      i2c_dev_dir="''${NIXOS_I2C_DEV_DIR:-/dev}"
+      ddcutil_bin="''${NIXOS_DDCUTIL_BIN:-ddcutil}"
+      cache_dir="''${NIXOS_BRIGHTNESS_CACHE_DIR:-''${XDG_RUNTIME_DIR:-/tmp}/nixos-brightness-display}"
+      unavailable_ttl="''${NIXOS_DDC_UNAVAILABLE_TTL:-60}"
+      range_ttl="''${NIXOS_DDC_RANGE_TTL:-10}"
+
+      no_osd=0
+      monitor=""
+      pick_only=0
+
+      while (( $# > 0 )); do
+        case "$1" in
+          --no-osd)
+            no_osd=1
+            shift
+            ;;
+          --monitor)
+            (( $# >= 2 )) || exit 1
+            monitor="$2"
+            shift 2
+            ;;
+          --pick-backlight)
+            pick_only=1
+            shift
+            ;;
+          *)
+            break
+            ;;
+        esac
+      done
+
+      usable_backlight() {
+        local dev="$1"
+        # Skip non-panel backlights such as Apple Touch Bar.
+        [[ -n "$dev" && "$dev" != appletb_backlight ]] || return 1
+        return 0
+      }
+
+      pick_backlight() {
+        local candidate dev=""
+        for candidate in "$backlight_path"/*; do
+          if [[ -e "$candidate" ]] && usable_backlight "''${candidate##*/}"; then
+            dev="''${candidate##*/}"
+            break
+          fi
+        done
+
+        # Prefer firmware/GPU panel backlights over generic fallbacks.
+        for candidate in \
+          "$backlight_path"/gmux_backlight \
+          "$backlight_path"/amdgpu_bl* \
+          "$backlight_path"/intel_backlight \
+          "$backlight_path"/acpi_video*; do
+          if [[ -e "$candidate" ]] && usable_backlight "''${candidate##*/}"; then
+            dev="''${candidate##*/}"
+            break
+          fi
+        done
+
+        [[ -n "$dev" ]] || return 1
+        printf '%s\n' "$dev"
+      }
+
+      if (( pick_only )); then
+        pick_backlight
+        exit $?
+      fi
+
+      emit_osd() {
+        local pct="$1"
+        (( !no_osd )) || return 0
+        command -v qs >/dev/null 2>&1 || return 0
+        qs ipc call osd showBrightnessPercent "$pct" >/dev/null 2>&1 \
+          || qs ipc call osd showBrightness >/dev/null 2>&1 \
+          || true
+      }
+
+      parse_brightnessctl_percent() {
+        local line="''${1%%$'\n'*}" pct
+        IFS=, read -r _ _ _ pct _ <<<"$line"
+        pct="''${pct%\%}"
+        [[ "$pct" =~ ^[0-9]+$ ]] || return 1
+        printf '%s\n' "$pct"
+      }
+
+      backlight_brightness() {
+        local out
+        out="$(brightnessctl -d "$1" -m 2>/dev/null)" || return 1
+        parse_brightnessctl_percent "$out"
+      }
+
+      if [[ -z "$monitor" ]] && command -v hyprctl >/dev/null 2>&1; then
+        monitor="$(
+          hyprctl monitors -j 2>/dev/null \
+            | jq -r 'first(.[] | select(.focused == true) | .name) // ""' 2>/dev/null \
+            || true
+        )"
+      fi
+
+      monitor_is_internal() {
+        [[ "$monitor" =~ ^(eDP|LVDS|DSI)- ]]
+      }
+
+      connector_backlight() {
+        local status connector="" subsystem
+        if [[ -z "$monitor" ]] || monitor_is_internal; then
+          return 1
+        fi
+
+        for status in "$drm_path"/card*-"$monitor"/status; do
+          [[ -e "$status" ]] || continue
+          [[ -r "$status" ]] || return 1
+          if [[ "$(<"$status")" == "connected" ]]; then
+            [[ -z "$connector" ]] || return 1
+            connector="''${status%/status}"
+          fi
+        done
+
+        [[ -n "$connector" ]] || return 1
+
+        for subsystem in "$connector"/*/subsystem; do
+          [[ -L "$subsystem" ]] || continue
+          if [[ "$(readlink "$subsystem")" == */class/backlight ]]; then
+            subsystem="''${subsystem%/subsystem}"
+            usable_backlight "''${subsystem##*/}" || continue
+            printf '%s\n' "''${subsystem##*/}"
+            return 0
+          fi
+        done
+        return 1
+      }
+
+      step_backlight() {
+        local device="$1" step="$2" current target set_out new_percent
+        current="$(backlight_brightness "$device")" || return 1
+
+        if [[ "$step" =~ ^\+([0-9]+)%$ ]]; then
+          local amount="''${BASH_REMATCH[1]}"
+          if (( amount == 5 && current < 5 )); then
+            target=$(( current + 1 ))
+          else
+            target=$(( current + amount ))
+          fi
+          (( target > 100 )) && target=100
+          step="''${target}%"
+        elif [[ "$step" =~ ^([0-9]+)%-$ ]]; then
+          local amount="''${BASH_REMATCH[1]}"
+          if (( amount == 5 && current <= 5 )); then
+            target=$(( current - 1 ))
+          else
+            target=$(( current - amount ))
+          fi
+          (( target < 1 )) && target=1
+          step="''${target}%"
+        elif [[ "$step" =~ ^([0-9]+)%$ ]]; then
+          target="''${BASH_REMATCH[1]}"
+          (( target < 1 )) && target=1
+          (( target > 100 )) && target=100
+          step="''${target}%"
+        fi
+
+        set_out="$(brightnessctl -d "$device" -m set "$step" 2>/dev/null)" || return 1
+        new_percent="$(parse_brightnessctl_percent "$set_out" || backlight_brightness "$device" || true)"
+        if [[ -n "$new_percent" ]]; then
+          emit_osd "$new_percent"
+          printf '%s\n' "$new_percent"
+        fi
+        return 0
+      }
+
+      cache_key="''${monitor//[^[:alnum:]_.-]/_}"
+      ddc_cache="$cache_dir/$cache_key.bus"
+      ddc_pending="$cache_dir/$cache_key.pending"
+      ddc_state_lock="$cache_dir/$cache_key.state.lock"
+      ddc_write_lock="$cache_dir/$cache_key.write.lock"
+
+      cache_unavailable() {
+        mkdir -p "$cache_dir" 2>/dev/null || true
+        printf 'unavailable %s\n' "$(date +%s)" >"$ddc_cache" 2>/dev/null || true
+      }
+
+      has_i2c_devices() {
+        local dev
+        for dev in "$i2c_dev_dir"/i2c-*; do
+          [[ -e "$dev" ]] && return 0
+        done
+        return 1
+      }
+
+      detect_ddc_bus() {
+        "$ddcutil_bin" --skip-ddc-checks detect --brief 2>/dev/null | awk -v monitor="$monitor" '
+          /I2C bus:/ {
+            bus = $NF
+            sub(/^.*\/i2c-/, "", bus)
+          }
+          /DRM connector:/ {
+            connector = $NF
+            sub(/^card[0-9]+-/, "", connector)
+            if (connector == monitor && bus != "") {
+              print bus
+              exit
+            }
+            bus = ""
+          }
+        '
+      }
+
+      read_ddc_vcp() {
+        local bus="$1"
+        "$ddcutil_bin" --bus "$bus" --skip-ddc-checks getvcp 10 --brief 2>/dev/null | awk '
+          $1 == "VCP" && toupper($2) == "10" && $3 == "C" && $4 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+$/ && $5 > 0 {
+            print $4, $5
+            found = 1
+            exit
+          }
+          END { exit !found }
+        '
+      }
+
+      read_ddc_cache() {
+        c_bus=""
+        c_max=""
+        c_ts=""
+        c_pct=""
+        if [[ -r "$ddc_cache" ]]; then
+          read -r c_bus c_max c_ts c_pct <"$ddc_cache" || true
+        fi
+      }
+
+      write_ddc_cache() {
+        mkdir -p "$cache_dir" 2>/dev/null || true
+        printf '%s %s %s %s\n' "$1" "$2" "$3" "$4" >"$ddc_cache" 2>/dev/null || true
+      }
+
+      find_ddc_bus() {
+        local now=0
+        read_ddc_cache
+        if [[ "$c_bus" == "unavailable" ]]; then
+          now="$(date +%s)"
+          if [[ "$c_max" =~ ^[0-9]+$ ]] && (( now - c_max < unavailable_ttl )); then
+            return 1
+          fi
+          c_bus=""
+          rm -f "$ddc_cache"
+        fi
+
+        if ! has_i2c_devices; then
+          cache_unavailable
+          return 1
+        fi
+
+        if [[ ! "$c_bus" =~ ^[0-9]+$ ]]; then
+          c_bus="$(detect_ddc_bus)" || true
+          if [[ ! "$c_bus" =~ ^[0-9]+$ ]]; then
+            cache_unavailable
+            return 1
+          fi
+          mkdir -p "$cache_dir" 2>/dev/null || true
+          printf '%s\n' "$c_bus" >"$ddc_cache" 2>/dev/null || true
+        fi
+
+        printf '%s\n' "$c_bus"
+      }
+
+      read_ddc_state() {
+        local bus="" values="" cur="" max="" pct="" now=0 prev_bus="" prev_max=""
+        read_ddc_cache
+        prev_bus="$c_bus"
+        prev_max="$c_max"
+
+        bus="$(find_ddc_bus)" || return 1
+        values="$(read_ddc_vcp "$bus")" || {
+          if [[ "$prev_bus" =~ ^[0-9]+$ && "$prev_max" =~ ^[0-9]+$ ]]; then
+            rm -f "$ddc_cache"
+          else
+            cache_unavailable
+          fi
+          return 1
+        }
+        cur="''${values%% *}"
+        max="''${values##* }"
+        (( max > 0 )) || return 1
+        pct=$(( (cur * 100 + max / 2) / max ))
+        now="$(date +%s)"
+        write_ddc_cache "$bus" "$max" "$now" "$pct"
+        printf '%s %s %s\n' "$bus" "$max" "$pct"
+      }
+
+      compute_target_percent() {
+        local step="$1" current="$2" target=0 amount=0
+        if [[ "$step" =~ ^([0-9]+)%$ ]]; then
+          target="''${BASH_REMATCH[1]}"
+        elif [[ "$step" =~ ^\+([0-9]+)%$ ]]; then
+          amount="''${BASH_REMATCH[1]}"
+          if (( amount == 5 && current < 5 )); then
+            target=$(( current + 1 ))
+          else
+            target=$(( current + amount ))
+          fi
+        elif [[ "$step" =~ ^([0-9]+)%-$ ]]; then
+          amount="''${BASH_REMATCH[1]}"
+          if (( amount == 5 && current <= 5 )); then
+            target=$(( current - 1 ))
+          else
+            target=$(( current - amount ))
+          fi
+        else
+          return 1
+        fi
+
+        (( target < 1 )) && target=1
+        (( target > 100 )) && target=100
+        printf '%s\n' "$target"
+      }
+
+      set_ddc_coalesced() {
+        local step="$1" bus="" max="" current="" target="" now=0
+        local cache_fresh=0 raw_target=0
+
+        mkdir -p "$cache_dir" 2>/dev/null || return 1
+
+        # Compute target and coalesce pending writes under a short state lock.
+        exec {state_fd}>"$ddc_state_lock"
+        flock "$state_fd" || return 1
+
+        now="$(date +%s)"
+        read_ddc_cache
+
+        if [[ "$c_bus" == "unavailable" ]]; then
+          if [[ "$c_max" =~ ^[0-9]+$ ]] && (( now - c_max < unavailable_ttl )); then
+            flock -u "$state_fd"
+            exec {state_fd}>&-
+            return 1
+          fi
+          rm -f "$ddc_cache"
+          c_bus=""
+        fi
+
+        if [[ "$c_bus" =~ ^[0-9]+$ && "$c_max" =~ ^[0-9]+$ && "$c_ts" =~ ^[0-9]+$ && "$c_pct" =~ ^[0-9]+$ ]] \
+          && (( c_max > 0 && c_ts <= now && now - c_ts < range_ttl )); then
+          bus="$c_bus"
+          max="$c_max"
+          current="$c_pct"
+          cache_fresh=1
+        fi
+
+        if [[ -r "$ddc_pending" ]]; then
+          local p_pct=""
+          read -r p_pct <"$ddc_pending" || true
+          if [[ "$p_pct" =~ ^[0-9]+$ ]]; then
+            current="$p_pct"
+          fi
+        fi
+
+        if (( !cache_fresh )); then
+          local state_line=""
+          state_line="$(read_ddc_state)" || {
+            flock -u "$state_fd"
+            exec {state_fd}>&-
+            return 1
+          }
+          read -r bus max current <<<"$state_line"
+        fi
+
+        target="$(compute_target_percent "$step" "$current")" || {
+          flock -u "$state_fd"
+          exec {state_fd}>&-
+          return 1
+        }
+
+        write_ddc_cache "$bus" "$max" "$now" "$target"
+        printf '%s\n' "$target" >"$ddc_pending"
+        flock -u "$state_fd"
+        exec {state_fd}>&-
+
+        emit_osd "$target"
+        printf '%s\n' "$target"
+
+        # Serialize actual I2C writes; concurrent repeats exit immediately and
+        # let the active writer drain the latest coalesced target.
+        exec {write_fd}>"$ddc_write_lock"
+        if ! flock -n "$write_fd"; then
+          exec {write_fd}>&-
+          return 0
+        fi
+
+        while true; do
+          local next_pct="" next_bus="" next_max=""
+          exec {state_fd}>"$ddc_state_lock"
+          if ! flock "$state_fd"; then
+            exec {state_fd}>&-
+            break
+          fi
+          if [[ ! -r "$ddc_pending" ]]; then
+            flock -u "$state_fd"
+            exec {state_fd}>&-
+            break
+          fi
+          read -r next_pct <"$ddc_pending" || true
+          rm -f "$ddc_pending"
+          read_ddc_cache
+          next_bus="$c_bus"
+          next_max="$c_max"
+          flock -u "$state_fd"
+          exec {state_fd}>&-
+
+          [[ "$next_pct" =~ ^[0-9]+$ && "$next_bus" =~ ^[0-9]+$ && "$next_max" =~ ^[0-9]+$ ]] || break
+          (( raw_target = (next_pct * next_max + 50) / 100 ))
+          if ! "$ddcutil_bin" --bus "$next_bus" --skip-ddc-checks --noverify setvcp 10 "$raw_target" >/dev/null 2>&1; then
+            rm -f "$ddc_cache" "$ddc_pending"
+            exec {write_fd}>&-
+            return 1
+          fi
+        done
+
+        exec {write_fd}>&-
+        return 0
+      }
+
+      use_ddc_display() {
+        [[ -n "$monitor" ]] && ! monitor_is_internal
+      }
+
+      use_backlight_display() {
+        [[ -z "$monitor" ]] || monitor_is_internal
+      }
+
+      # Query mode
+      if (( $# == 0 )); then
+        device="$(connector_backlight || true)"
+        if [[ -n "$device" ]] && backlight_brightness "$device"; then
+          exit 0
+        fi
+        if use_ddc_display; then
+          line="$(read_ddc_state)" || exit 1
+          read -r _ _ pct <<<"$line"
+          printf '%s\n' "$pct"
+          exit 0
+        fi
+        use_backlight_display || exit 1
+        device="$(pick_backlight)" || exit 1
+        backlight_brightness "$device"
+        exit $?
+      fi
+
+      step="$1"
+
+      # Connector-attached backlight (when external monitor exposes a DRM backlight)
+      device="$(connector_backlight || true)"
+      if [[ -n "$device" ]]; then
+        mkdir -p "$cache_dir" 2>/dev/null || true
+        exec {bl_lock}>"$cache_dir/backlight.lock"
+        flock -n "$bl_lock" || exit 0
+        step_backlight "$device" "$step"
+        exit $?
+      fi
+
+      # External display via cached/coalesced DDC/CI
+      if use_ddc_display; then
+        set_ddc_coalesced "$step"
+        exit $?
+      fi
+
+      # Internal panel (or single unknown display) via kernel backlight
+      use_backlight_display || exit 1
+      mkdir -p "$cache_dir" 2>/dev/null || true
+      exec {bl_lock}>"$cache_dir/backlight.lock"
+      flock -n "$bl_lock" || exit 0
+      device="$(pick_backlight)" || exit 1
+      step_backlight "$device" "$step"
     '';
   };
 
@@ -422,6 +922,7 @@
     softwareRender = hardwareProfile == "vm" && softwareRender;
     autoSoftwareFallback = hyprCfg.autoSoftwareFallback;
     softwareRenderDetectBin = "${detectSoftwareRender}/bin/nixos-detect-software-render";
+    brightnessDisplayBin = "${brightnessDisplay}/bin/nixos-brightness-display";
     kbdBacklightBin = "${kbdBacklight}/bin/nixos-kbd-backlight";
     touchpadToggleBin = "${touchpadToggle}/bin/nixos-touchpad-toggle";
     powerProfileCycleBin = "${powerProfileCycle}/bin/nixos-power-profile-cycle";
@@ -454,16 +955,19 @@
 in {
   services.hyprpolkitagent.enable = true;
 
-  home.packages = with pkgs; [
-    wl-clipboard
-    cliphist
-    grim
-    slurp
-    satty
-    hyprpicker
-    playerctl
-    brightnessctl
-  ];
+  home.packages =
+    (with pkgs; [
+      wl-clipboard
+      cliphist
+      grim
+      slurp
+      satty
+      hyprpicker
+      playerctl
+      brightnessctl
+      ddcutil
+    ])
+    ++ [brightnessDisplay];
 
   wayland.windowManager.hyprland = {
     enable = true;

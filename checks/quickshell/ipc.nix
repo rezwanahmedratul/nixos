@@ -250,6 +250,8 @@ in
         qs_ipc osd status | jq -e '.active == true and .kind == "volume"' >/dev/null
         test "$(qs_ipc osd showBrightness)" = "ok"
         qs_ipc osd status | jq -e '.active == true and .kind == "brightness"' >/dev/null
+        test "$(qs_ipc osd showBrightnessPercent 42)" = "ok"
+        qs_ipc osd status | jq -e '.active == true and .kind == "brightness" and .value == 42 and .label == "42%"' >/dev/null
         test "$(qs_ipc osd setCapsLock on)" = "ok"
         qs_ipc osd status | jq -e '.active == true and .kind == "capslock" and .capsLockOn == true' >/dev/null
         test "$(qs_ipc osd setCapsLock off)" = "ok"
@@ -317,6 +319,14 @@ in
         test "$(qs_ipc pomodoro setMode longBreak)" = "true"
         qs_ipc pomodoro status | jq -e '.mode == "longBreak" and .durationSeconds == 900 and .formattedTime == "15:00"' >/dev/null
         test "$(qs_ipc pomodoro setMode focus)" = "true"
+
+        # Exercise RemindersService IPC (graceful when nixcli absent in sandbox)
+        qs_ipc reminders status | jq -e '
+          has("active") and .active == false
+          and has("count") and .count == 0
+          and has("reminders") and (.reminders | type == "array")
+          and has("badgeLabel")
+        ' >/dev/null
 
         # Exercise TodoService IPC (missing file -> add -> toggle -> remove -> clearDone -> persistence)
         TODO_JSON="$XDG_STATE_HOME/nixos/todo.json"

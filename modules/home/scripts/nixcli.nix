@@ -16,6 +16,8 @@
       gnugrep
       gnused
       inxi
+      jq
+      libnotify
       nettools
       nh
       nix
@@ -43,6 +45,7 @@
         list-gens               - List user and system generations.
         rebuild                 - Rebuild and switch the NixOS configuration.
         rebuild-boot            - Rebuild and set as boot default (activates on next restart).
+        reminder <subcmd>       - Manage systemd-run reminders (add, list/show [--json], clear).
         trim                    - Trim filesystems to improve SSD performance.
         update                  - Update the flake and rebuild the system.
         add-host [name] [prof]  - Copy hosts/default/ to hosts/<name>/ and configure profile.
@@ -162,6 +165,249 @@
         set_var_in_file "$1" "$2" "$3"
       }
 
+      reminder_usage() {
+        cat <<EOF
+      Usage: nixcli reminder add <duration> [message...]
+             nixcli reminder list [-j|--json]
+             nixcli reminder show [-j|--json]
+             nixcli reminder clear
+
+      Durations accept systemd-style spans (e.g. 30s, 5m, 1h30m, 2h, 1d)
+      or a bare positive integer treated as minutes (e.g. 10 -> 10m).
+      EOF
+      }
+
+      reminder_parse_duration_seconds() {
+        local raw="$1" total=0 rest="" num="" unit="" mult=0
+        if [[ "$raw" =~ ^[0-9]+$ ]]; then
+          raw="''${raw}m"
+        fi
+        [[ "$raw" =~ ^([0-9]+[smhd])+$ ]] || return 1
+        rest="$raw"
+        while [[ -n "$rest" ]]; do
+          if [[ "$rest" =~ ^([0-9]+)([smhd])(.*)$ ]]; then
+            num="''${BASH_REMATCH[1]}"
+            unit="''${BASH_REMATCH[2]}"
+            rest="''${BASH_REMATCH[3]}"
+            case "$unit" in
+              s) mult=1 ;;
+              m) mult=60 ;;
+              h) mult=3600 ;;
+              d) mult=86400 ;;
+            esac
+            total=$(( total + 10#$num * mult ))
+          else
+            return 1
+          fi
+        done
+        (( total > 0 )) || return 1
+        printf '%s\n' "$total"
+      }
+
+      reminder_format_remaining() {
+        local seconds="$1" days=0 hours=0 mins=0 secs=0
+        (( seconds < 0 )) && seconds=0
+        days=$(( seconds / 86400 ))
+        hours=$(( (seconds % 86400) / 3600 ))
+        mins=$(( (seconds % 3600) / 60 ))
+        secs=$(( seconds % 60 ))
+        if (( days > 0 )); then
+          printf '%dd %dh\n' "$days" "$hours"
+        elif (( hours > 0 && mins > 0 )); then
+          printf '%dh %dm\n' "$hours" "$mins"
+        elif (( hours > 0 )); then
+          printf '%dh\n' "$hours"
+        elif (( mins > 0 && secs > 0 )); then
+          printf '%dm %ds\n' "$mins" "$secs"
+        elif (( mins > 0 )); then
+          printf '%dm\n' "$mins"
+        else
+          printf '%ds\n' "$secs"
+        fi
+      }
+
+      reminder_refresh_shell() {
+        command -v qs >/dev/null 2>&1 || return 0
+        qs ipc call reminders refresh >/dev/null 2>&1 || true
+      }
+
+      reminder_active_timers() {
+        local now="$1"
+        local systemctl_bin="''${NIXOS_SYSTEMCTL_BIN:-systemctl}"
+        local raw=""
+        raw="$("$systemctl_bin" --user list-timers --all --output=json "nixos-reminder-*.timer" 2>/dev/null || echo '[]')"
+        printf '%s\n' "$raw" | jq -r --argjson now "$now" '
+          if type == "array" then . else [] end
+          | map(select(
+              (.unit | type == "string")
+              and (.next | type == "number")
+              and ((.next / 1000000 | floor) > $now)
+            ))
+          | sort_by(.next)
+          | .[]
+          | [.unit, ((.next / 1000000) | floor)]
+          | @tsv
+        '
+      }
+
+      reminder_show_json() {
+        local reminder_dir="$1" now="$2"
+        local timer="" next=0 unit="" remaining=0 msg="" label="" at_time=""
+        local count=0 tooltip="No pending reminders"
+        local reminders_json="[]" item_json=""
+
+        while IFS=$'\t' read -r timer next; do
+          [[ -n "$timer" && "$next" =~ ^[0-9]+$ ]] || continue
+          count=$(( count + 1 ))
+          unit="''${timer%.timer}"
+          remaining=$(( next - now ))
+          msg=""
+          if [[ -f "$reminder_dir/$unit.message" ]]; then
+            msg="$(<"$reminder_dir/$unit.message")"
+          fi
+          label="''${msg:-Reminder}"
+          at_time="$(date -d "@$next" +%H:%M)"
+          item_json="$(jq -cn \
+            --arg unit "$unit" \
+            --arg timer "$timer" \
+            --arg message "$msg" \
+            --arg label "$label" \
+            --arg remaining "$(reminder_format_remaining "$remaining")" \
+            --arg atTime "$at_time" \
+            --argjson remainingSeconds "$remaining" \
+            --argjson at "$next" \
+            '{unit:$unit,timer:$timer,message:$message,label:$label,remaining:$remaining,remainingSeconds:$remainingSeconds,at:$at,atTime:$atTime}')"
+          reminders_json="$(jq -cn --argjson arr "$reminders_json" --argjson item "$item_json" '$arr + [$item]')"
+        done < <(reminder_active_timers "$now")
+
+        if (( count == 1 )); then
+          tooltip="1 pending reminder"
+        elif (( count > 1 )); then
+          tooltip="$count pending reminders"
+        fi
+
+        jq -cn \
+          --argjson count "$count" \
+          --arg tooltip "$tooltip" \
+          --argjson reminders "$reminders_json" \
+          '{count:$count,active:($count > 0),tooltip:$tooltip,reminders:$reminders}'
+      }
+
+      reminder_show_text() {
+        local reminder_dir="$1" now="$2"
+        local timer="" next=0 unit="" remaining=0 msg="" label="" at_time="" found=0
+
+        while IFS=$'\t' read -r timer next; do
+          [[ -n "$timer" && "$next" =~ ^[0-9]+$ ]] || continue
+          found=1
+          unit="''${timer%.timer}"
+          remaining=$(( next - now ))
+          msg=""
+          if [[ -f "$reminder_dir/$unit.message" ]]; then
+            msg="$(<"$reminder_dir/$unit.message")"
+          fi
+          label="''${msg:-Reminder}"
+          at_time="$(date -d "@$next" +%H:%M)"
+          printf '%s — in %s (at %s)\n' "$label" "$(reminder_format_remaining "$remaining")" "$at_time"
+        done < <(reminder_active_timers "$now")
+
+        if (( !found )); then
+          echo "No pending reminders."
+        fi
+      }
+
+      handle_reminder() {
+        local reminder_dir="''${NIXOS_REMINDERS_DIR:-''${XDG_RUNTIME_DIR:-/tmp}/nixos-reminders}"
+        local now="''${NIXOS_REMINDERS_NOW:-$(date +%s)}"
+        local subcmd="''${1:-show}"
+        shift || true
+
+        case "$subcmd" in
+          add)
+            local duration_raw="''${1:-}"
+            shift || true
+            local message="$*"
+            if [[ -z "$duration_raw" ]]; then
+              reminder_usage >&2
+              exit 1
+            fi
+            local duration_sec=""
+            if ! duration_sec="$(reminder_parse_duration_seconds "$duration_raw")"; then
+              echo "Error: Invalid reminder duration '$duration_raw'" >&2
+              reminder_usage >&2
+              exit 1
+            fi
+            local display_dur=""
+            display_dur="$(reminder_format_remaining "$duration_sec")"
+            if [[ -z "$message" ]]; then
+              message="Reminder ($display_dur elapsed)"
+            fi
+            local unit="" msg_file="" remind_at=""
+            mkdir -p "$reminder_dir"
+            chmod 700 "$reminder_dir"
+            unit="nixos-reminder-''${now}-''${RANDOM}"
+            msg_file="$reminder_dir/$unit.message"
+            printf '%s' "$message" >"$msg_file"
+            remind_at="$(date -d "@$(( now + duration_sec ))" +%H:%M)"
+
+            # shellcheck disable=SC2016
+            if ! systemd-run --user --quiet --collect \
+              --on-active="''${duration_sec}s" \
+              --timer-property=AccuracySec=1s \
+              --unit="$unit" \
+              bash -c 'notify-send -a "Reminder" -i alarm "Reminder" "$1" >/dev/null 2>&1 || true; rm -f "$2"; if command -v qs >/dev/null 2>&1; then qs ipc call reminders refresh >/dev/null 2>&1 || true; fi' \
+              bash "$message" "$msg_file"; then
+              rm -f "$msg_file"
+              echo "Error: Failed to schedule reminder timer via systemd-run." >&2
+              exit 1
+            fi
+
+            reminder_refresh_shell
+            notify-send -u low -a "Reminder" -i alarm "Reminder set ($display_dur)" "$message (at $remind_at)" >/dev/null 2>&1 || true
+            echo "Reminder set for $display_dur (at $remind_at): $message"
+            ;;
+          list | show)
+            case "''${1:-}" in
+              -j | --json)
+                reminder_show_json "$reminder_dir" "$now"
+                ;;
+              "")
+                reminder_show_text "$reminder_dir" "$now"
+                ;;
+              *)
+                reminder_usage >&2
+                exit 1
+                ;;
+            esac
+            ;;
+          clear)
+            local systemctl_bin="''${NIXOS_SYSTEMCTL_BIN:-systemctl}"
+            local units=""
+            units="$("$systemctl_bin" --user list-timers --all --output=json "nixos-reminder-*.timer" 2>/dev/null \
+              | jq -r 'if type == "array" then .[].unit else empty end' || true)"
+            if [[ -n "$units" ]]; then
+              local u=""
+              while IFS= read -r u; do
+                [[ -n "$u" ]] || continue
+                "$systemctl_bin" --user stop "$u" "''${u%.timer}.service" >/dev/null 2>&1 || true
+              done <<<"$units"
+            fi
+            rm -f "$reminder_dir"/nixos-reminder-*.message 2>/dev/null || true
+            reminder_refresh_shell
+            notify-send -u low -a "Reminder" -i alarm "Reminders cleared" "All pending reminders cancelled." >/dev/null 2>&1 || true
+            echo "All pending reminders cleared."
+            ;;
+          help | -h | --help)
+            reminder_usage
+            ;;
+          *)
+            echo "Error: Unknown reminder subcommand '$subcmd'" >&2
+            reminder_usage >&2
+            exit 1
+            ;;
+        esac
+      }
+
       if [ "$#" -eq 0 ]; then
         print_help
         exit 0
@@ -243,6 +489,10 @@
             echo "Rebuild-boot failed" >&2
             exit 1
           fi
+          ;;
+        reminder)
+          shift
+          handle_reminder "$@"
           ;;
         trim)
           echo "Running 'sudo fstrim -v /' may take a few minutes and impact system performance."

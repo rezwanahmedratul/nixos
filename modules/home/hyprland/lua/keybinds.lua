@@ -23,6 +23,7 @@ local function shell_quote(value)
   return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
 end
 
+local brightness_display_bin = cfg.brightnessDisplayBin and shell_quote(cfg.brightnessDisplayBin) or "nixos-brightness-display"
 local kbd_backlight_bin = cfg.kbdBacklightBin and shell_quote(cfg.kbdBacklightBin) or "nixos-kbd-backlight"
 local touchpad_toggle_bin = cfg.touchpadToggleBin and shell_quote(cfg.touchpadToggleBin) or "nixos-touchpad-toggle"
 local power_profile_cycle_bin = cfg.powerProfileCycleBin and shell_quote(cfg.powerProfileCycleBin) or "nixos-power-profile-cycle"
@@ -264,12 +265,12 @@ exec_bind("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%
 exec_bind("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Down", { locked = true, repeating = true })
 exec_bind("ALT + XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 1%+ && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Up Precise", { locked = true, repeating = true })
 exec_bind("ALT + XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%- && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Down Precise", { locked = true, repeating = true })
-exec_bind("XF86MonBrightnessUp", "brightnessctl -c backlight -n1 set +5% && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Up", { locked = true, repeating = true })
-exec_bind("XF86MonBrightnessDown", "brightnessctl -c backlight -n1 set 5%- && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Down", { locked = true, repeating = true })
-exec_bind("ALT + XF86MonBrightnessUp", "brightnessctl -c backlight -n1 set +1% && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Up Precise", { locked = true, repeating = true })
-exec_bind("ALT + XF86MonBrightnessDown", "brightnessctl -c backlight -n1 set 1%- && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Down Precise", { locked = true, repeating = true })
-exec_bind("SHIFT + XF86MonBrightnessUp", "brightnessctl -c backlight -n1 set 100% && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Maximum", { locked = true, repeating = true })
-exec_bind("SHIFT + XF86MonBrightnessDown", "brightnessctl -c backlight -n1 set 1% && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Minimum", { locked = true, repeating = true })
+exec_bind("XF86MonBrightnessUp", brightness_display_bin .. " +5% >/dev/null 2>&1 || true", "Brightness Up", { locked = true, repeating = true })
+exec_bind("XF86MonBrightnessDown", brightness_display_bin .. " 5%- >/dev/null 2>&1 || true", "Brightness Down", { locked = true, repeating = true })
+exec_bind("ALT + XF86MonBrightnessUp", brightness_display_bin .. " +1% >/dev/null 2>&1 || true", "Brightness Up Precise", { locked = true, repeating = true })
+exec_bind("ALT + XF86MonBrightnessDown", brightness_display_bin .. " 1%- >/dev/null 2>&1 || true", "Brightness Down Precise", { locked = true, repeating = true })
+exec_bind("SHIFT + XF86MonBrightnessUp", brightness_display_bin .. " 100% >/dev/null 2>&1 || true", "Brightness Maximum", { locked = true, repeating = true })
+exec_bind("SHIFT + XF86MonBrightnessDown", brightness_display_bin .. " 1% >/dev/null 2>&1 || true", "Brightness Minimum", { locked = true, repeating = true })
 
 exec_bind("XF86KbdBrightnessUp", kbd_backlight_bin .. " up", "Keyboard Brightness Up", { locked = true, repeating = true })
 exec_bind("XF86KbdBrightnessDown", kbd_backlight_bin .. " down", "Keyboard Brightness Down", { locked = true, repeating = true })

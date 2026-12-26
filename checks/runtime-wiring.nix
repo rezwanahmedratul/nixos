@@ -294,5 +294,107 @@ in
     ! NIXOS_GL_RENDERER="Mesa Intel(R) Iris(R) Xe Graphics" "$sw_detect_bin"
     NIXOS_DRM_DEV_DIR="$fix/empty-drm" "$sw_detect_bin"
 
+    # Case 4: T13 brightness/DDC helper, crash-watch JSON parser, and nixcli reminder JSON
+    bright_bin="$(grep -o '/nix/store/[^"]*-nixos-brightness-display/bin/nixos-brightness-display' ${lib.escapeShellArg hmUser.xdg.configFile."hypr/nixos/vars.lua".source} | head -n 1)"
+    test -x "$bright_bin"
+    bl_fix="$TMPDIR/backlight-fix"
+    mkdir -p "$bl_fix/bl/appletb_backlight" "$bl_fix/bl/intel_backlight" "$bl_fix/cache" "$bl_fix/i2c-empty" "$bl_fix/i2c" "$bl_fix/bin" "$bl_fix/rem"
+    test "$(NIXOS_BACKLIGHT_PATH="$bl_fix/bl" "$bright_bin" --pick-backlight)" = "intel_backlight"
+    rm -rf "$bl_fix/bl/intel_backlight"
+    ! NIXOS_BACKLIGHT_PATH="$bl_fix/bl" "$bright_bin" --pick-backlight
+
+    # Fake ddcutil + i2c device to test caching, adjustment, and graceful unavailable fallback
+    touch "$bl_fix/i2c/i2c-7"
+    ln -s ${pkgs.writeShellScript "fake-ddcutil" ''
+      echo "$@" >> "$DDC_LOG"
+      if [[ " $* " == *" detect "* ]]; then
+        if [[ "''${DDC_MODE:-ok}" == "ok" ]]; then
+          printf 'Display 1\n   I2C bus: /dev/i2c-7\n   DRM connector: card0-DP-1\n'
+        fi
+        exit 0
+      fi
+      if [[ " $* " == *" getvcp "* ]]; then
+        printf 'VCP 10 C 40 100\n'
+        exit 0
+      fi
+      if [[ " $* " == *" setvcp "* ]]; then
+        exit 0
+      fi
+      exit 1
+    ''} "$bl_fix/bin/ddcutil"
+
+    # External display with DDC: detects bus, reads 40%, steps +5% -> 45%, caches bus
+    : > "$bl_fix/ddc.log"
+    out_pct="$(DDC_LOG="$bl_fix/ddc.log" NIXOS_DDCUTIL_BIN="$bl_fix/bin/ddcutil" NIXOS_I2C_DEV_DIR="$bl_fix/i2c" NIXOS_BRIGHTNESS_CACHE_DIR="$bl_fix/cache" "$bright_bin" --no-osd --monitor DP-1 +5%)"
+    test "$out_pct" = "45"
+    grep -q 'setvcp 10 45' "$bl_fix/ddc.log"
+    grep -q -- '--skip-ddc-checks' "$bl_fix/ddc.log"
+    grep -q -- '--noverify' "$bl_fix/ddc.log"
+    # Second press within range TTL skips detect & getvcp
+    : > "$bl_fix/ddc.log"
+    out_pct2="$(DDC_LOG="$bl_fix/ddc.log" NIXOS_DDCUTIL_BIN="$bl_fix/bin/ddcutil" NIXOS_I2C_DEV_DIR="$bl_fix/i2c" NIXOS_BRIGHTNESS_CACHE_DIR="$bl_fix/cache" "$bright_bin" --no-osd --monitor DP-1 +5%)"
+    test "$out_pct2" = "50"
+    ! grep -q 'detect' "$bl_fix/ddc.log"
+    grep -q 'setvcp 10 50' "$bl_fix/ddc.log"
+
+    # Projector / monitor / VM without DDC fails gracefully and negative-caches
+    : > "$bl_fix/ddc.log"
+    ! DDC_LOG="$bl_fix/ddc.log" DDC_MODE=none NIXOS_DDCUTIL_BIN="$bl_fix/bin/ddcutil" NIXOS_I2C_DEV_DIR="$bl_fix/i2c" NIXOS_BRIGHTNESS_CACHE_DIR="$bl_fix/cache" "$bright_bin" --no-osd --monitor HDMI-A-9 +5% 2>"$bl_fix/err.log"
+    test ! -s "$bl_fix/err.log"
+    grep -q '^unavailable ' "$bl_fix/cache/HDMI-A-9.bus"
+    : > "$bl_fix/ddc.log"
+    ! DDC_LOG="$bl_fix/ddc.log" DDC_MODE=none NIXOS_DDCUTIL_BIN="$bl_fix/bin/ddcutil" NIXOS_I2C_DEV_DIR="$bl_fix/i2c" NIXOS_BRIGHTNESS_CACHE_DIR="$bl_fix/cache" "$bright_bin" --no-osd --monitor HDMI-A-9 +5%
+    test ! -s "$bl_fix/ddc.log"
+
+    # No /dev/i2c-* at all (VM): never calls ddcutil
+    : > "$bl_fix/ddc.log"
+    ! DDC_LOG="$bl_fix/ddc.log" NIXOS_DDCUTIL_BIN="$bl_fix/bin/ddcutil" NIXOS_I2C_DEV_DIR="$bl_fix/i2c-empty" NIXOS_BRIGHTNESS_CACHE_DIR="$bl_fix/cache" "$bright_bin" --no-osd --monitor DP-9 +5%
+    test ! -s "$bl_fix/ddc.log"
+
+    # Crash watcher JSON parsing & filtering
+    crash_bin=${lib.escapeShellArg "${builtins.head (builtins.filter (p: (p.pname or p.name or "") == "nixos-crash-watch") hmUser.home.packages)}/bin/nixos-crash-watch"}
+    test -x "$crash_bin"
+    parsed="$(printf '%s\n' '{"_UID":"1000","COREDUMP_COMM":"trunc-name","COREDUMP_PID":"4242","COREDUMP_EXE":"/usr/bin/my-app","COREDUMP_SIGNAL_NAME":"SIGSEGV","COREDUMP_TIMESTAMP":"1766760000000000"}' | NIXOS_CRASH_UID=1000 "$crash_bin" --parse-json)"
+    printf '%s\n' "$parsed" | grep -q $'^my-app\t4242\tSIGSEGV\t'
+    # Different UID ignored
+    ! printf '%s\n' '{"_UID":"999","COREDUMP_COMM":"foo","COREDUMP_PID":"1","COREDUMP_EXE":"/bin/foo"}' | NIXOS_CRASH_UID=1000 "$crash_bin" --parse-json
+    # CMake try_run probe ignored
+    ! printf '%s\n' '{"_UID":"1000","COREDUMP_COMM":"cmTC_123ab","COREDUMP_PID":"1","COREDUMP_EXE":"/tmp/CMakeFiles/CMakeScratch/TryCompile-x/cmTC_123ab"}' | NIXOS_CRASH_UID=1000 "$crash_bin" --parse-json
+    # Self crash ignored
+    ! printf '%s\n' '{"_UID":"1000","COREDUMP_COMM":"nixos-crash-watch","COREDUMP_PID":"1","COREDUMP_EXE":"/nix/store/x/bin/nixos-crash-watch"}' | NIXOS_CRASH_UID=1000 "$crash_bin" --parse-json
+    # Hostile slashes in COREDUMP_COMM sanitized to basename
+    sanitized="$(printf '%s\n' '{"_UID":"1000","COREDUMP_COMM":"../../evil","COREDUMP_PID":"77","COREDUMP_EXE":""}' | NIXOS_CRASH_UID=1000 "$crash_bin" --parse-json)"
+    printf '%s\n' "$sanitized" | grep -q $'^evil\t77\t'
+
+    # nixcli reminder JSON output & validation
+    nixcli_bin=${lib.escapeShellArg "${builtins.head (builtins.filter (p: (p.pname or p.name or "") == "nixcli") hmUser.home.packages)}/bin/nixcli"}
+    test -x "$nixcli_bin"
+    printf 'Check oven' > "$bl_fix/rem/nixos-reminder-100-2.message"
+    ln -s ${pkgs.writeShellScript "fake-systemctl" ''
+            cat <<'JSON'
+      [
+        {"unit": "nixos-reminder-100-2.timer", "next": 1766760600000000},
+        {"unit": "nixos-reminder-100-1.timer", "next": 1766760120000000},
+        {"unit": "nixos-reminder-old.timer", "next": 1766759900000000},
+        {"unit": "nixos-reminder-null.timer", "next": null}
+      ]
+      JSON
+    ''} "$bl_fix/bin/systemctl"
+    rem_json="$(NIXOS_SYSTEMCTL_BIN="$bl_fix/bin/systemctl" NIXOS_REMINDERS_DIR="$bl_fix/rem" NIXOS_REMINDERS_NOW=1766760000 "$nixcli_bin" reminder show --json)"
+    node - "$rem_json" <<'NODEEOF'
+      const assert = require("node:assert/strict")
+      const d = JSON.parse(process.argv[2])
+      assert.equal(d.active, true)
+      assert.equal(d.count, 2)
+      assert.equal(d.reminders[0].unit, "nixos-reminder-100-1")
+      assert.equal(d.reminders[0].remainingSeconds, 120)
+      assert.equal(d.reminders[1].unit, "nixos-reminder-100-2")
+      assert.equal(d.reminders[1].message, "Check oven")
+      assert.equal(d.reminders[1].remainingSeconds, 600)
+    NODEEOF
+    # Reject invalid durations
+    ! "$nixcli_bin" reminder add 0m "nope" 2>/dev/null
+    ! "$nixcli_bin" reminder add abc "nope" 2>/dev/null
+
     touch $out
   ''

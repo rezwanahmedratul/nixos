@@ -34,6 +34,12 @@ QtObject {
     _openOsd("brightness", BrightnessService.iconGlyph(), BrightnessService.percent + "%", BrightnessService.percent, true)
   }
 
+  function showBrightnessValue(pct) {
+    const val = Math.max(0, Math.min(100, Math.round(Number(pct))))
+    const glyph = val <= 25 ? "brightness_low" : (val <= 65 ? "brightness_medium" : "brightness_high")
+    _openOsd("brightness", glyph, val + "%", val, true)
+  }
+
   function showBrightness() {
     if (!BrightnessService.available) {
       BrightnessService.refresh(true)
@@ -128,6 +134,11 @@ QtObject {
 
     function showBrightness(): string {
       root.showBrightness()
+      return "ok"
+    }
+
+    function showBrightnessPercent(percent: int): string {
+      root.showBrightnessValue(percent)
       return "ok"
     }
 

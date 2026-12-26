@@ -35,6 +35,7 @@ in {
         enable32Bit = lib.mkDefault true;
       };
       enableRedistributableFirmware = lib.mkDefault true;
+      i2c.enable = lib.mkDefault true;
     };
 
     environment.sessionVariables = lib.mkIf (gpuCfg.drmDevices != []) {

@@ -100,6 +100,7 @@ in {
 
     services = {
       cloudflareWarp.enable = (nixos.services or {}).cloudflareWarp.enable or false;
+      crashWatch.enable = (nixos.services or {}).crashWatch.enable or true;
     };
 
     terminal = {
@@ -122,6 +123,7 @@ in {
     apps = {
       libreoffice.enable = (apps.libreoffice or {}).enable or false;
       telegram.enable = (apps.telegram or {}).enable or false;
+      localsend.enable = (apps.localsend or {}).enable or false;
       obsStudio.enable = (apps.obsStudio or {}).enable or false;
       vscode.enable = (apps.vscode or {}).enable or false;
       antigravity.enable = (apps.antigravity or {}).enable or false;
