@@ -1060,8 +1060,8 @@ PanelWindow {
             else ShellState.toggleAnchoredPopup("brightness", barWindow.anchorXOf(brightnessShell))
           }
           onScrolled: function(deltaY) {
-            if (deltaY > 0) BrightnessService.adjust(5, true)
-            else if (deltaY < 0) BrightnessService.adjust(-5, true)
+            if (deltaY > 0) BrightnessService.adjust(1, true)
+            else if (deltaY < 0) BrightnessService.adjust(-1, true)
           }
         }
       }
