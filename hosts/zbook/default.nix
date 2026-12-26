@@ -12,7 +12,7 @@ in {
   ];
 
   # Uncomment after creating secrets/secrets.yaml with `sops secrets/secrets.yaml`:
-  # sops.defaultSopsFile = ../../secrets/secrets.yaml;
+  sops.defaultSopsFile = ../../secrets/secrets.yaml;
 
   nixos = {
     host = vars.host;

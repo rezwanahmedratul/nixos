@@ -115,6 +115,7 @@ in {
       dconf.enable = lib.mkDefault true;
       zsh.enable = lib.mkDefault true;
       kdeconnect.enable = lib.mkDefault true;
+      nix-ld.enable = lib.mkDefault true;
     };
 
     time.timeZone = config.nixos.locale.timeZone;

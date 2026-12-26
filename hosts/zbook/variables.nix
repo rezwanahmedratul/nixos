@@ -1,14 +1,14 @@
 # Host variables for firefly (consumed by hosts/firefly/default.nix).
 {
   # ── Identity & Locale ───────────────────────────────────────────────────────
-  host = "firefly";
+  host = "zbook";
   user = "ratul";
   userFullName = "Rezwan Ahmed Ratul";
   timeZone = "Asia/Dhaka";
   consoleKeyMap = "us";
 
   # Optional Git identity (null to skip)
-  gitUsername = "Rezwan Ahmed Ratul";
+  gitUsername = "rezwanahmedratul";
   gitEmail = "rezwanahmedratul007@gmail.com";
 
   # ── System Defaults ─────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
 
     controlCenter = {
-      layout = "column"; # "classic" | "column" | "two-columns" | "wide"
+      layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"
       cardBehindBlocks = true;
       styles = {
         sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
