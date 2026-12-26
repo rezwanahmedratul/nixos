@@ -43,6 +43,13 @@ in {
         description = "V4L2 device path (prefer a stable /dev/v4l/by-path/... symlink) for the IR camera.";
       };
       sudoPolkit.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to enable Howdy face authentication on sudo and polkit-1 (requires faceAuth.enable).";
+      };
+    };
+    githubAccessToken = {
+      enable = lib.mkEnableOption "GitHub access-token for Nix via sops-nix template (raises API rate limit from 60 to 5,000 req/hr)";
       sopsFile = lib.mkOption {
         type = lib.types.nullOr lib.types.path;
         default = null;
