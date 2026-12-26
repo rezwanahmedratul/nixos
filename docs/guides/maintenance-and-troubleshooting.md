@@ -131,6 +131,40 @@ sudo systemctl restart fprintd.service
 
 Some flake inputs (`llm-agents` and `vicinae`) intentionally do **not** follow root `nixpkgs` so they hit their upstream binary caches (`numtide` and `vicinae.cachix.org`). Avoid forcing `inputs.nixpkgs.follows` on those two inputs unless you want to compile them from source.
 
+### Btrfs Swapfile, ZRAM & Hibernation (`nixos.swap.hibernation`)
+
+The `nixos.swap.hibernation` module pairs compressed ZRAM (`priority = 100`, `zstd` on `<= 16 GiB` RAM / `lzo-rle` on `> 16 GiB`, `discard=pages`, capped at `min(ram / 2, 16 GiB)`) with a CoW-disabled btrfs swapfile (`/swap/swapfile`, `priority = 10`) that handles **both** RAM shortage spillover and hibernation. `vm.swappiness = 100` and `vm.page-cluster = 0` keep everyday pressure in ZRAM before spilling cold pages to disk.
+
+Because btrfs `nodatacow` is a filesystem-wide mount option (ignored on remount, and unsafe if applied to `/` first), CoW is disabled strictly per-subvolume (`chattr +C /swap`) and per-file (`btrfs filesystem mkswapfile`) rather than via mount options.
+
+**Two-step activation (e.g. on `zbook`):**
+
+1. Create the CoW-disabled `swap` subvolume and `20G` swapfile with the idempotent helper (safe to re-run; refuses to overwrite a CoW-enabled or corrupted file):
+
+   ```bash
+   sudo nixos-setup-hibernation
+   # or before rebuilding:
+   sudo ./scripts/setup-hibernation.sh
+   ```
+
+   Optional flags: `--size <GB>` (default `20`), `--swapfile <path>` (default `/swap/swapfile`), `--subvol <name>` (default `swap`), `--priority <N>` (default `10`), and `--dry-run`.
+
+2. Paste the printed `hibernationResumeDevice` and `hibernationResumeOffset` values into `hosts/<your-host>/variables.nix`, set `hibernationEnable = true;`, rebuild for the next boot, and reboot so initrd picks up `resume=` and `resume_offset=`:
+
+   ```bash
+   nixcli rebuild-boot && systemctl reboot
+   ```
+
+3. Verify after reboot:
+
+   ```bash
+   cat /proc/cmdline   # check resume= and resume_offset=
+   swapon --show       # zram0 prio 100, /swap/swapfile prio 10
+   zramctl             # zstd (<=16 GiB) or lzo-rle (>16 GiB)
+   ```
+
+If `enable = true` is set before `hibernationResumeOffset` is populated, evaluation fails with an assertion error pointing back to `nixos-setup-hibernation`.
+
 ### Reporting an issue
 
 Run `nixcli diag` (review `~/diag.txt` for any private info before sharing) and open an issue at [github.com/rezwanahmedratul/nixos/issues](https://github.com/rezwanahmedratul/nixos/issues) with the error output and your **Profile**.

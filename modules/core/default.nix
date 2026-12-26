@@ -6,6 +6,7 @@
     ./network.nix
     ./security.nix
     ./power.nix
+    ./swap.nix
     ./login.nix
     ./hyprland.nix
     ./containers.nix

@@ -14,4 +14,5 @@ lib.mergeAttrsList [
   (import ./profiles.nix {inherit lib pkgs checkLib;})
   (import ./shell-style.nix {inherit lib pkgs checkLib;})
   (import ./system-polish.nix {inherit lib pkgs self checkLib;})
+  (import ./swap.nix {inherit lib pkgs self checkLib;})
 ]

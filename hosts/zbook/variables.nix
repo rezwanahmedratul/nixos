@@ -30,6 +30,17 @@
   wallhavenApiKeyEnable = true;
   idleEnable = true;
 
+  # Swap & hibernation (ZRAM priority 100 + CoW-disabled 20G btrfs swapfile priority 10).
+  # Two-step activation: run `sudo ./scripts/setup-hibernation.sh` (or
+  # `sudo nixos-setup-hibernation`), paste the printed resumeOffset below,
+  # and set hibernationEnable = true before rebuilding.
+  hibernationEnable = false;
+  hibernationSizeGB = 20;
+  hibernationSwapfilePath = "/swap/swapfile";
+  hibernationResumeDevice = "/dev/disk/by-uuid/12cc9cc3-3f62-4502-8289-24d319724bbf";
+  hibernationResumeOffset = null;
+  hibernationRamGB = 16;
+
   # Login Screen (SDDM) & Lockscreen (qylock)
   loginEnable = true;
   loginTheme = "sword"; # any directory under qylock's themes/
