@@ -92,6 +92,22 @@ Rectangle {
     }
   }
 
+  // Subtle active-flyout anchor indicator (shown only while this item's flyout is open)
+  Rectangle {
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    anchors.bottomMargin: 1
+    width: Math.max(10, Math.min(20, btnRow.implicitWidth))
+    height: 2
+    radius: 1
+    color: btn.iconColor
+    opacity: btn.active ? 0.9 : 0.0
+
+    Behavior on opacity {
+      NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
+    }
+  }
+
   MouseArea {
     id: btnArea
     anchors.fill: parent

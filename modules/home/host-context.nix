@@ -165,6 +165,7 @@ in {
     NIXOS_YDOTOOL_BIN = "${pkgs.ydotool}/bin/ydotool";
     NIXOS_SHELL_STYLE_JSON = builtins.toJSON {
       font = dsCfg.font;
+      reduceMotion = dsCfg.reduceMotion;
       themeMode = hostCtx.theme.mode;
       themeScheme = hostCtx.theme.scheme;
       themeTransparencyEnabled = hostCtx.theme.transparencyEnabled;

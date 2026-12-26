@@ -59,7 +59,7 @@ FlyoutMenu {
             : Theme.primary
 
           Behavior on width {
-            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic }
           }
         }
       }
@@ -188,6 +188,8 @@ FlyoutMenu {
       iconText: "lock"
       baseColor: Theme.lucidCardBg
       hoverColor: Theme.lucidTileHover
+      tooltipTitle: "Lock"
+      tooltipPlacement: "above"
       onClicked: {
         ShellState.closePopup("power")
         LauncherService.executePowerAction({ id: "lock" })
@@ -199,6 +201,8 @@ FlyoutMenu {
       iconText: "bedtime"
       baseColor: Theme.lucidCardBg
       hoverColor: Theme.lucidTileHover
+      tooltipTitle: "Suspend"
+      tooltipPlacement: "above"
       onClicked: root.runPower("systemctl suspend")
     }
 
@@ -207,6 +211,8 @@ FlyoutMenu {
       iconText: "restart_alt"
       baseColor: Theme.lucidCardBg
       hoverColor: Theme.lucidTileHover
+      tooltipTitle: "Reboot"
+      tooltipPlacement: "above"
       onClicked: root.runPower("systemctl reboot")
     }
 
@@ -216,6 +222,8 @@ FlyoutMenu {
       baseColor: Theme.lucidCardBg
       hoverColor: Theme.errorContainer
       contentColor: Theme.error
+      tooltipTitle: "Shut down"
+      tooltipPlacement: "above"
       onClicked: root.runPower("systemctl poweroff")
     }
   }

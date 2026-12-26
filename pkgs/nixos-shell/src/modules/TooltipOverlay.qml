@@ -83,7 +83,7 @@ PanelWindow {
 
     Behavior on opacity {
       NumberAnimation {
-        duration: tipWindow.activeHere ? 110 : 80
+        duration: Style.duration(tipWindow.activeHere ? 110 : 80)
         easing.type: Easing.OutCubic
       }
     }

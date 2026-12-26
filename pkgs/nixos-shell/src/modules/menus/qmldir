@@ -2,6 +2,7 @@ module modules.menus
 
 FlyoutMenu 1.0 FlyoutMenu.qml
 FlyoutHeader 1.0 FlyoutHeader.qml
+FlyoutKeyCatcher 1.0 FlyoutKeyCatcher.qml
 PresetChipStrip 1.0 PresetChipStrip.qml
 SelectableNodeRow 1.0 SelectableNodeRow.qml
 WifiMenu 1.0 WifiMenu.qml

@@ -42,7 +42,7 @@ Item {
 
   Behavior on _animated {
     NumberAnimation {
-      duration: 480
+      duration: Style.duration(480)
       easing.type: Easing.OutCubic
     }
   }

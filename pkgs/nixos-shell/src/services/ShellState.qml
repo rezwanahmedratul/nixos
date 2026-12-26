@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell.Io
+import "internal/FlyoutNav.js" as FlyoutNav
 
 QtObject {
   id: root
@@ -13,6 +14,50 @@ QtObject {
   ]
   property string activePopup: ""
   property real popupAnchorX: -1
+  property real _pendingCycleAnchorX: -1
+
+  readonly property var barFlyoutOrder: [
+    "clock", "weather", "notifications", "todo",
+    "wifi", "bluetooth", "brightness", "audio", "power"
+  ]
+
+  function availableBarFlyouts() {
+    const out = []
+    if (SettingsService.barShowClock) out.push("clock")
+    if (SettingsService.barShowWeather && WeatherService.hasData) out.push("weather")
+    if (SettingsService.barShowNotifications) out.push("notifications")
+    if (SettingsService.barShowTodo) out.push("todo")
+    if (SettingsService.barShowWifi) out.push("wifi")
+    if (SettingsService.barShowBluetooth) out.push("bluetooth")
+    if (SettingsService.barShowBrightness && BrightnessService.available) out.push("brightness")
+    if (SettingsService.barShowAudio) out.push("audio")
+    if (SettingsService.barShowBattery) out.push("power")
+    return out
+  }
+
+  signal flyoutAnchorRequested(string name)
+
+  function provideFlyoutAnchor(anchorX) {
+    if (isFinite(anchorX) && anchorX >= 0) {
+      _pendingCycleAnchorX = anchorX
+    }
+  }
+
+  function openAnchoredPopup(name, anchorX) {
+    const target = String(name || "")
+    popupAnchorX = (isFinite(anchorX) && anchorX >= 0) ? anchorX : -1
+    activePopup = target
+    return activePopup !== ""
+  }
+
+  function cycleFlyout(currentName, direction) {
+    const next = FlyoutNav.nextFlyoutName(currentName, root.availableBarFlyouts(), direction)
+    if (!next || next === String(currentName || "")) return ""
+    _pendingCycleAnchorX = -1
+    flyoutAnchorRequested(next)
+    openAnchoredPopup(next, _pendingCycleAnchorX)
+    return next
+  }
 
   function isKnownPopup(name) {
     return root.popupNames.indexOf(String(name || "")) >= 0

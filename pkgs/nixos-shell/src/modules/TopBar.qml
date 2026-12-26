@@ -180,6 +180,30 @@ PanelWindow {
     return pt ? pt.x : -1
   }
 
+  function anchorXForPopup(name) {
+    switch (name) {
+      case "clock": return barWindow.anchorXOf(clockShell)
+      case "weather": return barWindow.anchorXOf(weatherShell)
+      case "notifications": return barWindow.anchorXOf(notifShell)
+      case "todo": return barWindow.anchorXOf(todoShell)
+      case "wifi": return barWindow.anchorXOf(wifiShell)
+      case "bluetooth": return barWindow.anchorXOf(btShell)
+      case "brightness": return barWindow.anchorXOf(brightnessShell)
+      case "audio": return barWindow.anchorXOf(audioShell)
+      case "power": return barWindow.anchorXOf(batteryShell)
+      default: return -1
+    }
+  }
+
+  Connections {
+    target: ShellState
+    function onFlyoutAnchorRequested(name) {
+      if (!HyprlandService.isFocusedScreen(barWindow.screen)) return
+      const ax = barWindow.anchorXForPopup(name)
+      if (ax >= 0) ShellState.provideFlyoutAnchor(ax)
+    }
+  }
+
   readonly property string clockFormat: barWindow.showFullDate
     ? (SettingsService.barClock24h ? "ddd, MMM d  ·  HH:mm" : "ddd, MMM d  ·  h:mm AP")
     : (SettingsService.barClock24h ? "dddd HH:mm" : "dddd h:mm AP")
@@ -351,9 +375,13 @@ PanelWindow {
           MouseArea {
             id: launcherArea
             anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-              if (StyleConfig.launcherProvider === "vicinae") {
+            onClicked: function(mouse) {
+              TooltipService.hideAll()
+              if (mouse.button === Qt.RightButton) {
+                ShellState.toggleControlCenter()
+              } else if (StyleConfig.launcherProvider === "vicinae") {
                 Quickshell.execDetached(["vicinae", "toggle"])
               } else {
                 ShellState.openLauncher("apps")
@@ -482,14 +510,31 @@ PanelWindow {
             }
           }
 
+          // Subtle active-flyout anchor indicator
+          Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 1
+            width: Math.max(18, Math.min(36, clockHost.implicitWidth - 12))
+            height: 2
+            radius: 1
+            color: barWindow.centerFg
+            opacity: ShellState.clockMenuOpen ? 0.9 : 0.0
+
+            Behavior on opacity {
+              NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
+            }
+          }
+
           MouseArea {
             id: clockArea
             anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
             onClicked: function(mouse) {
               TooltipService.hideAll()
-              if (mouse.button === Qt.RightButton) barWindow.showFullDate = !barWindow.showFullDate
+              if (mouse.button === Qt.RightButton) ShellState.toggleControlCenter()
+              else if (mouse.button === Qt.MiddleButton) barWindow.showFullDate = !barWindow.showFullDate
               else ShellState.toggleAnchoredPopup("clock", barWindow.anchorXOf(clockShell))
             }
           }
@@ -545,6 +590,22 @@ PanelWindow {
                 enabled: Theme.animateColors
                 ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
               }
+            }
+          }
+
+          // Subtle active-flyout anchor indicator
+          Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 1
+            width: Math.max(14, Math.min(28, weatherRow.implicitWidth))
+            height: 2
+            radius: 1
+            color: barWindow.centerFg
+            opacity: ShellState.weatherOpen ? 0.9 : 0.0
+
+            Behavior on opacity {
+              NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
             }
           }
 
@@ -856,7 +917,9 @@ PanelWindow {
       }
 
       // Status Group: wifi, bluetooth, brightness, audio, battery
-      // Left-click opens dedicated Flyout Menu anchored to item; right-click opens Control Center
+      // Left-click opens dedicated Flyout Menu anchored to item;
+      // Right-click performs contextual quick-toggle (Brightness opens Control Center);
+      // Middle-click mirrors quick-toggles (Audio mute, Battery Stay Awake).
       BarItemShell {
         id: wifiShell
         activeItem: SettingsService.barShowWifi
@@ -875,7 +938,7 @@ PanelWindow {
           tooltipTitle: barWindow.wifiTooltipTitle()
           tooltipRows: barWindow.wifiTooltipRows()
           onClicked: function(button) {
-            if (button === Qt.RightButton) ShellState.toggleControlCenter()
+            if (button === Qt.RightButton) NetworkService.toggleWifi()
             else ShellState.toggleAnchoredPopup("wifi", barWindow.anchorXOf(wifiShell))
           }
         }
@@ -898,7 +961,7 @@ PanelWindow {
           tooltipTitle: barWindow.btTooltipTitle()
           tooltipRows: barWindow.btTooltipRows()
           onClicked: function(button) {
-            if (button === Qt.RightButton) ShellState.toggleControlCenter()
+            if (button === Qt.RightButton) BluetoothService.toggleAdapter()
             else ShellState.toggleAnchoredPopup("bluetooth", barWindow.anchorXOf(btShell))
           }
         }
@@ -948,8 +1011,7 @@ PanelWindow {
           tooltipTitle: barWindow.audioTooltipTitle()
           tooltipRows: barWindow.audioTooltipRows()
           onClicked: function(button) {
-            if (button === Qt.MiddleButton) AudioService.toggleMute()
-            else if (button === Qt.RightButton) ShellState.toggleControlCenter()
+            if (button === Qt.MiddleButton || button === Qt.RightButton) AudioService.toggleMute()
             else ShellState.toggleAnchoredPopup("audio", barWindow.anchorXOf(audioShell))
           }
           onScrolled: function(deltaY) {
@@ -974,7 +1036,7 @@ PanelWindow {
           tooltipTitle: barWindow.batteryTooltipTitle()
           tooltipRows: barWindow.batteryTooltipRows()
           onClicked: function(button) {
-            if (button === Qt.RightButton) ShellState.toggleControlCenter()
+            if (button === Qt.MiddleButton || button === Qt.RightButton) ShellState.toggleStayAwake()
             else ShellState.toggleAnchoredPopup("power", barWindow.anchorXOf(batteryShell))
           }
         }

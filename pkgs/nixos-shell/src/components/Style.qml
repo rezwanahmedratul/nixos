@@ -5,8 +5,9 @@ import "../services"
 QtObject {
   id: root
 
+  readonly property bool reduceMotion: StyleConfig.reduceMotion
   readonly property bool expressiveShapes: true
-  readonly property bool jellyEnabled: true
+  readonly property bool jellyEnabled: !reduceMotion
   readonly property real jellyGain: 1.0
   readonly property bool glassEnabled: false
   readonly property real glassOpacity: 0.78
@@ -52,14 +53,20 @@ QtObject {
   readonly property int fontSizeIcon: 16
 
   // Motion & animation tokens
-  readonly property int colorTransitionMs: 260
-  readonly property int hoverTransitionMs: 140
-  readonly property int motionFastMs: Theme.motionFastMs
-  readonly property int motionDefaultMs: Theme.motionDefaultMs
-  readonly property int motionSlowMs: Theme.motionSlowMs
-  readonly property int motionEnterMs: Theme.motionEnterMs
-  readonly property int motionExitMs: Theme.motionExitMs
-  readonly property int motionResizeMs: Theme.motionResizeMs
+  function duration(ms) {
+    if (root.reduceMotion) return 0
+    const n = Number(ms)
+    return isFinite(n) && n > 0 ? Math.round(n) : 0
+  }
+
+  readonly property int colorTransitionMs: duration(260)
+  readonly property int hoverTransitionMs: duration(140)
+  readonly property int motionFastMs: duration(Theme.motionFastMs)
+  readonly property int motionDefaultMs: duration(Theme.motionDefaultMs)
+  readonly property int motionSlowMs: duration(Theme.motionSlowMs)
+  readonly property int motionEnterMs: duration(Theme.motionEnterMs)
+  readonly property int motionExitMs: duration(Theme.motionExitMs)
+  readonly property int motionResizeMs: duration(Theme.motionResizeMs)
   readonly property list<real> curveExpressiveFastSpatial: Theme.curveExpressiveFastSpatial
   readonly property list<real> curveExpressiveDefaultSpatial: Theme.curveExpressiveDefaultSpatial
   readonly property list<real> curveExpressiveEffects: Theme.curveExpressiveEffects

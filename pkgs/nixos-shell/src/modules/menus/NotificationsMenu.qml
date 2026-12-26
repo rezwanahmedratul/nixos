@@ -38,7 +38,16 @@ FlyoutMenu {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: NotificationService.clearHistory()
+        onClicked: {
+          TooltipService.hideAll()
+          NotificationService.clearHistory()
+        }
+      }
+
+      TooltipTrigger {
+        allowWhilePopupOpen: true
+        placement: "below"
+        tooltipTitle: "Clear all"
       }
     }
 
@@ -63,7 +72,16 @@ FlyoutMenu {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: ShellState.dndEnabled = !ShellState.dndEnabled
+        onClicked: {
+          TooltipService.hideAll()
+          ShellState.dndEnabled = !ShellState.dndEnabled
+        }
+      }
+
+      TooltipTrigger {
+        allowWhilePopupOpen: true
+        placement: "below"
+        tooltipTitle: ShellState.dndEnabled ? "Enable notifications" : "Do Not Disturb"
       }
     }
   }

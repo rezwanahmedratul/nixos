@@ -15,6 +15,7 @@ in
       "shellStyle": "lucid",
       "isLucid": true,
       "font": "Inter",
+      "reduceMotion": false,
       "ccLayout": "wide",
       "barWorkspaceStyle": "dots",
       "barShowControlCenter": true,
@@ -29,7 +30,7 @@ in
       XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
       NIXOS_THEME_BIN="${pkgsWithOverlay.nixos-theme}/bin/nixos-theme" \
       NIXOS_SHELL_DEFAULTS_JSON='{"barShowWeather":true}' \
-      NIXOS_SHELL_STYLE_JSON='{"font":"Google Sans Flex","barTopMargin":2,"barSideMargin":12,"barSpacing":6,"barContentScale":1.1,"barPopupGap":4,"barJoinedGroups":[["wifi","bluetooth"],["audio","battery"]],"barStyleClock":"stacked","barStyleTray":"collapsed","barStyleNotifications":"badge","ccLayout":"two-columns","ccCardBehindBlocks":false,"ccStyleSliders":"wavy","ccStyleBigTiles":"outline","ccStyleTiles":"shapes","ccStyleGauges":"dial","launcherModes":true,"launcherWidth":"wide","launcherDensity":"comfortable","launcherSearchPosition":"top","launcherModeBar":false,"notificationsShowIcons":false,"notificationsProgress":true,"notificationsInlineReply":false}' \
+      NIXOS_SHELL_STYLE_JSON='{"font":"Google Sans Flex","reduceMotion":true,"barTopMargin":2,"barSideMargin":12,"barSpacing":6,"barContentScale":1.1,"barPopupGap":4,"barJoinedGroups":[["wifi","bluetooth"],["audio","battery"]],"barStyleClock":"stacked","barStyleTray":"collapsed","barStyleNotifications":"badge","ccLayout":"two-columns","ccCardBehindBlocks":false,"ccStyleSliders":"wavy","ccStyleBigTiles":"outline","ccStyleTiles":"shapes","ccStyleGauges":"dial","launcherModes":true,"launcherWidth":"wide","launcherDensity":"comfortable","launcherSearchPosition":"top","launcherModeBar":false,"notificationsShowIcons":false,"notificationsProgress":true,"notificationsInlineReply":false}' \
       QT_QPA_PLATFORM=offscreen \
       "${quickshellPkg}/bin/quickshell" --no-color -p "${shellRoot}/shell.qml" >"$QS_LOG" 2>&1 &
     qs_pid=$!
@@ -58,6 +59,7 @@ in
 
     printf '%s\n' "$shell_style" | jq -e '
       .font == "Google Sans Flex"
+      and .reduceMotion == true
       and .barTopMargin == 2
       and .barSideMargin == 12
       and .barSpacing == 6
@@ -87,8 +89,9 @@ in
     ' >/dev/null || { echo "FAIL shell_style=$shell_style" >&2; exit 1; }
 
     # Ensure stale settings.json is ignored completely and the settings IPC handler is absent.
-    if qs_ipc settings status >/dev/null 2>&1; then
-      echo "FAIL: settings IPC target must be removed" >&2
+    settings_out="$(qs_ipc settings status 2>&1 || true)"
+    if ! printf '%s\n' "$settings_out" | grep -qiE 'target not found|unknown target|no target'; then
+      echo "FAIL: settings IPC target must be removed (got: $settings_out)" >&2
       exit 1
     fi
 

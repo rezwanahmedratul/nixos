@@ -38,6 +38,7 @@
         };
         nixos.desktopShell = {
           font = "Inter";
+          reduceMotion = true;
           controlCenter = {
             layout = "wide";
             cardBehindBlocks = false;
@@ -71,6 +72,11 @@
 
   expectedCustomStyle = {
     font = "Inter";
+    reduceMotion = true;
+    themeMode = "dark";
+    themeScheme = "tonal-spot";
+    themeTransparencyEnabled = true;
+    themeTransitionKind = "slanted";
     barTopMargin = 2;
     barSideMargin = 12;
     barSpacing = 6;
@@ -89,6 +95,7 @@
     ccStyleBigTiles = "outline";
     ccStyleTiles = "shapes";
     ccStyleGauges = "dial";
+    launcherProvider = "quickshell";
     launcherModes = true;
     launcherWidth = "compact";
     launcherDensity = "comfortable";
@@ -120,25 +127,29 @@
     "NIXOS_BAR_SHOW_CONTROL_CENTER"
   ];
 in {
-  eval-shell-style = assert lib.assertMsg (!hasShellStyle) "nixos.shellStyle must be removed";
-  assert lib.assertMsg (!hasLucid) "nixos.lucid must be removed";
-  assert lib.assertMsg (!hasWorkspaceStyle) "nixos.bar.workspaceStyle must be removed";
-  assert lib.assertMsg (!hasShowControlCenter) "nixos.bar.show.controlCenter must be removed";
-  assert lib.assertMsg (lib.all (k: !(vmEnv ? ${k})) removedEnvKeys) "legacy per-key shell/bar env vars must not be exported";
-  assert lib.assertMsg (vmEnv ? NIXOS_SHELL_PATH) "NIXOS_SHELL_PATH must remain exported";
-  assert lib.assertMsg (defaultVars ? desktopShell && !(defaultVars ? shellStyle) && !(defaultVars ? lucid)) "hosts/default/variables.nix must use desktopShell only";
-  assert lib.assertMsg (defaultVars.bar.show.weather or false) "hosts/default/variables.nix must enable bar.show.weather";
-  assert lib.assertMsg (!fireflyDefaults.barShowWeather) "firefly barShowWeather must be false";
-  assert lib.assertMsg vmDefaults.barShowWeather "vm barShowWeather must be true";
-  assert lib.assertMsg (vmStyle.font == "Google Sans Flex") "default style font mismatch";
-  assert lib.assertMsg (fireflyStyle.ccLayout == "two-columns") "firefly CC layout must be two-columns";
-  assert lib.assertMsg (fireflyStyle.barStyleClock == "inline") "firefly clock style must be inline";
-  assert lib.assertMsg (customFailed == []) "custom desktopShell config failed assertions: ${lib.concatStringsSep "; " customFailed}";
-  assert lib.assertMsg (customStyle == expectedCustomStyle) "custom NIXOS_SHELL_STYLE_JSON mismatch";
-  assert lib.assertMsg (customDefaults ? barHeight && customDefaults ? blurEnabled) "custom NIXOS_SHELL_DEFAULTS_JSON missing expected keys";
-  assert lib.assertMsg (hasPkgPrefixIn "google-sans-flex" googleFontNames) "Google Sans Flex desktopShell.font must install google-sans-flex";
-  assert lib.assertMsg (!(hasPkgPrefixIn "google-sans-flex" interFontNames)) "Inter desktopShell.font must not install google-sans-flex";
-    pkgs.runCommand "eval-shell-style" {} ''
-      printf '%s\n' ${lib.escapeShellArg customDrv} > $out
-    '';
+  eval-shell-style =
+    assert lib.assertMsg (!hasShellStyle) "nixos.shellStyle must be removed";
+    assert lib.assertMsg (!hasLucid) "nixos.lucid must be removed";
+    assert lib.assertMsg (!hasWorkspaceStyle) "nixos.bar.workspaceStyle must be removed";
+    assert lib.assertMsg (!hasShowControlCenter) "nixos.bar.show.controlCenter must be removed";
+    assert lib.assertMsg (lib.all (k: !(vmEnv ? ${k})) removedEnvKeys) "legacy per-key shell/bar env vars must not be exported";
+    assert lib.assertMsg (vmEnv ? NIXOS_SHELL_PATH) "NIXOS_SHELL_PATH must remain exported";
+    assert lib.assertMsg (defaultVars ? desktopShell && !(defaultVars ? shellStyle) && !(defaultVars ? lucid)) "hosts/default/variables.nix must use desktopShell only";
+    assert lib.assertMsg (defaultVars.bar.show.weather or false) "hosts/default/variables.nix must enable bar.show.weather";
+    assert lib.assertMsg (!fireflyDefaults.barShowWeather) "firefly barShowWeather must be false";
+    assert lib.assertMsg vmDefaults.barShowWeather "vm barShowWeather must be true";
+    assert lib.assertMsg (vmStyle.font == "Google Sans Flex") "default style font mismatch";
+    assert lib.assertMsg (!vmStyle.reduceMotion) "default desktopShell.reduceMotion must be false";
+    assert lib.assertMsg (!fireflyStyle.reduceMotion) "firefly desktopShell.reduceMotion must be false";
+    assert lib.assertMsg (customStyle.reduceMotion == true) "custom desktopShell.reduceMotion must be true";
+    assert lib.assertMsg (fireflyStyle.ccLayout == "two-columns") "firefly CC layout must be two-columns";
+    assert lib.assertMsg (fireflyStyle.barStyleClock == "inline") "firefly clock style must be inline";
+    assert lib.assertMsg (customFailed == []) "custom desktopShell config failed assertions: ${lib.concatStringsSep "; " customFailed}";
+    assert lib.assertMsg (customStyle == expectedCustomStyle) "custom NIXOS_SHELL_STYLE_JSON mismatch";
+    assert lib.assertMsg (customDefaults ? barHeight && customDefaults ? blurEnabled) "custom NIXOS_SHELL_DEFAULTS_JSON missing expected keys";
+    assert lib.assertMsg (hasPkgPrefixIn "google-sans-flex" googleFontNames) "Google Sans Flex desktopShell.font must install google-sans-flex";
+    assert lib.assertMsg (!(hasPkgPrefixIn "google-sans-flex" interFontNames)) "Inter desktopShell.font must not install google-sans-flex";
+      pkgs.runCommand "eval-shell-style" {} ''
+        printf '%s\n' ${lib.escapeShellArg customDrv} > $out
+      '';
 }

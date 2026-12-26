@@ -48,7 +48,16 @@ FlyoutMenu {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: BluetoothService.setDiscovering(!BluetoothService.discovering)
+        onClicked: {
+          TooltipService.hideAll()
+          BluetoothService.setDiscovering(!BluetoothService.discovering)
+        }
+      }
+
+      TooltipTrigger {
+        allowWhilePopupOpen: true
+        placement: "below"
+        tooltipTitle: BluetoothService.discovering ? "Stop searching" : "Search for devices"
       }
     }
 
@@ -128,6 +137,8 @@ FlyoutMenu {
         iconPixelSize: 15
         baseColor: "transparent"
         contentColor: Theme.fgPrimaryContainer
+        tooltipTitle: "Disconnect"
+        tooltipPlacement: "above"
         onClicked: if (btRow.dev) btRow.dev.disconnect()
       }
 
@@ -138,6 +149,8 @@ FlyoutMenu {
         baseColor: "transparent"
         hoverColor: Theme.errorContainer
         contentColor: btRow.isConnected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+        tooltipTitle: "Forget device"
+        tooltipPlacement: "above"
         onClicked: BluetoothService.forgetDevice(btRow.dev)
       }
     }
@@ -246,6 +259,8 @@ FlyoutMenu {
           enabled: QcyService.deviceConnected
           baseColor: "transparent"
           contentColor: Theme.fgSurfaceVariant
+          tooltipTitle: "Refresh earbuds"
+          tooltipPlacement: "above"
           onClicked: QcyService.refresh()
         }
       }

@@ -81,10 +81,26 @@ Rectangle {
     }
   }
 
+  // Subtle active-flyout anchor indicator
+  Rectangle {
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    anchors.bottomMargin: 1
+    width: batBtn.hasBat ? Math.max(14, Math.min(24, batGlyph.width)) : 12
+    height: 2
+    radius: 1
+    color: batBtn.fgColor
+    opacity: batBtn.active ? 0.9 : 0.0
+
+    Behavior on opacity {
+      NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
+    }
+  }
+
   MouseArea {
     id: batArea
     anchors.fill: parent
-    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
     cursorShape: Qt.PointingHandCursor
     onClicked: function(mouse) {
       TooltipService.hideAll()

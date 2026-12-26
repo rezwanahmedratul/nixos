@@ -58,7 +58,7 @@ Item {
 
           Behavior on width {
             enabled: !dragArea.pressed
-            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic }
           }
 
           Rectangle {

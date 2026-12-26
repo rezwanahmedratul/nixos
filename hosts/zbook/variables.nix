@@ -111,6 +111,7 @@
   # ── Desktop Shell (strictly declarative) ────────────────────────────────────
   desktopShell = {
     font = "Google Sans Flex"; # "Google Sans Flex" | "Inter"
+    reduceMotion = false;
 
     controlCenter = {
       layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"

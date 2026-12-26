@@ -360,6 +360,8 @@ FlyoutMenu {
           iconText: promptCol.showPassword ? "visibility_off" : "visibility"
           iconPixelSize: 15
           baseColor: "transparent"
+          tooltipTitle: promptCol.showPassword ? "Hide password" : "Show password"
+          tooltipPlacement: "above"
           onClicked: promptCol.toggleShowPassword()
         }
       }
@@ -367,6 +369,8 @@ FlyoutMenu {
       IconButton {
         iconText: "arrow_forward"
         active: promptCol.passwordValue.length > 0 && (!promptCol.enterprise || promptCol.identityValue.length > 0)
+        tooltipTitle: "Connect"
+        tooltipPlacement: "above"
         onClicked: promptCol.submitted()
       }
     }
@@ -480,7 +484,16 @@ FlyoutMenu {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.togglePasswordCard()
+        onClicked: {
+          TooltipService.hideAll()
+          root.togglePasswordCard()
+        }
+      }
+
+      TooltipTrigger {
+        allowWhilePopupOpen: true
+        placement: "below"
+        tooltipTitle: root.passwordCardOpen ? "Hide password" : "Show password"
       }
     }
 
@@ -502,9 +515,16 @@ FlyoutMenu {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: {
+          TooltipService.hideAll()
           NetworkService.setWifiScanning(!NetworkService.wifiScanning)
           root.refreshAll()
         }
+      }
+
+      TooltipTrigger {
+        allowWhilePopupOpen: true
+        placement: "below"
+        tooltipTitle: NetworkService.wifiScanning ? "Stop scanning" : "Scan networks"
       }
     }
 
@@ -551,6 +571,8 @@ FlyoutMenu {
         iconText: NetworkService.copiedField === "pw" ? "check" : "content_copy"
         iconPixelSize: 14
         active: NetworkService.copiedField === "pw"
+        tooltipTitle: NetworkService.copiedField === "pw" ? "Copied" : "Copy password"
+        tooltipPlacement: "above"
         onClicked: NetworkService.copyText(NetworkService.activeWifiPassword, "pw")
       }
     }
@@ -692,6 +714,8 @@ FlyoutMenu {
               baseColor: "transparent"
               hoverColor: Theme.errorContainer
               contentColor: wifiRowCol.modelData.connected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+              tooltipTitle: "Forget network"
+              tooltipPlacement: "above"
               onClicked: NetworkService.forgetWifiNetwork(wifiRowCol.modelData.ssid)
             }
           }

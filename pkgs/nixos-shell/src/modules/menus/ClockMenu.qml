@@ -39,8 +39,8 @@ FlyoutMenu {
 
     Repeater {
       model: [
-        { id: "calendar", icon: "calendar_month" },
-        { id: "timer", icon: "timer" }
+        { id: "calendar", icon: "calendar_month", label: "Calendar" },
+        { id: "timer", icon: "timer", label: "Focus timer" }
       ]
 
       delegate: Rectangle {
@@ -68,7 +68,16 @@ FlyoutMenu {
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
-          onClicked: root.activeTab = tabItem.modelData.id
+          onClicked: {
+            TooltipService.hideAll()
+            root.activeTab = tabItem.modelData.id
+          }
+        }
+
+        TooltipTrigger {
+          allowWhilePopupOpen: true
+          placement: "below"
+          tooltipTitle: tabItem.modelData.label
         }
       }
     }

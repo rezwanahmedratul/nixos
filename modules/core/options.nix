@@ -181,6 +181,12 @@
         description = "Font family used by the Desktop Shell, hard-gated by the Declarative Layer.";
       };
 
+      reduceMotion = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Disable or snap Desktop Shell animations and transition durations.";
+      };
+
       controlCenter = {
         layout = lib.mkOption {
           type = lib.types.enum [

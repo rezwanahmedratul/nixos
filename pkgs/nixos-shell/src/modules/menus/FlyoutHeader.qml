@@ -10,6 +10,7 @@ Rectangle {
   property bool iconActive: false
   property string titleText: ""
   property string subtitleText: ""
+  property bool showControlCenterButton: true
   default property alias actionsData: actionsRow.data
 
   width: parent ? parent.width : 300
@@ -83,6 +84,22 @@ Rectangle {
         id: actionsRow
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
+      }
+
+      IconButton {
+        visible: header.showControlCenterButton
+        anchors.verticalCenter: parent.verticalCenter
+        width: 30
+        height: 30
+        horizontalPadding: 0
+        iconText: "tune"
+        iconPixelSize: 16
+        baseColor: "transparent"
+        hoverColor: Theme.lucidTileHover
+        contentColor: Theme.fgSurfaceVariant
+        tooltipTitle: "Control Center"
+        tooltipPlacement: "below"
+        onClicked: ShellState.openPopup("controlCenter")
       }
     }
   }

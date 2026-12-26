@@ -33,11 +33,7 @@ QtObject {
   readonly property Connections _popupConn: Connections {
     target: ShellState
     function onActivePopupChanged() {
-      if (ShellState.activePopup === "") {
-        if (root.allowWhilePopupOpen) root.hideAll()
-      } else if (!root.allowWhilePopupOpen || ShellState.activePopup !== "controlCenter") {
-        root.hideAll()
-      }
+      root.hideAll()
     }
   }
 
@@ -83,7 +79,7 @@ QtObject {
   function requestShow(item, screen, ax, ay, place, allowPopup, hKey, t, r) {
     if (!item) return
     if (!allowPopup && ShellState.activePopup !== "") return
-    if (allowPopup && ShellState.activePopup !== "controlCenter") return
+    if (allowPopup && ShellState.activePopup === "") return
 
     _graceTimer.stop()
     const cleanTitle = String(t || "")

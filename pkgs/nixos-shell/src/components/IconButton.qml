@@ -17,6 +17,10 @@ Rectangle {
   property int horizontalPadding: 8
   property int itemSpacing: 5
   property int acceptedButtons: Qt.LeftButton
+  property string tooltipTitle: ""
+  property var tooltipRows: []
+  property string tooltipPlacement: "below"
+  property bool allowTooltipWhilePopupOpen: true
 
   signal clicked(int button)
 
@@ -63,6 +67,17 @@ Rectangle {
     hoverEnabled: true
     acceptedButtons: root.acceptedButtons
     cursorShape: Qt.PointingHandCursor
-    onClicked: function(mouse) { root.clicked(mouse.button) }
+    onClicked: function(mouse) {
+      TooltipService.hideAll()
+      root.clicked(mouse.button)
+    }
+  }
+
+  TooltipTrigger {
+    enabledTooltip: root.tooltipTitle !== "" || (Array.isArray(root.tooltipRows) && root.tooltipRows.length > 0)
+    placement: root.tooltipPlacement
+    allowWhilePopupOpen: root.allowTooltipWhilePopupOpen
+    tooltipTitle: root.tooltipTitle
+    tooltipRows: root.tooltipRows
   }
 }

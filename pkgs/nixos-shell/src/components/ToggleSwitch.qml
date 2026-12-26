@@ -18,7 +18,7 @@ Rectangle {
   border.color: Theme.outlineVariant
 
   Behavior on color {
-    ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
+    ColorAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic }
   }
 
   Rectangle {
@@ -31,13 +31,13 @@ Rectangle {
     color: root.checked ? Theme.fgPrimary : Theme.fgSurfaceVariant
 
     Behavior on x {
-      NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic }
     }
     Behavior on width {
-      NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic }
     }
     Behavior on color {
-      ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
+      ColorAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic }
     }
   }
 

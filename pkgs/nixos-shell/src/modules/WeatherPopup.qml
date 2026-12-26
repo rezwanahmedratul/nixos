@@ -39,7 +39,16 @@ FlyoutMenu {
       MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: WeatherService.refresh()
+        onClicked: {
+          TooltipService.hideAll()
+          WeatherService.refresh()
+        }
+      }
+
+      TooltipTrigger {
+        allowWhilePopupOpen: true
+        placement: "below"
+        tooltipTitle: "Refresh weather"
       }
     }
   }

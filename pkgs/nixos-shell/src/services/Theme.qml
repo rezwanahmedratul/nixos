@@ -33,7 +33,7 @@ QtObject {
 
   property string syncMode: "reveal-synced" // "reveal-synced" | "immediate"
   readonly property string transitionKind: StyleConfig.themeTransitionKind
-  property bool animateColors: true
+  property bool animateColors: !StyleConfig.reduceMotion
 
   property string activeWallpaper: ""
   property string pendingWallpaper: ""

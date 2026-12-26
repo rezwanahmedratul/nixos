@@ -67,6 +67,7 @@ QtObject {
 
   // Hard-gated from the Declarative Layer (never read from settings.json)
   readonly property string font: _pickEnum("font", ["Google Sans Flex", "Inter"], "Google Sans Flex")
+  readonly property bool reduceMotion: _pickBool("reduceMotion", false)
 
   // Theme Engine (strictly declarative; wallpaper path stays live in Runtime Layer)
   readonly property string themeMode: _pickEnum("themeMode", ["dark", "light"], "dark")
@@ -115,6 +116,7 @@ QtObject {
   function snapshot() {
     return {
       font: root.font,
+      reduceMotion: root.reduceMotion,
       themeMode: root.themeMode,
       themeScheme: root.themeScheme,
       themeTransparencyEnabled: root.themeTransparencyEnabled,
