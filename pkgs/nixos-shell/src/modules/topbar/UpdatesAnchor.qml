@@ -127,7 +127,6 @@ Item {
         ? "sync"
         : (UpdatesService.hasUpdates ? "system_update_alt" : (UpdatesService.lastError !== "" ? "sync_problem" : "update"))
       iconPixelSize: Math.min(16, Math.max(13, Style.barHeight - 10))
-      badgeCount: UpdatesService.hasUpdates && !ShellState.updatesMenuOpen ? UpdatesService.outdatedCount : 0
       active: ShellState.updatesMenuOpen
       tooltipScreen: anchor.targetScreen
       tooltipTitle: anchor.tooltipTitle()
