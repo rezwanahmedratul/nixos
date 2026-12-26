@@ -6,7 +6,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 import unittest
 from pathlib import Path
@@ -666,6 +665,21 @@ class HotspotContractTest(unittest.TestCase):
         self.assertEqual(st["uplink"], "CloudflareWARP")
         self.assertEqual(st["uplinkType"], "vpn")
         self.assertEqual(st["frequency"], 2437)
+
+        # Shared cross-boundary fixtures parity with checks/js/test-hotspot.js
+        fixtures_dir = SRC_DIR.parents[1] / "checks" / "fixtures" / "hotspot"
+        self.assertTrue(fixtures_dir.is_dir(), f"Missing shared fixtures dir: {fixtures_dir}")
+        warp_fixture = json.loads((fixtures_dir / "status-warp.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(st.keys()), set(warp_fixture.keys()))
+        self.assertEqual(st["uplinkType"], warp_fixture["uplinkType"])
+        self.assertEqual(st["uplink"], warp_fixture["uplink"])
+
+        caps_live = json.loads(self.run_cli("capabilities").stdout)
+        caps_fixture = json.loads((fixtures_dir / "capabilities-p2p-no-ir.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(caps_live.keys()), set(caps_fixture.keys()))
+        self.assertEqual(set(caps_live["security"].keys()), set(caps_fixture["security"].keys()))
+        self.assertEqual(caps_live["security"]["open"]["available"], caps_fixture["security"]["open"]["available"])
+        self.assertEqual(caps_live["bands"]["5ghz"]["available"], caps_fixture["bands"]["5ghz"]["available"])
         self.assertEqual(self.ip_forward.read_text(encoding="utf-8").strip(), "1")
 
         logs = read_logs(self.log_file)

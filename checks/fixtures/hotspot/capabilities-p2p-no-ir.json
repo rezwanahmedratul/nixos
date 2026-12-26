@@ -1,0 +1,33 @@
+{
+  "supported": true,
+  "modes": ["p2p-go"],
+  "bands": {
+    "2.4ghz": {
+      "available": true,
+      "frequency": 2437,
+      "channel": 6,
+      "reason": null
+    },
+    "5ghz": {
+      "available": false,
+      "frequency": null,
+      "channel": null,
+      "reason": "5 GHz hotspot unavailable: all channels are marked 'no IR' by firmware regulatory policy."
+    }
+  },
+  "security": {
+    "wpa2-psk": { "available": true, "reason": null },
+    "wpa2-wpa3-mixed": { "available": true, "reason": null },
+    "wpa3-sae": { "available": true, "reason": null },
+    "open": {
+      "available": false,
+      "reason": "Open mode is unavailable with Wi-Fi Direct (P2P-GO); disconnect Wi-Fi for Ethernet AP or use WPA2/WPA3."
+    }
+  },
+  "uplink": {
+    "interface": "wlp0s20f3",
+    "type": "wifi",
+    "concurrentRequired": true
+  },
+  "maxClientsRange": { "min": 1, "max": 16, "default": 8 }
+}

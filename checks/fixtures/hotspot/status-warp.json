@@ -1,0 +1,21 @@
+{
+  "state": "on",
+  "active": true,
+  "mode": "p2p-go",
+  "interface": "p2p-wlp0s20-0",
+  "uplink": "CloudflareWARP",
+  "uplinkType": "vpn",
+  "gateway": "10.42.0.1",
+  "subnet": "10.42.0.0/24",
+  "frequency": 2437,
+  "ssid": "zbook-hotspot",
+  "security": "wpa2-psk",
+  "band": "2.4ghz",
+  "maxClients": 8,
+  "clientCount": 0,
+  "clients": [],
+  "autoOffEnabled": true,
+  "autoOffSeconds": 300,
+  "idleSecondsRemaining": 300,
+  "error": null
+}

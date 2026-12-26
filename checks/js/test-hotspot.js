@@ -291,4 +291,20 @@ assert.equal(normCfg.autoOffEnabled, false)
 assert.equal(normCfg.autoOffSeconds, 180)
 assert.equal(hs.normalizeConfig(""), null)
 
+// Shared cross-boundary fixtures parity with checks/hotspot/test_contract.py
+const fixturesDir = path.resolve(__dirname, "../fixtures/hotspot")
+const warpFixture = JSON.parse(fs.readFileSync(path.join(fixturesDir, "status-warp.json"), "utf8"))
+const warpStatus = hs.normalizeStatus(JSON.stringify(warpFixture))
+assert.equal(warpStatus.uplinkType, "vpn")
+assert.equal(hs.formatUplinkLabel(warpStatus.uplink, warpStatus.uplinkType), "WARP (CloudflareWARP)")
+
+const capsFixture = JSON.parse(fs.readFileSync(path.join(fixturesDir, "capabilities-p2p-no-ir.json"), "utf8"))
+const normCapsFixture = hs.normalizeCapabilities(JSON.stringify(capsFixture))
+assert.equal(hs.bandOptionState(normCapsFixture, "2.4ghz").available, true)
+assert.equal(hs.bandOptionState(normCapsFixture, "5ghz").available, false)
+assert.ok(hs.bandOptionState(normCapsFixture, "5ghz").reason.includes("no IR"))
+const encFixture = hs.encryptionOptions(normCapsFixture)
+assert.equal(encFixture.find(o => o.value === "open").available, false)
+assert.ok(encFixture.find(o => o.value === "open").reason.includes("P2P-GO"))
+
 console.log("test-hotspot.js: all assertions passed")

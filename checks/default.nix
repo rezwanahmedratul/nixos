@@ -50,6 +50,25 @@ in
       inherit lib pkgs self;
     };
 
+    python-lint =
+      pkgs.runCommand "python-lint" {
+        nativeBuildInputs = [pkgs.ruff];
+      } ''
+        ruff check --no-cache --select E,F,W --ignore E501 \
+          ${self}/pkgs/nixos-hotspot ${self}/checks/hotspot
+        touch $out
+      '';
+
+    shell-lint =
+      pkgs.runCommand "shell-lint" {
+        nativeBuildInputs = [pkgs.shellcheck];
+      } ''
+        shellcheck -S warning \
+          ${self}/scripts/setup-hibernation.sh \
+          ${self}/scripts/lib/host-tools.sh
+        touch $out
+      '';
+
     quickshell-js-tests =
       pkgs.runCommand "quickshell-js-tests" {
         nativeBuildInputs = [pkgs.nodejs];

@@ -11,3 +11,11 @@ Uses the five default triage labels (`needs-triage`, `needs-info`, `ready-for-ag
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+
+### Coding standards
+
+Judgement calls checked during `/code-review`. See `CODING_STANDARDS.md`.
+
+### Verification
+
+Nix check targets, fast local test loops, and `zbook` testing gotchas. See `docs/agents/verification.md`.

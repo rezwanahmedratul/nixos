@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared Host and GPU Profile helpers for nixcli and install-nixos.sh.
 
 detect_gpu_profile() {
