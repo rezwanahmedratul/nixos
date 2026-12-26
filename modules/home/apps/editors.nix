@@ -17,6 +17,7 @@ in {
           "files.autoSaveDelay" = lib.mkDefault 1000;
           "git.confirmSync" = lib.mkDefault "false";
           "workbench.activityBar.compact" = lib.mkDefault "true";
+          "git.autofetch" = lib.mkDefault "true";
         };
       };
     })
