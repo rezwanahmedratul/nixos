@@ -409,6 +409,7 @@ PanelWindow {
 
         WorkspaceStrip {
           activeWsId: barWindow.activeWsId
+          screenName: HyprlandService.screenName(barWindow.screen)
           adaptiveFg: barWindow.leftFg
           adaptiveFgMuted: barWindow.leftFgMuted
           adaptiveDotIdle: barWindow.leftDotIdle

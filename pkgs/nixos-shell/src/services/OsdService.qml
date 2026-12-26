@@ -6,7 +6,7 @@ QtObject {
   id: root
 
   property bool active: false
-  property string kind: "" // "volume" | "brightness" | "capslock"
+  property string kind: "" // "volume" | "brightness" | "capslock" | "display"
   property string icon: ""
   property string label: ""
   property int value: 0
@@ -62,6 +62,17 @@ QtObject {
       "cat /sys/class/leds/*capslock*/brightness 2>/dev/null | head -n1 || true"
     ]
     capsProc.running = true
+  }
+
+  function showDisplay(state) {
+    const mode = String(state || "").trim().toLowerCase()
+    if (mode === "mirrored" || mode === "mirror") {
+      _openOsd("display", "present_to_all", "Mirrored", 0, false)
+    } else if (mode === "single" || mode === "none") {
+      _openOsd("display", "laptop_chromebook", "No external display", 0, false)
+    } else {
+      _openOsd("display", "desktop_windows", "Extended", 0, false)
+    }
   }
 
   function close() {
@@ -129,6 +140,11 @@ QtObject {
       const s = String(state || "").trim().toLowerCase()
       const isOn = s === "on" || s === "true" || s === "1"
       root.setCapsLockState(isOn)
+      return "ok"
+    }
+
+    function showDisplay(state: string): string {
+      root.showDisplay(state)
       return "ok"
     }
 

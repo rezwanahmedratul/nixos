@@ -255,6 +255,12 @@ in
         test "$(qs_ipc osd setCapsLock off)" = "ok"
         qs_ipc osd status | jq -e '.active == true and .kind == "capslock" and .capsLockOn == false' >/dev/null
         test "$(qs_ipc osd showCapsLock)" = "ok"
+        test "$(qs_ipc osd showDisplay extended)" = "ok"
+        qs_ipc osd status | jq -e '.active == true and .kind == "display" and .label == "Extended" and .hasProgress == false' >/dev/null
+        test "$(qs_ipc osd showDisplay mirrored)" = "ok"
+        qs_ipc osd status | jq -e '.active == true and .kind == "display" and .label == "Mirrored" and .hasProgress == false' >/dev/null
+        test "$(qs_ipc osd showDisplay single)" = "ok"
+        qs_ipc osd status | jq -e '.active == true and .kind == "display" and .label == "No external display" and .hasProgress == false' >/dev/null
         test "$(qs_ipc osd close)" = "ok"
         qs_ipc osd status | jq -e '.active == false' >/dev/null
 

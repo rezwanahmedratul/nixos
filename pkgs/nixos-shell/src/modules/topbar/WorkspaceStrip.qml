@@ -7,6 +7,7 @@ Item {
   id: wsCluster
 
   required property int activeWsId
+  property string screenName: ""
   required property color adaptiveFg
   required property color adaptiveFgMuted
   required property color adaptiveDotIdle
@@ -34,7 +35,7 @@ Item {
     spacing: 4
 
     Repeater {
-      model: HyprlandService.workspaceIds()
+      model: HyprlandService.workspaceIdsForScreen(wsCluster.activeWsId, wsCluster.screenName)
 
       delegate: Item {
         id: omItem
@@ -48,7 +49,7 @@ Item {
 
         Text {
           anchors.centerIn: parent
-          text: omItem.focused ? "\uDB85\uDCFB" : (omItem.modelData === 10 ? "0" : String(omItem.modelData))
+          text: omItem.focused ? "\uDB85\uDCFB" : HyprlandService.workspaceSlotLabel(omItem.modelData)
           textFormat: Text.PlainText
           color: omItem.focused ? Theme.primary : wsCluster.adaptiveFg
           opacity: omItem.occupied || omItem.focused ? 1.0 : 0.45

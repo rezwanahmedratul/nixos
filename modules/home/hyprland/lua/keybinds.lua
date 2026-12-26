@@ -1,4 +1,21 @@
 local cfg = NIXOS_HYPR or {}
+local ok_ws, workspaces = pcall(require, "nixos.monitor-workspaces")
+if not ok_ws or type(workspaces) ~= "table" then
+  workspaces = {
+    focus = function(slot)
+      return hl.dsp.focus({ workspace = slot })
+    end,
+    move_window = function(slot)
+      return hl.dsp.window.move({ workspace = slot })
+    end,
+  }
+end
+local ok_dm, display_mode = pcall(require, "nixos.display-mode")
+if not ok_dm or type(display_mode) ~= "table" then
+  display_mode = {
+    toggle = function() end,
+  }
+end
 local mod = "SUPER"
 local terminal = cfg.terminal or "alacritty"
 
@@ -201,12 +218,16 @@ hl.bind(mod .. " + EQUAL", hl.dsp.window.resize({ x = 60, y = 0, relative = true
 hl.bind(mod .. " + SHIFT + MINUS", hl.dsp.window.resize({ x = 0, y = -60, relative = true }), { description = "Shrink Height", repeating = true })
 hl.bind(mod .. " + SHIFT + EQUAL", hl.dsp.window.resize({ x = 0, y = 60, relative = true }), { description = "Grow Height", repeating = true })
 
--- Workspaces 1..10
+-- Per-monitor workspaces (slots 1..10 inside focused monitor's EDID block)
 for i = 1, 10 do
   local key = tostring(i % 10)
-  hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = i }), { description = "Workspace " .. i })
-  hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), { description = "Move to Workspace " .. i })
+  hl.bind(mod .. " + " .. key, workspaces.focus(i), { description = "Workspace " .. i })
+  hl.bind(mod .. " + SHIFT + " .. key, workspaces.move_window(i), { description = "Move to Workspace " .. i })
 end
+
+-- Quick Mirror / Extend presentation toggle (leaves SUPER + P as Pseudo Tile)
+hl.bind("XF86Display", display_mode.toggle, { description = "Toggle Mirror / Extend Display" })
+hl.bind(mod .. " + SHIFT + P", display_mode.toggle, { description = "Toggle Mirror / Extend Display" })
 
 -- Special workspace
 hl.bind(mod .. " + SPACE", hl.dsp.workspace.toggle_special(), { description = "Toggle Special Workspace" })

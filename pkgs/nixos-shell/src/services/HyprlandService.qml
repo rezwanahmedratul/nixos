@@ -2,7 +2,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
+import "internal"
+import "internal/MonitorWorkspaces.js" as MonitorWorkspacesLib
 
 QtObject {
   id: root
@@ -13,6 +16,7 @@ QtObject {
   readonly property var activeToplevel: ToplevelManager.activeToplevel
   readonly property string activeTitle: activeToplevel ? (activeToplevel.title || activeToplevel.appId || "") : ""
   readonly property string activeAppId: activeToplevel ? (activeToplevel.appId || "") : ""
+  property var monitorWorkspaceBlocks: ({})
 
   function workspaceById(id) {
     for (let i = 0; i < workspaces.length; i++) {
@@ -29,15 +33,36 @@ QtObject {
   }
 
   function workspaceIds() {
-    const ids = [1, 2, 3, 4, 5]
-    for (let i = 0; i < workspaces.length; i++) {
-      const ws = workspaces[i]
-      if (!ws) continue
-      const id = ws.id
-      if (id > 0 && id <= 10 && ids.indexOf(id) === -1) ids.push(id)
+    return MonitorWorkspacesLib.workspaceIdsForBlock(0, workspaces, 10, 5)
+  }
+
+  function screenName(screen) {
+    if (!screen) return ""
+    if (Hyprland.monitorFor) {
+      const mon = Hyprland.monitorFor(screen)
+      if (mon && mon.name) return String(mon.name)
     }
-    ids.sort(function(a, b) { return a - b })
-    return ids
+    const s = screen
+    return s && s.name ? String(s.name) : ""
+  }
+
+  function workspaceIdsForScreen(activeWsId, screenName) {
+    const block = MonitorWorkspacesLib.blockForScreen(screenName, activeWsId, monitorWorkspaceBlocks, 10)
+    return MonitorWorkspacesLib.workspaceIdsForBlock(block, workspaces, 10, 5)
+  }
+
+  function workspaceSlotLabel(id) {
+    return MonitorWorkspacesLib.slotLabelForWorkspace(id, 10)
+  }
+
+  readonly property FileView _monitorWorkspacesFile: FileView {
+    path: RuntimeState.stateRoot + "/monitors/workspaces"
+    preload: true
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.monitorWorkspaceBlocks = MonitorWorkspacesLib.parseWorkspaceState(text())
+    onLoadFailed: root.monitorWorkspaceBlocks = ({})
   }
 
   function activeWorkspaceIdForScreen(screen) {

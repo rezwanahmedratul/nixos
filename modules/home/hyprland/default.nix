@@ -489,6 +489,8 @@ in {
 
       require("nixos.vars")
       require("nixos.settings")
+      require("nixos.monitor-workspaces")
+      require("nixos.display-mode")
       require("nixos.animations")
       require("nixos.rules")
       require("nixos.keybinds")
@@ -508,6 +510,14 @@ in {
       "nixos.settings" = {
         autoLoad = false;
         content = ./lua/settings.lua;
+      };
+      "nixos.monitor-workspaces" = {
+        autoLoad = false;
+        content = ./lua/monitor-workspaces.lua;
+      };
+      "nixos.display-mode" = {
+        autoLoad = false;
+        content = ./lua/display-mode.lua;
       };
       "nixos.animations" = {
         autoLoad = false;

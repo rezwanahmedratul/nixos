@@ -422,7 +422,7 @@
       "SUPER+ESCAPE", "CTRL+SUPER+V", "SUPER+E", "SUPER+TAB",
       "SUPER+C", "SUPER+M", "SHIFT+SUPER+N", "SHIFT+SUPER+W",
       "CTRL+SUPER+W", "CTRL+SUPER+I", "CTRL+SUPER+K", "CTRL+SUPER+COMMA",
-      "SUPER+P", "SUPER+BACKSLASH", "CTRL+SUPER+Z", "ALT+CTRL+SUPER+Z",
+      "SUPER+P", "SHIFT+SUPER+P", "XF86DISPLAY", "SUPER+BACKSLASH", "CTRL+SUPER+Z", "ALT+CTRL+SUPER+Z",
       "SHIFT+SUPER+BACKSPACE", "XF86POWEROFF",
       "CAPS_LOCK",
       "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE",
@@ -547,6 +547,336 @@
     assert(bind_cmds["CTRL+SUPER+R"] == "qs ipc call capture record", "CTRL+SUPER+R must invoke capture record IPC, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
     assert(bind_cmds["SUPER+ESCAPE"]:find("session toggle", 1, true), "SUPER+ESCAPE must invoke session toggle, got: " .. tostring(bind_cmds["SUPER+ESCAPE"]))
     assert(not bind_cmds["SUPER+ESCAPE"]:find("launcher power", 1, true), "SUPER+ESCAPE must not invoke launcher power")
+    -- Verify SUPER+P stays Pseudo Tile and XF86DISPLAY / SHIFT+SUPER+P are Mirror/Extend toggles
+    local super_p_action = nil
+    for _, b in ipairs(state.binds) do
+      if normalize_chord(b.keys) == "SUPER+P" then
+        super_p_action = b.action
+        assert(b.opts.description == "Pseudo Tile", "SUPER+P description must stay Pseudo Tile")
+      end
+    end
+    assert(type(super_p_action) == "table" and super_p_action.dispatcher == "hl.dsp.window.pseudo", "SUPER+P must remain hl.dsp.window.pseudo")
+    assert(type(bind_fns["XF86DISPLAY"]) == "function", "XF86DISPLAY must be bound to toggle function")
+    assert(type(bind_fns["SHIFT+SUPER+P"]) == "function", "SHIFT+SUPER+P must be bound to toggle function")
+    assert(bind_fns["XF86DISPLAY"] == bind_fns["SHIFT+SUPER+P"], "XF86DISPLAY and SHIFT+SUPER+P must share display_mode.toggle")
+
+    -- Verify T11 EDID per-monitor workspace blocks, unplug merge, replug restore, and Mirror/Extend toggle
+    do
+      local t11_state_dir = assert(os.getenv("XDG_STATE_HOME")) .. "/nixos/monitors-test-" .. expect_profile .. "-" .. expect_colors_mode
+      os.execute("rm -rf " .. string.format("%q", t11_state_dir))
+      local orig_hypr = _G.NIXOS_HYPR
+      local copy = {}
+      for k, v in pairs(orig_hypr) do copy[k] = v end
+      copy.monitorStateDir = t11_state_dir
+      copy.monitors = {
+        "eDP-1, 1920x1200@60, 0x0, 1.20",
+        "HDMI-A-1, 1920x1080@60, 1600x0, 1",
+      }
+      _G.NIXOS_HYPR = copy
+
+      local sim_monitors = {}
+      local sim_workspaces = {}
+      local sim_windows = {}
+      local sim_timers = {}
+      local sim_monitor_calls = {}
+      local sim_dispatches = {}
+      local sim_events = {}
+
+      local function find_mon(name)
+        for _, m in ipairs(sim_monitors) do
+          if m.name == name then return m end
+        end
+        return nil
+      end
+
+      local function find_ws(id)
+        for _, w in ipairs(sim_workspaces) do
+          if w.id == id then return w end
+        end
+        return nil
+      end
+
+      local function make_mon(spec)
+        local m = {
+          id = spec.id,
+          name = spec.name,
+          description = spec.description or "",
+          is_mirror = spec.is_mirror or false,
+          focused = spec.focused or false,
+          physical_width = spec.physical_width or 300,
+          physical_height = spec.physical_height or 200,
+          hardware_details = spec.hardware_details,
+          active_workspace = spec.active_workspace,
+        }
+        function m:set_workspace(ws)
+          self.active_workspace = ws
+        end
+        return m
+      end
+
+      local function make_ws(id, mon, windows, special, is_persistent)
+        return {
+          id = id,
+          monitor = mon,
+          windows = windows or 0,
+          special = special or false,
+          is_persistent = is_persistent or false,
+        }
+      end
+
+      local prev_hl = _G.hl
+      _G.hl = {
+        dsp = make_dsp("hl.dsp"),
+        get_config = function() return nil end,
+        config = function() end,
+        get_monitors = function() return sim_monitors end,
+        get_monitor = function(name) return find_mon(name) end,
+        get_active_monitor = function()
+          for _, m in ipairs(sim_monitors) do
+            if m.focused then return m end
+          end
+          return sim_monitors[1]
+        end,
+        get_workspaces = function() return sim_workspaces end,
+        get_workspace = function(id) return find_ws(tonumber(id)) end,
+        get_active_workspace = function()
+          local m = _G.hl.get_active_monitor()
+          return m and m.active_workspace or nil
+        end,
+        get_workspace_windows = function(ws_id)
+          local target = tonumber(ws_id)
+          local out = {}
+          for _, win in ipairs(sim_windows) do
+            if win.workspace and win.workspace.id == target then
+              out[#out + 1] = win
+            end
+          end
+          return out
+        end,
+        get_active_window = function() return sim_windows[1] end,
+        get_window = function(sel)
+          local addr = tostring(sel):match("^address:(.+)$")
+          for _, win in ipairs(sim_windows) do
+            if win.address == addr then return win end
+          end
+          return nil
+        end,
+        monitor = function(spec)
+          sim_monitor_calls[#sim_monitor_calls + 1] = spec
+        end,
+        timer = function(cb, opts)
+          sim_timers[#sim_timers + 1] = { cb = cb, opts = opts }
+        end,
+        on = function(ev, cb)
+          sim_events[ev] = sim_events[ev] or {}
+          table.insert(sim_events[ev], cb)
+        end,
+        dispatch = function(d)
+          sim_dispatches[#sim_dispatches + 1] = d
+          if d.dispatcher == "hl.dsp.workspace.change_id" then
+            local a = d.args[1]
+            local ws = find_ws(tonumber(a.workspace))
+            if ws then ws.id = tonumber(a.id) end
+          elseif d.dispatcher == "hl.dsp.workspace.move" then
+            local a = d.args[1]
+            local ws = find_ws(tonumber(a.workspace))
+            local dest = find_mon(a.monitor)
+            if ws and dest then ws.monitor = dest end
+          elseif d.dispatcher == "hl.dsp.focus" then
+            local a = d.args[1]
+            if a.monitor then
+              for _, m in ipairs(sim_monitors) do
+                m.focused = (m.name == a.monitor)
+              end
+            elseif a.workspace then
+              local mon = _G.hl.get_active_monitor()
+              local id = tonumber(a.workspace)
+              if mon and id then
+                local ws = find_ws(id)
+                if not ws then
+                  ws = make_ws(id, mon, 0)
+                  sim_workspaces[#sim_workspaces + 1] = ws
+                end
+                mon.active_workspace = ws
+              end
+            end
+          end
+        end,
+      }
+
+      package.loaded["nixos.monitor-workspaces"] = nil
+      package.loaded["nixos.display-mode"] = nil
+      local mw = require("nixos.monitor-workspaces")
+      local dm = require("nixos.display-mode")
+
+      local function fire_event(ev, payload)
+        for _, cb in ipairs(sim_events[ev] or {}) do
+          cb(payload)
+        end
+      end
+
+      local function flush_timers()
+        local pending = sim_timers
+        sim_timers = {}
+        for _, t in ipairs(pending) do
+          t.cb()
+        end
+      end
+
+      local function read_file(path)
+        local f = io.open(path, "r")
+        if not f then return "" end
+        local data = f:read("*a") or ""
+        f:close()
+        return data
+      end
+
+      -- Case 1: Internal panel claims block 0 even with a higher Hyprland id; externals get blocks 1 and 2
+      local laptop = make_mon({ id = 5, name = "eDP-1", description = "Chimei Innolux 0x1433", focused = true, hardware_details = { backend = "drm" } })
+      local dell = make_mon({ id = 1, name = "DP-3", description = "Dell Inc. DELL U2723QE ABC123", hardware_details = { backend = "drm" } })
+      local projector = make_mon({ id = 2, name = "HDMI-A-1", description = "Epson Projector 001", hardware_details = { backend = "drm" } })
+      sim_monitors = { dell, projector, laptop }
+      local ws1 = make_ws(1, laptop, 1)
+      local ws12 = make_ws(12, dell, 2)
+      local ws21 = make_ws(21, projector, 1)
+      laptop.active_workspace = ws1
+      dell.active_workspace = ws12
+      projector.active_workspace = ws21
+      sim_workspaces = { ws1, ws12, ws21 }
+      sim_windows = { { address = "0xaaa", workspace = ws1 } }
+
+      mw.reconcile()
+      assert(mw.block_for(laptop) == 0, "laptop eDP-1 must claim block 0 regardless of id")
+      assert(mw.block_for(dell) == 1, "first external Dell must claim block 1")
+      assert(mw.block_for(projector) == 2, "second external Projector must claim block 2")
+      assert(mw.workspace_id(laptop, 3) == 3, "laptop slot 3 must be workspace 3")
+      assert(mw.workspace_id(dell, 3) == 13, "dell slot 3 must be workspace 13")
+      assert(mw.workspace_id(projector, 4) == 24, "projector slot 4 must be workspace 24")
+
+      local saved_blocks = read_file(t11_state_dir .. "/workspaces")
+      assert(saved_blocks:find("0\teDP%-1\tChimei Innolux 0x1433", 1), "state file must record laptop block 0")
+      assert(saved_blocks:find("1\tDP%-3\tDell Inc%. DELL U2723QE ABC123", 1), "state file must record dell block 1")
+
+      -- Case 2: Unplug Dell -> ws12 merges onto laptop block 0 (slot 2) and records origin in workspaces-merged
+      ws12.monitor = laptop
+      fire_event("monitor.removed", dell)
+      flush_timers()
+      assert(ws12.id == 2, "unplugged Dell ws12 must merge onto laptop block slot 2, got " .. tostring(ws12.id))
+      local merged_text = read_file(t11_state_dir .. "/workspaces-merged")
+      assert(merged_text:find("2\t12\tDell Inc%. DELL U2723QE ABC123", 1), "workspaces-merged must record merged id 2 -> original 12, got: " .. merged_text)
+
+      -- Case 3: Replug Dell on a DIFFERENT connector (USB-C DP-9) -> preserves block 1 AND restores ws2 back to ws12
+      local dell_replugged = make_mon({ id = 9, name = "DP-9", description = "Dell Inc. DELL U2723QE ABC123", hardware_details = { backend = "drm" } })
+      sim_monitors = { laptop, projector, dell_replugged }
+      fire_event("monitor.added", dell_replugged)
+      assert(mw.block_for(dell_replugged) == 1, "replugged Dell on DP-9 must keep block 1 via EDID")
+      assert(ws12.id == 12, "replugged Dell must restore merged workspace back to id 12, got " .. tostring(ws12.id))
+      assert(ws12.monitor.name == "DP-9", "restored workspace must live on replugged DP-9")
+      assert(read_file(t11_state_dir .. "/workspaces-merged") == "", "workspaces-merged must be cleared after restore")
+
+      -- Case 4: Duplicate EDID descriptions without serials get distinct #2 identity and keep blocks on unplug
+      local dup1 = make_mon({ id = 10, name = "DP-4", description = "Generic Display NOSERIAL", hardware_details = { backend = "drm" } })
+      local dup2 = make_mon({ id = 11, name = "DP-5", description = "Generic Display NOSERIAL", hardware_details = { backend = "drm" } })
+      sim_monitors = { laptop, dup1, dup2 }
+      mw.reconcile()
+      local ids_dup = mw.identities()
+      assert(ids_dup["DP-4"] == "Generic Display NOSERIAL", "first duplicate keeps base identity")
+      assert(ids_dup["DP-5"] == "Generic Display NOSERIAL #2", "second duplicate gets #2 suffix")
+      local dup2_block = mw.block_for(dup2)
+      sim_monitors = { laptop, dup2 }
+      mw.reconcile(nil, "DP-4")
+      assert(mw.block_for(dup2) == dup2_block, "unplugging first duplicate must not reassign second duplicate's block")
+
+      -- Case 5: Ephemeral headless output is pruned on hyprland.start when absent
+      local headless = make_mon({ id = 12, name = "HEADLESS-1", description = "", physical_width = 0, physical_height = 0, hardware_details = { backend = "headless" } })
+      sim_monitors = { laptop, headless }
+      mw.reconcile()
+      assert(read_file(t11_state_dir .. "/workspaces-ephemeral"):find("HEADLESS%-1", 1), "headless output must be recorded in workspaces-ephemeral")
+      sim_monitors = { laptop }
+      fire_event("hyprland.start")
+      assert(not read_file(t11_state_dir .. "/workspaces"):find("HEADLESS%-1", 1), "absent headless output must be pruned on hyprland.start")
+
+      -- Case 6: Focus action targets focused monitor's block (laptop -> 3, dell -> 13)
+      sim_monitors = { laptop, dell_replugged }
+      laptop.focused = false
+      dell_replugged.focused = true
+      sim_dispatches = {}
+      mw.focus(3)()
+      local focused_ws = nil
+      for _, d in ipairs(sim_dispatches) do
+        if d.dispatcher == "hl.dsp.focus" and d.args[1].workspace then
+          focused_ws = tostring(d.args[1].workspace)
+        end
+      end
+      assert(focused_ws == "13", "focus(3) on block-1 external monitor must focus workspace 13, got " .. tostring(focused_ws))
+
+      -- Case 7: Mirror / Extend toggle — single monitor no-op with subtle OSD
+      sim_monitors = { laptop }
+      sim_monitor_calls = {}
+      sim_dispatches = {}
+      assert(dm.toggle() == "single", "single-monitor toggle must return 'single'")
+      assert(#sim_monitor_calls == 0, "single-monitor toggle must be a no-op on hl.monitor")
+      assert(sim_dispatches[1] and sim_dispatches[1].args[1]:find("osd showDisplay 'single'", 1, true), "single-monitor toggle must dispatch single OSD")
+
+      -- Case 8: Mirror / Extend toggle — multi-monitor Extend -> Mirror -> Extend
+      local ext = make_mon({ id = 2, name = "HDMI-A-1", description = "Epson Projector 001", hardware_details = { backend = "drm" } })
+      sim_monitors = { laptop, ext }
+      sim_monitor_calls = {}
+      sim_dispatches = {}
+      assert(dm.toggle() == "mirrored", "first toggle with external monitor must return 'mirrored'")
+      assert(dm.is_mirrored() == true, "display-mode must report mirrored = true")
+      assert(#sim_monitor_calls == 1 and sim_monitor_calls[1].output == "HDMI-A-1" and sim_monitor_calls[1].mirror == "eDP-1", "mirror must set HDMI-A-1 mirror = eDP-1 without touching eDP-1")
+      local saw_mirrored_osd = false
+      for _, d in ipairs(sim_dispatches) do
+        if d.dispatcher == "hl.dsp.exec_cmd" and d.args[1]:find("osd showDisplay 'mirrored'", 1, true) then saw_mirrored_osd = true end
+      end
+      assert(saw_mirrored_osd, "mirror toggle must show Mirrored OSD")
+
+      sim_monitor_calls = {}
+      sim_dispatches = {}
+      assert(dm.toggle() == "extended", "second toggle must return 'extended'")
+      assert(dm.is_mirrored() == false, "display-mode must report mirrored = false after extend")
+      local restored_laptop = false
+      local restored_ext = false
+      for _, mc in ipairs(sim_monitor_calls) do
+        if mc.output == "eDP-1" and mc.mode == "1920x1200@60" and tostring(mc.scale) == "1.20" and mc.mirror == "" then restored_laptop = true end
+        if mc.output == "HDMI-A-1" and mc.mirror == "" then restored_ext = true end
+      end
+      assert(restored_laptop and restored_ext, "extend toggle must restore declarative monitor rules and clear mirror")
+      local saw_extended_osd = false
+      for _, d in ipairs(sim_dispatches) do
+        if d.dispatcher == "hl.dsp.exec_cmd" and d.args[1]:find("osd showDisplay 'extended'", 1, true) then saw_extended_osd = true end
+      end
+      assert(saw_extended_osd, "extend toggle must show Extended OSD")
+
+      -- Case 9: Projector disconnect while mirrored auto-resets cleanly back to Extend
+      assert(dm.toggle() == "mirrored", "re-enter mirror before disconnect test")
+      ext.is_mirror = true
+      sim_monitor_calls = {}
+      sim_dispatches = {}
+      fire_event("monitor.removed", ext)
+      flush_timers()
+      assert(dm.is_mirrored() == false, "disconnecting projector must reset mirrored state to false")
+      local laptop_reset = false
+      local ext_cleared = false
+      for _, mc in ipairs(sim_monitor_calls) do
+        if mc.output == "eDP-1" and mc.mode == "1920x1200@60" and tostring(mc.scale) == "1.20" and mc.mirror == "" then laptop_reset = true end
+        if mc.output == "HDMI-A-1" and mc.mirror == "" then ext_cleared = true end
+      end
+      assert(laptop_reset and ext_cleared, "projector disconnect must restore laptop declarative scale and clear mirror on disconnected output")
+
+      -- Case 10: Normal disconnect when NOT mirrored does NOT trigger spurious OSD
+      ext.is_mirror = false
+      sim_dispatches = {}
+      sim_monitor_calls = {}
+      assert(dm.reset_if_disconnected("HDMI-A-1") == false, "non-mirrored disconnect must return false")
+      assert(#sim_monitor_calls == 0 and #sim_dispatches == 0, "non-mirrored disconnect must not touch monitors or emit OSD")
+
+      _G.hl = prev_hl
+      _G.NIXOS_HYPR = orig_hypr
+      package.loaded["nixos.monitor-workspaces"] = nil
+      package.loaded["nixos.display-mode"] = nil
+    end
 
     -- Verify workspace, window & layer rules
     local has_special_ws_rule = false
