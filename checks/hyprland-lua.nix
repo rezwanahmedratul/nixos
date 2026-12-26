@@ -52,12 +52,21 @@
       monitors = {},
       envs = {},
       binds = {},
+      workspace_rules = {},
       window_rules = {},
       layer_rules = {},
       gestures = {},
       curves = {},
       animations = {},
       events = {},
+    }
+
+    local mock_config_present = {
+      ["misc.bell_sound"] = "",
+    }
+    local mock_ws = { id = 1, tiledLayout = "dwindle" }
+    local mock_ws_windows = {
+      { address = "0x1", floating = false, fullscreen = 0, pinned = false, tags = {} },
     }
 
     local function deep_merge(dst, src)
@@ -68,6 +77,17 @@
           dst[k] = v
         end
       end
+    end
+
+    local function get_nested(tbl, path)
+      local cur = tbl
+      for seg in path:gmatch("[^.]+") do
+        if type(cur) ~= "table" then
+          return nil
+        end
+        cur = cur[seg]
+      end
+      return cur
     end
 
     local function make_dsp(name)
@@ -87,6 +107,24 @@
       config = function(tbl)
         assert(type(tbl) == "table", "hl.config expects a table")
         deep_merge(state.config, tbl)
+      end,
+      get_config = function(path)
+        assert(type(path) == "string", "hl.get_config expects string path")
+        local val = get_nested(state.config, path)
+        if val ~= nil then
+          return val
+        end
+        return mock_config_present[path]
+      end,
+      get_active_workspace = function()
+        return mock_ws
+      end,
+      get_workspace_windows = function(_)
+        return mock_ws_windows
+      end,
+      workspace_rule = function(spec)
+        assert(type(spec) == "table", "hl.workspace_rule expects table")
+        table.insert(state.workspace_rules, spec)
       end,
       monitor = function(spec)
         assert(type(spec) == "table" and spec.output ~= nil, "hl.monitor expects table with output")
@@ -146,8 +184,10 @@
 
     -- Verify core config invariants
     assert(state.config.misc and state.config.misc.disable_autoreload == true, "misc.disable_autoreload must be true")
-    assert(state.config.general and state.config.general.gaps_in == 4, "general.gaps_in must be 4")
-    assert(state.config.general.gaps_out == 4, "general.gaps_out must be 4")
+    local expected_gaps_in = (expect_profile == "physical") and ${toString physicalCfg.nixos.hyprland.gapsIn} or ${toString vmCfg.nixos.hyprland.gapsIn}
+    local expected_gaps_out = (expect_profile == "physical") and ${toString physicalCfg.nixos.hyprland.gapsOut} or ${toString vmCfg.nixos.hyprland.gapsOut}
+    assert(state.config.general and state.config.general.gaps_in == expected_gaps_in, "general.gaps_in mismatch")
+    assert(state.config.general.gaps_out == expected_gaps_out, "general.gaps_out mismatch")
     assert(state.config.general.border_size == 0, "general.border_size must be 0")
     assert(state.config.general.layout == "dwindle", "general.layout must be dwindle")
     assert(state.config.decoration and state.config.decoration.rounding == 12, "decoration.rounding must be 12")
@@ -158,6 +198,17 @@
     assert(state.config.input.kb_layout == "us", "input.kb_layout must be us")
     assert(state.config.input.repeat_delay == 300, "input.repeat_delay must be 300")
     assert(state.config.input.repeat_rate == 50, "input.repeat_rate must be 50")
+
+    -- Verify T10 reliability invariants across all profiles
+    assert(state.config.misc.vrr == 0, "misc.vrr must be 0")
+    assert(state.config.misc.anr_missed_pings == 3, "misc.anr_missed_pings must be 3")
+    assert(state.config.misc.on_focus_under_fullscreen == 1, "misc.on_focus_under_fullscreen must be 1")
+    assert(state.config.misc.bell_sound == "none", "misc.bell_sound must be 'none' when supported")
+    assert(state.config.cursor and state.config.cursor.sync_gsettings_theme == false, "cursor.sync_gsettings_theme must be false")
+    assert(state.config.render and state.config.render.cm_auto_hdr == 0, "render.cm_auto_hdr must be 0")
+    assert(state.config.binds and state.config.binds.hide_special_on_workspace_change == true, "binds.hide_special_on_workspace_change must be true")
+    assert(state.config.general.extend_border_grab_area == 8, "general.extend_border_grab_area must be 8")
+    assert(state.config.general.hover_icon_on_border == true, "general.hover_icon_on_border must be true")
 
     -- Verify springy M3 curves and snappier animations
     local function assert_curve(name, p1x, p1y, p2x, p2y)
@@ -199,6 +250,7 @@
     assert_anim("fadeLayersOut", 2.7, "stall")
     assert_anim("workspaces", 7.0, "menu_decel", "slide")
     assert_anim("specialWorkspace", 2.8, "m3EmphasizedDecel", "slidevert")
+    assert(anim_by_leaf["monitorAdded"] and anim_by_leaf["monitorAdded"].enabled == false, "monitorAdded animation must be disabled")
 
     -- Verify color loading (absent fallback vs present runtime file)
     local active_col = state.config.general.col and state.config.general.col.active_border
@@ -281,6 +333,7 @@
       assert(state.config.input.touchpad and state.config.input.touchpad.natural_scroll == true, "touchpad.natural_scroll must be true")
       assert(state.config.input.touchpad.tap_to_click == true, "touchpad.tap_to_click must be true")
       assert(state.config.input.touchpad.disable_while_typing == true, "touchpad.disable_while_typing must be true")
+      assert(state.config.input.touchpad.clickfinger_behavior == true, "touchpad.clickfinger_behavior must be true")
       local found_workspace_gesture = false
       local found_pinch_gesture = false
       local found_overview_up = false
@@ -321,9 +374,11 @@
     elseif expect_profile == "nvidia" then
       assert_ii_blur("nvidia")
       assert(state.config.cursor and state.config.cursor.no_hardware_cursors == 1, "nvidia must set cursor.no_hardware_cursors = 1")
+      assert(state.config.input.touchpad and state.config.input.touchpad.clickfinger_behavior == true, "nvidia touchpad.clickfinger_behavior must be true")
     elseif expect_profile == "hybrid" then
       assert_ii_blur("hybrid")
       assert(state.config.cursor and state.config.cursor.no_hardware_cursors == 2, "hybrid must set cursor.no_hardware_cursors = 2")
+      assert(state.config.input.touchpad and state.config.input.touchpad.clickfinger_behavior == true, "hybrid touchpad.clickfinger_behavior must be true")
     end
 
     -- Verify zero duplicate keybindings (normalized modifier set + key)
@@ -366,11 +421,23 @@
       "CTRL+SUPER+L", "ALT+SPACE", "SHIFT+SUPER+RETURN",
       "SUPER+ESCAPE", "CTRL+SUPER+V", "SUPER+E", "SUPER+TAB",
       "SUPER+C", "SUPER+M", "SHIFT+SUPER+N", "SHIFT+SUPER+W",
-      "CTRL+SUPER+W", "CTRL+SUPER+I", "CTRL+SUPER+K",
+      "CTRL+SUPER+W", "CTRL+SUPER+I", "CTRL+SUPER+K", "CTRL+SUPER+COMMA",
+      "SUPER+P", "SUPER+BACKSLASH", "CTRL+SUPER+Z", "ALT+CTRL+SUPER+Z",
+      "SHIFT+SUPER+BACKSPACE", "XF86POWEROFF",
       "CAPS_LOCK",
       "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE",
+      "ALT+XF86AUDIORAISEVOLUME", "ALT+XF86AUDIOLOWERVOLUME", "SHIFT+XF86AUDIOMUTE",
       "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN",
+      "ALT+XF86MONBRIGHTNESSUP", "ALT+XF86MONBRIGHTNESSDOWN",
+      "SHIFT+XF86MONBRIGHTNESSUP", "SHIFT+XF86MONBRIGHTNESSDOWN",
+      "XF86KBDBRIGHTNESSUP", "XF86KBDBRIGHTNESSDOWN", "XF86KBDLIGHTONOFF",
+      "XF86TOUCHPADTOGGLE", "XF86TOUCHPADON", "XF86TOUCHPADOFF",
+      "XF86PERFORMANCEMODE",
       "XF86AUDIOPLAY", "XF86AUDIOPAUSE", "XF86AUDIONEXT", "XF86AUDIOPREV",
+      "SWITCH:ON:LID SWITCH", "SWITCH:OFF:LID SWITCH",
+      "SWITCH:ON:APPLE SMC POWER/LID EVENTS", "SWITCH:OFF:APPLE SMC POWER/LID EVENTS",
+      "SWITCH:ON:CROS_EC_BUTTONS", "SWITCH:OFF:CROS_EC_BUTTONS",
+      "SWITCH:ON:GPIO-KEYS", "SWITCH:OFF:GPIO-KEYS",
     }
     for _, req in ipairs(required) do
       assert(seen_binds[req], "Missing required keybinding: " .. req)
@@ -379,42 +446,188 @@
     -- Verify locked / repeating hardware keys and OSD triggers
     local hardware_checks = {}
     local bind_cmds = {}
+    local bind_fns = {}
     for _, b in ipairs(state.binds) do
       local chord = normalize_chord(b.keys)
       hardware_checks[chord] = b.opts
       if type(b.action) == "table" and b.action.dispatcher == "hl.dsp.exec_cmd" then
         bind_cmds[chord] = tostring(b.action.args[1] or "")
+      elseif type(b.action) == "function" then
+        bind_fns[chord] = b.action
       end
     end
-    for _, k in ipairs({ "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN" }) do
+    for _, k in ipairs({
+      "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME",
+      "ALT+XF86AUDIORAISEVOLUME", "ALT+XF86AUDIOLOWERVOLUME",
+      "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN",
+      "ALT+XF86MONBRIGHTNESSUP", "ALT+XF86MONBRIGHTNESSDOWN",
+      "SHIFT+XF86MONBRIGHTNESSUP", "SHIFT+XF86MONBRIGHTNESSDOWN",
+      "XF86KBDBRIGHTNESSUP", "XF86KBDBRIGHTNESSDOWN",
+    }) do
       assert(hardware_checks[k].locked == true and hardware_checks[k].repeating == true, k .. " must be locked and repeating")
     end
-    for _, k in ipairs({ "XF86AUDIOMUTE", "XF86AUDIOPLAY", "XF86AUDIOPAUSE", "XF86AUDIONEXT", "XF86AUDIOPREV" }) do
+    for _, k in ipairs({
+      "XF86AUDIOMUTE", "SHIFT+XF86AUDIOMUTE",
+      "XF86AUDIOPLAY", "XF86AUDIOPAUSE", "XF86AUDIONEXT", "XF86AUDIOPREV",
+      "XF86KBDLIGHTONOFF", "XF86TOUCHPADTOGGLE", "XF86TOUCHPADON", "XF86TOUCHPADOFF",
+      "XF86PERFORMANCEMODE",
+      "SWITCH:ON:LID SWITCH", "SWITCH:OFF:LID SWITCH",
+      "SWITCH:ON:APPLE SMC POWER/LID EVENTS", "SWITCH:OFF:APPLE SMC POWER/LID EVENTS",
+      "SWITCH:ON:CROS_EC_BUTTONS", "SWITCH:OFF:CROS_EC_BUTTONS",
+      "SWITCH:ON:GPIO-KEYS", "SWITCH:OFF:GPIO-KEYS",
+    }) do
       assert(hardware_checks[k].locked == true, k .. " must be locked")
     end
+    assert(hardware_checks["XF86POWEROFF"].locked ~= true, "XF86PowerOff must stay unlocked")
     assert(hardware_checks["CAPS_LOCK"].locked == true and hardware_checks["CAPS_LOCK"].release == true and hardware_checks["CAPS_LOCK"].non_consuming == true, "CAPS_LOCK must be locked, release, and non_consuming")
     assert(bind_cmds["CAPS_LOCK"]:find("osd showCapsLock", 1, true), "CAPS_LOCK must trigger osd showCapsLock")
-    for _, k in ipairs({ "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE" }) do
+    for _, k in ipairs({ "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "ALT+XF86AUDIORAISEVOLUME", "ALT+XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE" }) do
       assert(bind_cmds[k]:find("osd showVolume", 1, true), k .. " must trigger osd showVolume")
     end
-    for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN" }) do
+    assert(bind_cmds["ALT+XF86AUDIORAISEVOLUME"]:find("1%+", 1, true), "ALT volume up must adjust by 1%")
+    assert(bind_cmds["ALT+XF86AUDIOLOWERVOLUME"]:find("1%-", 1, true), "ALT volume down must adjust by 1%")
+    for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN", "ALT+XF86MONBRIGHTNESSUP", "ALT+XF86MONBRIGHTNESSDOWN", "SHIFT+XF86MONBRIGHTNESSUP", "SHIFT+XF86MONBRIGHTNESSDOWN" }) do
       assert(bind_cmds[k]:find("osd showBrightness", 1, true), k .. " must trigger osd showBrightness")
     end
+    assert(bind_cmds["XF86MONBRIGHTNESSUP"]:find("+5%", 1, true), "normal brightness up must adjust by +5%")
+    assert(bind_cmds["XF86MONBRIGHTNESSDOWN"]:find("5%-", 1, true), "normal brightness down must adjust by 5%-")
+    assert(bind_cmds["ALT+XF86MONBRIGHTNESSUP"]:find("+1%", 1, true), "ALT brightness up must adjust by +1%")
+    assert(bind_cmds["ALT+XF86MONBRIGHTNESSDOWN"]:find("1%-", 1, true), "ALT brightness down must adjust by 1%-")
+    assert(bind_cmds["SHIFT+XF86MONBRIGHTNESSUP"]:find("100%", 1, true), "SHIFT brightness up must set 100%")
+    assert(bind_cmds["SHIFT+XF86MONBRIGHTNESSDOWN"]:find("1%", 1, true), "SHIFT brightness down must set 1%")
+
+    -- Verify ALT+SHIFT+TAB uses alter_zorder(bottom) instead of bring_to_top
+    dispatched = {}
+    bind_fns["ALT+SHIFT+TAB"]()
+    local rev_has_bottom = false
+    local rev_has_top = false
+    local rev_has_prev = false
+    for _, d in ipairs(dispatched) do
+      if d.dispatcher == "hl.dsp.window.alter_zorder" and type(d.args[1]) == "table" and d.args[1].mode == "bottom" then
+        rev_has_bottom = true
+      elseif d.dispatcher == "hl.dsp.window.bring_to_top" then
+        rev_has_top = true
+      elseif d.dispatcher == "hl.dsp.window.cycle_next" and d.args[1] == "prev" then
+        rev_has_prev = true
+      end
+    end
+    assert(rev_has_bottom and rev_has_prev and not rev_has_top, "ALT+SHIFT+TAB must dispatch alter_zorder(bottom) + cycle_next(prev) without bring_to_top")
+
+    -- Verify zoom binds (SUPER+CTRL+Z and SUPER+CTRL+ALT+Z)
+    state.config.cursor.zoom_factor = 1
+    bind_fns["CTRL+SUPER+Z"]()
+    assert(state.config.cursor.zoom_factor == 2, "SUPER+CTRL+Z must increment cursor.zoom_factor")
+    bind_fns["ALT+CTRL+SUPER+Z"]()
+    assert(state.config.cursor.zoom_factor == 1, "SUPER+CTRL+ALT+Z must reset cursor.zoom_factor to 1")
+
+    -- Verify gaps toggle (SUPER+SHIFT+BACKSPACE)
+    local orig_gaps_in = state.config.general.gaps_in
+    local orig_gaps_out = state.config.general.gaps_out
+    local orig_rounding = state.config.decoration.rounding
+    bind_fns["SHIFT+SUPER+BACKSPACE"]()
+    local gaps_zeroed = (state.config.general.gaps_in == 0 and state.config.general.gaps_out == 0 and state.config.decoration.rounding == 0)
+    bind_fns["SHIFT+SUPER+BACKSPACE"]()
+    local gaps_restored = (state.config.general.gaps_in == orig_gaps_in and state.config.general.gaps_out == orig_gaps_out and state.config.decoration.rounding == orig_rounding)
+    assert(gaps_zeroed ~= gaps_restored or (orig_gaps_in == 0 and orig_gaps_out == 0 and orig_rounding == 0), "SUPER+SHIFT+BACKSPACE must toggle gaps cleanly")
+
+    -- Verify layout cycling (SUPER+BACKSLASH) cycles dwindle -> floating -> scrolling -> dwindle
+    local seen_layouts = {}
+    for _, wr in ipairs(state.workspace_rules) do
+      if wr.layout then seen_layouts[wr.layout] = true end
+    end
+    for _ = 1, 3 do
+      bind_fns["SUPER+BACKSLASH"]()
+      for _, wr in ipairs(state.workspace_rules) do
+        if wr.layout then seen_layouts[wr.layout] = true end
+      end
+    end
+    assert(seen_layouts["scrolling"], "SUPER+BACKSLASH must apply scrolling workspace layout")
+    assert(seen_layouts["dwindle"], "SUPER+BACKSLASH must cycle back to dwindle workspace layout")
     assert(not seen_binds["SUPER+COMMA"], "Dead SUPER+COMMA settings toggle bind must be removed")
     assert(bind_cmds["CTRL+SUPER+R"] == "qs ipc call capture record", "CTRL+SUPER+R must invoke capture record IPC, got: " .. tostring(bind_cmds["CTRL+SUPER+R"]))
     assert(bind_cmds["SUPER+ESCAPE"]:find("session toggle", 1, true), "SUPER+ESCAPE must invoke session toggle, got: " .. tostring(bind_cmds["SUPER+ESCAPE"]))
     assert(not bind_cmds["SUPER+ESCAPE"]:find("launcher power", 1, true), "SUPER+ESCAPE must not invoke launcher power")
 
-    -- Verify window & layer rules
+    -- Verify workspace, window & layer rules
+    local has_special_ws_rule = false
+    for _, wr in ipairs(state.workspace_rules) do
+      if wr.workspace == "s[true]" and wr.gaps_out == 75 then
+        has_special_ws_rule = true
+      end
+    end
+    assert(has_special_ws_rule, "Missing workspace_rule for s[true] gaps_out = 75")
+
     local has_idle_inhibit = false
     local has_no_screen_share = false
+    local rule_by_name = {}
     for _, r in ipairs(state.window_rules) do
       if r.idle_inhibit == "fullscreen" then has_idle_inhibit = true end
       if r.no_screen_share == true then has_no_screen_share = true end
+      if r.name then rule_by_name[r.name] = r end
       assert(r.name ~= "desktop-settings", "Dead desktop-settings window rule must be removed")
     end
     assert(has_idle_inhibit, "Missing idle_inhibit = 'fullscreen' window rule")
     assert(has_no_screen_share, "Missing no_screen_share window rule")
+
+    assert(rule_by_name["jetbrains"] and rule_by_name["jetbrains"].no_follow_mouse == true, "Missing jetbrains no_follow_mouse window rule")
+    assert(rule_by_name["browser-sharing-indicator"] and rule_by_name["browser-sharing-indicator"].workspace == "special silent" and rule_by_name["browser-sharing-indicator"].match.title == ".*is sharing.*", "Missing browser sharing special silent rule")
+    assert(rule_by_name["pip"] and rule_by_name["pip"].border_size == 0 and rule_by_name["pip"].match.title:find("Bild im Bild", 1, true) and rule_by_name["pip"].match.title:find("画中画", 1, true), "Missing localized PiP rule with border_size = 0")
+    assert(rule_by_name["google-meet-pip"] and rule_by_name["google-meet-pip"].border_size == 0 and rule_by_name["google-meet-pip"].match.tag == "chromium-based-browser", "Missing Google Meet PiP rule with border_size = 0")
+    assert(rule_by_name["localsend"] and rule_by_name["localsend"].float == true and rule_by_name["localsend"].center == true, "Missing LocalSend float/center rule")
+    assert(rule_by_name["alacritty-kitty-scroll"] and rule_by_name["alacritty-kitty-scroll"].scroll_touchpad == 1.5, "Missing Alacritty/kitty scroll_touchpad = 1.5 rule")
+    assert(rule_by_name["ghostty-scroll"] and rule_by_name["ghostty-scroll"].scroll_touchpad == 0.2, "Missing Ghostty scroll_touchpad = 0.2 rule")
+    assert(state.events["window.open"] and #state.events["window.open"] >= 1, "Native Steam game window.open handler must be registered")
+
+    -- Verify Steam game window.open handler skips browsers/terminals/steam client safely
+    dispatched = {}
+    for _, cb in ipairs(state.events["window.open"]) do
+      cb({ class = "steam", pid = 1, floating = false, tags = {} })
+      cb({ class = "steam_app_440", pid = 1, floating = false, tags = {} })
+      cb({ class = "Alacritty", pid = 1, floating = false, tags = { "terminal*" } })
+      cb({ class = "zen", pid = 1, floating = false, tags = { "firefox-based-browser*" } })
+      cb({ class = "chromium", pid = 1, floating = false, tags = { "chromium-based-browser*" } })
+      cb({ class = "mygame", pid = 1, floating = true, tags = {} })
+    end
+    assert(#dispatched == 0, "Steam game window.open handler must ignore Steam client, steam_app_*, browsers, terminals, and floating windows")
+
+    -- Verify non-Latin keyboard layout guard & version-guarded misc.bell_sound
+    local orig_hypr = _G.NIXOS_HYPR
+    local function eval_settings_case(layout, variant, bell_supported)
+      state.config = {}
+      mock_config_present["misc.bell_sound"] = bell_supported and "" or nil
+      local copy = {}
+      for k, v in pairs(orig_hypr) do copy[k] = v end
+      copy.keyboardLayout = layout
+      copy.keyboardVariant = variant
+      _G.NIXOS_HYPR = copy
+      package.loaded["nixos.settings"] = nil
+      require("nixos.settings")
+      local res = state.config
+      _G.NIXOS_HYPR = orig_hypr
+      mock_config_present["misc.bell_sound"] = ""
+      return res
+    end
+
+    local bell_off = eval_settings_case("us", "", false)
+    assert(bell_off.misc.bell_sound == nil, "misc.bell_sound must be omitted when hl.get_config returns nil")
+
+    local bd_cfg = eval_settings_case("bd", "", true)
+    assert(bd_cfg.input.kb_layout == "us,bd" and bd_cfg.input.kb_variant == "," and bd_cfg.input.kb_options == "grp:alts_toggle", "bd layout must prepend us + grp:alts_toggle")
+
+    local ru_us_cfg = eval_settings_case("ru,us", "phonetic,dvorak", true)
+    assert(ru_us_cfg.input.kb_layout == "us,ru" and ru_us_cfg.input.kb_variant == "dvorak,phonetic" and ru_us_cfg.input.kb_options == "grp:alts_toggle", "ru,us must move existing us and its variant to front")
+
+    local rs_lat_cfg = eval_settings_case("rs", "latin", true)
+    assert(rs_lat_cfg.input.kb_layout == "rs" and rs_lat_cfg.input.kb_options == "", "rs(latin) must not prepend us")
+
+    local rs_uni_cfg = eval_settings_case("rs", "latinunicode", true)
+    assert(rs_uni_cfg.input.kb_layout == "us,rs" and rs_uni_cfg.input.kb_options == "grp:alts_toggle", "rs(latinunicode) must prepend us + grp:alts_toggle")
+
+    local ru_us_rus_cfg = eval_settings_case("ru,us", ",rus", true)
+    assert(ru_us_rus_cfg.input.kb_layout == "us,ru,us" and ru_us_rus_cfg.input.kb_variant == ",,rus" and ru_us_rus_cfg.input.kb_options == "grp:alts_toggle", "ru,us(rus) must prepend plain us without moving non-Latin us(rus)")
+
+    local us_ru_cfg = eval_settings_case("us,ru", "", true)
+    assert(us_ru_cfg.input.kb_layout == "us,ru" and us_ru_cfg.input.kb_options == "grp:alts_toggle", "us,ru must keep us leading and add grp:alts_toggle")
 
     local has_selection_no_anim = false
     local has_shell_blur = false

@@ -27,3 +27,5 @@ hl.animation({ leaf = "fadeLayersIn",     enabled = true, speed = 0.5, bezier = 
 hl.animation({ leaf = "fadeLayersOut",    enabled = true, speed = 2.7, bezier = "stall" })
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 7.0, bezier = "menu_decel", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.8, bezier = "m3EmphasizedDecel", style = "slidevert" })
+-- Off so monitor startup/hotplug frames aren't zoomed in.
+hl.animation({ leaf = "monitorAdded",     enabled = false })

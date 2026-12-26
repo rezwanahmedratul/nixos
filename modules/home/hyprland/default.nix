@@ -173,11 +173,260 @@
     '';
   };
 
+  kbdBacklight = pkgs.writeShellApplication {
+    name = "nixos-kbd-backlight";
+    runtimeInputs = [
+      pkgs.brightnessctl
+      pkgs.coreutils
+    ];
+    text = ''
+      # Adjust keyboard backlight brightness using available steps.
+      direction="''${1:-up}"
+      device=""
+      for candidate in /sys/class/leds/*kbd_backlight*; do
+        if [[ -e "$candidate" ]]; then
+          device="$(basename "$candidate")"
+          break
+        fi
+      done
+      [[ -n "$device" ]] || exit 0
+
+      max_brightness="$(brightnessctl -d "$device" max 2>/dev/null || echo 0)"
+      current_brightness="$(brightnessctl -d "$device" get 2>/dev/null || echo 0)"
+      [[ "$max_brightness" =~ ^[0-9]+$ ]] && (( max_brightness > 0 )) || exit 0
+      [[ "$current_brightness" =~ ^[0-9]+$ ]] || current_brightness=0
+
+      step=$(( max_brightness / 10 ))
+      (( step < 1 )) && step=1
+
+      case "$direction" in
+        cycle)
+          new_brightness=$(( current_brightness + step ))
+          (( new_brightness > max_brightness )) && new_brightness=0
+          ;;
+        up)
+          new_brightness=$(( current_brightness + step ))
+          (( new_brightness > max_brightness )) && new_brightness=$max_brightness
+          ;;
+        down)
+          new_brightness=$(( current_brightness - step ))
+          (( new_brightness < 0 )) && new_brightness=0
+          ;;
+        *)
+          exit 0
+          ;;
+      esac
+
+      brightnessctl -d "$device" set "$new_brightness" >/dev/null 2>&1 || true
+    '';
+  };
+
+  touchpadToggle = pkgs.writeShellApplication {
+    name = "nixos-touchpad-toggle";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+    ];
+    text = ''
+      # Enable, disable, or toggle the active Hyprland touchpad device.
+      action="''${1:-toggle}"
+      command -v hyprctl >/dev/null 2>&1 || exit 0
+
+      state_file="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nixos-touchpad-disabled"
+      device="$(
+        hyprctl devices -j 2>/dev/null \
+          | jq -r '[.mice[]?.name | select(test("touchpad|trackpad|syna|elan|bcm5974"; "i"))] | first // ""' \
+          || true
+      )"
+      [[ -n "$device" ]] || exit 0
+      [[ "$device" != *[[:cntrl:]]* ]] || exit 0
+
+      quoted="''${device//\\/\\\\}"
+      quoted="''${quoted//\"/\\\"}"
+
+      apply_device() {
+        hyprctl eval "hl.device({ name = \"$quoted\", enabled = $1 })" >/dev/null 2>&1 || true
+      }
+
+      case "$action" in
+        on)
+          rm -f "$state_file"
+          apply_device true
+          ;;
+        off)
+          apply_device false
+          printf '%s\n' "$device" >"$state_file"
+          ;;
+        toggle)
+          if [[ -f "$state_file" ]]; then
+            rm -f "$state_file"
+            apply_device true
+          else
+            apply_device false
+            printf '%s\n' "$device" >"$state_file"
+          fi
+          ;;
+      esac
+    '';
+  };
+
+  powerProfileCycle = pkgs.writeShellApplication {
+    name = "nixos-power-profile-cycle";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnused
+      pkgs.power-profiles-daemon
+    ];
+    text = ''
+      # Cycle to the next available power-profiles-daemon profile.
+      set -u
+      profiles=()
+      active_index=-1
+      while IFS= read -r line; do
+        [[ -n "$line" ]] || continue
+        name="$(printf '%s\n' "$line" | sed -n 's/^[[:space:]]*\*\?[[:space:]]*\([a-z0-9-]\+\):[[:space:]]*$/\1/p')"
+        [[ -n "$name" ]] || continue
+        if [[ "$line" =~ ^[[:space:]]*\* ]]; then
+          active_index=''${#profiles[@]}
+        fi
+        profiles+=("$name")
+      done < <(powerprofilesctl list 2>/dev/null || true)
+
+      (( ''${#profiles[@]} > 0 )) || exit 0
+      if (( active_index < 0 )); then
+        next_index=0
+      else
+        next_index=$(( (active_index + 1) % ''${#profiles[@]} ))
+      fi
+
+      powerprofilesctl set "''${profiles[$next_index]}" >/dev/null 2>&1 || exit 0
+      if command -v qs >/dev/null 2>&1; then
+        qs ipc call powerProfile refresh >/dev/null 2>&1 || true
+      fi
+    '';
+  };
+
+  audioOutputSwitch = pkgs.writeShellApplication {
+    name = "nixos-audio-output-switch";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+      pkgs.pipewire
+      pkgs.wireplumber
+    ];
+    text = ''
+      # Cycle default PipeWire audio output sink, skipping unavailable routes.
+      set -u
+      next_id="$(
+        pw-dump 2>/dev/null | jq -r '
+          ([.[] | select(.type=="PipeWire:Interface:Metadata" and .props."metadata.name"=="default")
+                | .metadata[]? | select(.key=="default.audio.sink") | .value.name] | first // "") as $cur
+          | (reduce (.[] | select(.type=="PipeWire:Interface:Device")
+                | { id, routes: (.info.params.EnumRoute // []) }) as $d (
+              {};
+              reduce ($d.routes[]? | select(.direction=="Output")) as $r (
+                .;
+                reduce ($r.devices[]?) as $dev (
+                  .;
+                  (($d.id | tostring) + ":" + ($dev | tostring)) as $k
+                  | .[$k] = (
+                      if .[$k] == "yes" or .[$k] == "unknown" then .[$k]
+                      else ($r.available // "unknown")
+                      end
+                    )
+                )
+              )
+            )) as $avail
+          | [.[]
+              | select(.type=="PipeWire:Interface:Node" and .info.props."media.class"=="Audio/Sink")
+              | (.info.props."device.id" // null) as $dev_id
+              | (.info.props."card.profile.device" // null) as $cpd
+              | select(
+                  $dev_id == null
+                  or $cpd == null
+                  or ($avail[($dev_id | tostring) + ":" + ($cpd | tostring)] // "unknown") != "no"
+                )
+              | { id, name: .info.props."node.name" }
+            ] | sort_by(.id) as $sinks
+          | if ($sinks | length) == 0 then empty else
+              (($sinks | map(.name) | index($cur)) as $idx
+                | if $idx != null then ($idx + 1) % ($sinks | length) else 0 end) as $next
+              | $sinks[$next].id
+            end
+        ' || true
+      )"
+
+      [[ -n "$next_id" ]] || exit 0
+      wpctl set-default "$next_id" >/dev/null 2>&1 || true
+      if command -v qs >/dev/null 2>&1; then
+        qs ipc call osd showVolume >/dev/null 2>&1 || true
+      fi
+    '';
+  };
+
+  lidEvent = pkgs.writeShellApplication {
+    name = "nixos-lid-event";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.procps
+      pkgs.systemd
+    ];
+    text = ''
+      # Proactive lock on undocked lid close and display wake on lid open.
+      # Complements logind HandleLidSwitch and smart-lid without overriding Lid Guard.
+      action="''${1:-}"
+
+      has_external_display() {
+        local status connector name
+        for status in /sys/class/drm/card*-*/status; do
+          [[ -r "$status" ]] || continue
+          connector="''${status%/status}"
+          connector="''${connector##*/}"
+          name="''${connector#card*-}"
+          case "$name" in
+            eDP-* | LVDS-* | DSI-*) continue ;;
+          esac
+          [[ "$(<"$status")" == "connected" ]] && return 0
+        done
+        return 1
+      }
+
+      lid_is_closed() {
+        local f
+        for f in /proc/acpi/button/lid/*/state; do
+          [[ -r "$f" ]] || continue
+          [[ "$(<"$f")" == *closed* ]] && return 0
+        done
+        return 1
+      }
+
+      case "$action" in
+        close)
+          if ! has_external_display && command -v qylock-lock >/dev/null 2>&1; then
+            if ! pgrep -f 'qylock/lock_shell\.qml' >/dev/null 2>&1; then
+              systemd-run --user --quiet --collect --unit=nixos-qylock-lock qylock-lock >/dev/null 2>&1 || true
+            fi
+          fi
+          ;;
+        open)
+          if ! lid_is_closed && command -v hyprctl >/dev/null 2>&1; then
+            hyprctl eval "hl.dispatch(hl.dsp.dpms('on'))" >/dev/null 2>&1 || true
+          fi
+          ;;
+      esac
+    '';
+  };
+
   nixosHyprVars = {
     isVm = hardwareProfile == "vm";
     softwareRender = hardwareProfile == "vm" && softwareRender;
     autoSoftwareFallback = hyprCfg.autoSoftwareFallback;
     softwareRenderDetectBin = "${detectSoftwareRender}/bin/nixos-detect-software-render";
+    kbdBacklightBin = "${kbdBacklight}/bin/nixos-kbd-backlight";
+    touchpadToggleBin = "${touchpadToggle}/bin/nixos-touchpad-toggle";
+    powerProfileCycleBin = "${powerProfileCycle}/bin/nixos-power-profile-cycle";
+    audioOutputSwitchBin = "${audioOutputSwitch}/bin/nixos-audio-output-switch";
+    lidEventBin = "${lidEvent}/bin/nixos-lid-event";
     noHardwareCursors = noHardwareCursors;
     monitors = hyprCfg.monitors;
     blurEnable = hyprCfg.blur.enable;

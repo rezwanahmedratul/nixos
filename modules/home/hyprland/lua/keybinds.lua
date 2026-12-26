@@ -2,6 +2,16 @@ local cfg = NIXOS_HYPR or {}
 local mod = "SUPER"
 local terminal = cfg.terminal or "alacritty"
 
+local function shell_quote(value)
+  return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
+end
+
+local kbd_backlight_bin = cfg.kbdBacklightBin and shell_quote(cfg.kbdBacklightBin) or "nixos-kbd-backlight"
+local touchpad_toggle_bin = cfg.touchpadToggleBin and shell_quote(cfg.touchpadToggleBin) or "nixos-touchpad-toggle"
+local power_profile_cycle_bin = cfg.powerProfileCycleBin and shell_quote(cfg.powerProfileCycleBin) or "nixos-power-profile-cycle"
+local audio_output_switch_bin = cfg.audioOutputSwitchBin and shell_quote(cfg.audioOutputSwitchBin) or "nixos-audio-output-switch"
+local lid_event_bin = cfg.lidEventBin and shell_quote(cfg.lidEventBin) or "nixos-lid-event"
+
 local function exec_bind(keys, cmd, desc, opts)
   local bind_opts = opts or {}
   bind_opts.description = desc
@@ -61,6 +71,100 @@ exec_bind(mod .. " + CTRL + K", shell_ipc("keybinds", "toggle"), "Keybindings Ch
 exec_bind(mod .. " + ALT + 0", "nixos-reload-shell", "Reload Desktop Shell & Hyprland")
 exec_bind(mod .. " + ALT + P", "systemctl poweroff", "Power Off")
 exec_bind(mod .. " + ALT + R", "systemctl reboot", "Reboot")
+-- Not locked: a locked session hides the menu until unlock, and the key
+-- doubles as the fingerprint reader on Macs and some laptops, so a press
+-- to wake the lock and unlock with a finger left the menu open behind it.
+exec_bind("XF86PowerOff", shell_ipc("session", "toggle"), "Session / Power Screen")
+
+-- Screen zoom (cursor.zoom_factor)
+hl.bind(mod .. " + CTRL + Z", function()
+  local zoom = (hl.get_config and hl.get_config("cursor.zoom_factor")) or 1
+  hl.config({ cursor = { zoom_factor = zoom + 1 } })
+end, { description = "Zoom In" })
+
+hl.bind(mod .. " + CTRL + ALT + Z", function()
+  hl.config({ cursor = { zoom_factor = 1 } })
+end, { description = "Reset Zoom" })
+
+-- Window gaps toggle
+local gaps_disabled = false
+hl.bind(mod .. " + SHIFT + BACKSPACE", function()
+  gaps_disabled = not gaps_disabled
+  local visual = cfg.visualDefaults or {}
+  if gaps_disabled then
+    hl.config({
+      general = { gaps_in = 0, gaps_out = 0, border_size = 0 },
+      decoration = { rounding = 0 },
+    })
+  else
+    hl.config({
+      general = {
+        gaps_in = visual.gaps_in or 4,
+        gaps_out = visual.gaps_out or 4,
+        border_size = visual.border_size or 0,
+      },
+      decoration = { rounding = visual.rounding or 12 },
+    })
+  end
+end, { description = "Toggle Window Gaps" })
+
+-- Per-workspace layout cycling (dwindle / floating / scrolling)
+local layout_order = { "dwindle", "floating", "scrolling" }
+local workspace_layouts = {}
+local FLOATED_TAG = "nixos-mode-floated"
+
+local function cycle_workspace_layout()
+  if not (hl.get_active_workspace and hl.get_workspace_windows) then
+    return
+  end
+  local ws = hl.get_active_workspace()
+  local id = ws and tonumber(ws.id)
+  if not id or id < 1 then
+    return
+  end
+  local key = tostring(id)
+  local current = workspace_layouts[key] or (ws.tiledLayout and ws.tiledLayout ~= "" and ws.tiledLayout) or "dwindle"
+  local next_idx = 1
+  for i, mode in ipairs(layout_order) do
+    if mode == current then
+      next_idx = (i % #layout_order) + 1
+      break
+    end
+  end
+  local next_mode = layout_order[next_idx]
+  local windows = hl.get_workspace_windows(key) or {}
+
+  if current == "floating" and next_mode ~= "floating" then
+    for _, win in ipairs(windows) do
+      local claimed = false
+      for _, tag in ipairs(win.tags or {}) do
+        if tag == FLOATED_TAG or tag == FLOATED_TAG .. "*" then
+          claimed = true
+          break
+        end
+      end
+      if claimed and not win.pinned then
+        hl.dispatch(hl.dsp.window.tag({ tag = "-" .. FLOATED_TAG, window = win }))
+        hl.dispatch(hl.dsp.window.float({ action = "off", window = win }))
+      end
+    end
+  end
+
+  if next_mode == "floating" then
+    for _, win in ipairs(windows) do
+      if not win.floating and (win.fullscreen or 0) == 0 then
+        hl.dispatch(hl.dsp.window.tag({ tag = "+" .. FLOATED_TAG, window = win }))
+        hl.dispatch(hl.dsp.window.float({ action = "on", window = win }))
+      end
+    end
+  elseif hl.workspace_rule then
+    hl.workspace_rule({ workspace = key, layout = next_mode })
+  end
+
+  workspace_layouts[key] = next_mode
+end
+
+hl.bind(mod .. " + BACKSLASH", cycle_workspace_layout, { description = "Cycle Workspace Layout" })
 
 -- Window management & layout (dwindle + groups)
 hl.bind(mod .. " + X", hl.dsp.window.close(), { description = "Close Active Window" })
@@ -120,25 +224,56 @@ hl.bind("ALT + TAB", function()
   hl.dispatch(hl.dsp.window.bring_to_top())
 end, { description = "Cycle Windows" })
 
+-- Going backwards lowers the window it leaves instead of raising the one it lands on:
+-- bring_to_top moves the active window to the end of the same list cycle_next walks,
+-- so a raise here ping-pongs.
 hl.bind("ALT + SHIFT + TAB", function()
+  hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom" }))
   hl.dispatch(hl.dsp.window.cycle_next("prev"))
-  hl.dispatch(hl.dsp.window.bring_to_top())
 end, { description = "Cycle Windows Reverse" })
 
 -- Mouse move / resize
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Move Window" })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize Window" })
 
--- Hardware media, brightness, and CapsLock OSD keys (locked + repeating where continuous)
+-- Hardware media, brightness, keyboard backlight, touchpad, power profile, and CapsLock OSD keys
 exec_bind("Caps_Lock", "sleep 0.05 && " .. shell_ipc("osd", "showCapsLock") .. " >/dev/null 2>&1 || true", "Caps Lock OSD", { locked = true, release = true, non_consuming = true })
 exec_bind("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Up", { locked = true, repeating = true })
 exec_bind("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Down", { locked = true, repeating = true })
-exec_bind("XF86MonBrightnessUp", "brightnessctl -c backlight -n1 set 1%+ && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Up", { locked = true, repeating = true })
-exec_bind("XF86MonBrightnessDown", "brightnessctl -c backlight -n1 set 1%- && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Down", { locked = true, repeating = true })
+exec_bind("ALT + XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 1%+ && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Up Precise", { locked = true, repeating = true })
+exec_bind("ALT + XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%- && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Down Precise", { locked = true, repeating = true })
+exec_bind("XF86MonBrightnessUp", "brightnessctl -c backlight -n1 set +5% && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Up", { locked = true, repeating = true })
+exec_bind("XF86MonBrightnessDown", "brightnessctl -c backlight -n1 set 5%- && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Down", { locked = true, repeating = true })
+exec_bind("ALT + XF86MonBrightnessUp", "brightnessctl -c backlight -n1 set +1% && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Up Precise", { locked = true, repeating = true })
+exec_bind("ALT + XF86MonBrightnessDown", "brightnessctl -c backlight -n1 set 1%- && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Down Precise", { locked = true, repeating = true })
+exec_bind("SHIFT + XF86MonBrightnessUp", "brightnessctl -c backlight -n1 set 100% && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Maximum", { locked = true, repeating = true })
+exec_bind("SHIFT + XF86MonBrightnessDown", "brightnessctl -c backlight -n1 set 1% && " .. shell_ipc("osd", "showBrightness") .. " >/dev/null 2>&1 || true", "Brightness Minimum", { locked = true, repeating = true })
+
+exec_bind("XF86KbdBrightnessUp", kbd_backlight_bin .. " up", "Keyboard Brightness Up", { locked = true, repeating = true })
+exec_bind("XF86KbdBrightnessDown", kbd_backlight_bin .. " down", "Keyboard Brightness Down", { locked = true, repeating = true })
+exec_bind("XF86KbdLightOnOff", kbd_backlight_bin .. " cycle", "Keyboard Backlight Cycle", { locked = true })
+exec_bind("XF86TouchpadToggle", touchpad_toggle_bin .. " toggle", "Toggle Touchpad", { locked = true })
+exec_bind("XF86TouchpadOn", touchpad_toggle_bin .. " on", "Enable Touchpad", { locked = true })
+exec_bind("XF86TouchpadOff", touchpad_toggle_bin .. " off", "Disable Touchpad", { locked = true })
+exec_bind("XF86PerformanceMode", power_profile_cycle_bin, "Cycle Power Profile", { locked = true })
 
 exec_bind("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Mute Toggle", { locked = true })
+exec_bind("SHIFT + XF86AudioMute", audio_output_switch_bin, "Switch Audio Output", { locked = true })
 exec_bind("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "Mic Mute Toggle", { locked = true })
 exec_bind("XF86AudioPlay", "playerctl play-pause", "Play / Pause", { locked = true })
 exec_bind("XF86AudioPause", "playerctl play-pause", "Play / Pause", { locked = true })
 exec_bind("XF86AudioNext", "playerctl next", "Next Track", { locked = true })
 exec_bind("XF86AudioPrev", "playerctl previous", "Previous Track", { locked = true })
+
+-- Multi-platform lid switch bindings
+local lid_switches = {
+  "Lid Switch",
+  "Apple SMC power/lid events",
+  "cros_ec_buttons",
+  "gpio-keys",
+}
+
+for _, switch_name in ipairs(lid_switches) do
+  hl.bind("switch:on:" .. switch_name, hl.dsp.exec_cmd(lid_event_bin .. " close"), { locked = true })
+  hl.bind("switch:off:" .. switch_name, hl.dsp.exec_cmd(lid_event_bin .. " open"), { locked = true })
+end
