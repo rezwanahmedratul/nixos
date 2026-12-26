@@ -86,6 +86,23 @@ if [[ -z $SUBVOL || $SUBVOL == */* || $SUBVOL == "." || $SUBVOL == ".." ]]; then
   exit 2
 fi
 
+if [[ $DRY_RUN == false ]]; then
+  missing_tools=()
+  for tool in chattr lsattr; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      missing_tools+=("$tool")
+    fi
+  done
+  if ((${#missing_tools[@]} > 0)); then
+    echo "Error: required tool(s) not found in PATH: ${missing_tools[*]}" >&2
+    echo "Run the packaged helper after your first rebuild:" >&2
+    echo "  sudo nixos-setup-hibernation" >&2
+    echo "Or run this script with e2fsprogs available:" >&2
+    echo "  nix shell nixpkgs#e2fsprogs -c sudo ./scripts/setup-hibernation.sh" >&2
+    exit 1
+  fi
+fi
+
 if [[ $DRY_RUN == false && $(id -u) -ne 0 ]]; then
   echo "Error: run this script as root (for example: sudo $0)" >&2
   exit 1

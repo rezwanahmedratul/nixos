@@ -9,12 +9,14 @@ This configuration uses a custom Quickshell QML **Desktop Shell** (`nixos-shell`
 The top bar sits transparently along the top edge with adaptive foreground ink that automatically stays readable over light or dark wallpapers.
 
 ### Left side
-- **Launcher button** — opens the launcher (`quickshell` or `vicinae`).
-- **Workspaces strip** — click a workspace to switch; **scroll** over the strip to cycle workspaces.
+- **Launcher button** — **left-click** opens the launcher (`quickshell` or `vicinae`); **right-click** toggles the Control Center.
+- **Workspaces strip** — click a workspace to switch; **right-click** opens Window Overview; **scroll** over the strip to cycle workspaces.
 
 ### Center
-- **Clock** — **left-click** opens the `ClockMenu` flyout; **right-click** toggles full date.
+- **Clock Actions** (left of clock) — hover-reveal quick-action icons (`screenshot`, `ocr`, `record`, `warp`, `lidGuard`). Active states remain subtly visible while idle items stay hidden.
+- **Clock** — **left-click** opens the `ClockMenu` flyout; **right-click** opens the Control Center; **middle-click** toggles full date.
 - **Weather** — shows `[icon] [temp°]` next to the clock once weather data has loaded. **Left-click** opens `WeatherPopup`; **right-click** or **middle-click** refreshes weather data.
+- **Updates Menu** (right of clock) — swaps to the `system_update_alt` icon without a numeric badge when flake updates exist; hover-reveal when current. **Left-click** opens the Updates flyout; **right-click** or **middle-click** refreshes update status.
 
 ### Right side
 - **Active indicators** — appear only when active (screen recording, microphone, timer, Caps Lock, keyboard layout, **Stay Awake**, Do Not Disturb).
@@ -23,9 +25,10 @@ The top bar sits transparently along the top edge with adaptive foreground ink t
 - **Todo icon** — optional (`bar.show.todo = true`).
 - **Status Group** (`wifi`, `bluetooth`, `brightness`, `audio`, `battery`):
   - **Left-click** any icon → opens its single-purpose **Flyout Menu** anchored right below that icon (`WifiMenu`, `BluetoothMenu`, `AudioMenu`, `PowerMenu`, etc.).
-  - **Right-click** any icon → opens the **Control Center** (`SUPER + C` also toggles it).
-  - **Middle-click** audio → toggles mute.
+  - **Right-click** any icon → contextual quick-toggle: Wi-Fi toggle, Bluetooth adapter toggle, Audio mute/unmute, Battery **Stay Awake** toggle, or **Control Center** for Brightness.
+  - **Middle-click** — Audio toggles mute; Battery toggles **Stay Awake**.
   - **Scroll** over audio → adjusts volume.
+  - **Control Center** opens via `SUPER + C`, right-clicking the Launcher button, Clock, or Brightness icon, the header button inside **Flyout Menus**, or IPC.
 
 ---
 
@@ -85,6 +88,7 @@ The default modifier is `SUPER`. You can view the live cheatsheet anytime with `
 | `SUPER + C` | Toggle Control Center |
 | `SUPER + M` | Toggle Notifications flyout |
 | `SUPER + SHIFT + N` | Toggle Do Not Disturb |
+| `SUPER + CTRL + COMMA` | Notification keyboard mode |
 | `SUPER + SHIFT + W` | Wallpaper picker |
 | `SUPER + CTRL + W` | Wallhaven browser |
 | `SUPER + ALT + W` | Next wallpaper |
@@ -105,12 +109,18 @@ The default modifier is `SUPER`. You can view the live cheatsheet anytime with `
 | `PRINT` / `SUPER + S` / `SUPER + SHIFT + Z` | Region screenshot overlay |
 | `SUPER + SHIFT + S` | Full-output screenshot |
 | `SUPER + SHIFT + A` | OCR text capture (region) |
+| `SUPER + SHIFT + O` | Scan QR code (sensitive) |
 | `SUPER + CTRL + R` | Toggle screen recorder |
 
 ### Window Management
 
 | Keybinding | Action |
 | --- | --- |
+| `SUPER + BACKSLASH` | Cycle workspace layout (`dwindle` / `floating` / `scrolling`) |
+| `SUPER + SHIFT + BACKSPACE` | Toggle window gaps |
+| `SUPER + CTRL + Z` | Zoom in |
+| `SUPER + CTRL + ALT + Z` | Reset zoom |
+| `SUPER + SHIFT + P` / `XF86Display` | Toggle Mirror / Extend display |
 | `SUPER + X` | Close active window |
 | `SUPER + SHIFT + F` | Fullscreen |
 | `SUPER + CTRL + F` | Toggle floating |
@@ -144,7 +154,7 @@ The default modifier is `SUPER`. You can view the live cheatsheet anytime with `
 | --- | --- |
 | `XF86AudioRaiseVolume` / `LowerVolume` | Volume ±5% with OSD |
 | `XF86AudioMute` / `MicMute` | Toggle speaker / microphone mute |
-| `XF86MonBrightnessUp` / `Down` | Brightness ±1% with OSD |
+| `XF86MonBrightnessUp` / `Down` | Brightness ±5% with OSD (`ALT` ±1%, `SHIFT` 100%/1%) |
 | `XF86AudioPlay` / `Pause` / `Next` / `Prev` | Media playback (`playerctl`) |
 | `Caps_Lock` | Caps Lock OSD indicator |
 

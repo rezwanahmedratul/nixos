@@ -396,5 +396,19 @@ in
     ! "$nixcli_bin" reminder add 0m "nope" 2>/dev/null
     ! "$nixcli_bin" reminder add abc "nope" 2>/dev/null
 
+    # 5. Hibernation setup script fails fast when chattr/lsattr are missing from PATH
+    hib_script=${lib.escapeShellArg "${self}/scripts/setup-hibernation.sh"}
+    hib_bin="$TMPDIR/hib-restricted-bin"
+    mkdir -p "$hib_bin"
+    hib_err="$TMPDIR/hib-err.log"
+    if PATH="$hib_bin" ${pkgs.bash}/bin/bash "$hib_script" >/dev/null 2>"$hib_err"; then
+      echo "expected setup-hibernation.sh to fail when chattr/lsattr are missing" >&2
+      exit 1
+    fi
+    grep -qF 'chattr' "$hib_err"
+    grep -qF 'lsattr' "$hib_err"
+    grep -qF 'sudo nixos-setup-hibernation' "$hib_err"
+    grep -qF 'nix shell nixpkgs#e2fsprogs -c sudo ./scripts/setup-hibernation.sh' "$hib_err"
+
     touch $out
   ''

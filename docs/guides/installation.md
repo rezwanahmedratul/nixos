@@ -171,6 +171,7 @@ Once you log in to Hyprland:
 - Press `SUPER + SHIFT + W` to pick a wallpaper — the **Theme Engine** will generate and apply your live Material You colors immediately.
 - Run `hyprctl monitors` in a terminal (`SUPER + RETURN`) to verify your monitor name and resolution, then update `monitors` in `hosts/<your-host>/variables.nix` if needed.
 - On the first build or if you need a GitHub token to avoid API rate limits (60 req/hr unauthenticated), see [Secrets & Biometrics](secrets-and-biometrics.md).
+- To enable btrfs swapfile hibernation on a fresh **Host**, run `sudo nixos-setup-hibernation` after your first rebuild (see [Maintenance & Troubleshooting](maintenance-and-troubleshooting.md)).
 - To keep your config in sync and apply future edits cleanly, use `nixcli rebuild` (see [Maintenance & Troubleshooting](maintenance-and-troubleshooting.md)).
 
-> **Note about `hosts/firefly/`**: `hosts/firefly/` is the author's personal laptop configuration. It enables machine-specific options such as `sops-nix` secrets (`githubAccessTokenEnable`, `wallhavenApiKeyEnable`), fingerprint auth, and Howdy IR face auth with a hardware-specific camera path. Use `hosts/default/` (or `./install-nixos.sh`) for your own machine rather than copying `hosts/firefly/`.
+> **Note about `hosts/zbook/`**: `hosts/zbook/` is the author's personal laptop configuration. It enables machine-specific options such as `sops-nix` secrets (`githubAccessTokenEnable`, `wallhavenApiKeyEnable`), fingerprint auth, and Howdy IR face auth with a hardware-specific camera path. Use `hosts/default/` (or `./install-nixos.sh`) for your own machine rather than copying `hosts/zbook/`.

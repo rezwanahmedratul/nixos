@@ -139,12 +139,12 @@ Because btrfs `nodatacow` is a filesystem-wide mount option (ignored on remount,
 
 **Two-step activation (e.g. on `zbook`):**
 
-1. Create the CoW-disabled `swap` subvolume and `20G` swapfile with the idempotent helper (safe to re-run; refuses to overwrite a CoW-enabled or corrupted file):
+1. After your first rebuild on a fresh **Host**, create the CoW-disabled `swap` subvolume and `20G` swapfile with the idempotent helper (safe to re-run; refuses to overwrite a CoW-enabled or corrupted file):
 
    ```bash
    sudo nixos-setup-hibernation
-   # or before rebuilding:
-   sudo ./scripts/setup-hibernation.sh
+   # or before the first rebuild (ensuring chattr/lsattr are available):
+   nix shell nixpkgs#e2fsprogs -c sudo ./scripts/setup-hibernation.sh
    ```
 
    Optional flags: `--size <GB>` (default `20`), `--swapfile <path>` (default `/swap/swapfile`), `--subvol <name>` (default `swap`), `--priority <N>` (default `10`), and `--dry-run`.

@@ -4,7 +4,7 @@ Everything in this guide is **optional**. You can use the entire configuration w
 
 If you copied `hosts/default/variables.nix` directly, check these defaults first:
 - `fingerprintEnable` / `fprintTuiEnable` default to `true` in `hosts/default/variables.nix` — set them to `false` if you don't have a fingerprint reader.
-- `faceAuthEnable`, `githubAccessTokenEnable`, and `wallhavenApiKeyEnable` are disabled by default for new **Hosts** (they are only enabled on the author's `hosts/firefly/`).
+- `faceAuthEnable`, `githubAccessTokenEnable`, and `wallhavenApiKeyEnable` are disabled by default for new **Hosts** (they are only enabled on the author's `hosts/zbook/`).
 
 ---
 
