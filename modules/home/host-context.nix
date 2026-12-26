@@ -204,6 +204,7 @@ in {
       barShowWorkspaces = barShowCfg.workspaces;
       barShowClockActions = barShowCfg.clockActions;
       barShowClock = barShowCfg.clock;
+      barShowUpdates = barShowCfg.updates;
       barShowWeather = barShowCfg.weather;
       barShowIndicators = barShowCfg.indicators;
       barShowTray = barShowCfg.tray;

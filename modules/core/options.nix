@@ -448,6 +448,12 @@
           description = "Show the clock chip in the center of the top bar.";
         };
 
+        updates = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Show the Updates Menu anchor immediately to the right of the clock.";
+        };
+
         weather = lib.mkOption {
           type = lib.types.bool;
           default = true;

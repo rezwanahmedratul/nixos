@@ -373,8 +373,41 @@ in
         test "$(qs_ipc osk toggle)" = "true"
         test "$(qs_ipc osk close)" = "false"
 
+        # Exercise UpdatesService IPC (flake-only status + missing flake.lock error path)
+        qs_ipc updates status | jq -e '
+          .checking == false
+          and .hasChecked == false
+          and .hasUpdates == false
+          and .outdatedCount == 0
+          and (.outdated | length == 0)
+          and (.outdatedNames | length == 0)
+          and (.lastCheckedMs == 0)
+          and has("lastError")
+          and has("repoDir")
+          and has("defaultTerminal")
+        ' >/dev/null
+        test "$(qs_ipc updates check)" = "ok"
+        updates_after=""
+        for _ in $(seq 1 40); do
+          updates_after="$(qs_ipc updates status 2>/dev/null || true)"
+          if printf '%s\n' "$updates_after" | jq -e '.checking == false and .checkCount >= 1' >/dev/null 2>&1; then
+            break
+          fi
+          sleep 0.1
+        done
+        printf '%s\n' "$updates_after" | jq -e '
+          .checking == false
+          and .checkCount == 1
+          and .hasUpdates == false
+          and .lastError == "flake.lock not found"
+        ' >/dev/null || { echo "FAIL updates_after=$updates_after" >&2; exit 1; }
+        test "$(qs_ipc updates open)" = "true"
+        test "$(qs_ipc updates close)" = "false"
+        test "$(qs_ipc updates toggle)" = "true"
+        test "$(qs_ipc updates toggle)" = "false"
+
         # Exercise all Flyout Menu IPC targets
-        for menu in wifiMenu bluetoothMenu brightnessMenu audioMenu powerMenu clockMenu todoMenu; do
+        for menu in wifiMenu bluetoothMenu brightnessMenu audioMenu powerMenu clockMenu updatesMenu todoMenu; do
           test "$(qs_ipc "$menu" toggle)" = "true"
           test "$(qs_ipc "$menu" toggle)" = "false"
           test "$(qs_ipc "$menu" open)" = "true"

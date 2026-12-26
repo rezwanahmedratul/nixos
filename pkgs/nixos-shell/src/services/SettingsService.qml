@@ -34,6 +34,7 @@ QtObject {
   readonly property bool barShowWorkspaces: _def("barShowWorkspaces")
   readonly property bool barShowClockActions: _def("barShowClockActions")
   readonly property bool barShowClock: _def("barShowClock")
+  readonly property bool barShowUpdates: _def("barShowUpdates")
   readonly property bool barShowIndicators: _def("barShowIndicators")
   readonly property bool barShowTray: _def("barShowTray")
   readonly property bool barShowNotifications: _def("barShowNotifications")

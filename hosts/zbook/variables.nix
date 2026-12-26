@@ -78,6 +78,7 @@
       # Center
       clockActions = true;
       clock = true;
+      updates = true;
       weather = false; # hidden until WeatherService has data
 
       # Right (utility & notifications)

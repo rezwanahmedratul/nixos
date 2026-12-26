@@ -32,6 +32,7 @@ ShellRoot {
     void SettingsService.barHeight
     void StyleConfig.font
     void WeatherService.hasData
+    void UpdatesService.hasUpdates
     void OskService.shiftActive
     void TooltipService.shown
   }
@@ -178,6 +179,18 @@ ShellRoot {
       active: Quickshell.screens.length > 0
       Component.onCompleted: {
         if (active) setSource("modules/menus/ClockMenu.qml", { screen: modelData })
+      }
+    }
+  }
+
+  Variants {
+    model: Quickshell.screens
+
+    delegate: Loader {
+      required property var modelData
+      active: Quickshell.screens.length > 0
+      Component.onCompleted: {
+        if (active) setSource("modules/menus/UpdatesMenu.qml", { screen: modelData })
       }
     }
   }

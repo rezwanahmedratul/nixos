@@ -188,6 +188,7 @@ PanelWindow {
   function anchorXForPopup(name) {
     switch (name) {
       case "clock": return barWindow.anchorXOf(clockShell)
+      case "updates": return barWindow.anchorXOf(updatesAnchor)
       case "weather": return barWindow.anchorXOf(weatherShell)
       case "notifications": return barWindow.anchorXOf(notifShell)
       case "todo": return barWindow.anchorXOf(todoShell)
@@ -428,6 +429,21 @@ PanelWindow {
       }
     }
 
+    Item {
+      id: updatesRevealZone
+      visible: SettingsService.barShowUpdates && updatesAnchor.revealReach > 0
+      anchors.left: centerGroup.right
+      anchors.verticalCenter: centerGroup.verticalCenter
+      width: updatesAnchor.revealReach
+      height: Style.barHeight
+      z: -1
+
+      HoverHandler {
+        id: updatesRevealHover
+        blocking: false
+      }
+    }
+
     Row {
       id: centerGroup
       anchors.centerIn: parent
@@ -582,12 +598,29 @@ PanelWindow {
         }
       }
 
+      UpdatesAnchor {
+        id: updatesAnchor
+        visible: SettingsService.barShowUpdates
+        anchors.verticalCenter: parent.verticalCenter
+        fgColor: barWindow.centerFg
+        fgMuted: barWindow.centerFgMuted
+        targetScreen: barWindow.screen
+        clockHovered: clockHoverHandler.hovered
+        zoneHovered: updatesRevealHover.hovered || weatherHoverHandler.hovered
+        onActivated: ShellState.toggleAnchoredPopup("updates", barWindow.anchorXOf(updatesAnchor))
+      }
+
       // Compact weather readout beside the clock (matches lucid desktop.webp: [icon] [4°])
       BarItemShell {
         id: weatherShell
         activeItem: barWindow.weatherItemVisible
         padLeft: 4
         padRight: 8
+
+        HoverHandler {
+          id: weatherHoverHandler
+          blocking: false
+        }
 
         Item {
           id: weatherHost

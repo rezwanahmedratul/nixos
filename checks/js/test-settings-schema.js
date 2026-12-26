@@ -32,6 +32,15 @@ assert.equal(schema.defaultFor(clockActionsSpec, {}), true)
 assert.equal(schema.defaultFor(clockActionsSpec, { barShowClockActions: false }), false)
 assert.equal(schema.defaultFor(clockActionsSpec, { barShowClockActions: "false" }), true)
 
+// barShowUpdates default must align with modules/core/options.nix (true)
+const updatesSpec = schema.specFor("barShowUpdates")
+assert.ok(updatesSpec, "barShowUpdates spec must exist")
+assert.equal(updatesSpec.type, "bool")
+assert.equal(updatesSpec.fallback, true)
+assert.equal(schema.defaultFor(updatesSpec, {}), true)
+assert.equal(schema.defaultFor(updatesSpec, { barShowUpdates: false }), false)
+assert.equal(schema.defaultFor(updatesSpec, { barShowUpdates: "false" }), true)
+
 // clampInt boundaries
 assert.equal(schema.clampInt(10, 22, 56, 38), 22)
 assert.equal(schema.clampInt(99, 22, 56, 38), 56)

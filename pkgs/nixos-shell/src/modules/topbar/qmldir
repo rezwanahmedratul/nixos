@@ -1,5 +1,6 @@
 module topbar
 
 ClockActions 1.0 ClockActions.qml
+UpdatesAnchor 1.0 UpdatesAnchor.qml
 WallpaperSampler 1.0 WallpaperSampler.qml
 WorkspaceStrip 1.0 WorkspaceStrip.qml

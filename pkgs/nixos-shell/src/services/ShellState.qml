@@ -10,20 +10,21 @@ QtObject {
   readonly property var popupNames: [
     "controlCenter", "notifications", "launcher", "overview",
     "wallpaper", "wallhaven", "keybinds", "session", "media", "weather",
-    "wifi", "bluetooth", "brightness", "audio", "power", "clock", "todo"
+    "wifi", "bluetooth", "brightness", "audio", "power", "clock", "updates", "todo"
   ]
   property string activePopup: ""
   property real popupAnchorX: -1
   property real _pendingCycleAnchorX: -1
 
   readonly property var barFlyoutOrder: [
-    "clock", "weather", "notifications", "todo",
+    "clock", "updates", "weather", "notifications", "todo",
     "wifi", "bluetooth", "brightness", "audio", "power"
   ]
 
   function availableBarFlyouts() {
     const out = []
     if (SettingsService.barShowClock) out.push("clock")
+    if (SettingsService.barShowUpdates) out.push("updates")
     if (SettingsService.barShowWeather && WeatherService.hasData) out.push("weather")
     if (SettingsService.barShowNotifications) out.push("notifications")
     if (SettingsService.barShowTodo) out.push("todo")
@@ -79,6 +80,7 @@ QtObject {
   readonly property bool audioMenuOpen: activePopup === "audio"
   readonly property bool powerMenuOpen: activePopup === "power"
   readonly property bool clockMenuOpen: activePopup === "clock"
+  readonly property bool updatesMenuOpen: activePopup === "updates"
   readonly property bool todoMenuOpen: activePopup === "todo"
 
   property bool dndEnabled: false
@@ -152,6 +154,7 @@ QtObject {
   function toggleAudioMenu() { return togglePopup("audio") }
   function togglePowerMenu() { return togglePopup("power") }
   function toggleClockMenu() { return togglePopup("clock") }
+  function toggleUpdatesMenu() { return togglePopup("updates") }
   function toggleTodoMenu() { return togglePopup("todo") }
 
   function openLauncher(modeName) {
@@ -428,6 +431,13 @@ QtObject {
     function toggle(): bool { return root.togglePopup("clock") }
     function open(): bool { return root.openPopup("clock") }
     function close(): bool { return root.closePopup("clock") }
+  }
+
+  readonly property IpcHandler _updatesMenuIpc: IpcHandler {
+    target: "updatesMenu"
+    function toggle(): bool { return root.togglePopup("updates") }
+    function open(): bool { return root.openPopup("updates") }
+    function close(): bool { return root.closePopup("updates") }
   }
 
   readonly property IpcHandler _todoIpc: IpcHandler {
