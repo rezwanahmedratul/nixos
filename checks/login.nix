@@ -16,7 +16,7 @@ in
   assert lib.assertMsg (!vmQylock.quickshell.enable) "vm must disable upstream programs.qylock.quickshell (using split-PAM patched wrapper)";
   assert lib.assertMsg (vmQylock.theme == "material-you-dark") "vm qylock theme must default to material-you-dark";
   assert lib.assertMsg physicalQylock.enable "physical host must enable programs.qylock";
-  assert lib.assertMsg (physicalQylock.theme == "material-you-dark") "physical host qylock theme must default to material-you-dark";
+  assert lib.assertMsg (physicalQylock.theme == "sword") "physical host qylock theme must be sword";
   assert lib.assertMsg (overrideQylock.theme == "clockwork/tape") "override qylock theme mismatch";
     pkgs.runCommand "login-check" {} ''
       set -euo pipefail

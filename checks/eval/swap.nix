@@ -87,14 +87,26 @@
     ++ lib.optional (zbookCfg != null) (evalClean "swap-zbook" zbookCfg);
 in {
   eval-swap =
-    # 1. Disabled by default (vm & zbook before offset is populated)
+    # 1. Disabled by default (vm) and enabled with populated resumeOffset (zbook)
     assert lib.assertMsg (!vmCfg.nixos.swap.hibernation.enable) "swap hibernation must default to false";
     assert lib.assertMsg (!vmCfg.zramSwap.enable) "zramSwap must stay disabled when swap.hibernation.enable = false";
     assert lib.assertMsg (vmCfg.boot.resumeDevice == "") "boot.resumeDevice must remain empty when disabled";
     assert lib.assertMsg (!(lib.any (p: lib.hasPrefix "resume_offset=" p) vmCfg.boot.kernelParams)) "kernelParams must not contain resume_offset when disabled";
     assert lib.assertMsg (!(vmCfg.fileSystems ? "/swap")) "/swap mount must not exist when disabled";
     assert lib.assertMsg (hasSysPkg vmCfg "nixos-setup-hibernation") "nixos-setup-hibernation helper must be installed";
-    assert lib.assertMsg (zbookCfg == null || (!zbookCfg.nixos.swap.hibernation.enable && zbookCfg.nixos.swap.hibernation.resumeDevice == dummyDevice && zbookCfg.nixos.swap.hibernation.sizeGB == 20 && !zbookCfg.zramSwap.enable)) "zbook must wire hibernation defaults safely disabled until resumeOffset is populated";
+    assert lib.assertMsg (
+      zbookCfg
+      == null
+      || (
+        zbookCfg.nixos.swap.hibernation.enable
+        && zbookCfg.nixos.swap.hibernation.resumeDevice == dummyDevice
+        && zbookCfg.nixos.swap.hibernation.resumeOffset == 17048832
+        && zbookCfg.nixos.swap.hibernation.sizeGB == 20
+        && zbookCfg.zramSwap.enable
+        && lib.elem "resume_offset=17048832" zbookCfg.boot.kernelParams
+        && hasSwapfile zbookCfg "/swap/swapfile" 10
+      )
+    ) "zbook must wire hibernation enabled with resumeOffset 17048832, zramSwap, and /swap/swapfile";
     # 2. Enabled <=16 GiB RAM (zstd, priority 100, discard=pages, capped at 16 GiB)
     assert lib.assertMsg enabled16Cfg.zramSwap.enable "zramSwap must be enabled when swap.hibernation.enable = true";
     assert lib.assertMsg (enabled16Cfg.zramSwap.priority == 100) "zramSwap priority must default to 100";
