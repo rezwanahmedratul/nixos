@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -23,11 +24,13 @@ in {
       pavucontrol
       qimgv
       slurp
-      t3code
       tesseract
       typst
     ])
     ++ lib.optionals appsCfg.libreoffice.enable [pkgs.libreoffice]
     ++ lib.optionals appsCfg.telegram.enable [pkgs.telegram-desktop]
-    ++ lib.optionals appsCfg.obsStudio.enable [pkgs.obs-studio];
+    ++ lib.optionals appsCfg.obsStudio.enable [pkgs.obs-studio]
+    ++ lib.optionals appsCfg.t3code.enable [
+      inputs.t3-flake.packages.${pkgs.stdenv.hostPlatform.system}.t3code
+    ];
 }

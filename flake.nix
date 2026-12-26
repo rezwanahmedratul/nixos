@@ -59,6 +59,11 @@
       url = "git+https://github.com/rezwanahmedratul/fprint-tui.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    t3-flake = {
+      url = "github:rezwanahmedratul/t3-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {

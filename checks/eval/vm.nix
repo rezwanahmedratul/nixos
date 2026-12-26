@@ -140,6 +140,7 @@
     assert lib.assertMsg (!vmCfg.nixos.apps.telegram.enable) "telegram must default to false";
     assert lib.assertMsg (!vmCfg.nixos.apps.localsend.enable) "localsend must default to false";
     assert lib.assertMsg (!vmCfg.nixos.apps.obsStudio.enable) "obsStudio must default to false";
+    assert lib.assertMsg (!vmCfg.nixos.apps.t3code.enable) "t3code must default to false";
     assert lib.assertMsg (!vmCfg.nixos.apps.vscode.enable) "vscode must default to false";
     assert lib.assertMsg (!vmCfg.nixos.apps.antigravity.enable) "antigravity must default to false";
     assert lib.assertMsg (!vmCfg.nixos.apps.ai.claudeCode.enable) "claudeCode must default to false";

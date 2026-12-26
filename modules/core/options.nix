@@ -128,6 +128,8 @@
 
       obsStudio.enable = lib.mkEnableOption "OBS Studio";
 
+      t3code.enable = lib.mkEnableOption "T3 Code desktop app and bundled CLI via t3-flake";
+
       vscode.enable = lib.mkEnableOption "Visual Studio Code (keeps own editor theme)";
 
       antigravity.enable = lib.mkEnableOption "Google Antigravity IDE via antigravity-nix (keeps own editor theme)";
