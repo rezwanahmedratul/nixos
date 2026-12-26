@@ -18,7 +18,7 @@ in {
           "git.confirmSync" = lib.mkDefault "false";
           "workbench.activityBar.compact" = lib.mkDefault "true";
           "git.autofetch" = lib.mkDefault "true";
-          "git.enableSmartCommit" = lib.mkDefault 'true";
+          "git.enableSmartCommit" = lib.mkDefault "true";
         };
       };
     })
