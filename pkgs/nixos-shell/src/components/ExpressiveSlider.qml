@@ -1,6 +1,8 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import "../services"
+import "../services/internal/AudioLogic.js" as AudioLogic
 
 // Material 3 Expressive slider supporting all 4 Lucid looks:
 // "bold" | "plain" | "thin" | "wavy"
@@ -11,6 +13,8 @@ Item {
   property real value: 0 // 0..100
   property real from: 0
   property real to: 100
+  property real step: 5
+  property var ticks: []
   property bool muted: false
   property bool iconClickable: false
   property string footIcon: ""
@@ -18,6 +22,8 @@ Item {
   property color activeColor: root.muted ? Theme.outline : Theme.primary
   property color inactiveColor: Theme.applyAlpha(Theme.fgSurface, 0.14)
   property color activeIconColor: root.muted ? Theme.fgSurface : Theme.fgPrimary
+
+  property real _wheelAccumulator: 0.0
 
   signal moved(real val)
   signal iconClicked()
@@ -188,6 +194,7 @@ Item {
         width: root.handleWidth
         height: root.isBold ? root.trackHeight + 4 : (root.isOutside ? 22 : root.trackHeight + 2)
         radius: width / 2
+        z: 2
         color: root.isBold ? Theme.primary : root.activeColor
         visible: root.isOutside || root._dragging || (root.norm > 0.02 && root.norm < 0.98)
       }
@@ -199,7 +206,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 24
         height: 24
-        z: 2
+        z: 3
 
         MaterialSymbol {
           anchors.centerIn: parent
@@ -210,8 +217,30 @@ Item {
         }
       }
 
+      // Visual notch ticks (e.g. 50%, 100%, 150% for amplification sliders)
+      Repeater {
+        model: root.ticks
+
+        delegate: Rectangle {
+          required property real modelData
+          readonly property real span: root.to - root.from
+          readonly property real tickNorm: span > 0 ? Math.max(0, Math.min(1, (modelData - root.from) / span)) : 0
+          visible: span > 0 && modelData >= root.from && modelData <= root.to
+          x: Math.max(0, Math.min(trackHost.width - width, trackHost.width * tickNorm - width / 2))
+          anchors.verticalCenter: parent.verticalCenter
+          width: 2
+          height: root.isOutside ? 10 : Math.min(10, root.trackHeight * 0.28)
+          radius: 1
+          z: 1
+          color: tickNorm <= root.norm
+            ? Theme.applyAlpha(root.activeIconColor, 0.45)
+            : Theme.applyAlpha(Theme.fgSurface, 0.35)
+        }
+      }
+
       MouseArea {
         anchors.fill: parent
+        z: 4
         cursorShape: Qt.PointingHandCursor
         onPressed: function(mouse) {
           if (!root.isOutside && root.iconClickable && mouse.x <= 38) {
@@ -226,6 +255,13 @@ Item {
         }
         onReleased: root._dragging = false
         onCanceled: root._dragging = false
+        onWheel: function(wheel) {
+          const w = AudioLogic.wheelSteps(root._wheelAccumulator, wheel.angleDelta.y)
+          root._wheelAccumulator = w.remainder
+          if (w.steps === 0) return
+          const next = Math.max(root.from, Math.min(root.to, root.value + w.steps * root.step))
+          root.moved(Math.round(next))
+        }
       }
     }
 

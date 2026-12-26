@@ -43,6 +43,24 @@ PanelWindow {
   signal opened()
   signal menuClosed()
 
+  function ensureItemVisible(item) {
+    if (!item || !bodyFlick) return
+    const maxY = Math.max(0, bodyFlick.contentHeight - bodyFlick.height)
+    if (maxY <= 0) {
+      bodyFlick.contentY = 0
+      return
+    }
+    const margin = 8
+    const pt = item.mapToItem(bodyFlick.contentItem || bodyFlick, 0, 0)
+    const top = pt.y
+    const bottom = top + (item.height || 0)
+    if (top < bodyFlick.contentY + margin) {
+      bodyFlick.contentY = Math.max(0, Math.min(maxY, top - margin))
+    } else if (bottom > bodyFlick.contentY + bodyFlick.height - margin) {
+      bodyFlick.contentY = Math.max(0, Math.min(maxY, bottom + margin - bodyFlick.height))
+    }
+  }
+
   onIsOpenChanged: {
     if (isOpen) {
       opened()

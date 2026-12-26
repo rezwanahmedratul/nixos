@@ -1090,8 +1090,7 @@ PanelWindow {
             else ShellState.toggleAnchoredPopup("audio", barWindow.anchorXOf(audioShell))
           }
           onScrolled: function(deltaY) {
-            if (deltaY > 0) AudioService.adjustVolume(0.05)
-            else if (deltaY < 0) AudioService.adjustVolume(-0.05)
+            AudioService.applyWheelDelta(deltaY)
           }
         }
       }

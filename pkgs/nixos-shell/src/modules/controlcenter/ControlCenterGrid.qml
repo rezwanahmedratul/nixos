@@ -169,7 +169,11 @@ Column {
       width: parent.width
       look: gridRoot.sliderStyle
       icon: AudioService.audioIcon()
-      value: AudioService.muted ? 0 : Math.min(100, AudioService.volumePercent)
+      from: 0
+      to: 150
+      step: 5
+      ticks: [50, 100, 150]
+      value: AudioService.muted ? 0 : Math.min(150, AudioService.volumePercent)
       muted: AudioService.muted
       iconClickable: true
       footIcon: "graphic_eq"

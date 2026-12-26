@@ -10,15 +10,19 @@ Rectangle {
   property string iconName: "speaker"
   property string labelText: ""
   property bool isCurrent: false
+  property bool focused: false
 
   signal activated()
+  signal hovered()
 
   width: parent ? parent.width : 300
   height: 40
   radius: 14
   color: row.isCurrent
     ? Theme.primaryContainer
-    : (rowMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
+    : (rowMouse.containsMouse || row.focused ? Theme.lucidTileHover : Theme.lucidCardBg)
+  border.width: row.focused ? 1.5 : 0
+  border.color: Theme.primary
 
   RowLayout {
     anchors.fill: parent
@@ -50,6 +54,7 @@ Rectangle {
     anchors.fill: parent
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
+    onContainsMouseChanged: if (containsMouse) row.hovered()
     onClicked: row.activated()
   }
 }

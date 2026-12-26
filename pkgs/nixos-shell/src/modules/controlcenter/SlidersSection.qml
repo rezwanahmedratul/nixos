@@ -20,7 +20,11 @@ Rectangle {
       iconText: AudioService.audioIcon()
       iconClickable: true
       interactive: AudioService.hasAudio
-      value: AudioService.muted ? 0.0 : Math.min(1.0, AudioService.volume)
+      from: 0.0
+      to: 1.5
+      step: 0.05
+      ticks: [0.5, 1.0, 1.5]
+      value: AudioService.muted ? 0.0 : Math.min(1.5, AudioService.volume)
       readoutText: AudioService.hasAudio
         ? (AudioService.muted ? "Mute" : (AudioService.volumePercent + "%"))
         : "--"

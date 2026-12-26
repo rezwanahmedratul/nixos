@@ -7,29 +7,9 @@ import "../../services"
 Rectangle {
   id: root
 
-  function streamLabel(node) {
-    if (!node) return "Audio stream"
-    const props = node.properties
-    if (props && typeof props === "object") {
-      const appName = props["application.name"]
-      if (appName && String(appName).trim().length > 0) return String(appName).trim()
-      const mediaName = props["media.name"]
-      if (mediaName && String(mediaName).trim().length > 0) return String(mediaName).trim()
-      const propDesc = props["node.description"]
-      if (propDesc && String(propDesc).trim().length > 0) return String(propDesc).trim()
-    }
-    if (node.description && String(node.description).trim().length > 0) return String(node.description).trim()
-    if (node.nickname && String(node.nickname).trim().length > 0) return String(node.nickname).trim()
-    if (node.name && String(node.name).trim().length > 0) return String(node.name).trim()
-    return "Audio stream"
-  }
-
-  function clampedVolume(node) {
-    if (!node || !node.audio) return 0.0
-    const v = Number(node.audio.volume)
-    if (!isFinite(v)) return 0.0
-    return Math.max(0.0, Math.min(1.0, v))
-  }
+  property string focusedStreamKey: ""
+  signal streamHovered(string key)
+  signal streamFocusVisibleRequested(var item)
 
   implicitHeight: mixerCol.implicitHeight + Style.spacingMd * 2
   radius: Style.roundingLg
@@ -49,7 +29,7 @@ Rectangle {
 
     // Minimal empty state
     Text {
-      visible: MediaService.playbackStreams.length === 0
+      visible: AudioService.displayStreams.length === 0
       width: parent.width
       horizontalAlignment: Text.AlignHCenter
       topPadding: Style.spacingSm
@@ -61,27 +41,37 @@ Rectangle {
       font.pixelSize: Style.fontSizeSm
     }
 
-    // Per-app playback streams
+    // Per-app playback streams (primitive-only snapshots from AudioService)
     Column {
-      visible: MediaService.playbackStreams.length > 0
+      visible: AudioService.displayStreams.length > 0
       width: parent.width
       spacing: Style.spacingSm
 
       Repeater {
-        model: MediaService.playbackStreams
+        model: AudioService.displayStreams
 
         delegate: Rectangle {
           id: streamCard
           required property var modelData
-          readonly property bool hasAudio: !!(modelData && modelData.audio)
-          readonly property bool isMuted: hasAudio && !!modelData.audio.muted
-          readonly property real vol: root.clampedVolume(modelData)
+          readonly property string rowKey: "stream:" + modelData.id + ":" + modelData.name
+          readonly property bool isFocused: root.focusedStreamKey === rowKey
+          readonly property bool hasAudio: !!modelData.hasAudio
+          readonly property bool isMuted: !!modelData.muted
+          readonly property real vol: isFinite(Number(modelData.volume)) ? Number(modelData.volume) : 0.0
           readonly property int volPercent: Math.round(vol * 100)
+
+          onIsFocusedChanged: if (isFocused) root.streamFocusVisibleRequested(streamCard)
 
           width: mixerCol.width
           implicitHeight: cardCol.implicitHeight + Style.spacingSm * 2
           radius: Style.roundingMd
           color: Theme.layer2
+          border.width: isFocused ? 1.5 : 0
+          border.color: Theme.primary
+
+          HoverHandler {
+            onHoveredChanged: if (hovered) root.streamHovered(streamCard.rowKey)
+          }
 
           Column {
             id: cardCol
@@ -101,13 +91,13 @@ Rectangle {
 
               Text {
                 Layout.fillWidth: true
-                text: root.streamLabel(streamCard.modelData)
+                text: streamCard.modelData.label || "Audio stream"
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: streamCard.isMuted ? Theme.fgSurfaceVariant : Theme.fgSurface
                 font.family: Style.fontFamily
                 font.pixelSize: Style.fontSizeBody
-                font.weight: Font.DemiBold
+                font.weight: streamCard.modelData.isActivePlayer ? Font.Bold : Font.DemiBold
               }
 
               Rectangle {
@@ -134,11 +124,7 @@ Rectangle {
                   anchors.fill: parent
                   enabled: streamCard.hasAudio
                   cursorShape: streamCard.hasAudio ? Qt.PointingHandCursor : Qt.ArrowCursor
-                  onClicked: {
-                    if (streamCard.modelData && streamCard.modelData.audio) {
-                      streamCard.modelData.audio.muted = !streamCard.modelData.audio.muted
-                    }
-                  }
+                  onClicked: AudioService.toggleStreamMuteByRow(streamCard.modelData)
                 }
               }
             }
@@ -148,23 +134,17 @@ Rectangle {
               iconText: streamCard.isMuted ? "volume_off" : "volume_up"
               iconClickable: true
               interactive: streamCard.hasAudio
+              from: 0.0
+              to: 1.5
+              step: 0.05
+              ticks: [0.5, 1.0, 1.5]
               value: streamCard.isMuted ? 0.0 : streamCard.vol
               readoutText: streamCard.hasAudio
                 ? (streamCard.isMuted ? "Mute" : (streamCard.volPercent + "%"))
                 : "--"
-              onIconClicked: {
-                if (streamCard.modelData && streamCard.modelData.audio) {
-                  streamCard.modelData.audio.muted = !streamCard.modelData.audio.muted
-                }
-              }
+              onIconClicked: AudioService.toggleStreamMuteByRow(streamCard.modelData)
               onMoved: function(nextVal) {
-                if (streamCard.modelData && streamCard.modelData.audio) {
-                  const clamped = Math.max(0.0, Math.min(1.0, Number(nextVal)))
-                  streamCard.modelData.audio.volume = clamped
-                  if (clamped > 0 && streamCard.modelData.audio.muted) {
-                    streamCard.modelData.audio.muted = false
-                  }
-                }
+                AudioService.setStreamVolumeByRow(streamCard.modelData, nextVal)
               }
             }
           }
