@@ -15,10 +15,10 @@ in {
           "workbench.colorTheme" = lib.mkDefault "Dark Modern";
           "files.autoSave" = lib.mkDefault "afterDelay";
           "files.autoSaveDelay" = lib.mkDefault 1000;
-          "git.confirmSync" = lib.mkDefault "false";
-          "workbench.activityBar.compact" = lib.mkDefault "true";
-          "git.autofetch" = lib.mkDefault "true";
-          "git.enableSmartCommit" = lib.mkDefault "true";
+          "git.confirmSync" = lib.mkDefault false;
+          "workbench.activityBar.compact" = lib.mkDefault true;
+          "git.autofetch" = lib.mkDefault true;
+          "git.enableSmartCommit" = lib.mkDefault true;
         };
       };
     })
