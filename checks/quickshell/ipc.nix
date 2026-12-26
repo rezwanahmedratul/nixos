@@ -197,20 +197,53 @@ in
         test "$lock_target_count" -eq 0
         grep -q 'qylock-lock' "${shellRoot}/services/LauncherService.qml"
 
-        # Exercise NotificationService (history, toast creation, DND toast suppression, dismiss/clear)
-        qs_ipc notifications status | jq -e '.historyCount == 0 and .toastCount == 0 and .dnd == false' >/dev/null
-        nid1="$(qs_ipc notifications push "Test Title" "Hello body" "test-app")"
+        # Exercise NotificationService (history, toast creation, DND persistence & suppression, keyboard mode, dismiss/clear)
+        NOTIF_JSON="$XDG_STATE_HOME/nixos/notifications.json"
+        qs_ipc notifications status | jq -e '
+          .historyCount == 0
+          and .toastCount == 0
+          and .heldCount == 0
+          and .liveCount == 0
+          and .dnd == false
+          and .keyboardMode == false
+          and .fullscreen == false
+          and has("pinnedScreen")
+        ' >/dev/null
+        test "$(qs_ipc notifications toggleKeyboard)" = "false"
+        nid1="$(qs_ipc notifications push "Test Title" "Your verification code is 482913" "test-app")"
         test "$nid1" -ge 1
-        qs_ipc notifications status | jq -e '.historyCount == 1 and .toastCount == 1' >/dev/null
+        qs_ipc notifications status | jq -e '.historyCount == 1 and .toastCount == 1 and .liveCount == 1' >/dev/null
+        test "$(qs_ipc notifications toggleKeyboard)" = "true"
+        qs_ipc notifications status | jq -e '.keyboardMode == true' >/dev/null
+        test "$(qs_ipc notifications stopKeyboard)" = "false"
+        qs_ipc notifications status | jq -e '.keyboardMode == false' >/dev/null
         test "$(qs_ipc notifications toggleDnd)" = "true"
+        notif_dnd_saved=0
+        for _ in $(seq 1 40); do
+          if [ -s "$NOTIF_JSON" ] && jq -e '.dnd == true' "$NOTIF_JSON" >/dev/null 2>&1; then
+            notif_dnd_saved=1
+            break
+          fi
+          sleep 0.1
+        done
+        test "$notif_dnd_saved" -eq 1 || { echo "FAIL notifications.json did not persist dnd=true" >&2; exit 1; }
         nid2="$(qs_ipc notifications push "DND Title" "Suppressed toast" "chat-app")"
         test "$nid2" -gt "$nid1"
         qs_ipc notifications status | jq -e '.dnd == true and .historyCount == 2 and .toastCount == 1' >/dev/null
         test "$(qs_ipc notifications dismissAll)" = "ok"
-        qs_ipc notifications status | jq -e '.historyCount == 2 and .toastCount == 0' >/dev/null
+        qs_ipc notifications status | jq -e '.historyCount == 2 and .toastCount == 0 and .liveCount == 0' >/dev/null
         test "$(qs_ipc notifications clear)" = "ok"
         qs_ipc notifications status | jq -e '.historyCount == 0 and .toastCount == 0' >/dev/null
         test "$(qs_ipc notifications toggleDnd)" = "false"
+        notif_dnd_cleared=0
+        for _ in $(seq 1 40); do
+          if [ -s "$NOTIF_JSON" ] && jq -e '.dnd == false' "$NOTIF_JSON" >/dev/null 2>&1; then
+            notif_dnd_cleared=1
+            break
+          fi
+          sleep 0.1
+        done
+        test "$notif_dnd_cleared" -eq 1 || { echo "FAIL notifications.json did not persist dnd=false" >&2; exit 1; }
 
         # Exercise OsdService IPC (volume, brightness, CapsLock, close)
         test "$(qs_ipc osd showVolume)" = "ok"

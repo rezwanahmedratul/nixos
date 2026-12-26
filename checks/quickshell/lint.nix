@@ -70,10 +70,16 @@ in
           exit 1
         fi
 
-        # Focused contract checks against T1 (#38) regressions
+        # Focused contract checks against T1 (#38) and T5 (#44) regressions
         grep -q 'toastWindow\.showProgress' "${shellRoot}/modules/NotificationToasts.qml"
         grep -q 'toastWindow\.isTargetScreen' "${shellRoot}/modules/NotificationToasts.qml"
-        grep -q 'bodyMarkupSupported: false' "${shellRoot}/services/NotificationService.qml"
+        grep -q 'isFullscreenSuppressed' "${shellRoot}/modules/NotificationToasts.qml"
+        grep -q 'bodyMarkupSupported: true' "${shellRoot}/services/NotificationService.qml"
+        grep -q 'NotificationMarkup\.js' "${shellRoot}/services/NotificationService.qml"
+        grep -q 'NotificationSecurity\.js' "${shellRoot}/services/NotificationService.qml"
+        grep -q 'NotificationDetect\.js' "${shellRoot}/services/NotificationService.qml"
+        grep -q 'NotificationLayout\.js' "${shellRoot}/services/NotificationService.qml"
+        grep -q 'NotificationLogic\.js' "${shellRoot}/services/NotificationService.qml"
         grep -q 'groupHistoryByBucket' "${shellRoot}/modules/controlcenter/NotificationsSection.qml"
         if grep -q 'onWeatherFahrenheitChanged' "${shellRoot}/services/WeatherService.qml"; then
           echo "FAIL: Dead SettingsService connection found in WeatherService.qml" >&2

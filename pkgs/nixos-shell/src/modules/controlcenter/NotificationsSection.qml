@@ -143,7 +143,6 @@ Item {
                     ? itemImage
                     : (itemIcon !== "" ? LauncherService.resolveIcon(itemIcon) : "")
                   readonly property bool showAvatar: sectionRoot.showIcons && (entryCard.isLead || entryCard.itemImage !== "")
-                  readonly property var parsedActions: NotificationService.parseActions(String(modelData.actionsJson || "[]"))
                   readonly property bool isLead: index === 0
                   readonly property bool isUrgent: entryCard.modelData.urgency === 2
 
@@ -342,16 +341,20 @@ Item {
 
                   // Body
                   Text {
-                    visible: String(entryCard.modelData.body || "") !== ""
+                    visible: String(entryCard.modelData.bodyRich || entryCard.modelData.body || "") !== ""
                     width: parent.width
-                    text: String(entryCard.modelData.body || "")
-                    textFormat: Text.PlainText
+                    text: String(entryCard.modelData.bodyRich || entryCard.modelData.body || "")
+                    textFormat: Text.StyledText
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.85)
+                    linkColor: Theme.primary
                     font.family: Style.fontFamily
                     font.pixelSize: 12
+                    onLinkActivated: function(link) {
+                      NotificationService.openLink(link)
+                    }
                   }
 
                   // Slim progress bar
@@ -370,22 +373,39 @@ Item {
                     }
                   }
 
-                  // Actions
-                  Row {
-                    visible: entryCard.parsedActions.length > 0
+                  // OTP Copy + Actions
+                  Flow {
+                    readonly property var deeds: NotificationService.deedsFor(
+                      entryCard.notifId,
+                      String(entryCard.modelData.codes || entryCard.modelData.code || ""),
+                      String(entryCard.modelData.actionsJson || "[]")
+                    )
+                    visible: deeds.length > 0
+                    width: parent.width
                     topPadding: 6
                     spacing: 6
 
                     Repeater {
-                      model: entryCard.parsedActions
+                      model: parent.deeds
 
                       delegate: IconButton {
                         required property var modelData
-                        labelText: String(modelData.text || "Open")
+                        readonly property bool isCode: modelData.kind === "code"
+                        readonly property bool copied: isCode && NotificationService.isCodeCopied(entryCard.notifId, modelData.value)
+                        iconText: isCode ? (copied ? "check" : "content_copy") : ""
+                        iconPixelSize: 12
+                        labelText: isCode ? (copied ? "Copied" : ("Copy " + modelData.value)) : String(modelData.label || "Open")
                         labelPixelSize: 11
                         horizontalPadding: 10
-                        baseColor: Theme.lucidTileBg
-                        onClicked: NotificationService.invokeAction(entryCard.notifId, modelData.identifier)
+                        baseColor: isCode ? Theme.primaryContainer : Theme.lucidTileBg
+                        contentColor: isCode ? Theme.fgPrimaryContainer : Theme.fgSurface
+                        onClicked: {
+                          if (isCode) {
+                            NotificationService.copyCode(modelData.value, entryCard.notifId)
+                          } else {
+                            NotificationService.invokeAction(entryCard.notifId, modelData.value)
+                          }
+                        }
                       }
                     }
                   }
