@@ -56,6 +56,7 @@
       window_rules = {},
       layer_rules = {},
       gestures = {},
+      devices = {},
       curves = {},
       animations = {},
       events = {},
@@ -156,6 +157,10 @@
       gesture = function(spec)
         assert(type(spec) == "table", "hl.gesture expects table")
         table.insert(state.gestures, spec)
+      end,
+      device = function(spec)
+        assert(type(spec) == "table" and type(spec.name) == "string", "hl.device expects table with name")
+        table.insert(state.devices, spec)
       end,
       curve = function(name, spec)
         assert(type(name) == "string" and type(spec) == "table", "hl.curve expects name and table")
@@ -330,10 +335,20 @@
     }, "physical shadow.enabled mismatch")
       assert(state.config.decoration.shadow.range == 12, "shadow.range must be 12")
       assert(state.config.decoration.shadow.render_power == 3, "shadow.render_power must be 3")
+      assert(state.config.input.sensitivity == 0.0, "input.sensitivity must be 0.0")
+      assert(state.config.input.scroll_factor == 1.0, "input.scroll_factor must be 1.0")
       assert(state.config.input.touchpad and state.config.input.touchpad.natural_scroll == true, "touchpad.natural_scroll must be true")
       assert(state.config.input.touchpad.tap_to_click == true, "touchpad.tap_to_click must be true")
       assert(state.config.input.touchpad.disable_while_typing == true, "touchpad.disable_while_typing must be true")
       assert(state.config.input.touchpad.clickfinger_behavior == true, "touchpad.clickfinger_behavior must be true")
+      assert(state.config.input.touchpad.scroll_factor == 1.2, "touchpad.scroll_factor must be 1.2")
+      local found_touchpad_device = false
+      for _, d in ipairs(state.devices) do
+        if d.name == "elan07ac:00-04f3:31ec-touchpad" and d.sensitivity == 0.5 then
+          found_touchpad_device = true
+        end
+      end
+      assert(found_touchpad_device, "Missing elan07ac:00-04f3:31ec-touchpad sensitivity = 0.5 device override")
       local found_workspace_gesture = false
       local found_pinch_gesture = false
       local found_overview_up = false
@@ -489,8 +504,8 @@
     for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN", "ALT+XF86MONBRIGHTNESSUP", "ALT+XF86MONBRIGHTNESSDOWN", "SHIFT+XF86MONBRIGHTNESSUP", "SHIFT+XF86MONBRIGHTNESSDOWN" }) do
       assert(bind_cmds[k]:find("nixos-brightness-display", 1, true), k .. " must invoke nixos-brightness-display")
     end
-    assert(bind_cmds["XF86MONBRIGHTNESSUP"]:find("+5%", 1, true), "normal brightness up must adjust by +5%")
-    assert(bind_cmds["XF86MONBRIGHTNESSDOWN"]:find("5%-", 1, true), "normal brightness down must adjust by 5%-")
+    assert(bind_cmds["XF86MONBRIGHTNESSUP"]:find("+1%", 1, true), "normal brightness up must adjust by +1%")
+    assert(bind_cmds["XF86MONBRIGHTNESSDOWN"]:find("1%-", 1, true), "normal brightness down must adjust by 1%-")
     assert(bind_cmds["ALT+XF86MONBRIGHTNESSUP"]:find("+1%", 1, true), "ALT brightness up must adjust by +1%")
     assert(bind_cmds["ALT+XF86MONBRIGHTNESSDOWN"]:find("1%-", 1, true), "ALT brightness down must adjust by 1%-")
     assert(bind_cmds["SHIFT+XF86MONBRIGHTNESSUP"]:find("100%", 1, true), "SHIFT brightness up must set 100%")

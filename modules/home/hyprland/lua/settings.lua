@@ -221,6 +221,8 @@ hl.config({
     repeat_delay = 300,
     repeat_rate = 50,
     follow_mouse = 1,
+    sensitivity = 0.0,
+    scroll_factor = 1.0,
   },
 })
 
@@ -232,8 +234,14 @@ if cfg.touchpadEnable then
         tap_to_click = true,
         disable_while_typing = true,
         clickfinger_behavior = true,
+        scroll_factor = 1.2,
       },
     },
+  })
+
+  hl.device({
+    name = "elan07ac:00-04f3:31ec-touchpad",
+    sensitivity = 0.5,
   })
 
   if not _G.NIXOS_HYPR_RELOADING then
