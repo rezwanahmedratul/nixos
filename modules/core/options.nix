@@ -401,6 +401,7 @@
           "ocr"
           "record"
           "warp"
+          "stayAwake"
           "lidGuard"
         ]);
         default = [
@@ -408,6 +409,7 @@
           "ocr"
           "record"
           "warp"
+          "stayAwake"
           "lidGuard"
         ];
         description = "Ordered list of quick-action icons shown in the Clock Actions cluster left of the clock.";

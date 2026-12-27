@@ -69,7 +69,6 @@ PanelWindow {
   readonly property bool brightnessItemVisible: SettingsService.barShowBrightness && BrightnessService.available
   readonly property bool clockActionsVisible: SettingsService.barShowClockActions && ClockActionsLib.filterAvailable(StyleConfig.barClockActions, { warpEnabled: WarpService.enabled }).length > 0
   readonly property bool clockActionsOwnsRecord: barWindow.clockActionsVisible && ClockActionsLib.hasAction(StyleConfig.barClockActions, "record")
-  readonly property bool clockActionsOwnsLidGuard: barWindow.clockActionsVisible && ClockActionsLib.hasAction(StyleConfig.barClockActions, "lidGuard")
   readonly property bool clockActionsOwnsWarp: barWindow.clockActionsVisible && ClockActionsLib.hasAction(StyleConfig.barClockActions, "warp") && WarpService.enabled
 
   readonly property int activeTrayCount: {
@@ -89,9 +88,7 @@ PanelWindow {
     || RemindersService.active
     || SystemStatsService.capsLock
     || SystemStatsService.showKbLayout
-    || ShellState.stayAwake
     || NightLightService.active
-    || (ShellState.lidGuardActive && !barWindow.clockActionsOwnsLidGuard)
     || (WarpService.connected && !barWindow.clockActionsOwnsWarp)
     || (!SettingsService.barShowNotifications && ShellState.dndEnabled)
   )
@@ -777,16 +774,6 @@ PanelWindow {
           }
 
           BarIconBtn {
-            visible: SettingsService.barShowIndicators && ShellState.stayAwake
-            fgColor: barWindow.rightFg
-            iconText: "coffee"
-            iconColor: Theme.primary
-            tooltipScreen: barWindow.screen
-            tooltipTitle: "Stay Awake"
-            onClicked: ShellState.toggleStayAwake()
-          }
-
-          BarIconBtn {
             visible: SettingsService.barShowIndicators && NightLightService.active
             fgColor: barWindow.rightFg
             iconText: "nightlight"
@@ -794,16 +781,6 @@ PanelWindow {
             tooltipScreen: barWindow.screen
             tooltipTitle: "Night Light · " + NightLightService.nightTemperature + "K"
             onClicked: NightLightService.toggle()
-          }
-
-          BarIconBtn {
-            visible: SettingsService.barShowIndicators && ShellState.lidGuardActive && !barWindow.clockActionsOwnsLidGuard
-            fgColor: barWindow.rightFg
-            iconText: "shield_lock"
-            iconColor: Theme.primary
-            tooltipScreen: barWindow.screen
-            tooltipTitle: "Lid Guard"
-            onClicked: ShellState.toggleLidGuard()
           }
 
           BarIconBtn {

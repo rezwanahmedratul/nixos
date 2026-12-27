@@ -19,6 +19,7 @@ Item {
     warpConnected: WarpService.connected,
     warpConnecting: WarpService.connecting,
     warpRegistrationMissing: WarpService.registrationMissing,
+    stayAwake: ShellState.stayAwake,
     lidGuardActive: ShellState.lidGuardActive
   })
 
@@ -63,6 +64,8 @@ Item {
       CaptureService.toggleRecord()
     } else if (actionId === "warp") {
       WarpService.toggle()
+    } else if (actionId === "stayAwake") {
+      ShellState.toggleStayAwake()
     } else if (actionId === "lidGuard") {
       ShellState.toggleLidGuard()
     }
