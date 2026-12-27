@@ -23,11 +23,9 @@ Item {
   readonly property bool revealed: anchor.pinned || anchor.hoverRevealHeld
   readonly property real fullWidth: btn.implicitWidth + 6
   readonly property real currentWidth: revealClip.width
-  // Covers the exact half-shift reveal area while collapsed so hovering right of
-  // the clock never flickers as centerGroup re-centers during expansion.
-  readonly property real revealReach: anchor.pinned
-    ? 0
-    : Math.max(0, Math.round((anchor.fullWidth - anchor.currentWidth) * 0.5))
+  // Kept for backwards compatibility; now that UpdatesAnchor is anchored to
+  // centerGroup.right outside the Row flow, centerGroup never shifts on reveal.
+  readonly property real revealReach: 0
 
   function syncHoverReveal() {
     if (anchor.pinned) {

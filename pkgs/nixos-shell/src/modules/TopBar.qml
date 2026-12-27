@@ -417,7 +417,8 @@ PanelWindow {
 
     // Center: Clock Actions (single fixed-size, always-visible zone covering the
     // full length of all action icons left of the clock so hover never shifts,
-    // flickers, or loses tracking across icons and gaps) + Clock + Updates + Weather
+    // flickers, or loses tracking across icons and gaps) + Clock + Weather +
+    // Updates (fixed-size zone right of centerGroup, mirroring Clock Actions)
     Item {
       id: clockActionsZone
       visible: barWindow.clockActionsVisible
@@ -444,17 +445,28 @@ PanelWindow {
     }
 
     Item {
-      id: updatesRevealZone
-      visible: SettingsService.barShowUpdates && updatesAnchor.revealReach > 0
+      id: updatesZone
+      visible: SettingsService.barShowUpdates
       anchors.left: centerGroup.right
-      anchors.verticalCenter: centerGroup.verticalCenter
-      width: updatesAnchor.revealReach
-      height: Style.barHeight
-      z: -1
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      width: Math.max(28, Math.round(updatesAnchor.fullWidth) + 8)
 
       HoverHandler {
-        id: updatesRevealHover
+        id: updatesZoneHover
         blocking: false
+      }
+
+      UpdatesAnchor {
+        id: updatesAnchor
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        fgColor: barWindow.centerFg
+        fgMuted: barWindow.centerFgMuted
+        targetScreen: barWindow.screen
+        clockHovered: clockHoverHandler.hovered
+        zoneHovered: updatesZoneHover.hovered || weatherHoverHandler.hovered
+        onActivated: ShellState.toggleAnchoredPopup("updates", barWindow.anchorXOf(updatesAnchor))
       }
     }
 
@@ -583,18 +595,6 @@ PanelWindow {
             tooltipTitle: Qt.formatDateTime(sysClock.date, "dddd, d MMMM yyyy")
           }
         }
-      }
-
-      UpdatesAnchor {
-        id: updatesAnchor
-        visible: SettingsService.barShowUpdates
-        anchors.verticalCenter: parent.verticalCenter
-        fgColor: barWindow.centerFg
-        fgMuted: barWindow.centerFgMuted
-        targetScreen: barWindow.screen
-        clockHovered: clockHoverHandler.hovered
-        zoneHovered: updatesRevealHover.hovered || weatherHoverHandler.hovered
-        onActivated: ShellState.toggleAnchoredPopup("updates", barWindow.anchorXOf(updatesAnchor))
       }
 
       // Compact weather readout beside the clock (matches lucid desktop.webp: [icon] [4°])
