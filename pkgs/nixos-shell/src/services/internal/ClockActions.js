@@ -1,7 +1,7 @@
 .pragma library
 
-var VALID_ACTIONS = ["screenshot", "ocr", "record", "warp", "lidGuard"]
-var DEFAULT_ACTIONS = ["screenshot", "ocr", "record", "warp", "lidGuard"]
+var VALID_ACTIONS = ["screenshot", "ocr", "record", "warp", "stayAwake", "lidGuard"]
+var DEFAULT_ACTIONS = ["screenshot", "ocr", "record", "warp", "stayAwake", "lidGuard"]
 
 function parseList(raw) {
   if (!Array.isArray(raw)) return DEFAULT_ACTIONS.slice()
@@ -39,6 +39,7 @@ function isActionActive(id, state) {
   const s = state || {}
   if (id === "record") return !!s.recording
   if (id === "warp") return !!(s.warpConnected || s.warpConnecting)
+  if (id === "stayAwake") return !!s.stayAwake
   if (id === "lidGuard") return !!s.lidGuardActive
   return false
 }
@@ -100,6 +101,16 @@ function metaFor(id, state) {
       active: connected || connecting,
       urgent: false,
       tooltip: tooltip
+    }
+  }
+  if (id === "stayAwake") {
+    const awake = !!s.stayAwake
+    return {
+      id: "stayAwake",
+      icon: "coffee",
+      active: awake,
+      urgent: false,
+      tooltip: awake ? "Stay Awake · Active (click to disable)" : "Stay Awake · Click to enable"
     }
   }
   if (id === "lidGuard") {
