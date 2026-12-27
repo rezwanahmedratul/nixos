@@ -165,7 +165,6 @@
   # ── Services ────────────────────────────────────────────────────────────────
   opensshEnable = false;
   cloudflareWarpEnable = true;
-  omnirouteEnable = false;
   printingEnable = false;
   steamEnable = false;
   virtManagerEnable = false;

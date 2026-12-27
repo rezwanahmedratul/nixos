@@ -10,7 +10,6 @@
   optSys = mkHostOverride [
     {
       nixos.services = {
-        omniroute.enable = true;
         cloudflareWarp.enable = true;
         shadowsocks = {
           enable = true;
@@ -48,7 +47,6 @@
   optAllPkgNames = sysPkgNames ++ hmPkgNames;
   vmAllPkgNames = (pkgNamesOf vmCfg.environment.systemPackages) ++ (pkgNamesOf hmUser.home.packages);
   excludedPrefixes = [
-    "docker"
     "tailscale"
     "vscodium"
     "zed-editor"
@@ -92,7 +90,7 @@ in {
     assert lib.assertMsg (hasPkgPrefixIn "claude-code" optAllPkgNames) "llm-agents claude-code must be installed";
     assert lib.assertMsg (hasPkgPrefixIn "opencode" optAllPkgNames) "llm-agents opencode must be installed";
     assert lib.assertMsg (hasPkgPrefixIn "gemini-cli" optAllPkgNames) "llm-agents gemini-cli must be installed";
-    assert lib.assertMsg (!optCfg.virtualisation.docker.enable && !optCfg.services.tailscale.enable) "docker and tailscale must stay disabled";
+    assert lib.assertMsg (optCfg.virtualisation.docker.enable && !optCfg.virtualisation.podman.enable && !optCfg.services.tailscale.enable) "docker must be enabled and podman and tailscale must stay disabled";
     assert lib.assertMsg (lib.all (p: !(hasPkgPrefixIn p optAllPkgNames)) excludedPrefixes) "excluded packages must remain absent in opt-in config";
     assert lib.assertMsg (lib.all (p: !(hasPkgPrefixIn p vmAllPkgNames)) excludedPrefixes) "excluded packages must remain absent in vm config";
       pkgs.runCommand "eval-opt-ins" {

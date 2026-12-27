@@ -132,7 +132,7 @@ Boolean toggles in `variables.nix`:
 
 - **Apps**: `antigravityEnable`, `vscodeEnable`, `libreofficeEnable`, `telegramEnable`, `localsendEnable`, `obsStudioEnable`
 - **AI CLIs** (via `llm-agents`): `claudeCodeEnable`, `openCodeEnable`, `geminiCliEnable`
-- **Services**: `opensshEnable`, `cloudflareWarpEnable`, `omnirouteEnable`, `printingEnable`, `steamEnable`, `virtManagerEnable`, `nfsEnable`, `syncthingEnable`, `thunarEnable`
+- **Services**: `opensshEnable`, `cloudflareWarpEnable`, `printingEnable`, `steamEnable`, `virtManagerEnable`, `nfsEnable`, `syncthingEnable`, `thunarEnable`
 - **Flatpak**: `flatpakEnable` and `flatpakPackages` (list of Flathub app IDs, e.g. `["com.rustdesk.RustDesk"]`)
 
 ---

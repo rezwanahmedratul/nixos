@@ -16,7 +16,6 @@
             sopsFile = dummyGhSopsFile;
           };
           services = {
-            omniroute.enable = true;
             cloudflareWarp.enable = true;
             shadowsocks = {
               enable = true;
@@ -44,7 +43,6 @@
   negGhFailed = failedMessages negGhCfg;
   posDrv = builtins.unsafeDiscardStringContext posCfg.system.build.toplevel.drvPath;
   ssModuleText = builtins.readFile ../../modules/core/shadowsocks.nix;
-  omni = posCfg.virtualisation.oci-containers.containers.omniroute;
   ssExec = posCfg.systemd.services.shadowsocks.serviceConfig.ExecStart;
   ghTpl = posCfg.sops.templates."nix-access-tokens";
 in {
@@ -52,11 +50,7 @@ in {
     assert lib.assertMsg (posFailed == []) "eval-secrets-containers positive failed assertions: ${lib.concatStringsSep "; " posFailed}";
     assert lib.assertMsg (negFailed != []) "shadowsocks without sopsFile or defaultSopsFile must fail assertions";
     assert lib.assertMsg (negGhFailed != []) "githubAccessToken without sopsFile or defaultSopsFile must fail assertions";
-    assert lib.assertMsg (posCfg.virtualisation.oci-containers.backend == "podman") "oci-containers backend must be podman";
-    assert lib.assertMsg (omni.image == "diegosouzapw/omniroute:latest") "omniroute image mismatch";
-    assert lib.assertMsg (omni.environment.PORT == "20128" && omni.environment.HOSTNAME == "127.0.0.1") "omniroute env mismatch";
-    assert lib.assertMsg (builtins.elem "--network=host" omni.extraOptions) "omniroute must use --network=host";
-    assert lib.assertMsg (builtins.elem "/var/lib/omniroute:/app/data" omni.volumes) "omniroute volume mismatch";
+    assert lib.assertMsg (posCfg.virtualisation.oci-containers.backend == "docker") "oci-containers backend must be docker";
     assert lib.assertMsg posCfg.services.cloudflare-warp.enable "cloudflare-warp must be enabled";
     assert lib.assertMsg (posCfg.sops.secrets.shadowsocks.path == "/run/secrets/shadowsocks") "shadowsocks must use sops.secrets.shadowsocks.path";
     assert lib.assertMsg (ghTpl.owner == "root" && ghTpl.mode == "0440") "nix-access-tokens template must be root 0440";

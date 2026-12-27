@@ -103,7 +103,6 @@ in {
     services = {
       openssh.enable = vars.opensshEnable;
       cloudflareWarp.enable = vars.cloudflareWarpEnable;
-      omniroute.enable = vars.omnirouteEnable;
       printing.enable = vars.printingEnable;
       steam.enable = vars.steamEnable;
       virtManager.enable = vars.virtManagerEnable;
