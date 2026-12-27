@@ -26,12 +26,13 @@ PanelWindow {
   readonly property bool isFullscreenSuppressed: NotificationService.isScreenFullscreen(toastWindow.screen)
   readonly property var layoutData: NotificationService.deckLayout
   readonly property int deckWidth: 344
+  property int activeReplyNotifId: -1
 
   WlrLayershell.namespace: "nixos-toasts"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: (toastWindow.isTargetScreen && !toastWindow.isFullscreenSuppressed && NotificationService.keyboardMode)
     ? WlrKeyboardFocus.Exclusive
-    : ((toastWindow.isTargetScreen && !toastWindow.isFullscreenSuppressed && toastWindow.showInlineReply && NotificationService.hasReplyToast)
+    : ((toastWindow.isTargetScreen && !toastWindow.isFullscreenSuppressed && toastWindow.showInlineReply && toastWindow.activeReplyNotifId >= 0)
         ? WlrKeyboardFocus.OnDemand
         : WlrKeyboardFocus.None)
   visible: toastWindow.isTargetScreen && !toastWindow.isFullscreenSuppressed && NotificationService.toastCount > 0
@@ -43,6 +44,8 @@ PanelWindow {
   onVisibleChanged: {
     if (visible && NotificationService.keyboardMode) {
       kbdFocusItem.forceActiveFocus()
+    } else if (!visible) {
+      toastWindow.activeReplyNotifId = -1
     }
   }
 
@@ -161,6 +164,11 @@ PanelWindow {
         }
 
         Component.onCompleted: reportSize()
+        Component.onDestruction: {
+          if (toastWindow.activeReplyNotifId === toastCard.notifId) {
+            toastWindow.activeReplyNotifId = -1
+          }
+        }
         onNaturalHeightChanged: reportSize()
 
         Behavior on y {
@@ -399,6 +407,19 @@ PanelWindow {
                 font.family: Style.fontFamily
                 font.pixelSize: Style.fontSizeSm
                 clip: true
+                onActiveFocusChanged: {
+                  if (activeFocus) {
+                    toastWindow.activeReplyNotifId = toastCard.notifId
+                  } else if (toastWindow.activeReplyNotifId === toastCard.notifId) {
+                    toastWindow.activeReplyNotifId = -1
+                  }
+                }
+                Keys.onEscapePressed: {
+                  focus = false
+                  if (toastWindow.activeReplyNotifId === toastCard.notifId) {
+                    toastWindow.activeReplyNotifId = -1
+                  }
+                }
                 onAccepted: {
                   if (NotificationService.invokeInlineReply(toastCard.notifId, text)) {
                     text = ""
