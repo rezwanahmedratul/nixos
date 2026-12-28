@@ -868,6 +868,8 @@
     name = "nixos-lid-event";
     runtimeInputs = [
       pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.hyprland
       pkgs.procps
       pkgs.systemd
     ];
@@ -909,8 +911,15 @@
           fi
           ;;
         open)
-          if ! lid_is_closed && command -v hyprctl >/dev/null 2>&1; then
-            hyprctl eval "hl.dispatch(hl.dsp.dpms('on'))" >/dev/null 2>&1 || true
+          if ! lid_is_closed; then
+            # Guard on dpmsStatus: 0 so we never force a DRM modeset when already on.
+            for _ in 1 2 3 4 5; do
+              if ! hyprctl monitors 2>/dev/null | grep -q 'dpmsStatus: 0'; then
+                break
+              fi
+              hyprctl eval "hl.dispatch(hl.dsp.dpms('on'))" >/dev/null 2>&1 || true
+              sleep 0.3
+            done
           fi
           ;;
       esac
