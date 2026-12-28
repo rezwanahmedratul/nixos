@@ -94,10 +94,12 @@ FlyoutMenu {
     }
   }
 
+  readonly property bool peakMonitorActive: root.isOpen && AudioService.inputLevelShown && AudioService.micInUse
+
   PwNodePeakMonitor {
     id: inputPeakMonitor
-    node: AudioService.inputPeakNode
-    enabled: root.isOpen && AudioService.inputLevelShown
+    node: root.peakMonitorActive ? AudioService.inputPeakNode : null
+    enabled: root.peakMonitorActive
   }
 
   Timer {
@@ -209,10 +211,10 @@ FlyoutMenu {
           }
         }
 
-        // Live microphone peak level meter (typed nodes only)
+        // Live microphone peak level meter (typed nodes only, while mic is already in use)
         Rectangle {
           id: micPeakTrack
-          visible: AudioService.inputLevelShown
+          visible: root.peakMonitorActive
           x: 6
           width: parent.width - 12
           height: 3
