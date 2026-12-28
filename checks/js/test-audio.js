@@ -26,7 +26,9 @@ assert.equal(audio.clampVolume(0.65, 1.0), 0.65)
 
 // ------------------------------------------------ Shell level meter filter
 assert.equal(audio.isShellLevelMeter("quickshell"), true)
+assert.equal(audio.isShellLevelMeter(".quickshell-wrapped"), true)
 assert.equal(audio.isShellLevelMeter("quickshell-peak-monitor"), true)
+assert.equal(audio.isShellLevelMeter("Quickshell Peak Detect"), true)
 assert.equal(audio.isShellLevelMeter("OBS"), false)
 assert.equal(audio.isShellLevelMeter(""), false)
 

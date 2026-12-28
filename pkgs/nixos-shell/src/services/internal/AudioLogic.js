@@ -15,11 +15,16 @@ function clampVolume(value, maxVol) {
 }
 
 // Quickshell's PwNodePeakMonitor creates a capture stream named after the
-// shell or its stream depending on the PipeWire version. Never count it as an
-// active microphone user or list it as an input device.
+// shell or its stream depending on the PipeWire/Quickshell version (on
+// quickshell-wrapped 0.3.2: node.name ".quickshell-wrapped",
+// application.name "Quickshell Peak Detect"). Never count it as an active
+// microphone user or list it as an input device.
 function isShellLevelMeter(name) {
   var value = String(name || "")
-  return value === "quickshell" || value === "quickshell-peak-monitor"
+  return value === "quickshell"
+    || value === ".quickshell-wrapped"
+    || value === "quickshell-peak-monitor"
+    || value === "Quickshell Peak Detect"
 }
 
 function isPlaybackStream(node) {
