@@ -34,6 +34,10 @@
               sleep 0.1
               i=$((i + 1))
             done
+            # Let the compositor commit a settled first frame before entering s2idle.
+            if [ -e "$ready_file" ]; then
+              sleep 0.3
+            fi
             break
             ;;
         esac
@@ -83,6 +87,28 @@
     '';
   };
 
+  wakeDisplay = pkgs.writeShellApplication {
+    name = "nixos-wake-display";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.hyprland
+    ];
+    text = ''
+      # Only dispatch dpms('on') when a monitor actually reports dpmsStatus: 0;
+      # calling dpms('on') unconditionally triggers a full DRM modeset/flicker.
+      sleep 0.3
+      for _ in 1 2 3 4; do
+        if ! hyprctl monitors 2>/dev/null | grep -q 'dpmsStatus: 0'; then
+          break
+        fi
+        hyprctl eval "hl.dispatch(hl.dsp.dpms('on'))" >/dev/null 2>&1 || true
+        sleep 0.3
+      done
+      ${idleRestore}/bin/nixos-idle-restore
+    '';
+  };
+
   lockBeforeSleep = pkgs.writeShellApplication {
     name = "nixos-lock-before-sleep";
     runtimeInputs = [
@@ -102,7 +128,7 @@ in {
       general = {
         lock_cmd = "pgrep -f 'qylock/lock_shell\\.qml' >/dev/null 2>&1 || qylock-lock";
         before_sleep_cmd = "";
-        after_sleep_cmd = "${idleRestore}/bin/nixos-idle-restore";
+        after_sleep_cmd = "${wakeDisplay}/bin/nixos-wake-display";
         ignore_dbus_inhibit = false;
       };
 
@@ -119,7 +145,7 @@ in {
         {
           timeout = idleCfg.dpmsTimeout;
           on-timeout = "hyprctl eval \"hl.dispatch(hl.dsp.dpms('off'))\"";
-          on-resume = "hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\"";
+          on-resume = "hyprctl monitors 2>/dev/null | grep -q 'dpmsStatus: 0' && hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\" || true";
         }
         {
           timeout = idleCfg.suspendTimeout;

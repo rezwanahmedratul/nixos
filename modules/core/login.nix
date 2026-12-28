@@ -89,7 +89,10 @@
     # with fast-failure backoff so instant fprintd/USB errors do not spin-loop and prevent fprintd idle reset.
     fp_enabled_qml = "true" if fp_enabled else "false"
     fp_block = (
-        "\n    property int fingerprintFastFails: 0\n"
+        "\n    function wakeDisplay() {\n"
+        '        Quickshell.execDetached(["sh", "-c", "command -v hyprctl >/dev/null 2>&1 && hyprctl monitors 2>/dev/null | grep -q \'dpmsStatus: 0\' && hyprctl eval \\"hl.dispatch(hl.dsp.dpms(\'on\'))\\" >/dev/null 2>&1 || true"]);\n'
+        "    }\n\n"
+        "    property int fingerprintFastFails: 0\n"
         "    property double fingerprintStartedAt: 0\n"
         "    function startFingerprint() {\n"
         f"        if (!{fp_enabled_qml} || shim.unlocked || fingerprintPam.active || fingerprintPam.user === \"\") return;\n"
@@ -106,9 +109,15 @@
         "        id: fingerprintPam\n"
         '        config: "nixos-lock-fingerprint"\n'
         '        user: Quickshell.env("USER") || ""\n\n'
+        "        onPamMessage: {\n"
+        '            if (message && message.toLowerCase().indexOf("place your finger on") === -1) {\n'
+        "                shim.wakeDisplay();\n"
+        "            }\n"
+        "        }\n\n"
         "        onCompleted: (result) => {\n"
         "            if (result === PamResult.Success) {\n"
         "                shim.fingerprintFastFails = 0;\n"
+        "                shim.wakeDisplay();\n"
         "                shim.finishUnlock();\n"
         "            } else if (!shim.unlocked) {\n"
         "                var elapsed = Date.now() - shim.fingerprintStartedAt;\n"
@@ -119,6 +128,7 @@
         "                    }\n"
         "                    fingerprintRetryTimer.interval = Math.min(30000, 1500 * Math.pow(2, shim.fingerprintFastFails - 1));\n"
         "                } else {\n"
+        "                    shim.wakeDisplay();\n"
         "                    shim.fingerprintFastFails = 0;\n"
         "                    fingerprintRetryTimer.interval = 1500;\n"
         "                }\n"
@@ -208,23 +218,44 @@
         assert old_real_name in text, "SddmShim.qml: realName field not found"
         text = text.replace(old_real_name, new_real_name, 1)
 
-    # 5. Disable the field theme's 1400ms teal fade-in and async background load
-    # so the lockscreen renders cleanly on frame 1 when resuming without a flash.
-    field_main = Path("../themes/field/Main.qml")
-    if field_main.is_file():
-        field_text = field_main.read_text(encoding="utf-8")
-        field_text = field_text.replace("    property real ui: 0", "    property real ui: 1", 1)
-        field_text = field_text.replace(
-            "    Component.onCompleted: { fadeAnim.start() }",
-            "    Component.onCompleted: {}",
-            1,
+    # 5. Disable the 1400ms fade-in across qylock themes that start at ui: 0
+    # so the lockscreen renders completely on frame 1 when resuming without a flash.
+    themes_root = Path("../themes")
+    if themes_root.is_dir():
+        for main_qml in themes_root.rglob("Main.qml"):
+            t = main_qml.read_text(encoding="utf-8")
+            updated = t.replace("    property real ui: 0", "    property real ui: 1", 1)
+            updated = updated.replace(
+                "    Component.onCompleted: { fadeAnim.start() }",
+                "    Component.onCompleted: {}",
+                1,
+            )
+            if main_qml.parent.name == "field":
+                updated = updated.replace(
+                    "asynchronous: true; opacity: root.ui",
+                    "asynchronous: false; opacity: root.ui",
+                    1,
+                )
+            if updated != t:
+                main_qml.write_text(updated, encoding="utf-8")
+
+    # 5b. Render a synchronous poster frame behind sword's 4K BackgroundVideo.qml
+    # so the lockscreen shows the background immediately on frame 1 before FFmpeg decodes.
+    sword_bg = themes_root / "sword" / "BackgroundVideo.qml"
+    if sword_bg.is_file():
+        bg_text = sword_bg.read_text(encoding="utf-8")
+        anchor_vo = "    VideoOutput {"
+        poster_qml = (
+            "    Image {\n"
+            "        anchors.fill: parent\n"
+            '        source: Qt.resolvedUrl("poster.jpg")\n'
+            "        fillMode: Image.PreserveAspectCrop\n"
+            "        asynchronous: false\n"
+            "        cache: true\n"
+            "    }\n\n"
         )
-        field_text = field_text.replace(
-            "asynchronous: true; opacity: root.ui",
-            "asynchronous: false; opacity: root.ui",
-            1,
-        )
-        field_main.write_text(field_text, encoding="utf-8")
+        if anchor_vo in bg_text and 'poster.jpg' not in bg_text:
+            sword_bg.write_text(bg_text.replace(anchor_vo, poster_qml + anchor_vo, 1), encoding="utf-8")
 
     # 6. Respect declarative bar.clock24h across all qylock themes.
     # (Done via the shared qylockClockPatch script in installPhase.)
@@ -276,6 +307,17 @@
         (old.installPhase or "")
         + ''
           chmod +w "$out/share/qylock/shim/SddmShim.qml" "$out/share/qylock/lock_shell.qml"
+          find "$out/share/qylock/themes" -name Main.qml -exec chmod +w {} +
+          if [ -f "$out/share/qylock/themes/sword/BackgroundVideo.qml" ]; then
+            chmod +w "$out/share/qylock/themes/sword/BackgroundVideo.qml"
+          fi
+          if [ -f "$out/share/qylock/themes/sword/bg.mp4" ]; then
+            chmod +w "$out/share/qylock/themes/sword"
+            ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -loglevel error -y \
+              -i "$out/share/qylock/themes/sword/bg.mp4" \
+              -frames:v 1 -vf "scale='min(1920,iw)':-2" -q:v 2 \
+              "$out/share/qylock/themes/sword/poster.jpg"
+          fi
           pushd "$out/share/qylock/shim" >/dev/null
           ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName} ${lib.boolToString clock24h} ${lib.boolToString faceAuthEnabled}
           popd >/dev/null
