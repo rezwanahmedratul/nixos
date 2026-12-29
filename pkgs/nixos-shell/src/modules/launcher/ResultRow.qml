@@ -55,21 +55,6 @@ Rectangle {
     ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
   }
 
-  // Subtle leading accent indicator for the selected row
-  Rectangle {
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    width: 3
-    height: Math.max(16, parent.height - 22)
-    radius: 2
-    color: Theme.primary
-    opacity: rowItem.selected ? 1.0 : 0.0
-
-    Behavior on opacity {
-      NumberAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-    }
-  }
-
   RowLayout {
     anchors.fill: parent
     anchors.leftMargin: 12
