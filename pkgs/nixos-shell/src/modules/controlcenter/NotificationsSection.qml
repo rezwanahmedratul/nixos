@@ -16,6 +16,7 @@ Item {
 
   readonly property var bucketedList: {
     void NotificationService.historyCount
+    void NotificationService.liveRevision
     void sectionRoot.ageTick
     return NotificationService.groupHistoryByBucket()
   }
