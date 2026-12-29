@@ -8,14 +8,18 @@
 in {
   programs.git = {
     enable = true;
-    settings = lib.mkIf hasIdentity {
-      user =
-        lib.optionalAttrs (gitCfg.userName != null) {
-          name = gitCfg.userName;
-        }
-        // lib.optionalAttrs (gitCfg.userEmail != null) {
-          email = gitCfg.userEmail;
-        };
-    };
+    settings =
+      {
+        pull.rebase = true;
+      }
+      // lib.optionalAttrs hasIdentity {
+        user =
+          lib.optionalAttrs (gitCfg.userName != null) {
+            name = gitCfg.userName;
+          }
+          // lib.optionalAttrs (gitCfg.userEmail != null) {
+            email = gitCfg.userEmail;
+          };
+      };
   };
 }
