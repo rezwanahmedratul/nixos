@@ -87,9 +87,11 @@ in {
       # Installs the privileged gsr-kms-server wrapper required for Wayland KMS capture.
       programs.gpu-screen-recorder.enable = true;
 
-      # Removable drive mounting (udisks2) and Nautilus virtual filesystems / volume monitors (gvfs).
+      # Removable drive mounting (udisks2), Nautilus virtual filesystems / volume monitors (gvfs),
+      # and Secret Service keyring (gnome-keyring) for desktop apps (e.g. T3 Code Desktop).
       services.udisks2.enable = true;
       services.gvfs.enable = true;
+      services.gnome.gnome-keyring.enable = true;
 
       environment.etc."systemd/system-sleep/nixos-gvfs-unmount-fuse" = lib.mkIf cfg.gvfsSleepFix.enable {
         source = "${gvfsUnmountFuse}/bin/nixos-gvfs-unmount-fuse";

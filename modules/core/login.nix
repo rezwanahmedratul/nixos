@@ -428,6 +428,7 @@ in {
       sddm = {
         fprintAuth = false;
         howdy.enable = false;
+        enableGnomeKeyring = true;
       };
       sddm-greeter = {
         fprintAuth = false;

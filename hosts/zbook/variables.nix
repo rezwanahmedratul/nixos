@@ -107,7 +107,7 @@
   theme = {
     mode = "dark"; # initial seed ("dark" | "light"); mutable at runtime
     scheme = "tonal-spot"; # "tonal-spot" | "vibrant" | "expressive" | "fidelity" | "content" | "neutral" | "monochrome" | "rainbow" | "fruit-salad"
-    transparencyEnabled = true;
+    transparencyEnabled = false;
     transitionKind = "slanted"; # "slanted" | "crossfade" | "instant"
   };
 
@@ -128,7 +128,7 @@
     };
 
     launcher = {
-      provider = "vicinae"; # "quickshell" | "vicinae"
+      provider = "quickshell"; # "quickshell" | "vicinae"
       modes = true;
       width = "wide"; # "compact" | "standard" | "wide"
       density = "compact"; # "compact" | "comfortable"
