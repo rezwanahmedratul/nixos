@@ -23,6 +23,7 @@ QtObject {
   property int _nextInternalId: 1
   // Live Notification QObjects live strictly in _liveRefs, NEVER inside ListModel.
   property var _liveRefs: ({})
+  property int liveRevision: 0
   property var _actionsById: ({})
   property var _liveOrder: [] // oldest-first internal notifIds across visible + held
   property var _recentSnapshots: [] // plain snapshots for duplicate burst detection
@@ -158,17 +159,26 @@ QtObject {
   function _hasReplyFor(notif) {
     if (!notif) return false
     try {
-      if (notif.hasInlineReply) return true
+      return Boolean(notif.hasInlineReply)
     } catch (e) {}
-    if (notif.actions) {
-      for (let i = 0; i < notif.actions.length; i++) {
-        const a = notif.actions[i]
-        if (!a) continue
-        const id = String(a.identifier || "").toLowerCase()
-        if (id === "inline-reply" || id === "reply") return true
-      }
-    }
     return false
+  }
+
+  function _releaseLiveRef(notifId, mode) {
+    const live = _liveRefs[notifId]
+    if (!live) return
+    delete _liveRefs[notifId]
+    liveRevision += 1
+    try {
+      if (mode === "expire") live.expire()
+      else if (mode === "dismiss") live.dismiss()
+      else live.tracked = false
+    } catch (e) {}
+  }
+
+  function _isLiveReplyable(notifId) {
+    const live = _liveRefs[notifId]
+    return Boolean(live && typeof live.sendInlineReply === "function")
   }
 
   function _actionsArrayFor(notif) {
@@ -299,7 +309,10 @@ QtObject {
     while (historyModel.count > maxHistory) {
       const last = historyModel.get(historyModel.count - 1)
       if (last && _findIndexById(toastsModel, last.notifId) < 0 && !_heldIds[last.notifId]) {
-        delete _actionsById[last.notifId]
+        const id = last.notifId
+        delete _actionsById[id]
+        _untrackLiveId(id)
+        _releaseLiveRef(id, "expire")
       }
       historyModel.remove(historyModel.count - 1)
     }
@@ -337,11 +350,7 @@ QtObject {
   function _evictLiveId(notifId) {
     _removeByIdFromModel(toastsModel, notifId)
     _removeHeld(notifId)
-    const live = _liveRefs[notifId]
-    if (live) {
-      delete _liveRefs[notifId]
-      try { live.tracked = false } catch (e) {}
-    }
+    _releaseLiveRef(notifId, "untrack")
     delete _actionsById[notifId]
     _dropCardMetrics(notifId)
   }
@@ -792,6 +801,7 @@ QtObject {
     notif.closed.connect(function() {
       if (root._liveRefs[id] !== notif) return
       delete root._liveRefs[id]
+      root.liveRevision += 1
       delete root._actionsById[id]
       root._untrackLiveId(id)
       root._removeHeld(id)
@@ -926,11 +936,7 @@ QtObject {
     _removeByIdFromModel(toastsModel, notifId)
     _untrackLiveId(notifId)
     _dropCardMetrics(notifId)
-    const live = _liveRefs[notifId]
-    if (live) {
-      delete _liveRefs[notifId]
-      try { live.dismiss() } catch (e) {}
-    }
+    _releaseLiveRef(notifId, "dismiss")
     _syncKeyboardAfterChange()
     _clearPinnedIfEmpty()
   }
@@ -938,12 +944,12 @@ QtObject {
   function expireToast(notifId) {
     _removeHeld(notifId)
     _removeByIdFromModel(toastsModel, notifId)
-    _untrackLiveId(notifId)
     _dropCardMetrics(notifId)
-    const live = _liveRefs[notifId]
-    if (live) {
-      delete _liveRefs[notifId]
-      try { live.expire() } catch (e) {}
+    // Keep the live Notification ref alive while its card remains in history
+    // so inline replies from the notification panel still work after timeout.
+    if (_findIndexById(historyModel, notifId) < 0) {
+      _untrackLiveId(notifId)
+      _releaseLiveRef(notifId, "expire")
     }
     _syncKeyboardAfterChange()
     _clearPinnedIfEmpty()
@@ -987,11 +993,7 @@ QtObject {
       if (hid >= 0) {
         _untrackLiveId(hid)
         _dropCardMetrics(hid)
-        const hlive = _liveRefs[hid]
-        if (hlive) {
-          delete _liveRefs[hid]
-          try { hlive.dismiss() } catch (e) {}
-        }
+        _releaseLiveRef(hid, "dismiss")
       }
     }
     while (toastsModel.count > 0) {
@@ -1004,11 +1006,7 @@ QtObject {
       toastsModel.remove(0)
       _untrackLiveId(id)
       _dropCardMetrics(id)
-      const live = _liveRefs[id]
-      if (live) {
-        delete _liveRefs[id]
-        try { live.dismiss() } catch (e) {}
-      }
+      _releaseLiveRef(id, "dismiss")
     }
     _clearPinnedIfEmpty()
   }
@@ -1090,7 +1088,7 @@ QtObject {
         bucket: _bucketFor(ts),
         actionsJson: String(row.actionsJson || "[]"),
         progress: row.progress !== undefined ? row.progress : -1,
-        hasReply: Boolean(row.hasReply),
+        hasReply: Boolean(row.hasReply && root._isLiveReplyable(row.notifId)),
         code: String(row.code || ""),
         codes: String(row.codes || ""),
         link: String(row.link || "")
@@ -1154,6 +1152,13 @@ QtObject {
       }
     }
     _actionsById = nextActions
+    for (const refKey in _liveRefs) {
+      if (Object.prototype.hasOwnProperty.call(_liveRefs, refKey) && !activeIds[refKey]) {
+        const id = Number(refKey)
+        _untrackLiveId(id)
+        _releaseLiveRef(id, "dismiss")
+      }
+    }
   }
 
   // ------------------------------------------------------- persistent DND
