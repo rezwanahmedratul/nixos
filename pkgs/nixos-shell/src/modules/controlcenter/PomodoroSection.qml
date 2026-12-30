@@ -10,8 +10,46 @@ Rectangle {
   readonly property var modes: [
     { id: "focus", label: "Focus" },
     { id: "shortBreak", label: "Short" },
-    { id: "longBreak", label: "Long" }
+    { id: "longBreak", label: "Long" },
+    { id: "custom", label: "Custom" }
   ]
+
+  readonly property int pendingCustomSeconds: {
+    const h = Math.max(0, parseInt(customHoursInput.text || "0", 10) || 0)
+    const m = Math.max(0, parseInt(customMinutesInput.text || "0", 10) || 0)
+    const s = Math.max(0, parseInt(customSecondsInput.text || "0", 10) || 0)
+    return h * 3600 + m * 60 + s
+  }
+
+  readonly property bool canApplyCustom: pendingCustomSeconds >= 1 && pendingCustomSeconds <= PomodoroService.maxCustomDurationSeconds
+
+  function syncCustomInputs() {
+    const total = Math.max(0, PomodoroService.customDurationSeconds)
+    const hrs = Math.floor(total / 3600)
+    const mins = Math.floor((total % 3600) / 60)
+    const secs = total % 60
+    customHoursInput.text = hrs > 0 ? String(hrs) : "0"
+    customMinutesInput.text = String(mins)
+    customSecondsInput.text = String(secs)
+  }
+
+  function applyCustomDuration() {
+    if (!canApplyCustom) return
+    if (PomodoroService.setCustomDuration(pendingCustomSeconds)) {
+      customHoursInput.focus = false
+      customMinutesInput.focus = false
+      customSecondsInput.focus = false
+    }
+  }
+
+  Component.onCompleted: syncCustomInputs()
+
+  Connections {
+    target: PomodoroService
+    function onCustomDurationSecondsChanged() {
+      root.syncCustomInputs()
+    }
+  }
 
   implicitHeight: pomoCol.implicitHeight + Style.spacingMd * 2
   radius: Style.roundingLg
@@ -135,6 +173,187 @@ Rectangle {
       }
     }
 
+    // Custom duration editor (visible in Custom mode)
+    Rectangle {
+      visible: PomodoroService.mode === "custom"
+      width: parent.width
+      implicitHeight: customCol.implicitHeight + Style.spacingSm * 2
+      radius: Style.roundingMd
+      color: Theme.layer2
+
+      Column {
+        id: customCol
+        anchors.fill: parent
+        anchors.margins: Style.spacingSm
+        spacing: Style.spacingSm
+
+        RowLayout {
+          width: parent.width
+          spacing: Style.spacingXs
+
+          // Hours input
+          Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            radius: Style.roundingSm
+            color: Theme.surfaceContainerHighest
+            border.width: 1
+            border.color: customHoursInput.activeFocus ? Theme.primary : Theme.layer0Border
+
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: 6
+              anchors.rightMargin: 6
+              spacing: 2
+
+              TextInput {
+                id: customHoursInput
+                Layout.fillWidth: true
+                horizontalAlignment: TextInput.AlignRight
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.fgSurface
+                selectionColor: Theme.primary
+                selectedTextColor: Theme.fgPrimary
+                font.family: Style.monoFamily
+                font.pixelSize: Style.fontSizeBody
+                font.weight: Font.Medium
+                maximumLength: 2
+                inputMethodHints: Qt.ImhDigitsOnly
+                validator: RegularExpressionValidator { regularExpression: /[0-9]{0,2}/ }
+                onAccepted: root.applyCustomDuration()
+              }
+
+              Text {
+                text: "h"
+                textFormat: Text.PlainText
+                color: Theme.fgSurfaceVariant
+                font.family: Style.fontFamily
+                font.pixelSize: Style.fontSizeSm
+              }
+            }
+          }
+
+          // Minutes input
+          Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            radius: Style.roundingSm
+            color: Theme.surfaceContainerHighest
+            border.width: 1
+            border.color: customMinutesInput.activeFocus ? Theme.primary : Theme.layer0Border
+
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: 6
+              anchors.rightMargin: 6
+              spacing: 2
+
+              TextInput {
+                id: customMinutesInput
+                Layout.fillWidth: true
+                horizontalAlignment: TextInput.AlignRight
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.fgSurface
+                selectionColor: Theme.primary
+                selectedTextColor: Theme.fgPrimary
+                font.family: Style.monoFamily
+                font.pixelSize: Style.fontSizeBody
+                font.weight: Font.Medium
+                maximumLength: 2
+                inputMethodHints: Qt.ImhDigitsOnly
+                validator: RegularExpressionValidator { regularExpression: /[0-9]{0,2}/ }
+                onAccepted: root.applyCustomDuration()
+              }
+
+              Text {
+                text: "m"
+                textFormat: Text.PlainText
+                color: Theme.fgSurfaceVariant
+                font.family: Style.fontFamily
+                font.pixelSize: Style.fontSizeSm
+              }
+            }
+          }
+
+          // Seconds input
+          Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            radius: Style.roundingSm
+            color: Theme.surfaceContainerHighest
+            border.width: 1
+            border.color: customSecondsInput.activeFocus ? Theme.primary : Theme.layer0Border
+
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: 6
+              anchors.rightMargin: 6
+              spacing: 2
+
+              TextInput {
+                id: customSecondsInput
+                Layout.fillWidth: true
+                horizontalAlignment: TextInput.AlignRight
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.fgSurface
+                selectionColor: Theme.primary
+                selectedTextColor: Theme.fgPrimary
+                font.family: Style.monoFamily
+                font.pixelSize: Style.fontSizeBody
+                font.weight: Font.Medium
+                maximumLength: 2
+                inputMethodHints: Qt.ImhDigitsOnly
+                validator: RegularExpressionValidator { regularExpression: /[0-9]{0,2}/ }
+                onAccepted: root.applyCustomDuration()
+              }
+
+              Text {
+                text: "s"
+                textFormat: Text.PlainText
+                color: Theme.fgSurfaceVariant
+                font.family: Style.fontFamily
+                font.pixelSize: Style.fontSizeSm
+              }
+            }
+          }
+
+          // Apply button
+          Rectangle {
+            id: setCustomBtn
+            Layout.preferredWidth: 52
+            Layout.preferredHeight: 34
+            radius: Style.roundingSm
+            color: root.canApplyCustom
+              ? (setCustomHover.hovered ? Qt.lighter(Theme.primary, 1.1) : Theme.primary)
+              : Theme.layer3
+            opacity: root.canApplyCustom ? 1.0 : 0.45
+
+            Behavior on color {
+              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+            }
+
+            Text {
+              anchors.centerIn: parent
+              text: "Set"
+              textFormat: Text.PlainText
+              color: root.canApplyCustom ? Theme.fgPrimary : Theme.fgSurfaceVariant
+              font.family: Style.fontFamily
+              font.pixelSize: Style.fontSizeSm
+              font.weight: Font.DemiBold
+            }
+
+            HoverHandler { id: setCustomHover }
+            MouseArea {
+              anchors.fill: parent
+              enabled: root.canApplyCustom
+              cursorShape: root.canApplyCustom ? Qt.PointingHandCursor : Qt.ArrowCursor
+              onClicked: root.applyCustomDuration()
+            }
+          }
+        }
+      }
+    }
+
     // Countdown display card
     Rectangle {
       width: parent.width
@@ -166,7 +385,7 @@ Rectangle {
           textFormat: Text.PlainText
           color: PomodoroService.running ? Theme.primary : Theme.fgSurface
           font.family: Style.monoFamily
-          font.pixelSize: 44
+          font.pixelSize: PomodoroService.formattedTime.length > 5 ? 36 : 44
           font.weight: Font.Bold
 
           Behavior on color {
