@@ -130,7 +130,7 @@
     launcher = {
       provider = "quickshell"; # "quickshell" | "vicinae"
       modes = true;
-      width = "wide"; # "compact" | "standard" | "wide"
+      width = "standard"; # "compact" | "standard" | "wide"
       density = "compact"; # "compact" | "comfortable"
       searchPosition = "bottom"; # "top" | "bottom"
       modeBar = false;
