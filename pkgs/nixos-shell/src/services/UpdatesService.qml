@@ -20,7 +20,6 @@ QtObject {
   }
 
   readonly property bool isOnline: NetworkService.wifiConnected || NetworkService.ethernetConnected
-  readonly property int pollIntervalMs: 6 * 60 * 60 * 1000
 
   property bool checking: false
   property bool hasChecked: false
@@ -39,7 +38,6 @@ QtObject {
   property bool _stderrDone: false
   property bool _procExited: false
   property int _exitCode: 0
-  property bool _autoCheckTriggeredForSession: false
 
   readonly property string _checkScript: [
     "repo=\"$1\"",
@@ -138,46 +136,8 @@ QtObject {
     }
   }
 
-  function _maybeScheduleInitialCheck() {
-    if (!SettingsService.barShowUpdates) return
-    if (root._autoCheckTriggeredForSession || root.checking || root.hasChecked) return
-    if (!root.isOnline) return
-    root._autoCheckTriggeredForSession = true
-    onlineDebounceTimer.restart()
-  }
-
-  onIsOnlineChanged: {
-    if (root.isOnline) root._maybeScheduleInitialCheck()
-  }
-
-  Component.onCompleted: {
-    if (SettingsService.barShowUpdates && root.isOnline) {
-      root._maybeScheduleInitialCheck()
-    }
-  }
-
-  readonly property Timer _onlineDebounceTimer: Timer {
-    id: onlineDebounceTimer
-    interval: 4000
-    repeat: false
-    onTriggered: {
-      if (SettingsService.barShowUpdates && root.isOnline && !root.checking) {
-        root.check()
-      }
-    }
-  }
-
-  readonly property Timer _pollTimer: Timer {
-    interval: root.pollIntervalMs
-    running: SettingsService.barShowUpdates
-    repeat: true
-    onTriggered: {
-      if (root.isOnline && !root.checking) {
-        root.check()
-      }
-    }
-  }
-
+  // Manual check only (via UpdatesMenu, hotkey 'r', or IPC) to avoid periodic
+  // background Nix evaluator RAM spikes.
   readonly property Process _checkProc: Process {
     id: checkProc
     stdout: StdioCollector {

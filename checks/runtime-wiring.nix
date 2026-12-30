@@ -351,8 +351,17 @@ in
     ! DDC_LOG="$bl_fix/ddc.log" NIXOS_DDCUTIL_BIN="$bl_fix/bin/ddcutil" NIXOS_I2C_DEV_DIR="$bl_fix/i2c-empty" NIXOS_BRIGHTNESS_CACHE_DIR="$bl_fix/cache" "$bright_bin" --no-osd --monitor DP-9 +5%
     test ! -s "$bl_fix/ddc.log"
 
-    # Crash watcher JSON parsing & filtering
-    crash_bin=${lib.escapeShellArg "${builtins.head (builtins.filter (p: (p.pname or p.name or "") == "nixos-crash-watch") hmUser.home.packages)}/bin/nixos-crash-watch"}
+    # Crash watcher JSON parsing & filtering (enable opt-in module for test coverage)
+    crash_bin=${
+      let
+        cc =
+          (self.nixosConfigurations.vm.extendModules {
+            modules = [{nixos.services.crashWatch.enable = true;}];
+          }).config;
+        cHm = cc.home-manager.users.${cc.nixos.user};
+      in
+        lib.escapeShellArg "${builtins.head (builtins.filter (p: (p.pname or p.name or "") == "nixos-crash-watch") cHm.home.packages)}/bin/nixos-crash-watch"
+    }
     test -x "$crash_bin"
     parsed="$(printf '%s\n' '{"_UID":"1000","COREDUMP_COMM":"trunc-name","COREDUMP_PID":"4242","COREDUMP_EXE":"/usr/bin/my-app","COREDUMP_SIGNAL_NAME":"SIGSEGV","COREDUMP_TIMESTAMP":"1766760000000000"}' | NIXOS_CRASH_UID=1000 "$crash_bin" --parse-json)"
     printf '%s\n' "$parsed" | grep -q $'^my-app\t4242\tSIGSEGV\t'

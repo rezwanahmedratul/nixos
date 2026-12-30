@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import "../../components"
 import "../../services"
 
@@ -82,13 +82,14 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: thumbFrame.border.width
         visible: rowItem.isClipboardImage && rowItem.clipboardThumbUrl !== "" && thumbImage.status !== Image.Error
-        layer.enabled: rowItem.hasReadyThumb
-        layer.effect: OpacityMask {
-          maskSource: Rectangle {
-            width: thumbClip.width
-            height: thumbClip.height
-            radius: Math.max(2, thumbFrame.radius - thumbFrame.border.width)
-          }
+
+        Rectangle {
+          id: thumbMask
+          anchors.fill: parent
+          radius: Math.max(2, thumbFrame.radius - thumbFrame.border.width)
+          visible: false
+          layer.enabled: rowItem.hasReadyThumb
+          layer.smooth: true
         }
 
         Image {
@@ -100,6 +101,16 @@ Rectangle {
           sourceSize.width: 124
           sourceSize.height: 80
           source: rowItem.isClipboardImage ? rowItem.clipboardThumbUrl : ""
+          visible: false
+          layer.enabled: rowItem.hasReadyThumb
+        }
+
+        MultiEffect {
+          anchors.fill: thumbImage
+          source: thumbImage
+          visible: rowItem.hasReadyThumb
+          maskEnabled: true
+          maskSource: thumbMask
         }
       }
 

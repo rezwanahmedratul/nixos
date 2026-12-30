@@ -52,17 +52,30 @@ PanelWindow {
     usingLiveBindings = parsed.length > 0
   }
 
+  function _handleOpen() {
+    filterText = ""
+    searchInput.text = ""
+    loadLiveBindings()
+    if (hyprlandAvailable) grabTimer.restart()
+    Qt.callLater(function() { searchInput.forceActiveFocus() })
+  }
+
   onVisibleChanged: {
     if (visible) {
-      filterText = ""
-      searchInput.text = ""
-      loadLiveBindings()
-      if (hyprlandAvailable) grabTimer.restart()
-      Qt.callLater(function() { searchInput.forceActiveFocus() })
+      _handleOpen()
     } else {
       grabTimer.stop()
       focusGrab.active = false
     }
+  }
+
+  Component.onCompleted: {
+    if (visible) _handleOpen()
+  }
+
+  Component.onDestruction: {
+    grabTimer.stop()
+    focusGrab.active = false
   }
 
   Process {

@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
-import Qt5Compat.GraphicalEffects
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import "../../components"
@@ -81,65 +81,82 @@ Item {
 
   Item {
     anchors.fill: parent
-    layer.enabled: true
-    layer.effect: OpacityMask {
-      maskSource: Rectangle {
-        width: winCard.width
-        height: winCard.height
-        radius: Math.max(4, Math.round(12 * winCard.effectiveScale * 4))
+
+    Rectangle {
+      id: cardMask
+      anchors.fill: parent
+      radius: Math.max(4, Math.round(12 * winCard.effectiveScale * 4))
+      visible: false
+      layer.enabled: ShellState.overviewOpen
+      layer.smooth: true
+    }
+
+    Item {
+      id: cardContent
+      anchors.fill: parent
+      visible: false
+      layer.enabled: ShellState.overviewOpen
+      layer.smooth: true
+
+      ScreencopyView {
+        anchors.fill: parent
+        captureSource: (ShellState.overviewOpen && winCard.modelData.toplevel) ? winCard.modelData.toplevel : null
+        live: true
+
+        Rectangle {
+          anchors.fill: parent
+          color: winCard.pressed
+            ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
+            : (winCard.hovered
+              ? Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, 0.35)
+              : Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.22))
+          border.width: winCard.hovered ? 2 : 1
+          border.color: winCard.hovered ? Theme.primary : Qt.rgba(Theme.outline.r, Theme.outline.g, Theme.outline.b, 0.55)
+        }
+
+        Image {
+          anchors.centerIn: parent
+          anchors.verticalCenterOffset: -6
+          width: Math.max(14, Math.min(34, Math.min(winCard.width, winCard.height) * 0.32))
+          height: width
+          sourceSize.width: 64
+          sourceSize.height: 64
+          fillMode: Image.PreserveAspectFit
+          visible: winCard.iconSource !== ""
+          source: winCard.iconSource
+        }
+
+        Rectangle {
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          height: Math.min(20, Math.max(14, winCard.height * 0.25))
+          color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
+          visible: winCard.width > 56 && winCard.height > 40
+
+          Text {
+            anchors.fill: parent
+            anchors.leftMargin: 5
+            anchors.rightMargin: 5
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: winCard.winTitle
+            textFormat: Text.PlainText
+            color: Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: 10
+          }
+        }
       }
     }
 
-    ScreencopyView {
+    MultiEffect {
       anchors.fill: parent
-      captureSource: (ShellState.overviewOpen && winCard.modelData.toplevel) ? winCard.modelData.toplevel : null
-      live: true
-
-      Rectangle {
-        anchors.fill: parent
-        color: winCard.pressed
-          ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
-          : (winCard.hovered
-            ? Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, 0.35)
-            : Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.22))
-        border.width: winCard.hovered ? 2 : 1
-        border.color: winCard.hovered ? Theme.primary : Qt.rgba(Theme.outline.r, Theme.outline.g, Theme.outline.b, 0.55)
-      }
-
-      Image {
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -6
-        width: Math.max(14, Math.min(34, Math.min(winCard.width, winCard.height) * 0.32))
-        height: width
-        sourceSize.width: 64
-        sourceSize.height: 64
-        fillMode: Image.PreserveAspectFit
-        visible: winCard.iconSource !== ""
-        source: winCard.iconSource
-      }
-
-      Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: Math.min(20, Math.max(14, winCard.height * 0.25))
-        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
-        visible: winCard.width > 56 && winCard.height > 40
-
-        Text {
-          anchors.fill: parent
-          anchors.leftMargin: 5
-          anchors.rightMargin: 5
-          verticalAlignment: Text.AlignVCenter
-          horizontalAlignment: Text.AlignHCenter
-          elide: Text.ElideRight
-          text: winCard.winTitle
-          textFormat: Text.PlainText
-          color: Theme.fgSurface
-          font.family: Style.fontFamily
-          font.pixelSize: 10
-        }
-      }
+      source: cardContent
+      visible: ShellState.overviewOpen
+      maskEnabled: true
+      maskSource: cardMask
     }
   }
 

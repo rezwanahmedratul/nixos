@@ -18,12 +18,13 @@ PanelWindow {
     right: true
   }
 
+  screen: HyprlandService.focusedOutput
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.namespace: "nixos-media-controls"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: mcWindow.visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-  visible: HyprlandService.isFocusedScreen(mcWindow.screen) && ShellState.mediaControlsOpen
+  visible: ShellState.mediaControlsOpen
 
   property real displayPosition: 0
   property bool seeking: false
@@ -44,17 +45,27 @@ PanelWindow {
     return String(player.identity || player.desktopEntry || ("Player " + (index + 1)))
   }
 
+  function _handleOpen() {
+    seeking = false
+    displayPosition = MediaService.position
+    enterAnim.restart()
+    Qt.callLater(function() { popupScope.forceActiveFocus() })
+  }
+
   onVisibleChanged: {
     if (visible) {
-      seeking = false
-      displayPosition = MediaService.position
-      enterAnim.restart()
-      Qt.callLater(function() { popupScope.forceActiveFocus() })
+      _handleOpen()
     } else {
       seeking = false
       enterAnim.stop()
     }
   }
+
+  Component.onCompleted: {
+    if (visible) _handleOpen()
+  }
+
+  Component.onDestruction: enterAnim.stop()
 
   Connections {
     target: MediaService

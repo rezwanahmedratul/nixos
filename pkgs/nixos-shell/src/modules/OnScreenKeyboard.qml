@@ -15,7 +15,8 @@ PanelWindow {
     right: true
   }
 
-  readonly property bool isOpen: HyprlandService.isFocusedScreen(oskWin.screen) && ShellState.oskOpen
+  screen: HyprlandService.focusedOutput
+  readonly property bool isOpen: ShellState.oskOpen
   visible: isOpen
   color: "transparent"
   exclusionMode: SettingsService.oskPinned ? ExclusionMode.Auto : ExclusionMode.Ignore
@@ -31,6 +32,8 @@ PanelWindow {
   onIsOpenChanged: {
     if (!isOpen) OskService.releaseAll()
   }
+
+  Component.onDestruction: OskService.releaseAll()
 
   readonly property var rows: [
     [

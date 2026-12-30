@@ -6,6 +6,7 @@
   ...
 }: let
   appsCfg = config.desktop.host.apps;
+  kdeconnectEnabled = config.desktop.host.services.kdeconnect.enable or false;
 in {
   home.packages =
     (with pkgs; [
@@ -16,7 +17,6 @@ in {
       gnome-calculator
       grim
       hyprpicker
-      kdePackages.kdeconnect-kde
       kdePackages.krdc
       kdePackages.okular
       nautilus
@@ -27,6 +27,7 @@ in {
       tesseract
       typst
     ])
+    ++ lib.optionals kdeconnectEnabled [pkgs.kdePackages.kdeconnect-kde]
     ++ lib.optionals appsCfg.libreoffice.enable [pkgs.libreoffice]
     ++ lib.optionals appsCfg.telegram.enable [pkgs.telegram-desktop]
     ++ lib.optionals appsCfg.obsStudio.enable [pkgs.obs-studio]

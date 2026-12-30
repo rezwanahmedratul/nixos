@@ -143,6 +143,14 @@ QtObject {
     return true
   }
 
+  function _clearFreezeFile() {
+    const path = root.freezePath
+    if (path !== "") {
+      root.freezePath = ""
+      Quickshell.execDetached(["rm", "-f", "--", path])
+    }
+  }
+
   function cancel() {
     _settleBeforeFreeze.stop()
     _countdownTimer.stop()
@@ -156,6 +164,7 @@ QtObject {
     root._windowsDone = false
     root._freezeFailed = false
     root.open = false
+    root._clearFreezeFile()
   }
 
   function _startFreeze() {
@@ -176,6 +185,7 @@ QtObject {
     if (!root._freezeDone || !root._windowsDone) return
     root._busyFreeze = false
     if (root._freezeFailed) {
+      root._clearFreezeFile()
       NotificationService.pushSynthetic("Capture failed", "Could not freeze display with grim.", "Capture")
       return
     }
@@ -288,6 +298,7 @@ QtObject {
     const useMode = root.mode
     if (useMode === "record") {
       root.open = false
+      root._clearFreezeFile()
       const cmd = ["nixos-record", "--audio=" + root.recordAudioMode]
       if (root.recordAudioMode === "mic" || root.recordAudioMode === "mic_and_system") {
         cmd.push("--mic-device=" + (root.recordMicDevice || "default_input"))
@@ -313,17 +324,20 @@ QtObject {
 
     if (useMode === "shot" && root.timerSeconds > 0) {
       root.open = false
+      root._clearFreezeFile()
       root.countdownRemaining = root.timerSeconds
       root.countdownActive = true
       _countdownTimer.restart()
     } else {
       root.open = false
+      root._clearFreezeFile()
       _captureSettleTimer.restart()
     }
   }
 
   function copyColor(formatted, rawHex) {
     root.open = false
+    root._clearFreezeFile()
     Quickshell.execDetached(["wl-copy", "--", String(formatted || rawHex || "")])
     NotificationService.pushSynthetic("Colour copied", String(formatted || rawHex || ""), "Capture")
   }

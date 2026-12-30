@@ -97,21 +97,34 @@ PanelWindow {
     WallpaperService.applyWallpaper(wallpapers[selectedIndex].path)
   }
 
+  function _handleOpen() {
+    filterText = ""
+    if (WallpaperService.wallpapers.length === 0) {
+      WallpaperService.refreshWallpapers()
+    } else {
+      WallpaperService.syncSelectionToActive()
+    }
+    selectedIndex = WallpaperService.selectedIndex
+    if (hyprlandAvailable) grabTimer.restart()
+    Qt.callLater(function() { carousel.forceActiveFocus() })
+  }
+
   onVisibleChanged: {
     if (visible) {
-      filterText = ""
-      if (WallpaperService.wallpapers.length === 0) {
-        WallpaperService.refreshWallpapers()
-      } else {
-        WallpaperService.syncSelectionToActive()
-      }
-      selectedIndex = WallpaperService.selectedIndex
-      if (hyprlandAvailable) grabTimer.restart()
-      Qt.callLater(function() { carousel.forceActiveFocus() })
+      _handleOpen()
     } else {
       grabTimer.stop()
       focusGrab.active = false
     }
+  }
+
+  Component.onCompleted: {
+    if (visible) _handleOpen()
+  }
+
+  Component.onDestruction: {
+    grabTimer.stop()
+    focusGrab.active = false
   }
 
   Connections {

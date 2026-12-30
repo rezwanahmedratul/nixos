@@ -66,7 +66,6 @@
     "nixos-capture-qr"
     "nixos-record"
     "gpu-screen-recorder"
-    "kdeconnect"
     "android-tools"
     "typst"
     "gcc"
@@ -119,17 +118,20 @@
     assert lib.assertMsg (builtins.pathExists vmCfg.nixos.theme.wallpaperDir) "nixos.theme.wallpaperDir must exist";
     # Issue #18: Power backends, containers, sops-nix, AI tools, and opt-ins
     assert lib.assertMsg (vmCfg.nixos.power.backend == "none") "nixos.power.backend default on vm must be none";
-    assert lib.assertMsg vmCfg.virtualisation.docker.enable "docker must be enabled";
+    assert lib.assertMsg (!vmCfg.virtualisation.docker.enable) "docker must default to false";
     assert lib.assertMsg (!vmCfg.virtualisation.podman.enable) "podman must be disabled";
-    assert lib.assertMsg (builtins.elem "docker" vmCfg.users.users.${vmCfg.nixos.user}.extraGroups) "nixos.user must belong to docker group";
-    assert lib.assertMsg (hasPkgExactOrPrefix "docker-compose" (pkgNamesOf vmCfg.environment.systemPackages)) "docker-compose must be installed";
+    assert lib.assertMsg (!(builtins.elem "docker" vmCfg.users.users.${vmCfg.nixos.user}.extraGroups)) "nixos.user must not belong to docker group when docker is disabled";
+    assert lib.assertMsg (!(hasPkgExactOrPrefix "docker-compose" (pkgNamesOf vmCfg.environment.systemPackages))) "docker-compose must not be installed when docker is disabled";
     assert lib.assertMsg (!vmCfg.nixos.services.cloudflareWarp.enable) "cloudflareWarp must default to false";
     assert lib.assertMsg (!vmCfg.nixos.services.shadowsocks.enable) "shadowsocks must default to false";
     assert lib.assertMsg (!vmCfg.nixos.services.nfs.enable) "nfs must default to false";
     assert lib.assertMsg (!vmCfg.nixos.services.printing.enable) "printing must default to false";
-    assert lib.assertMsg vmCfg.services.udisks2.enable "udisks2 must be enabled by default";
-    assert lib.assertMsg vmCfg.services.gvfs.enable "gvfs must be enabled by default";
-    assert lib.assertMsg vmCfg.services.avahi.enable "avahi must be enabled by default";
+    assert lib.assertMsg (!vmCfg.services.udisks2.enable) "udisks2 must default to false";
+    assert lib.assertMsg (!vmCfg.services.gvfs.enable) "gvfs must default to false";
+    assert lib.assertMsg (!vmCfg.services.avahi.enable) "avahi must default to false";
+    assert lib.assertMsg (!vmCfg.networking.modemmanager.enable) "modemmanager must default to false";
+    assert lib.assertMsg (!vmCfg.programs.kdeconnect.enable) "kdeconnect must default to false";
+    assert lib.assertMsg (!vmCfg.nixos.services.crashWatch.enable) "crashWatch must default to false";
     assert lib.assertMsg (!vmCfg.nixos.services.syncthing.enable) "syncthing must default to false";
     assert lib.assertMsg (!vmCfg.nixos.services.thunar.enable) "thunar must default to false";
     assert lib.assertMsg (!vmCfg.nixos.services.flatpak.enable) "flatpak must default to false";

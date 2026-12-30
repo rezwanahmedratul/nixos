@@ -17,6 +17,7 @@
           };
           services = {
             cloudflareWarp.enable = true;
+            docker.enable = true;
             shadowsocks = {
               enable = true;
               sopsFile = dummySopsFile;

@@ -11,7 +11,6 @@
     quickshellPkg
     pkgsWithOverlay.nixos-theme
     pkgs.qt6.qtdeclarative
-    pkgs.qt6.qt5compat
     pkgs.qt6.qtwayland
     pkgs.qt6.qtimageformats
     pkgs.jq

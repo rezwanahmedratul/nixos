@@ -11,6 +11,12 @@
     {
       nixos.services = {
         cloudflareWarp.enable = true;
+        docker.enable = true;
+        kdeconnect.enable = true;
+        modemManager.enable = true;
+        crashWatch.enable = true;
+        gvfs.enable = true;
+        udisks2.enable = true;
         shadowsocks = {
           enable = true;
           sopsFile = dummySopsFile;
@@ -66,6 +72,13 @@ in {
     assert lib.assertMsg optCfg.services.printing.enable "printing must be enabled";
     assert lib.assertMsg optCfg.services.avahi.enable "avahi must be enabled";
     assert lib.assertMsg optCfg.services.ipp-usb.enable "ipp-usb must be enabled";
+    assert lib.assertMsg optCfg.services.udisks2.enable "udisks2 must be enabled when opted in";
+    assert lib.assertMsg optCfg.services.gvfs.enable "gvfs must be enabled when opted in";
+    assert lib.assertMsg optCfg.networking.modemmanager.enable "modemmanager must be enabled when opted in";
+    assert lib.assertMsg optCfg.programs.kdeconnect.enable "kdeconnect must be enabled when opted in";
+    assert lib.assertMsg (hasPkgPrefixIn "kdeconnect" hmPkgNames) "kdeconnect-kde must be installed when opted in";
+    assert lib.assertMsg (builtins.elem "docker" optCfg.users.users.${optCfg.nixos.user}.extraGroups) "nixos.user must belong to docker group when opted in";
+    assert lib.assertMsg (hasPkgPrefixIn "docker-compose" sysPkgNames) "docker-compose must be installed when opted in";
     assert lib.assertMsg optCfg.services.syncthing.enable "syncthing must be enabled";
     assert lib.assertMsg optCfg.programs.thunar.enable "thunar must be enabled";
     assert lib.assertMsg optCfg.services.flatpak.enable "flatpak must be enabled";

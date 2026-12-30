@@ -49,6 +49,12 @@ PanelWindow {
     }
   }
 
+  Component.onCompleted: {
+    if (visible && NotificationService.keyboardMode) {
+      kbdFocusItem.forceActiveFocus()
+    }
+  }
+
   Connections {
     target: NotificationService
     function onKeyboardModeChanged() {

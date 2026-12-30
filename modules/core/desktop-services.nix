@@ -69,17 +69,19 @@ in {
 
     virtManager.enable = lib.mkEnableOption "libvirtd and virt-manager for virtual machines";
 
+    avahi.enable = lib.mkEnableOption "Avahi mDNS/Zeroconf discovery (also enabled automatically with printing)";
+
+    udisks2.enable = lib.mkEnableOption "udisks2 removable drive mounting daemon";
+
+    gvfs.enable = lib.mkEnableOption "gvfs virtual filesystems and volume monitors";
+
     gvfsSleepFix.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Lazy-unmount gvfsd-fuse pre-sleep and schedule a delayed gvfs-daemon restart post-wake.";
+      description = "Lazy-unmount gvfsd-fuse pre-sleep and schedule a delayed gvfs-daemon restart post-wake (active when gvfs is enabled).";
     };
 
-    crashWatch.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Run a lightweight user service watching coredumpctl/journald for crashes and notifying the user.";
-    };
+    crashWatch.enable = lib.mkEnableOption "lightweight user service watching coredumpctl/journald for crashes and notifying the user";
   };
 
   config = lib.mkMerge [
@@ -87,19 +89,19 @@ in {
       # Installs the privileged gsr-kms-server wrapper required for Wayland KMS capture.
       programs.gpu-screen-recorder.enable = true;
 
-      # Removable drive mounting (udisks2), Nautilus virtual filesystems / volume monitors (gvfs),
-      # and Secret Service keyring (gnome-keyring) for desktop apps (e.g. T3 Code Desktop).
-      services.udisks2.enable = true;
-      services.gvfs.enable = true;
+      # Opt-in daemons for removable drive mounting (udisks2) and Nautilus virtual
+      # filesystems / volume monitors (gvfs). Keep Secret Service keyring for desktop apps.
+      services.udisks2.enable = lib.mkDefault cfg.udisks2.enable;
+      services.gvfs.enable = lib.mkDefault cfg.gvfs.enable;
       services.gnome.gnome-keyring.enable = true;
 
-      environment.etc."systemd/system-sleep/nixos-gvfs-unmount-fuse" = lib.mkIf cfg.gvfsSleepFix.enable {
+      environment.etc."systemd/system-sleep/nixos-gvfs-unmount-fuse" = lib.mkIf (cfg.gvfs.enable && cfg.gvfsSleepFix.enable) {
         source = "${gvfsUnmountFuse}/bin/nixos-gvfs-unmount-fuse";
         mode = "0755";
       };
 
-      # mDNS/Zeroconf discovery for network shares (NAS) and local devices.
-      services.avahi = {
+      # mDNS/Zeroconf discovery for network shares (NAS) and local devices (also required by printing).
+      services.avahi = lib.mkIf (cfg.avahi.enable || cfg.printing.enable) {
         enable = true;
         nssmdns4 = true;
         openFirewall = true;

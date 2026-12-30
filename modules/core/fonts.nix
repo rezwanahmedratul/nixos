@@ -14,7 +14,6 @@
         jetbrains-mono
         liberation_ttf
         maple-mono.NF
-        material-icons
         material-symbols
         nerd-fonts.fira-mono
         nerd-fonts.jetbrains-mono
@@ -28,7 +27,7 @@
 
     fontconfig = {
       enable = true;
-      cache32Bit = true;
+      cache32Bit = lib.mkDefault config.nixos.services.steam.enable;
       defaultFonts = {
         sansSerif = [
           "RedHatDisplay"

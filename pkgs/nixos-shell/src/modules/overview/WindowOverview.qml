@@ -114,12 +114,16 @@ PanelWindow {
     return out
   }
 
+  function _handleOpen() {
+    OverviewService.refreshAll()
+    overviewJelly.kick(0.03)
+    if (hyprlandAvailable) grabTimer.restart()
+    Qt.callLater(function() { keyStage.forceActiveFocus() })
+  }
+
   onVisibleChanged: {
     if (visible) {
-      OverviewService.refreshAll()
-      overviewJelly.kick(0.03)
-      if (hyprlandAvailable) grabTimer.restart()
-      Qt.callLater(function() { keyStage.forceActiveFocus() })
+      _handleOpen()
     } else {
       overviewJelly.rest()
       grabTimer.stop()
@@ -127,6 +131,15 @@ PanelWindow {
       draggingFromWorkspace = -1
       draggingTargetWorkspace = -1
     }
+  }
+
+  Component.onCompleted: {
+    if (visible) _handleOpen()
+  }
+
+  Component.onDestruction: {
+    grabTimer.stop()
+    focusGrab.active = false
   }
 
   HyprlandFocusGrab {

@@ -219,22 +219,26 @@ PanelWindow {
     }
   }
 
+  function _handleOpen() {
+    clipboardEditing = false
+    _editingItemId = ""
+    detailPane.resetDraft()
+    searchText = ""
+    searchInput.text = ""
+    selectedIndex = 0
+    if (isClipboardMode) {
+      ClipboardService.refresh()
+    } else {
+      ClipboardService.clearActiveDecode()
+    }
+    rebuildResults()
+    if (hyprlandAvailable) grabTimer.restart()
+    Qt.callLater(function() { searchInput.forceActiveFocus() })
+  }
+
   onVisibleChanged: {
     if (visible) {
-      clipboardEditing = false
-      _editingItemId = ""
-      detailPane.resetDraft()
-      searchText = ""
-      searchInput.text = ""
-      selectedIndex = 0
-      if (isClipboardMode) {
-        ClipboardService.refresh()
-      } else {
-        ClipboardService.clearActiveDecode()
-      }
-      rebuildResults()
-      if (hyprlandAvailable) grabTimer.restart()
-      Qt.callLater(function() { searchInput.forceActiveFocus() })
+      _handleOpen()
     } else {
       clipboardEditing = false
       _editingItemId = ""
@@ -242,6 +246,16 @@ PanelWindow {
       grabTimer.stop()
       focusGrab.active = false
     }
+  }
+
+  Component.onCompleted: {
+    if (visible) _handleOpen()
+  }
+
+  Component.onDestruction: {
+    grabTimer.stop()
+    focusGrab.active = false
+    ClipboardService.clearActiveDecode()
   }
 
   Connections {

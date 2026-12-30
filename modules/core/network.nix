@@ -30,6 +30,7 @@ in {
 
     services = {
       cloudflareWarp.enable = lib.mkEnableOption "Cloudflare WARP client service";
+      modemManager.enable = lib.mkEnableOption "ModemManager for cellular/WWAN modems";
       openssh = {
         enable = lib.mkEnableOption "OpenSSH server with firewall port open";
         rateLimit = {
@@ -58,6 +59,8 @@ in {
       hostName = config.nixos.host;
       hostId = lib.mkIf (config.nixos.network.hostId != null) config.nixos.network.hostId;
       networkmanager.enable = lib.mkDefault config.nixos.network.networkmanager.enable;
+      # Beats NetworkManager's mkDefault true (priority 1000) while still allowing normal host overrides.
+      modemmanager.enable = lib.mkOverride 900 config.nixos.services.modemManager.enable;
       firewall = lib.mkIf (sshCfg.enable && sshRl.enable) {
         extraCommands = lib.mkIf (!config.networking.nftables.enable) (
           lib.concatMapStringsSep "\n" (port: ''

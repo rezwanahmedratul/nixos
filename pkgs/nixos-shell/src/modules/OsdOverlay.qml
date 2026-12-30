@@ -15,12 +15,13 @@ PanelWindow {
     right: true
   }
 
+  screen: HyprlandService.focusedOutput
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.namespace: "nixos-osd"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-  visible: HyprlandService.isFocusedScreen(osdWindow.screen) && OsdService.active
+  visible: OsdService.active
 
   readonly property color osdBg: Theme.glassSurface(Theme.surfaceContainerHigh, 0.96)
 
@@ -30,6 +31,10 @@ PanelWindow {
     } else {
       osdJelly.rest()
     }
+  }
+
+  Component.onCompleted: {
+    if (visible) osdJelly.kick(0.05)
   }
 
   mask: Region {}
