@@ -229,17 +229,6 @@ Rectangle {
         anchors.margins: Style.spacingLg
         spacing: Style.spacingMd
 
-        Text {
-          width: parent.width
-          horizontalAlignment: Text.AlignHCenter
-          text: PomodoroService.modeLabel(PomodoroService.mode)
-          textFormat: Text.PlainText
-          color: PomodoroService.running ? Theme.primary : Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
-          font.weight: Font.DemiBold
-        }
-
         // Editable Hours / Minutes picker when idle in Custom mode
         RowLayout {
           visible: root.showCustomEditor
