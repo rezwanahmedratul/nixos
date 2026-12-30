@@ -185,8 +185,8 @@
   kdeconnectEnable = false;
   modemManagerEnable = false;
   crashWatchEnable = false;
-  avahiEnable = false;
-  gvfsEnable = false;
+  avahiEnable = true;
+  gvfsEnable = true;
   udisks2Enable = false;
   smartdEnable = false;
   printingEnable = false;
