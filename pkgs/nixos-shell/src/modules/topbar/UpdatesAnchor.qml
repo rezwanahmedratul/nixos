@@ -15,31 +15,13 @@ Item {
   signal activated()
 
   readonly property bool pinned: UpdatesService.hasUpdates
-    || UpdatesService.checking
     || ShellState.updatesMenuOpen
-  readonly property bool pointerInside: anchor.clockHovered || anchor.zoneHovered || anchorHover.hovered
-
-  property bool hoverRevealHeld: false
-  readonly property bool revealed: anchor.pinned || anchor.hoverRevealHeld
+  readonly property bool revealed: anchor.pinned
   readonly property real fullWidth: btn.implicitWidth + 6
   readonly property real currentWidth: revealClip.width
   // Kept for backwards compatibility; now that UpdatesAnchor is anchored to
   // centerGroup.right outside the Row flow, centerGroup never shifts on reveal.
   readonly property real revealReach: 0
-
-  function syncHoverReveal() {
-    if (anchor.pinned) {
-      hideTimer.stop()
-      anchor.hoverRevealHeld = false
-      return
-    }
-    if (anchor.pointerInside) {
-      hideTimer.stop()
-      anchor.hoverRevealHeld = true
-    } else {
-      hideTimer.restart()
-    }
-  }
 
   function tooltipTitle() {
     if (UpdatesService.checking) return "Checking flake updates..."
@@ -70,28 +52,10 @@ Item {
     return rows
   }
 
-  onClockHoveredChanged: anchor.syncHoverReveal()
-  onZoneHoveredChanged: anchor.syncHoverReveal()
-  onPinnedChanged: anchor.syncHoverReveal()
-
   implicitWidth: revealClip.width
   implicitHeight: Style.barHeight
   width: implicitWidth
   height: implicitHeight
-
-  HoverHandler {
-    id: anchorHover
-    blocking: false
-    onHoveredChanged: anchor.syncHoverReveal()
-  }
-
-  Timer {
-    id: hideTimer
-    interval: 180
-    onTriggered: {
-      if (!anchor.pointerInside) anchor.hoverRevealHeld = false
-    }
-  }
 
   Item {
     id: revealClip
@@ -100,6 +64,7 @@ Item {
     width: anchor.revealed ? anchor.fullWidth : 0
     height: Style.barHeight
     opacity: anchor.revealed ? 1.0 : 0.0
+    visible: opacity > 0
     clip: true
 
     Behavior on width {

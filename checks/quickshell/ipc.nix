@@ -318,6 +318,30 @@ in
         ' >/dev/null
         test "$(qs_ipc pomodoro setMode longBreak)" = "true"
         qs_ipc pomodoro status | jq -e '.mode == "longBreak" and .durationSeconds == 900 and .formattedTime == "15:00"' >/dev/null
+        test "$(qs_ipc pomodoro setCustomDuration 0)" = "false"
+        test "$(qs_ipc pomodoro setCustomDuration 86400)" = "false"
+        test "$(qs_ipc pomodoro setCustomDuration 90)" = "true"
+        qs_ipc pomodoro status | jq -e '
+          .mode == "custom"
+          and .running == false
+          and .durationSeconds == 90
+          and .customDurationSeconds == 90
+          and .remainingSeconds == 90
+          and .formattedTime == "01:30"
+        ' >/dev/null
+        test "$(qs_ipc pomodoro setCustomDuration 3661)" = "true"
+        qs_ipc pomodoro status | jq -e '
+          .mode == "custom"
+          and .durationSeconds == 3661
+          and .formattedTime == "01:01:01"
+        ' >/dev/null
+        test "$(qs_ipc pomodoro setMode focus)" = "true"
+        test "$(qs_ipc pomodoro setMode custom)" = "true"
+        qs_ipc pomodoro status | jq -e '
+          .mode == "custom"
+          and .durationSeconds == 3661
+          and .formattedTime == "01:01:01"
+        ' >/dev/null
         test "$(qs_ipc pomodoro setMode focus)" = "true"
 
         # Exercise RemindersService IPC (graceful when nixcli absent in sandbox)

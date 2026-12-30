@@ -8,7 +8,10 @@ QtObject {
   readonly property int focusDurationSeconds: 1500
   readonly property int shortBreakDurationSeconds: 300
   readonly property int longBreakDurationSeconds: 900
+  readonly property int defaultCustomDurationSeconds: 600
+  readonly property int maxCustomDurationSeconds: 86399
 
+  property int customDurationSeconds: defaultCustomDurationSeconds
   property string mode: "focus"
   property bool running: false
   readonly property int durationSeconds: {
@@ -22,10 +25,15 @@ QtObject {
   property int completedSessions: 0
   readonly property string formattedTime: {
     const total = Math.max(0, Math.floor(remainingSeconds))
-    const mins = Math.floor(total / 60)
+    const hrs = Math.floor(total / 3600)
+    const mins = Math.floor((total % 3600) / 60)
     const secs = total % 60
     const mm = mins < 10 ? ("0" + mins) : String(mins)
     const ss = secs < 10 ? ("0" + secs) : String(secs)
+    if (hrs > 0) {
+      const hh = hrs < 10 ? ("0" + hrs) : String(hrs)
+      return hh + ":" + mm + ":" + ss
+    }
     return mm + ":" + ss
   }
 
@@ -33,6 +41,7 @@ QtObject {
     if (modeName === "focus") return focusDurationSeconds
     if (modeName === "shortBreak") return shortBreakDurationSeconds
     if (modeName === "longBreak") return longBreakDurationSeconds
+    if (modeName === "custom") return customDurationSeconds
     return -1
   }
 
@@ -40,6 +49,7 @@ QtObject {
     if (modeName === "focus") return "Focus"
     if (modeName === "shortBreak") return "Short Break"
     if (modeName === "longBreak") return "Long Break"
+    if (modeName === "custom") return "Custom"
     return "Focus"
   }
 
@@ -80,12 +90,25 @@ QtObject {
     return true
   }
 
+  function setCustomDuration(seconds) {
+    const num = Number(seconds)
+    if (!Number.isFinite(num)) return false
+    const total = Math.floor(num)
+    if (total < 1 || total > maxCustomDurationSeconds) return false
+    customDurationSeconds = total
+    running = false
+    mode = "custom"
+    remainingSeconds = total
+    return true
+  }
+
   function statusJson() {
     return JSON.stringify({
       mode: mode,
       running: running,
       remainingSeconds: remainingSeconds,
       durationSeconds: durationSeconds,
+      customDurationSeconds: customDurationSeconds,
       progress: Number(progress.toFixed(4)),
       completedSessions: completedSessions,
       formattedTime: formattedTime
@@ -101,7 +124,9 @@ QtObject {
         root.remainingSeconds -= 1
       } else {
         root.running = false
-        if (root.mode === "focus") {
+        if (root.mode === "custom") {
+          root.remainingSeconds = root.customDurationSeconds
+        } else if (root.mode === "focus") {
           root.completedSessions += 1
           const nextMode = (root.completedSessions % 4 === 0) ? "longBreak" : "shortBreak"
           root.mode = nextMode
@@ -123,5 +148,6 @@ QtObject {
     function toggle(): bool { return root.toggle() }
     function reset(): bool { return root.reset() }
     function setMode(mode: string): bool { return root.setMode(mode) }
+    function setCustomDuration(seconds: int): bool { return root.setCustomDuration(seconds) }
   }
 }
