@@ -22,11 +22,9 @@ symlinkJoin {
       qt6.qtwayland
     ]}" \
           --prefix QML2_IMPORT_PATH : "${lib.makeSearchPath "lib/qt-6/qml" [
-      qt6.qt5compat
       qt6.qtwayland
     ]}" \
           --prefix QML_IMPORT_PATH : "${lib.makeSearchPath "lib/qt-6/qml" [
-      qt6.qt5compat
       qt6.qtwayland
     ]}"
       fi

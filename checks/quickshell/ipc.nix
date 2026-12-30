@@ -482,6 +482,9 @@ in
         test "$(qs_ipc updates toggle)" = "true"
         test "$(qs_ipc updates toggle)" = "false"
 
+        # Verify hotspot stays unprobed at startup so socket-activated daemon stays dormant
+        qs_ipc hotspot status | jq -e '.probed == false and .available == false and .active == false' >/dev/null
+
         # Exercise all Flyout Menu IPC targets (including hotspotMenu)
         for menu in wifiMenu bluetoothMenu brightnessMenu audioMenu powerMenu clockMenu updatesMenu todoMenu hotspotMenu; do
           test "$(qs_ipc "$menu" toggle)" = "true"
@@ -497,6 +500,8 @@ in
         test "$(qs_ipc hotspotMenu toggle)" = "true"
         test "$(qs_ipc hotspotMenu close)" = "false"
         test "$(qs_ipc controlCenter close)" = "false"
+        # Trigger lazy capability probe explicitly (headless sandbox has zero Wayland outputs so HotspotMenu is not loaded)
+        test "$(qs_ipc hotspot refreshCapabilities)" = "true"
         hotspot_state=""
         for _ in $(seq 1 40); do
           hotspot_state="$(qs_ipc hotspot status 2>/dev/null || true)"

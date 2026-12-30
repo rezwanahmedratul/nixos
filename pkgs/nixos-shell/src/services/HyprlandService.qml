@@ -73,6 +73,14 @@ QtObject {
     return focusedWorkspaceId
   }
 
+  function scaleForScreen(screen) {
+    if (screen && Hyprland.monitorFor) {
+      const mon = Hyprland.monitorFor(screen)
+      if (mon && mon.scale && mon.scale > 0) return mon.scale
+    }
+    return 1.0
+  }
+
   function logicalHeightForScreen(screen, fallbackWidth) {
     if (screen && Hyprland.monitorFor) {
       const mon = Hyprland.monitorFor(screen)

@@ -3,15 +3,15 @@ common: let
 in
   mkCheck "quickshell-lint" ''
     set -euo pipefail
-        # 1. Verify wrapped quickshell wrapper paths (qtimageformats, qtwayland, qt5compat)
+        # 1. Verify wrapped quickshell wrapper paths (qtimageformats, qtwayland; qt5compat removed)
         test -x "${quickshellPkg}/bin/quickshell"
         test -x "${quickshellPkg}/bin/qs"
         for bin in quickshell qs; do
           wrapper="${quickshellPkg}/bin/$bin"
           grep -q "${pkgs.qt6.qtimageformats}/lib/qt-6/plugins" "$wrapper"
           grep -q "${pkgs.qt6.qtwayland}/lib/qt-6/plugins" "$wrapper"
-          grep -q "${pkgs.qt6.qt5compat}/lib/qt-6/qml" "$wrapper"
           grep -q "${pkgs.qt6.qtwayland}/lib/qt-6/qml" "$wrapper"
+          ! grep -q "qt5compat" "$wrapper"
         done
 
         # 2. Verify Desktop Shell package layout and absence of forbidden Omanix artifacts
@@ -62,8 +62,8 @@ in
         test -f "${shellRoot}/modules/KeybindsFallback.js"
         test ! -e "${shellRoot}/services/PluginRegistry.qml"
 
-        if grep -rnE 'PluginRegistry|OMANIX_PATH|colors\.toml' "${shellRoot}"; then
-          echo "FAIL: Forbidden Omanix legacy reference found in ${shellRoot}" >&2
+        if grep -rnE 'PluginRegistry|OMANIX_PATH|colors\.toml|Qt5Compat' "${shellRoot}"; then
+          echo "FAIL: Forbidden legacy reference or Qt5Compat import found in ${shellRoot}" >&2
           exit 1
         fi
 
@@ -119,7 +119,6 @@ in
             -I "${shellRoot}/components" \
             -I "${pkgs.quickshell}/lib/qt-6/qml" \
             -I "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml" \
-            -I "${pkgs.qt6.qt5compat}/lib/qt-6/qml" \
             -I "${pkgs.qt6.qtwayland}/lib/qt-6/qml" \
             "''${qml_files[@]}" 2>&1
         )"

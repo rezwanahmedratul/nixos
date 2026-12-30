@@ -100,7 +100,8 @@ in {
 
     services = {
       cloudflareWarp.enable = (nixos.services or {}).cloudflareWarp.enable or false;
-      crashWatch.enable = (nixos.services or {}).crashWatch.enable or true;
+      crashWatch.enable = (nixos.services or {}).crashWatch.enable or false;
+      kdeconnect.enable = (nixos.services or {}).kdeconnect.enable or false;
     };
 
     terminal = {

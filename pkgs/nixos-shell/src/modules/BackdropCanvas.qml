@@ -30,6 +30,9 @@ PanelWindow {
   property real revealProgress: 1.0
   property bool transitioning: false
   property bool _waitingForSync: false
+  readonly property real dpr: HyprlandService.scaleForScreen(root.screen)
+  // Oversize slightly past max physical dimension so PreserveAspectCrop stays sharp across 16:9 / 16:10 images without decoding 4K/5K originals.
+  readonly property int decodeSize: Math.max(640, Math.round(Math.max(width, height) * dpr * 1.2))
 
   function fileUrl(path) {
     return PathHelpers.fileUrl(path)
@@ -167,6 +170,8 @@ PanelWindow {
     id: baseFrame
     anchors.fill: parent
     source: root.fileUrl(root.displayedWallpaper)
+    sourceSize.width: root.decodeSize
+    sourceSize.height: root.decodeSize
     fillMode: Image.PreserveAspectCrop
     asynchronous: false
     cache: true
@@ -181,10 +186,12 @@ PanelWindow {
   Image {
     id: oldFrame
     anchors.fill: parent
-    source: root.fileUrl(root.oldWallpaper)
+    source: root.transitioning && root.revealProgress < 1.0 ? root.fileUrl(root.oldWallpaper) : ""
+    sourceSize.width: root.decodeSize
+    sourceSize.height: root.decodeSize
     fillMode: Image.PreserveAspectCrop
     asynchronous: false
-    cache: true
+    cache: false
     smooth: true
     visible: root.oldWallpaper !== "" && root.revealProgress < 1.0 && status === Image.Ready
   }
@@ -207,9 +214,11 @@ PanelWindow {
       id: incomingFrame
       anchors.fill: parent
       source: root.fileUrl(root.incomingWallpaper)
+      sourceSize.width: root.decodeSize
+      sourceSize.height: root.decodeSize
       fillMode: Image.PreserveAspectCrop
       asynchronous: true
-      cache: true
+      cache: false
       smooth: true
       onStatusChanged: {
         if (status === Image.Ready) {
@@ -231,7 +240,7 @@ PanelWindow {
     id: revealMask
     anchors.fill: parent
     visible: false
-    layer.enabled: true
+    layer.enabled: Theme.transitionKind === "slanted" && root.transitioning && root.revealProgress < 1.0
 
     readonly property real slant: -0.18
     readonly property real centerTop: width / 2 - slant * height / 2

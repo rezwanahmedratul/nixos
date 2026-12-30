@@ -88,9 +88,17 @@
   appSliceCfg = vmCfg.systemd.user.slices."app".sliceConfig or {};
   sessionSliceCfg = vmCfg.systemd.user.slices."session".sliceConfig or {};
 
+  gvfsCfg =
+    (mkHostOverride [
+      {
+        nixos.services.gvfs.enable = true;
+      }
+    ]).config;
+
   drvs =
     [
       (evalClean "polish-vm" vmCfg)
+      (evalClean "polish-gvfs" gvfsCfg)
       (evalClean "polish-nixos-vm" nixosVmCfg)
       (evalClean "polish-ppd" ppdCfg)
       (evalClean "polish-smart-lid" smartLidCfg)
@@ -116,9 +124,9 @@ in {
     assert lib.assertMsg (!(appSliceCfg ? ManagedOOMSwap)) "user app.slice must not trigger oomd on swap";
     assert lib.assertMsg (!(sessionSliceCfg ? ManagedOOMMemoryPressure)) "user session.slice must never be marked for oomd";
     assert lib.assertMsg (!(vmCfg.systemd.user.units ? "slice")) "generic user slice unit must not be marked for oomd";
-    # 2. gvfsd-fuse sleep hook
-    assert lib.assertMsg (hasSleepHook vmCfg "nixos-gvfs-unmount-fuse") "nixos-gvfs-unmount-fuse sleep hook must be installed";
-    assert lib.assertMsg (hasSleepHook nixosVmCfg "nixos-gvfs-unmount-fuse") "nixos-vm must install gvfs sleep hook";
+    # 2. gvfsd-fuse sleep hook (active only when gvfs is enabled)
+    assert lib.assertMsg (!(hasSleepHook vmCfg "nixos-gvfs-unmount-fuse")) "nixos-gvfs-unmount-fuse sleep hook must be absent when gvfs is disabled";
+    assert lib.assertMsg (hasSleepHook gvfsCfg "nixos-gvfs-unmount-fuse") "nixos-gvfs-unmount-fuse sleep hook must be installed when gvfs is enabled";
     # 3. S0ix sleep stats hook
     assert lib.assertMsg (hasSleepHook vmCfg "nixos-sleep-stats") "nixos-sleep-stats sleep hook must be installed";
     assert lib.assertMsg (lib.any (r: lib.hasInfix "/var/lib/nixos-sleep" r) vmCfg.systemd.tmpfiles.rules) "/var/lib/nixos-sleep tmpfiles rule must be configured";

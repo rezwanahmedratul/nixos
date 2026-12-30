@@ -107,23 +107,36 @@ PanelWindow {
     { id: "3840x2160", label: "4K+" }
   ]
 
+  function _handleOpen() {
+    WallpaperService.refreshWallpapers()
+    if (!isDownloadedTab && !WallhavenService.hasSearched && !WallhavenService.loading) {
+      WallhavenService.search(1)
+    }
+    if (hyprlandAvailable) grabTimer.restart()
+    whJelly.kick(0.03)
+    if (!isDownloadedTab) {
+      Qt.callLater(function() { searchInput.forceActiveFocus() })
+    }
+  }
+
   onVisibleChanged: {
     if (visible) {
-      WallpaperService.refreshWallpapers()
-      if (!isDownloadedTab && !WallhavenService.hasSearched && !WallhavenService.loading) {
-        WallhavenService.search(1)
-      }
-      if (hyprlandAvailable) grabTimer.restart()
-      whJelly.kick(0.03)
-      if (!isDownloadedTab) {
-        Qt.callLater(function() { searchInput.forceActiveFocus() })
-      }
+      _handleOpen()
     } else {
       openMenu = ""
       grabTimer.stop()
       focusGrab.active = false
       whJelly.rest()
     }
+  }
+
+  Component.onCompleted: {
+    if (visible) _handleOpen()
+  }
+
+  Component.onDestruction: {
+    grabTimer.stop()
+    focusGrab.active = false
   }
 
   HyprlandFocusGrab {
@@ -648,9 +661,11 @@ PanelWindow {
                 Image {
                   anchors.fill: parent
                   source: tileSlot.thumb || ""
+                  sourceSize.width: Math.max(160, Math.round(resultsGrid.cellWidth * 1.25))
+                  sourceSize.height: Math.max(100, Math.round(resultsGrid.cellHeight * 1.25))
                   fillMode: Image.PreserveAspectCrop
                   asynchronous: true
-                  cache: true
+                  cache: false
                 }
 
                 // Bottom metadata pill
@@ -782,9 +797,11 @@ PanelWindow {
                 Image {
                   anchors.fill: parent
                   source: WallpaperService.fileUrl(dlSlot.modelData.path)
+                  sourceSize.width: Math.max(160, Math.round(downloadedGrid.cellWidth * 1.25))
+                  sourceSize.height: Math.max(100, Math.round(downloadedGrid.cellHeight * 1.25))
                   fillMode: Image.PreserveAspectCrop
                   asynchronous: true
-                  cache: true
+                  cache: false
                 }
 
                 // Bottom metadata pill

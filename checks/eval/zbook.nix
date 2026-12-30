@@ -40,8 +40,11 @@ in {
     assert lib.assertMsg (!(hasGfxPkg "libva-vdpau-driver")) "intel profile must omit legacy libva-vdpau-driver";
     assert lib.assertMsg (!(hasGfxPkg "libvdpau-va-gl")) "intel profile must omit legacy libvdpau-va-gl";
     assert lib.assertMsg ((zbookCfg.environment.sessionVariables.LIBVA_DRIVER_NAME or "") == "iHD") "intel profile must set LIBVA_DRIVER_NAME=iHD";
-    assert lib.assertMsg (zbookCfg.nixos.power.backend == "auto-cpufreq" && zbookCfg.services.auto-cpufreq.enable) "zbook must enable auto-cpufreq";
-    assert lib.assertMsg (!zbookCfg.services.power-profiles-daemon.enable) "zbook must disable ppd when using auto-cpufreq";
+    assert lib.assertMsg (zbookCfg.nixos.power.backend == "tlp" && zbookCfg.services.tlp.enable) "zbook must enable tlp";
+    assert lib.assertMsg (!zbookCfg.services.auto-cpufreq.enable && !zbookCfg.services.power-profiles-daemon.enable) "zbook must disable auto-cpufreq and ppd when using tlp";
+    assert lib.assertMsg ((zbookCfg.nix.settings.max-jobs or null) == 2 && (zbookCfg.nix.settings.cores or null) == 8) "zbook must cap nix max-jobs=2 and cores=8";
+    assert lib.assertMsg (!zbookCfg.virtualisation.docker.enable && !zbookCfg.programs.kdeconnect.enable && !zbookCfg.networking.modemmanager.enable && !zbookCfg.services.avahi.enable && !zbookCfg.services.gvfs.enable && !zbookCfg.services.udisks2.enable && !zbookCfg.services.smartd.enable && !zbookCfg.nixos.services.crashWatch.enable) "zbook must disable opt-in daemons set false in variables.nix";
+    assert lib.assertMsg (zbookCfg.services.cloudflare-warp.enable && zbookCfg.nixos.network.hotspot.enable) "zbook must keep cloudflare-warp and hotspot enabled";
     assert lib.assertMsg hmZbook.programs.alacritty.enable "zbook must enable alacritty";
     assert lib.assertMsg zbookCfg.services.fprintd.enable "zbook must enable fprintd";
     assert lib.assertMsg (hasZbookSysPkg "fprint-tui") "zbook must install fprint-tui";

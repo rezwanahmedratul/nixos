@@ -60,19 +60,33 @@ PanelWindow {
     return false
   }
 
+  function _handleOpen() {
+    selectedIndex = 0
+    enterAnim.restart()
+    sessionJelly.kick(0.04)
+    if (hyprlandAvailable) grabTimer.restart()
+    Qt.callLater(function() { keyScope.forceActiveFocus() })
+  }
+
   onVisibleChanged: {
     if (visible) {
-      selectedIndex = 0
-      enterAnim.restart()
-      sessionJelly.kick(0.04)
-      if (hyprlandAvailable) grabTimer.restart()
-      Qt.callLater(function() { keyScope.forceActiveFocus() })
+      _handleOpen()
     } else {
       sessionJelly.rest()
       grabTimer.stop()
       enterAnim.stop()
       focusGrab.active = false
     }
+  }
+
+  Component.onCompleted: {
+    if (visible) _handleOpen()
+  }
+
+  Component.onDestruction: {
+    grabTimer.stop()
+    enterAnim.stop()
+    focusGrab.active = false
   }
 
   HyprlandFocusGrab {

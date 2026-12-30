@@ -28,11 +28,8 @@ Item {
   readonly property bool matched: filterPosition >= 0
   readonly property bool selected: matched && index === activeSelectedIndex
   readonly property bool nearby: matched && Math.abs(relIndex) <= 16
-  property bool sourceActivated: nearby
-
-  onNearbyChanged: {
-    if (nearby) sourceActivated = true
-  }
+  readonly property bool layerActive: ShellState.wallpaperOpen && nearby
+  readonly property int decodeSize: Math.ceil(Math.max(expandedWidth, expandedHeight) * 1.25)
 
   visible: nearby
   x: selected
@@ -55,7 +52,7 @@ Item {
     id: maskShape
     anchors.fill: parent
     visible: false
-    layer.enabled: true
+    layer.enabled: sliceItem.layerActive
 
     Shape {
       anchors.fill: parent
@@ -76,7 +73,7 @@ Item {
 
   Item {
     anchors.fill: parent
-    layer.enabled: true
+    layer.enabled: sliceItem.layerActive
     layer.smooth: true
     layer.effect: MultiEffect {
       maskEnabled: true
@@ -88,10 +85,12 @@ Item {
     Image {
       id: image
       anchors.fill: parent
-      source: sliceItem.sourceActivated && sliceItem.wallpaperData ? WallpaperService.fileUrl(sliceItem.wallpaperData.path) : ""
+      source: sliceItem.layerActive && sliceItem.wallpaperData ? WallpaperService.fileUrl(sliceItem.wallpaperData.path) : ""
+      sourceSize.width: sliceItem.decodeSize
+      sourceSize.height: sliceItem.decodeSize
       fillMode: Image.PreserveAspectCrop
       asynchronous: true
-      cache: true
+      cache: false
       smooth: true
     }
 

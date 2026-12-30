@@ -29,6 +29,13 @@ Canvas {
   property bool rightUseDarkFg: useDarkFg
 
   property string _loadedUrl: ""
+  property string _probeUrl: ""
+  property bool _pendingSample: false
+  property string _sampledPath: ""
+  property real _sampledWidth: 0
+  property real _sampledHeight: 0
+  property real _sampledStripHeight: 0
+  property var _stripPixels: null
 
   visible: false
   width: 96
@@ -48,50 +55,95 @@ Canvas {
     rightUseDarkFg = dark
   }
 
+  function _releaseImages(urlToUnload) {
+    if (urlToUnload) {
+      unloadImage(urlToUnload)
+    }
+    if (_loadedUrl === urlToUnload) _loadedUrl = ""
+    if (_probeUrl === urlToUnload) _probeUrl = ""
+  }
+
+  function _recomputeZones() {
+    if (!_stripPixels) return
+    const fallbackLum = Theme.isDarkMode ? 0.05 : 0.85
+    const globalLum = WallpaperMath.sampleZoneLuminance(_stripPixels, width, height, 0.0, 1.0, fallbackLum)
+    const lLum = WallpaperMath.sampleZoneLuminance(_stripPixels, width, height, 0.0, leftEndFrac, fallbackLum)
+    const cLum = WallpaperMath.sampleZoneLuminance(_stripPixels, width, height, centerStartFrac, centerEndFrac, fallbackLum)
+    const rLum = WallpaperMath.sampleZoneLuminance(_stripPixels, width, height, rightStartFrac, 1.0, fallbackLum)
+
+    topStripLuminance = globalLum
+    leftLuminance = lLum
+    centerLuminance = cLum
+    rightLuminance = rLum
+
+    useDarkFg = WallpaperMath.preferDarkInk(globalLum)
+    leftUseDarkFg = WallpaperMath.preferDarkInk(lLum)
+    centerUseDarkFg = WallpaperMath.preferDarkInk(cLum)
+    rightUseDarkFg = WallpaperMath.preferDarkInk(rLum)
+  }
+
+  function _dimsChanged() {
+    return sampleWidth !== _sampledWidth
+      || sampleHeight !== _sampledHeight
+      || stripHeight !== _sampledStripHeight
+  }
+
   function updateContrast() {
     const url = PathHelpers.fileUrl(wallpaperPath)
     if (!url) {
+      _pendingSample = false
+      _stripPixels = null
+      _sampledPath = ""
+      if (_loadedUrl) _releaseImages(_loadedUrl)
+      _probeUrl = ""
       _fallbackToTheme()
       return
     }
-    if (_loadedUrl === url) {
+    if (_stripPixels && _sampledPath === url && !_dimsChanged()) {
+      _recomputeZones()
+      return
+    }
+    if (_pendingSample && _loadedUrl === url) {
       requestPaint()
       return
     }
-    if (_loadedUrl) {
+    if (_loadedUrl && _loadedUrl !== url) {
       unloadImage(_loadedUrl)
     }
+    _pendingSample = true
     _loadedUrl = url
+    _probeUrl = url
     loadImage(url)
   }
 
-  // Hidden probe to obtain natural pixel dimensions for PreserveAspectCrop math.
+  // Hidden probe to obtain natural pixel dimensions for PreserveAspectCrop math;
+  // cleared right after sampling so full wallpapers are not pinned in memory.
   readonly property Image _sizeProbe: Image {
     id: sizeProbe
     visible: false
-    cache: true
+    cache: false
     asynchronous: true
-    source: samplerCanvas._loadedUrl
+    source: samplerCanvas._probeUrl
     onStatusChanged: {
-      if (status === Image.Ready && samplerCanvas._loadedUrl) {
+      if (status === Image.Ready && samplerCanvas._pendingSample && samplerCanvas._loadedUrl) {
         samplerCanvas.requestPaint()
       }
     }
   }
 
   onWallpaperPathChanged: updateContrast()
-  onSampleWidthChanged: if (_loadedUrl) requestPaint()
-  onSampleHeightChanged: if (_loadedUrl) requestPaint()
-  onStripHeightChanged: if (_loadedUrl) requestPaint()
-  onLeftEndFracChanged: if (_loadedUrl) requestPaint()
-  onCenterStartFracChanged: if (_loadedUrl) requestPaint()
-  onCenterEndFracChanged: if (_loadedUrl) requestPaint()
-  onRightStartFracChanged: if (_loadedUrl) requestPaint()
+  onSampleWidthChanged: if (wallpaperPath && _dimsChanged()) updateContrast()
+  onSampleHeightChanged: if (wallpaperPath && _dimsChanged()) updateContrast()
+  onStripHeightChanged: if (wallpaperPath && _dimsChanged()) updateContrast()
+  onLeftEndFracChanged: _recomputeZones()
+  onCenterStartFracChanged: _recomputeZones()
+  onCenterEndFracChanged: _recomputeZones()
+  onRightStartFracChanged: _recomputeZones()
   Component.onCompleted: updateContrast()
-  onImageLoaded: requestPaint()
+  onImageLoaded: if (_pendingSample) requestPaint()
 
   onPaint: {
-    if (!_loadedUrl || !isImageLoaded(_loadedUrl)) return
+    if (!_pendingSample || !_loadedUrl || !isImageLoaded(_loadedUrl)) return
     const natW = sizeProbe.implicitWidth
     const natH = sizeProbe.implicitHeight
     if (sizeProbe.status !== Image.Ready || natW <= 0 || natH <= 0) return
@@ -102,25 +154,26 @@ Canvas {
     const crop = WallpaperMath.cropRectForTopStrip(natW, natH, sampleWidth, sampleHeight, stripHeight)
     ctx.drawImage(_loadedUrl, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height)
 
+    const finishedUrl = _loadedUrl
     try {
       const imgData = ctx.getImageData(0, 0, width, height).data
-      const fallbackLum = Theme.isDarkMode ? 0.05 : 0.85
-      const globalLum = WallpaperMath.sampleZoneLuminance(imgData, width, height, 0.0, 1.0, fallbackLum)
-      const lLum = WallpaperMath.sampleZoneLuminance(imgData, width, height, 0.0, leftEndFrac, fallbackLum)
-      const cLum = WallpaperMath.sampleZoneLuminance(imgData, width, height, centerStartFrac, centerEndFrac, fallbackLum)
-      const rLum = WallpaperMath.sampleZoneLuminance(imgData, width, height, rightStartFrac, 1.0, fallbackLum)
-
-      topStripLuminance = globalLum
-      leftLuminance = lLum
-      centerLuminance = cLum
-      rightLuminance = rLum
-
-      useDarkFg = WallpaperMath.preferDarkInk(globalLum)
-      leftUseDarkFg = WallpaperMath.preferDarkInk(lLum)
-      centerUseDarkFg = WallpaperMath.preferDarkInk(cLum)
-      rightUseDarkFg = WallpaperMath.preferDarkInk(rLum)
+      // Copy tiny 96x6 strip so full-resolution decoded wallpaper can be released immediately.
+      const copy = new Array(imgData.length)
+      for (let i = 0; i < imgData.length; i++) copy[i] = imgData[i]
+      _stripPixels = copy
+      _sampledPath = finishedUrl
+      _sampledWidth = sampleWidth
+      _sampledHeight = sampleHeight
+      _sampledStripHeight = stripHeight
+      _pendingSample = false
+      _recomputeZones()
     } catch (e) {
+      _pendingSample = false
+      _stripPixels = null
       _fallbackToTheme()
     }
+    Qt.callLater(function() {
+      samplerCanvas._releaseImages(finishedUrl)
+    })
   }
 }

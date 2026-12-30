@@ -125,8 +125,9 @@ PanelWindow {
   }
 
   function samplePixel(px, py) {
-    if (!colorCanvas.available || freezeImg.status !== Image.Ready) return
-    const ctx = colorCanvas.getContext("2d")
+    const canvas = colorCanvasLoader.item as Canvas
+    if (!canvas || !canvas.available || freezeImg.status !== Image.Ready) return
+    const ctx = canvas.getContext("2d")
     if (!ctx) return
     const ix = Math.max(0, Math.min(overlay.width - 1, Math.floor(px)))
     const iy = Math.max(0, Math.min(overlay.height - 1, Math.floor(py)))
@@ -151,15 +152,26 @@ PanelWindow {
     }
   }
 
+  function _handleOpen() {
+    overlay.dragging = false
+    overlay.hasSelection = false
+    overlay.hoveredWin = null
+    if (colorCanvasLoader.item) {
+      const canvas = colorCanvasLoader.item as Canvas
+      if (canvas) canvas.requestPaint()
+    }
+    Qt.callLater(function() { keyScope.forceActiveFocus() })
+  }
+
+  Component.onCompleted: {
+    if (CaptureService.open) _handleOpen()
+  }
+
   Connections {
     target: CaptureService
     function onOpenChanged() {
       if (CaptureService.open) {
-        overlay.dragging = false
-        overlay.hasSelection = false
-        overlay.hoveredWin = null
-        colorCanvas.requestPaint()
-        Qt.callLater(function() { keyScope.forceActiveFocus() })
+        overlay._handleOpen()
       }
     }
   }
@@ -239,20 +251,29 @@ PanelWindow {
       fillMode: Image.Stretch
       source: CaptureService.freezePath !== "" ? ("file://" + CaptureService.freezePath) : ""
       onStatusChanged: {
-        if (status === Image.Ready) colorCanvas.requestPaint()
+        if (status === Image.Ready && colorCanvasLoader.item) {
+          const canvas = colorCanvasLoader.item as Canvas
+          if (canvas) canvas.requestPaint()
+        }
       }
     }
 
-    // Hidden canvas for pixel color sampling in Colour mode
-    Canvas {
-      id: colorCanvas
-      width: overlay.width
-      height: overlay.height
-      visible: false
-      onPaint: {
-        const ctx = getContext("2d")
-        if (!ctx || freezeImg.status !== Image.Ready) return
-        ctx.drawImage(freezeImg, 0, 0, width, height)
+    // Hidden canvas allocated only while Colour mode is active
+    Loader {
+      id: colorCanvasLoader
+      active: CaptureService.open && CaptureService.mode === "colour"
+      sourceComponent: Canvas {
+        width: overlay.width
+        height: overlay.height
+        visible: false
+        onPaint: {
+          const ctx = getContext("2d")
+          if (!ctx || freezeImg.status !== Image.Ready) return
+          ctx.drawImage(freezeImg, 0, 0, width, height)
+        }
+        Component.onCompleted: {
+          if (freezeImg.status === Image.Ready) requestPaint()
+        }
       }
     }
 

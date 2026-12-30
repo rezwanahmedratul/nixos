@@ -536,8 +536,4 @@ QtObject {
     function refresh(): bool { return root.refresh() }
     function refreshCapabilities(): bool { return root.refreshCapabilities() }
   }
-
-  Component.onCompleted: {
-    root.refreshCapabilities()
-  }
 }

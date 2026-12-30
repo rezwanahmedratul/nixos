@@ -72,6 +72,18 @@ PanelWindow {
     }
   }
 
+  Component.onCompleted: {
+    if (isOpen) {
+      opened()
+      flyoutJelly.kick(0.03)
+      Qt.callLater(function() { keyCatcher.forceActiveFocus() })
+    }
+  }
+
+  Component.onDestruction: {
+    menuClosed()
+  }
+
   anchors {
     top: true
     bottom: true

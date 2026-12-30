@@ -65,199 +65,24 @@ ShellRoot {
     }
   }
 
+  // Notification toasts: only instantiate on the pinned target output while toasts exist
   Variants {
     model: Quickshell.screens
 
     delegate: Loader {
       required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/WeatherPopup.qml", { screen: modelData })
+      active: Quickshell.screens.length > 0 && NotificationService.toastCount > 0 && NotificationService.isTargetScreen(modelData)
+      onActiveChanged: {
+        if (active) setSource("modules/NotificationToasts.qml", { screen: modelData })
+        else source = ""
       }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/OnScreenKeyboard.qml", { screen: modelData })
-      }
-    }
-  }
-
-  // Focused output (gated inside each surface via HyprlandService.isFocusedScreen)
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/MediaControls.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/controlcenter/ControlCenter.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/WifiMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/BluetoothMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/BrightnessMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/AudioMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/PowerMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/ClockMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/UpdatesMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/NotificationsMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/TodoMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/menus/HotspotMenu.qml", { screen: modelData })
-      }
-    }
-  }
-
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
       Component.onCompleted: {
         if (active) setSource("modules/NotificationToasts.qml", { screen: modelData })
       }
     }
   }
 
-  Variants {
-    model: Quickshell.screens
-
-    delegate: Loader {
-      required property var modelData
-      active: Quickshell.screens.length > 0
-      Component.onCompleted: {
-        if (active) setSource("modules/OsdOverlay.qml", { screen: modelData })
-      }
-    }
-  }
-
+  // Tooltips stay mounted per output to preserve fade-out animations
   Variants {
     model: Quickshell.screens
 
@@ -270,41 +95,117 @@ ShellRoot {
     }
   }
 
-  // Focused output: Launcher, Wallpaper Picker, Window Overview, Keybinds Cheatsheet
+  // Focused-output transient popups & flyouts (lazy-loaded once on demand)
   Loader {
-    active: Quickshell.screens.length > 0
+    active: Quickshell.screens.length > 0 && ShellState.weatherOpen
+    source: "modules/WeatherPopup.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.oskOpen
+    source: "modules/OnScreenKeyboard.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.mediaControlsOpen
+    source: "modules/MediaControls.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.controlCenterOpen
+    source: "modules/controlcenter/ControlCenter.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.wifiMenuOpen
+    source: "modules/menus/WifiMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.bluetoothMenuOpen
+    source: "modules/menus/BluetoothMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.brightnessMenuOpen
+    source: "modules/menus/BrightnessMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.audioMenuOpen
+    source: "modules/menus/AudioMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.powerMenuOpen
+    source: "modules/menus/PowerMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.clockMenuOpen
+    source: "modules/menus/ClockMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.updatesMenuOpen
+    source: "modules/menus/UpdatesMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.notificationsOpen
+    source: "modules/menus/NotificationsMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.todoMenuOpen
+    source: "modules/menus/TodoMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.hotspotMenuOpen
+    source: "modules/menus/HotspotMenu.qml"
+  }
+
+  Loader {
+    active: Quickshell.screens.length > 0 && OsdService.active
+    source: "modules/OsdOverlay.qml"
+  }
+
+  // Focused-output modals & overlays (lazy-loaded on demand)
+  Loader {
+    active: Quickshell.screens.length > 0 && ShellState.launcherOpen
     source: "modules/launcher/LauncherModal.qml"
   }
 
   Loader {
-    active: Quickshell.screens.length > 0
+    active: Quickshell.screens.length > 0 && ShellState.wallpaperOpen
     source: "modules/wallpaper/WallpaperPicker.qml"
   }
 
   Loader {
-    active: Quickshell.screens.length > 0
+    active: Quickshell.screens.length > 0 && ShellState.wallhavenOpen
     source: "modules/wallpaper/WallhavenModal.qml"
   }
 
   Loader {
-    active: Quickshell.screens.length > 0
+    active: Quickshell.screens.length > 0 && ShellState.overviewOpen
     source: "modules/overview/WindowOverview.qml"
   }
 
   Loader {
-    active: Quickshell.screens.length > 0
+    active: Quickshell.screens.length > 0 && ShellState.keybindsOpen
     source: "modules/KeybindsModal.qml"
   }
 
   // Fullscreen ii SessionScreen overlay
   Loader {
-    active: Quickshell.screens.length > 0
+    active: Quickshell.screens.length > 0 && ShellState.sessionOpen
     source: "modules/SessionScreen.qml"
   }
 
   // LucidShot-inspired fullscreen Capture overlay
   Loader {
-    active: Quickshell.screens.length > 0
+    active: Quickshell.screens.length > 0 && (CaptureService.open || CaptureService.countdownActive)
     source: "modules/CaptureOverlay.qml"
   }
 

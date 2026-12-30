@@ -30,6 +30,11 @@ in {
     };
 
     power.backend = vars.powerBackend;
+    nix = {
+      maxJobs = vars.nixMaxJobs;
+      cores = vars.nixCores;
+    };
+    hardware.smartd.enable = vars.smartdEnable;
     terminal.default = vars.defaultTerminal;
     security = {
       fingerprint.enable = vars.fingerprintEnable;
@@ -94,6 +99,13 @@ in {
     services = {
       openssh.enable = vars.opensshEnable;
       cloudflareWarp.enable = vars.cloudflareWarpEnable;
+      docker.enable = vars.dockerEnable;
+      kdeconnect.enable = vars.kdeconnectEnable;
+      modemManager.enable = vars.modemManagerEnable;
+      crashWatch.enable = vars.crashWatchEnable;
+      avahi.enable = vars.avahiEnable;
+      gvfs.enable = vars.gvfsEnable;
+      udisks2.enable = vars.udisks2Enable;
       printing.enable = vars.printingEnable;
       steam.enable = vars.steamEnable;
       virtManager.enable = vars.virtManagerEnable;

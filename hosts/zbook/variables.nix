@@ -13,7 +13,12 @@
 
   # ── System Defaults ─────────────────────────────────────────────────────────
   # Power manager: "ppd" | "tlp" | "auto-cpufreq" | "none"
-  powerBackend = "auto-cpufreq";
+  # "tlp" has zero resident daemon; "ppd" is a small C daemon with shell UI switching.
+  powerBackend = "tlp";
+
+  # Cap Nix build parallelism so heavy compiles do not thrash 16 GiB RAM/ZRAM.
+  nixMaxJobs = 2;
+  nixCores = 8;
 
   # Default terminal: "alacritty" | "kitty" | "ghostty"
   defaultTerminal = "alacritty";
@@ -176,6 +181,14 @@
   hotspotEnable = true;
   opensshEnable = false;
   cloudflareWarpEnable = true;
+  dockerEnable = false;
+  kdeconnectEnable = false;
+  modemManagerEnable = false;
+  crashWatchEnable = false;
+  avahiEnable = false;
+  gvfsEnable = false;
+  udisks2Enable = false;
+  smartdEnable = false;
   printingEnable = false;
   steamEnable = false;
   virtManagerEnable = false;

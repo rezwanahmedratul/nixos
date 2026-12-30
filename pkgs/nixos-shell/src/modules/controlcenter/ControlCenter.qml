@@ -35,15 +35,24 @@ PanelWindow {
   WlrLayershell.keyboardFocus: drawerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   visible: drawerOpen
 
+  function _handleDrawerOpen() {
+    if (PowerProfileService.enabled) PowerProfileService.refresh()
+    if (WarpService.enabled) WarpService.refresh()
+    if (!HotspotService.probed) HotspotService.refreshCapabilities()
+    SystemStatsService.refreshStats()
+    ccJelly.kick(0.03)
+  }
+
   onDrawerOpenChanged: {
     if (drawerOpen) {
-      if (PowerProfileService.enabled) PowerProfileService.refresh()
-      if (WarpService.enabled) WarpService.refresh()
-      SystemStatsService.refreshStats()
-      ccJelly.kick(0.03)
+      _handleDrawerOpen()
     } else {
       ccJelly.rest()
     }
+  }
+
+  Component.onCompleted: {
+    if (drawerOpen) _handleDrawerOpen()
   }
 
   SystemClock {

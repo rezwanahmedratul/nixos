@@ -61,6 +61,24 @@ in {
         description = "Enable systemd-oomd targeting only user app.slice so the compositor (session.slice) is never killed.";
       };
     };
+
+    nix = {
+      maxJobs = lib.mkOption {
+        type = lib.types.nullOr lib.types.ints.positive;
+        default = null;
+        description = "Optional cap on nix.settings.max-jobs to limit peak build RAM.";
+      };
+
+      cores = lib.mkOption {
+        type = lib.types.nullOr lib.types.ints.positive;
+        default = null;
+        description = "Optional cap on nix.settings.cores per derivation build to limit peak build RAM.";
+      };
+    };
+
+    services = {
+      kdeconnect.enable = lib.mkEnableOption "KDE Connect daemon and desktop integration";
+    };
   };
 
   config = {
@@ -74,26 +92,33 @@ in {
       ];
     };
 
-    nix.settings = {
-      experimental-features = [
-        "nix-command"
-        "flakes"
-      ];
-      auto-optimise-store = true;
-      extra-substituters = [
-        "https://cache.numtide.com"
-        "https://hyprland.cachix.org"
-        "https://nix-community.cachix.org"
-        "https://vicinae.cachix.org"
-      ];
-      extra-trusted-public-keys = [
-        "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-        "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
-        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-        "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
-      ];
-      allowed-users = [config.nixos.user];
-    };
+    nix.settings =
+      {
+        experimental-features = [
+          "nix-command"
+          "flakes"
+        ];
+        auto-optimise-store = true;
+        extra-substituters = [
+          "https://cache.numtide.com"
+          "https://hyprland.cachix.org"
+          "https://nix-community.cachix.org"
+          "https://vicinae.cachix.org"
+        ];
+        extra-trusted-public-keys = [
+          "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+          "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
+          "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+          "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
+        ];
+        allowed-users = [config.nixos.user];
+      }
+      // lib.optionalAttrs (config.nixos.nix.maxJobs != null) {
+        max-jobs = config.nixos.nix.maxJobs;
+      }
+      // lib.optionalAttrs (config.nixos.nix.cores != null) {
+        cores = config.nixos.nix.cores;
+      };
 
     boot = {
       kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
@@ -123,7 +148,7 @@ in {
     programs = {
       dconf.enable = lib.mkDefault true;
       zsh.enable = lib.mkDefault true;
-      kdeconnect.enable = lib.mkDefault true;
+      kdeconnect.enable = lib.mkDefault config.nixos.services.kdeconnect.enable;
       nix-ld.enable = lib.mkDefault true;
     };
 
