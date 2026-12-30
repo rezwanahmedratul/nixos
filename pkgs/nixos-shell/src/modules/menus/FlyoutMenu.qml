@@ -65,6 +65,7 @@ PanelWindow {
     if (isOpen) {
       opened()
       flyoutJelly.kick(0.03)
+      Qt.callLater(function() { keyCatcher.forceActiveFocus() })
     } else {
       flyoutJelly.rest()
       menuClosed()
