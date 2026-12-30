@@ -16,7 +16,7 @@ Item {
 
   readonly property bool pinned: UpdatesService.hasUpdates
     || ShellState.updatesMenuOpen
-  readonly property bool pointerInside: anchor.zoneHovered || anchorHover.hovered
+  readonly property bool pointerInside: anchor.zoneHovered
 
   property bool hoverRevealHeld: false
   readonly property bool revealed: anchor.pinned || anchor.hoverRevealHeld
@@ -69,19 +69,13 @@ Item {
     return rows
   }
 
-  onZoneHoveredChanged: anchor.syncHoverReveal()
+  onPointerInsideChanged: anchor.syncHoverReveal()
   onPinnedChanged: anchor.syncHoverReveal()
 
   implicitWidth: revealClip.width
   implicitHeight: Style.barHeight
   width: implicitWidth
   height: implicitHeight
-
-  HoverHandler {
-    id: anchorHover
-    blocking: false
-    onHoveredChanged: anchor.syncHoverReveal()
-  }
 
   Timer {
     id: hideTimer
