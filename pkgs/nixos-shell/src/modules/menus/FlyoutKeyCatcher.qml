@@ -75,7 +75,7 @@ Item {
     })
 
     if (result.action === "close") {
-      if (root.handleCloseKey && !editingText) {
+      if (root.handleCloseKey) {
         root.closeRequested()
         event.accepted = true
       }

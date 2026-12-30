@@ -541,8 +541,10 @@ Rectangle {
           }
         }
 
-        // Progress bar
+        // Progress bar (shown once the timer has started)
         Rectangle {
+          visible: PomodoroService.running
+            || (PomodoroService.remainingSeconds > 0 && PomodoroService.remainingSeconds < PomodoroService.durationSeconds)
           width: parent.width
           height: 8
           radius: Style.roundingFull
