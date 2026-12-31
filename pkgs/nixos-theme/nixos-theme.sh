@@ -4,8 +4,10 @@ set -euo pipefail
 SHARE_DIR="${NIXOS_THEME_SHARE_DIR:-@shareDir@}"
 STATE_DIR="@stateRootExpr@"
 GENERATED_DIR="$STATE_DIR/@generatedSubdir@"
+CACHE_DIR="$STATE_DIR/cache"
 STATE_JSON="$STATE_DIR/@stateJsonFile@"
 CURRENT_WALLPAPER_LINK="$STATE_DIR/@currentWallpaperFile@"
+VERSION_STAMP="$STATE_DIR/.theme-engine-version"
 
 TARGETS=(@generatedTargets@)
 
@@ -48,12 +50,18 @@ parse_args() {
         exit 0
         ;;
       -m | --mode)
-        [ "$#" -ge 2 ] || { echo "nixos-theme: missing value for $1" >&2; exit 1; }
+        [ "$#" -ge 2 ] || {
+          echo "nixos-theme: missing value for $1" >&2
+          exit 1
+        }
         raw_mode="$2"
         shift 2
         ;;
       -t | --type | --scheme)
-        [ "$#" -ge 2 ] || { echo "nixos-theme: missing value for $1" >&2; exit 1; }
+        [ "$#" -ge 2 ] || {
+          echo "nixos-theme: missing value for $1" >&2
+          exit 1
+        }
         raw_scheme="$2"
         shift 2
         ;;
@@ -134,26 +142,46 @@ resolve_inputs() {
   matugen_scheme="scheme-$scheme"
 }
 
+compute_cache_key() {
+  local wp_hash tpl_hash
+  wp_hash="$(sha256sum "$wallpaper" | awk '{print $1}')"
+  tpl_hash="$(printf '%s' "$SHARE_DIR" | sha256sum | awk '{print substr($1, 1, 12)}')"
+  printf '%s-%s-%s-%s' "$wp_hash" "$mode" "$scheme" "$tpl_hash"
+}
+
+cache_is_complete() {
+  local entry_dir="$1"
+  [ -d "$entry_dir" ] || return 1
+  local target
+  for target in "${TARGETS[@]}"; do
+    [ -f "$entry_dir/$target" ] || return 1
+  done
+  return 0
+}
+
+prune_cache() {
+  local max_entries=24
+  [ -d "$CACHE_DIR" ] || return 0
+  local count
+  count="$(find "$CACHE_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)"
+  if [ "$count" -gt "$max_entries" ]; then
+    find "$CACHE_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 2>/dev/null \
+      | sort -n \
+      | head -n "$((count - max_entries))" \
+      | cut -d' ' -f2- \
+      | xargs -r rm -rf --
+  fi
+}
+
 enrich_colors_and_state() {
   jq --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '
     (if $mode == "dark" then .light else .dark end) as $alt
-    | (if $mode == "dark" then {
-        success: "#b5ccba",
-        fgSuccess: "#213528",
-        successContainer: "#374b3e",
-        fgSuccessContainer: "#d1e9d6"
-      } else {
-        success: "#356847",
-        fgSuccess: "#ffffff",
-        successContainer: "#b6f1c5",
-        fgSuccessContainer: "#0c2013"
-      } end) as $semantic
     | {
         mode: $mode,
         isDarkMode: ($mode == "dark"),
         scheme: $scheme,
         wallpaper: $wp,
-        colors: (.colors + $semantic + {
+        colors: (.colors + {
           altSurface: $alt.surface,
           altPrimary: $alt.primary,
           altSecondary: $alt.secondary,
@@ -162,8 +190,10 @@ enrich_colors_and_state() {
         })
       }
   ' "$stage_dir/colors.json" > "$stage_dir/colors.json.enriched"
-  mv "$stage_dir/colors.json.enriched" "$stage_dir/colors.json"
+  mv -f "$stage_dir/colors.json.enriched" "$stage_dir/colors.json"
+}
 
+build_state_json() {
   if [ -f "$STATE_JSON" ] && jq -e 'type == "object"' "$STATE_JSON" >/dev/null 2>&1; then
     jq --arg wp "$wallpaper" --arg mode "$mode" --arg scheme "$scheme" '
       . + {wallpaper: $wp, mode: $mode, scheme: $scheme} | del(.palette)
@@ -178,7 +208,23 @@ enrich_colors_and_state() {
 }
 
 stage_matugen_outputs() {
+  local cache_key cache_entry tmp_cache
   stage_dir="$(mktemp -d)"
+  cache_key="$(compute_cache_key)"
+  cache_entry="$CACHE_DIR/$cache_key"
+
+  if cache_is_complete "$cache_entry"; then
+    local target
+    for target in "${TARGETS[@]}"; do
+      cp "$cache_entry/$target" "$stage_dir/$target"
+    done
+    # Refresh wallpaper path in colors.json in case the same image was moved/copied.
+    jq --arg wp "$wallpaper" '.wallpaper = $wp' "$stage_dir/colors.json" > "$stage_dir/colors.json.wp"
+    mv -f "$stage_dir/colors.json.wp" "$stage_dir/colors.json"
+    touch "$cache_entry" 2>/dev/null || true
+    build_state_json
+    return 0
+  fi
 
   matugen image "$wallpaper" \
     -m "$mode" \
@@ -189,18 +235,58 @@ stage_matugen_outputs() {
     --quiet
 
   enrich_colors_and_state
+  build_state_json
+
+  if mkdir -p "$CACHE_DIR" 2>/dev/null; then
+    if tmp_cache="$(mktemp -d "$CACHE_DIR/.tmp.XXXXXX" 2>/dev/null)"; then
+      local target copy_ok=1
+      for target in "${TARGETS[@]}"; do
+        if ! cp "$stage_dir/$target" "$tmp_cache/$target" 2>/dev/null; then
+          copy_ok=0
+          break
+        fi
+      done
+      if [ "$copy_ok" -eq 1 ]; then
+        rm -rf "$cache_entry"
+        mv -Tf "$tmp_cache" "$cache_entry" 2>/dev/null || rm -rf "$tmp_cache"
+        prune_cache
+      else
+        rm -rf "$tmp_cache"
+      fi
+    fi
+  fi
 }
 
 write_target() {
   local src="$1"
   local dst="$2"
-  if [ -f "$dst" ] && [ ! -L "$dst" ]; then
+  local preserve_inode="${3:-0}"
+  local dst_dir dst_base tmp_file
+
+  if [ "$preserve_inode" -eq 1 ] && [ -f "$dst" ] && [ ! -L "$dst" ]; then
+    # Preserve inode for colors.json so Quickshell FileView keeps its inotify watch.
     chmod 0644 "$dst" 2>/dev/null || true
     cat "$src" > "$dst"
-  else
-    rm -f "$dst"
-    install -m 0644 "$src" "$dst"
+    return 0
   fi
+
+  dst_dir="$(dirname -- "$dst")"
+  dst_base="$(basename -- "$dst")"
+  tmp_file="$(mktemp "$dst_dir/.${dst_base}.XXXXXX")"
+  cp "$src" "$tmp_file"
+  chmod 0644 "$tmp_file"
+  mv -Tf "$tmp_file" "$dst"
+}
+
+write_symlink_atomic() {
+  local target_path="$1"
+  local link_path="$2"
+  local link_dir link_base tmp_link
+  link_dir="$(dirname -- "$link_path")"
+  link_base="$(basename -- "$link_path")"
+  tmp_link="$(mktemp -u "$link_dir/.${link_base}.XXXXXX")"
+  ln -s "$target_path" "$tmp_link"
+  mv -Tf "$tmp_link" "$link_path"
 }
 
 commit_outputs() {
@@ -213,11 +299,21 @@ commit_outputs() {
 
   local target
   for target in "${TARGETS[@]}"; do
-    write_target "$stage_dir/$target" "$GENERATED_DIR/$target"
+    if [ "$target" = "colors.json" ]; then
+      write_target "$stage_dir/$target" "$GENERATED_DIR/$target" 1
+    else
+      write_target "$stage_dir/$target" "$GENERATED_DIR/$target" 0
+    fi
   done
 
-  write_target "$stage_dir/state.json" "$STATE_JSON"
-  ln -sfn "$wallpaper" "$CURRENT_WALLPAPER_LINK"
+  write_target "$stage_dir/state.json" "$STATE_JSON" 0
+  write_symlink_atomic "$wallpaper" "$CURRENT_WALLPAPER_LINK"
+
+  local stamp_tmp
+  stamp_tmp="$(mktemp "$STATE_DIR/.theme-engine-version.XXXXXX")"
+  printf '%s\n' "$SHARE_DIR" > "$stamp_tmp"
+  chmod 0644 "$stamp_tmp"
+  mv -Tf "$stamp_tmp" "$VERSION_STAMP"
 
   flock -u 9
 }
@@ -238,6 +334,7 @@ notify_terminals() {
   pkill -u "$uid" -USR1 kitty >/dev/null 2>&1 || true
   pkill -u "$uid" -USR2 ghostty >/dev/null 2>&1 || true
   pkill -u "$uid" -USR1 nvim >/dev/null 2>&1 || true
+  pkill -u "$uid" -USR2 btop >/dev/null 2>&1 || true
 
   if command -v tmux >/dev/null 2>&1 && tmux list-sessions >/dev/null 2>&1; then
     tmux source-file "$GENERATED_DIR/tmux-colors.conf" >/dev/null 2>&1 || true
@@ -249,22 +346,27 @@ notify_terminals() {
 }
 
 notify_gtk() {
-  local gtk_scheme gtk_theme
+  local gtk_scheme gtk_theme icon_theme
   if [ "$mode" = "light" ]; then
     gtk_scheme="prefer-light"
     gtk_theme="adw-gtk3"
+    icon_theme="Papirus-Light"
   else
     gtk_scheme="prefer-dark"
     gtk_theme="adw-gtk3-dark"
+    icon_theme="Papirus-Dark"
   fi
 
   if command -v gsettings >/dev/null 2>&1; then
     gsettings set org.gnome.desktop.interface color-scheme "$gtk_scheme" >/dev/null 2>&1 || true
     gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme" >/dev/null 2>&1 || true
+    gsettings set org.gnome.desktop.interface icon-theme "$icon_theme" >/dev/null 2>&1 || true
   fi
 
   if command -v dconf >/dev/null 2>&1; then
     dconf write /org/gnome/desktop/interface/color-scheme "'$gtk_scheme'" >/dev/null 2>&1 || true
+    dconf write /org/gnome/desktop/interface/gtk-theme "'$gtk_theme'" >/dev/null 2>&1 || true
+    dconf write /org/gnome/desktop/interface/icon-theme "'$icon_theme'" >/dev/null 2>&1 || true
   fi
 }
 
@@ -292,7 +394,7 @@ stage_console_palette() {
     local tmp_vtrgb
     if tmp_vtrgb="$(mktemp "$console_dir/.vtrgb.XXXXXX" 2>/dev/null)"; then
       if cp "$GENERATED_DIR/vtrgb" "$tmp_vtrgb" 2>/dev/null && chmod 0644 "$tmp_vtrgb" 2>/dev/null; then
-        mv -f "$tmp_vtrgb" "$console_dir/vtrgb" 2>/dev/null || rm -f "$tmp_vtrgb"
+        mv -Tf "$tmp_vtrgb" "$console_dir/vtrgb" 2>/dev/null || rm -f "$tmp_vtrgb"
       else
         rm -f "$tmp_vtrgb"
       fi
@@ -301,7 +403,9 @@ stage_console_palette() {
 }
 
 notify_vicinae() {
-  if command -v vicinae >/dev/null 2>&1; then
+  local uid
+  uid="$(id -u)"
+  if command -v vicinae >/dev/null 2>&1 && pgrep -u "$uid" -x vicinae >/dev/null 2>&1; then
     vicinae theme set matugen >/dev/null 2>&1 || true
   fi
 }
