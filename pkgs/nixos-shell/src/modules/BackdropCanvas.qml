@@ -180,7 +180,7 @@ PanelWindow {
     sourceSize.height: root.decodeHeight
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
-    cache: true
+    cache: false
     smooth: true
     onStatusChanged: {
       if (status === Image.Error && root.displayedWallpaper) {

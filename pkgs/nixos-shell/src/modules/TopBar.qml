@@ -90,6 +90,54 @@ PanelWindow {
     || (!SettingsService.barShowNotifications && ShellState.dndEnabled)
   )
   readonly property bool trayItemVisible: SettingsService.barShowTray && barWindow.activeTrayCount > 0
+  readonly property var _rightKeys: ["notifications", "todo", "wifi", "bluetooth", "brightness", "audio", "battery"]
+
+  function joinedGroupOf(itemName) {
+    if (!itemName) return -1
+    const groups = StyleConfig.barJoinedGroups
+    if (!Array.isArray(groups)) return -1
+    for (let i = 0; i < groups.length; i++) {
+      if (Array.isArray(groups[i]) && groups[i].indexOf(itemName) >= 0) return i
+    }
+    return -1
+  }
+
+  function itemVisibleByKey(key) {
+    switch (key) {
+      case "notifications": return SettingsService.barShowNotifications
+      case "todo": return SettingsService.barShowTodo
+      case "wifi": return SettingsService.barShowWifi
+      case "bluetooth": return SettingsService.barShowBluetooth
+      case "brightness": return barWindow.brightnessItemVisible
+      case "audio": return SettingsService.barShowAudio
+      case "battery": return SettingsService.barShowBattery
+      default: return false
+    }
+  }
+
+  function isJoinedWithPrev(key) {
+    const g = barWindow.joinedGroupOf(key)
+    if (g < 0) return false
+    const idx = barWindow._rightKeys.indexOf(key)
+    for (let i = idx - 1; i >= 0; i--) {
+      const prevKey = barWindow._rightKeys[i]
+      if (!barWindow.itemVisibleByKey(prevKey)) continue
+      return barWindow.joinedGroupOf(prevKey) === g
+    }
+    return false
+  }
+
+  function isJoinedWithNext(key) {
+    const g = barWindow.joinedGroupOf(key)
+    if (g < 0) return false
+    const idx = barWindow._rightKeys.indexOf(key)
+    for (let i = idx + 1; i < barWindow._rightKeys.length; i++) {
+      const nextKey = barWindow._rightKeys[i]
+      if (!barWindow.itemVisibleByKey(nextKey)) continue
+      return barWindow.joinedGroupOf(nextKey) === g
+    }
+    return false
+  }
 
   component BarItemShell: Item {
     id: shell
@@ -99,10 +147,13 @@ PanelWindow {
     property int padRight: Style.space1
     property int barHeight: Style.barHeight
     property real contentScale: Style.barContentScale
+    property string itemKey: ""
+    readonly property bool joinedPrev: barWindow.isJoinedWithPrev(shell.itemKey)
+    readonly property bool joinedNext: barWindow.isJoinedWithNext(shell.itemKey)
     default property alias contentData: inner.data
 
-    readonly property int gapLeft: !shell.activeItem ? 0 : Math.max(0, Math.floor(Style.barSpacing / 2))
-    readonly property int gapRight: !shell.activeItem ? 0 : Math.max(0, Math.ceil(Style.barSpacing / 2))
+    readonly property int gapLeft: !shell.activeItem ? 0 : (shell.joinedPrev ? 0 : Math.max(0, Math.floor(Style.barSpacing / 2)))
+    readonly property int gapRight: !shell.activeItem ? 0 : (shell.joinedNext ? 0 : Math.max(0, Math.ceil(Style.barSpacing / 2)))
     readonly property real safeScale: (isFinite(shell.contentScale) && shell.contentScale > 0) ? shell.contentScale : 1.0
     readonly property real scaledInnerWidth: inner.implicitWidth * shell.safeScale
 
@@ -944,6 +995,7 @@ PanelWindow {
 
       BarItemShell {
         id: notifShell
+        itemKey: "notifications"
         activeItem: SettingsService.barShowNotifications
         padLeft: 2
         padRight: 2
@@ -968,6 +1020,7 @@ PanelWindow {
 
       BarItemShell {
         id: todoShell
+        itemKey: "todo"
         activeItem: SettingsService.barShowTodo
         padLeft: 2
         padRight: 2
@@ -988,6 +1041,7 @@ PanelWindow {
       // Middle-click mirrors quick-toggles (Audio mute, Battery Stay Awake).
       BarItemShell {
         id: wifiShell
+        itemKey: "wifi"
         activeItem: SettingsService.barShowWifi
         padLeft: 2
         padRight: 2
@@ -1013,6 +1067,7 @@ PanelWindow {
 
       BarItemShell {
         id: btShell
+        itemKey: "bluetooth"
         activeItem: SettingsService.barShowBluetooth
         padLeft: 2
         padRight: 2
@@ -1033,6 +1088,7 @@ PanelWindow {
 
       BarItemShell {
         id: brightnessShell
+        itemKey: "brightness"
         activeItem: barWindow.brightnessItemVisible
         padLeft: 2
         padRight: 2
@@ -1061,6 +1117,7 @@ PanelWindow {
 
       BarItemShell {
         id: audioShell
+        itemKey: "audio"
         activeItem: SettingsService.barShowAudio
         padLeft: 2
         padRight: 2
@@ -1084,6 +1141,7 @@ PanelWindow {
 
       BarItemShell {
         id: batteryShell
+        itemKey: "battery"
         activeItem: SettingsService.barShowBattery
         padLeft: 2
         padRight: 2

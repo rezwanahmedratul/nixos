@@ -235,7 +235,6 @@ QtObject {
   readonly property int rounding2xl: 30
   readonly property int roundingFull: 9999
   readonly property int screenRounding: 0
-  readonly property int windowRounding: 18
 
   readonly property int motionFastMs: 200
   readonly property int motionDefaultMs: 350
@@ -363,9 +362,9 @@ QtObject {
     if (!text) return
     try {
       const data = JSON.parse(text)
-      // On initial boot, honor declarative StyleConfig.themeMode instead of letting
-      // a stale state.json overwrite it; live updates still sync normally.
-      if (root._stateLoadedOnce && (data.mode === "dark" || data.mode === "light")) {
+      // Trust Runtime Layer mode from state.json on boot too (theme.mode is an
+      // initial seed; mode toggles remain mutable at runtime).
+      if (data.mode === "dark" || data.mode === "light") {
         mode = data.mode
       }
       root._stateLoadedOnce = true

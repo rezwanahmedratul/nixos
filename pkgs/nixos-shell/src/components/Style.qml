@@ -9,8 +9,6 @@ QtObject {
   readonly property bool expressiveShapes: true
   readonly property bool jellyEnabled: !reduceMotion
   readonly property real jellyGain: 1.0
-  readonly property bool glassEnabled: false
-  readonly property real glassOpacity: 0.78
 
   readonly property int barHeight: SettingsService.barHeight
   readonly property bool barIsBottom: false
@@ -19,9 +17,6 @@ QtObject {
   readonly property int barSpacing: StyleConfig.barSpacing
   readonly property real barContentScale: StyleConfig.barContentScale
   readonly property int barPopupGap: StyleConfig.barPopupGap
-  readonly property int barEdgeMargin: barTopMargin
-  readonly property int barMarginHorizontal: 0
-  readonly property int barMarginTop: 0
   // Canonical minimal radius scale (4 steps + pill)
   readonly property int radiusSm: 8
   readonly property int radiusMd: 12
@@ -36,7 +31,7 @@ QtObject {
   readonly property int space4: 16
   readonly property int space6: 24
 
-  readonly property int pillHeight: Math.max(26, barHeight - 8)
+  readonly property int pillHeight: Math.max(20, barHeight - 8)
   readonly property int pillRadius: Math.round(pillHeight / 2)
   readonly property int chipRadius: 16
   readonly property int cardRadius: 24
@@ -56,7 +51,6 @@ QtObject {
   readonly property int roundingLg: Theme.roundingLg
   readonly property int roundingXl: Theme.roundingXl
   readonly property int roundingFull: radiusFull
-  readonly property int screenRounding: Theme.screenRounding
   readonly property int windowRounding: SettingsService.rounding
 
   // Canonical typography & numeric alignment helpers

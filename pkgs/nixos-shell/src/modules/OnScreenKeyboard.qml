@@ -319,7 +319,7 @@ PanelWindow {
                     : baseBg)
 
                 Behavior on color {
-                  ColorAnimation { duration: 90; easing.type: Easing.OutCubic }
+                  ColorAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic }
                 }
 
                 // Subtle secondary shifted legend (top-right) when unshifted

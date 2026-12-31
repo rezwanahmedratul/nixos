@@ -180,6 +180,7 @@ QtObject {
     return root._startFetch()
   }
 
+  // WeatherPopup does not auto-fetch when bar.show.weather is false.
   Component.onCompleted: {
     if (SettingsService.barShowWeather) {
       startupTimer.start()

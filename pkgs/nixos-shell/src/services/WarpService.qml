@@ -321,4 +321,11 @@ QtObject {
       root._startListen()
     }
   }
+
+  Component.onDestruction: {
+    _listenRestartTimer.stop()
+    if (_listenProc.running) {
+      _listenProc.running = false
+    }
+  }
 }

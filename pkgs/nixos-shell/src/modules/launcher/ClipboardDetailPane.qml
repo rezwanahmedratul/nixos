@@ -255,7 +255,7 @@ Item {
           anchors.fill: parent
           anchors.margins: 4
           asynchronous: true
-          cache: true
+          cache: false
           sourceSize.width: 960
           sourceSize.height: 720
           fillMode: Image.PreserveAspectFit

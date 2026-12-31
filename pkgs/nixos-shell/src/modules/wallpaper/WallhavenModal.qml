@@ -1197,7 +1197,7 @@ FloatingWindow {
           sourceSize.height: 1080
           fillMode: Image.PreserveAspectFit
           asynchronous: true
-          cache: true
+          cache: false
         }
 
         // Loading spinner
