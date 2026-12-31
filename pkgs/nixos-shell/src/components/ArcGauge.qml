@@ -49,7 +49,7 @@ Item {
 
   onValueChanged: root._animated = root._clamped
 
-  implicitWidth: 76
+  implicitWidth: root.look === "compact" ? 104 : 84
   implicitHeight: {
     if (root.look === "bars") return 44
     if (root.look === "tiles") return 96
@@ -63,6 +63,7 @@ Item {
   Column {
     id: ringCol
     visible: root.look === "rings" || root.look === "dial"
+    width: root.width > 0 ? root.width : root.implicitWidth
     anchors.horizontalCenter: parent.horizontalCenter
     spacing: 6
 
@@ -134,6 +135,7 @@ Item {
           font.family: Style.fontFamily
           font.pixelSize: Math.max(12, Math.round(root._ringSize * 0.26))
           font.weight: Font.Bold
+          font.features: Style.tabularNums
           color: Theme.fgSurface
         }
       }
@@ -153,7 +155,7 @@ Item {
 
     Column {
       visible: root.label !== "" || root._extra !== ""
-      anchors.horizontalCenter: parent.horizontalCenter
+      width: ringCol.width
       spacing: 0
 
       Row {
@@ -162,6 +164,7 @@ Item {
         spacing: 2
 
         MaterialSymbol {
+          id: ringLabelIcon
           visible: root.centerIcon !== ""
           anchors.verticalCenter: parent.verticalCenter
           text: root.centerIcon
@@ -171,10 +174,12 @@ Item {
         }
 
         Text {
+          readonly property real maxW: Math.max(0, ringCol.width - (ringLabelIcon.visible ? ringLabelIcon.width + 2 : 0))
+          width: Math.min(implicitWidth, maxW)
           anchors.verticalCenter: parent.verticalCenter
           text: root.label
           font.family: Style.fontFamily
-          font.pixelSize: 11
+          font.pixelSize: Style.textSm
           font.weight: Font.Medium
           color: Theme.fgSurface
           elide: Text.ElideRight
@@ -183,10 +188,11 @@ Item {
 
       Text {
         visible: root._extra !== ""
-        anchors.horizontalCenter: parent.horizontalCenter
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
         text: root._extra
         font.family: Style.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: Style.textXs
         color: Theme.fgSurfaceVariant
         elide: Text.ElideRight
       }
@@ -199,6 +205,7 @@ Item {
     anchors.fill: parent
 
     Row {
+      id: barLabelRow
       anchors.left: parent.left
       anchors.right: barVal.left
       anchors.rightMargin: 8
@@ -206,6 +213,7 @@ Item {
       spacing: 6
 
       MaterialSymbol {
+        id: barGlyph
         visible: root._glyph !== ""
         anchors.verticalCenter: parent.verticalCenter
         text: root._glyph
@@ -215,6 +223,9 @@ Item {
       }
 
       Text {
+        id: barLabelText
+        readonly property real availableW: Math.max(0, barLabelRow.width - (barGlyph.visible ? barGlyph.width + barLabelRow.spacing : 0))
+        width: Math.min(implicitWidth, root._extra !== "" ? availableW * 0.6 : availableW)
         anchors.verticalCenter: parent.verticalCenter
         text: root.label
         font.family: Style.fontFamily
@@ -226,10 +237,11 @@ Item {
 
       Text {
         visible: root._extra !== ""
+        width: Math.max(0, barLabelRow.width - (barGlyph.visible ? barGlyph.width + barLabelRow.spacing : 0) - barLabelText.width - barLabelRow.spacing)
         anchors.verticalCenter: parent.verticalCenter
         text: root._extra
         font.family: Style.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: Style.textSm
         color: Theme.fgSurfaceVariant
         elide: Text.ElideRight
       }
@@ -243,6 +255,7 @@ Item {
       font.family: Style.fontFamily
       font.pixelSize: 12
       font.weight: Font.DemiBold
+      font.features: Style.tabularNums
       color: Theme.fgSurface
     }
 
@@ -269,7 +282,7 @@ Item {
   Rectangle {
     visible: root.look === "tiles"
     anchors.fill: parent
-    radius: Style.cardRadius - 6
+    radius: Style.radiusLg
     color: Theme.applyAlpha(root.tone, 0.14)
     clip: true
 
@@ -304,6 +317,7 @@ Item {
         font.family: Style.fontFamily
         font.pixelSize: 20
         font.weight: Font.Bold
+        font.features: Style.tabularNums
         color: Theme.fgSurface
       }
 
@@ -382,22 +396,31 @@ Item {
     }
 
     Column {
+      readonly property real maxTextW: Math.max(0, (root.width > 0 ? root.width : root.implicitWidth) - 44)
+      width: Math.min(Math.max(compactVal.implicitWidth, compactLbl.implicitWidth), maxTextW)
       anchors.verticalCenter: parent.verticalCenter
       spacing: -1
 
       Text {
+        id: compactVal
+        width: parent.width
         text: root._reading
         font.family: Style.fontFamily
-        font.pixelSize: 13
+        font.pixelSize: Style.textBody
         font.weight: Font.DemiBold
+        font.features: Style.tabularNums
         color: Theme.fgSurface
+        elide: Text.ElideRight
       }
 
       Text {
+        id: compactLbl
+        width: parent.width
         text: root.label
         font.family: Style.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: Style.textXs
         color: Theme.fgSurfaceVariant
+        elide: Text.ElideRight
       }
     }
   }
@@ -406,7 +429,7 @@ Item {
   Rectangle {
     visible: root.look === "graph"
     anchors.fill: parent
-    radius: Style.cardRadius - 6
+    radius: Style.radiusLg
     color: Theme.applyAlpha(root.tone, 0.12)
     clip: true
 
@@ -440,8 +463,9 @@ Item {
       anchors.verticalCenter: gIcon.verticalCenter
       text: root._reading
       font.family: Style.fontFamily
-      font.pixelSize: 13
+      font.pixelSize: Style.textBody
       font.weight: Font.Bold
+      font.features: Style.tabularNums
       color: Theme.fgSurface
     }
 

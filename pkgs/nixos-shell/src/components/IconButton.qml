@@ -9,8 +9,8 @@ Rectangle {
   property bool active: false
   property color baseColor: active ? Theme.primary : "transparent"
   property color hoverColor: active
-    ? Qt.lighter(Theme.primary, 1.12)
-    : Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.10)
+    ? Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.12)
+    : Theme.stateLayer("transparent", Theme.fgSurface, 0.10)
   property color contentColor: active ? Theme.fgPrimary : Theme.fgSurface
   property int iconPixelSize: Style.fontSizeIcon
   property int labelPixelSize: Style.fontSizeBody

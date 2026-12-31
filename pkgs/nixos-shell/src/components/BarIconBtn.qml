@@ -9,7 +9,7 @@ Rectangle {
   property int badgeCount: 0
   property color fgColor: Theme.fgSurface
   property color iconColor: fgColor
-  property real iconPixelSize: 16
+  property real iconPixelSize: Style.barIconSize
   property real iconOffsetY: 0
   property string labelText: ""
   property real iconFill: 1
@@ -23,8 +23,8 @@ Rectangle {
 
   anchors.verticalCenter: parent ? parent.verticalCenter : undefined
   implicitWidth: btnRow.implicitWidth + 6
-  implicitHeight: Style.barHeight - 10
-  radius: height / 2
+  implicitHeight: Style.barHeight
+  radius: Style.radiusSm
   color: "transparent"
 
   Row {
@@ -75,8 +75,9 @@ Rectangle {
         textFormat: Text.PlainText
         color: Theme.fgPrimary
         font.family: Style.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: Style.textXs
         font.weight: Font.Bold
+        font.features: Style.tabularNums
       }
     }
 
@@ -89,6 +90,7 @@ Rectangle {
       font.family: Style.fontFamily
       font.pixelSize: Style.fontSizeSm
       font.weight: Font.Medium
+      font.features: Style.tabularNums
     }
   }
 

@@ -7,13 +7,17 @@ Rectangle {
   property bool checked: false
   signal toggled()
 
+  readonly property color _baseColor: root.checked
+    ? Theme.primary
+    : Theme.applyAlpha(Theme.fgSurface, 0.16)
+
   implicitWidth: 50
   implicitHeight: 28
   radius: height / 2
   opacity: root.enabled ? 1.0 : 0.45
-  color: root.checked
-    ? Theme.primary
-    : Theme.applyAlpha(Theme.fgSurface, 0.16)
+  color: switchMouse.containsMouse && root.enabled
+    ? Theme.stateLayer(_baseColor, root.checked ? Theme.fgPrimary : Theme.fgSurface, 0.10)
+    : _baseColor
   border.width: root.checked ? 0 : 1.5
   border.color: Theme.outlineVariant
 
@@ -42,6 +46,7 @@ Rectangle {
   }
 
   MouseArea {
+    id: switchMouse
     anchors.fill: parent
     enabled: root.enabled
     hoverEnabled: true

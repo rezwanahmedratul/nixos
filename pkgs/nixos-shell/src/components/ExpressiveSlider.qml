@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import "../services"
 import "../services/internal/AudioLogic.js" as AudioLogic
 
@@ -41,7 +40,7 @@ Item {
   readonly property real trackHeight: root.isBold ? 44 : (root.isThin ? 8 : (root.isWavy ? 14 : 34))
   readonly property real trackRadius: root.isBold ? 14 : (root.isOutside ? root.trackHeight / 2 : 12)
   readonly property int gapWidth: 6
-  readonly property int handleWidth: root.isBold ? 4 : 4
+  readonly property int handleWidth: 4
   readonly property int valueColWidth: root.isBold ? 44 : 40
   readonly property int leadingWidth: root.isOutside ? 32 : 0
   readonly property int footWidth: root.footIcon !== "" ? (root.isBold ? 44 : 36) : 0
@@ -49,12 +48,24 @@ Item {
   property real _phase: 0
   property bool _dragging: false
 
+  opacity: root.enabled ? 1.0 : 0.45
   implicitWidth: 320
   implicitHeight: root.isBold ? 44 : 36
 
   FrameAnimation {
-    running: root.isWavy && !root.muted && root.visible && root.norm > 0.01
+    running: root.isWavy && root.enabled && !root.muted && !Style.reduceMotion && root.visible && root.norm > 0.01
     onTriggered: root._phase = (root._phase + frameTime * 3.8) % (Math.PI * 2)
+  }
+
+  on_PhaseChanged: if (waveCanvas.visible) waveCanvas.requestPaint()
+  onActiveColorChanged: if (waveCanvas.visible) waveCanvas.requestPaint()
+  onMutedChanged: if (waveCanvas.visible) waveCanvas.requestPaint()
+
+  Connections {
+    target: Style
+    function onReduceMotionChanged() {
+      if (waveCanvas.visible) waveCanvas.requestPaint()
+    }
   }
 
   function _setFromX(localX) {
@@ -92,9 +103,10 @@ Item {
       MouseArea {
         id: leadMouse
         visible: root.iconClickable
+        enabled: root.enabled
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.iconClicked()
       }
     }
@@ -121,10 +133,9 @@ Item {
       Rectangle {
         visible: trackHost.inactiveW > 2
         x: trackHost.inactiveX
-        y: (parent.height - root.trackHeight) / 2
+        anchors.verticalCenter: parent.verticalCenter
         width: trackHost.inactiveW
         height: root.isWavy ? 6 : root.trackHeight
-        anchors.verticalCenter: root.isWavy ? parent.verticalCenter : undefined
         radius: root.isWavy ? 3 : root.trackRadius
         color: root.inactiveColor
 
@@ -145,45 +156,43 @@ Item {
       Rectangle {
         visible: !root.isWavy && trackHost.activeW > 1
         x: 0
-        y: (parent.height - root.trackHeight) / 2
+        anchors.verticalCenter: parent.verticalCenter
         width: trackHost.activeW
         height: root.trackHeight
         radius: root.trackRadius
         color: root.activeColor
       }
 
-      // Wavy active track
-      Shape {
+      // Wavy active track (Canvas avoids per-frame Qt.point[] allocation)
+      Canvas {
+        id: waveCanvas
         visible: root.isWavy && trackHost.activeW > 4
         x: 0
         y: 0
         width: trackHost.activeW
         height: parent.height
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-          strokeColor: root.activeColor
-          strokeWidth: 4
-          fillColor: "transparent"
-          capStyle: ShapePath.RoundCap
-          joinStyle: ShapePath.RoundJoin
-
-          PathPolyline {
-            path: {
-              const w = trackHost.activeW
-              if (w <= 4) return []
-              const midY = trackHost.height / 2
-              const amp = root.muted ? 0 : 4.2
-              const step = 4
-              const pts = []
-              for (let px = 0; px <= w; px += step) {
-                const y = midY + Math.sin(px * 0.24 - root._phase) * amp
-                pts.push(Qt.point(px, y))
-              }
-              pts.push(Qt.point(w, midY + Math.sin(w * 0.24 - root._phase) * amp))
-              return pts
-            }
+        antialiasing: true
+        onWidthChanged: if (visible) requestPaint()
+        onHeightChanged: if (visible) requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
+        onPaint: {
+          const ctx = getContext("2d")
+          ctx.clearRect(0, 0, width, height)
+          if (width <= 4) return
+          const midY = height / 2
+          const amp = (root.muted || Style.reduceMotion) ? 0 : 4.2
+          const step = 3
+          ctx.beginPath()
+          ctx.lineWidth = 4
+          ctx.lineCap = "round"
+          ctx.lineJoin = "round"
+          ctx.strokeStyle = String(root.activeColor)
+          ctx.moveTo(0, midY + Math.sin(-root._phase) * amp)
+          for (let px = step; px < width; px += step) {
+            ctx.lineTo(px, midY + Math.sin(px * 0.24 - root._phase) * amp)
           }
+          ctx.lineTo(width, midY + Math.sin(width * 0.24 - root._phase) * amp)
+          ctx.stroke()
         }
       }
 
@@ -201,6 +210,7 @@ Item {
 
       // Inside leading icon (bold & plain)
       Item {
+        id: insideIcon
         visible: !root.isOutside && root.icon !== ""
         x: 10
         anchors.verticalCenter: parent.verticalCenter
@@ -240,10 +250,12 @@ Item {
 
       MouseArea {
         anchors.fill: parent
+        enabled: root.enabled
         z: 4
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressed: function(mouse) {
-          if (!root.isOutside && root.iconClickable && mouse.x <= 38) {
+          if (!root.enabled) return
+          if (!root.isOutside && root.iconClickable && root.icon !== "" && mouse.x <= insideIcon.x + insideIcon.width + 4) {
             root.iconClicked()
             return
           }
@@ -251,11 +263,12 @@ Item {
           root._setFromX(mouse.x)
         }
         onPositionChanged: function(mouse) {
-          if (root._dragging && pressed) root._setFromX(mouse.x)
+          if (root.enabled && root._dragging && pressed) root._setFromX(mouse.x)
         }
         onReleased: root._dragging = false
         onCanceled: root._dragging = false
         onWheel: function(wheel) {
+          if (!root.enabled) return
           const w = AudioLogic.wheelSteps(root._wheelAccumulator, wheel.angleDelta.y)
           root._wheelAccumulator = w.remainder
           if (w.steps === 0) return
@@ -274,6 +287,7 @@ Item {
       font.family: Style.fontFamily
       font.pixelSize: 12
       font.weight: Font.DemiBold
+      font.features: Style.tabularNums
       color: root.muted ? Theme.fgSurfaceVariant : Theme.fgSurface
     }
 
@@ -298,8 +312,9 @@ Item {
       MouseArea {
         id: footMouse
         anchors.fill: parent
+        enabled: root.enabled
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.footClicked()
       }
     }

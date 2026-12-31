@@ -4,11 +4,11 @@ import "../services"
 Rectangle {
   id: root
 
-  property color fillColor: Theme.layer1
+  property color fillColor: Theme.surfaceSheet
   property color strokeColor: "transparent"
   property int strokeWidth: 0
 
-  radius: Style.pillRadius
+  radius: Style.radiusSheet
   color: fillColor
   border.width: strokeWidth
   border.color: strokeColor
