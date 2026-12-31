@@ -74,10 +74,19 @@ PanelWindow {
     return false
   }
 
+  function indexForAction(actionId) {
+    const target = String(actionId || "").trim()
+    if (!target) return 0
+    for (let i = 0; i < actions.length; i++) {
+      if (actions[i].id === target) return i
+    }
+    return 0
+  }
+
   function _handleOpen() {
     exitAnim.stop()
     clearConfirm()
-    selectedIndex = 0
+    selectedIndex = indexForAction(ShellState.sessionInitialAction)
     enterAnim.restart()
     if (!Style.reduceMotion) sessionJelly.kick(0.03)
     if (hyprlandAvailable) grabTimer.restart()
@@ -104,6 +113,16 @@ PanelWindow {
       _handleOpen()
     } else {
       _handleClose()
+    }
+  }
+
+  Connections {
+    target: ShellState
+    function onSessionInitialActionChanged() {
+      if (root.isOpen) {
+        root.clearConfirm()
+        root.selectedIndex = root.indexForAction(ShellState.sessionInitialAction)
+      }
     }
   }
 

@@ -142,6 +142,9 @@ in
         test "$(qs_ipc session toggle)" = "false"
         test "$(qs_ipc session open)" = "true"
         test "$(qs_ipc session close)" = "false"
+        test "$(qs_ipc session toggleAction reboot)" = "true"
+        test "$(qs_ipc session toggleAction poweroff)" = "true"
+        test "$(qs_ipc session toggleAction poweroff)" = "false"
         # Verify mutual exclusion with launcher and controlCenter via closeTransientPopups
         test "$(qs_ipc controlCenter open)" = "true"
         test "$(qs_ipc session open)" = "true"

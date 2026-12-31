@@ -90,8 +90,8 @@ exec_bind(mod .. " + CTRL + K", shell_ipc("keybinds", "toggle"), "Keybindings Ch
 
 -- Power / Session actions (route destructive actions through confirmation screen)
 exec_bind(mod .. " + ALT + 0", "nixos-reload-shell", "Reload Desktop Shell & Hyprland")
-exec_bind(mod .. " + ALT + P", shell_ipc("session", "toggle"), "Session / Power Screen (Power Off)")
-exec_bind(mod .. " + ALT + R", shell_ipc("session", "toggle"), "Session / Power Screen (Reboot)")
+exec_bind(mod .. " + ALT + P", shell_ipc("session", "toggleAction poweroff"), "Session / Power Screen (Power Off)")
+exec_bind(mod .. " + ALT + R", shell_ipc("session", "toggleAction reboot"), "Session / Power Screen (Reboot)")
 -- Not locked: a locked session hides the menu until unlock, and the key
 -- doubles as the fingerprint reader on Macs and some laptops, so a press
 -- to wake the lock and unlock with a finger left the menu open behind it.
@@ -208,7 +208,7 @@ hl.bind(mod .. " + BRACKETRIGHT", hl.dsp.group.next(), { description = "Next Gro
 hl.bind(mod .. " + BRACKETLEFT", hl.dsp.group.prev(), { description = "Previous Group Tab" })
 hl.bind(mod .. " + ALT + BRACKETRIGHT", hl.dsp.group.move_window({ direction = "right" }), { description = "Move Into Group Right" })
 hl.bind(mod .. " + ALT + BRACKETLEFT", hl.dsp.group.move_window({ direction = "left" }), { description = "Move Into Group Left" })
-exec_bind(mod .. " + SHIFT + C", shell_ipc("session", "toggle"), "Session / Power Screen (Exit)")
+exec_bind(mod .. " + SHIFT + C", shell_ipc("session", "toggleAction logout"), "Session / Power Screen (Exit)")
 
 -- Focus, move, and swap (Vi H/J/K/L + Arrow keys)
 local dirs = {

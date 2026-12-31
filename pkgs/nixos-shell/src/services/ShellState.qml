@@ -68,6 +68,7 @@ QtObject {
   readonly property bool wallhavenOpen: activePopup === "wallhaven"
   readonly property bool keybindsOpen: activePopup === "keybinds"
   readonly property bool sessionOpen: activePopup === "session"
+  property string sessionInitialAction: ""
   readonly property bool mediaControlsOpen: activePopup === "media"
   readonly property bool weatherOpen: activePopup === "weather"
   readonly property bool wifiMenuOpen: activePopup === "wifi"
@@ -156,7 +157,21 @@ QtObject {
   function toggleOverview() { return togglePopup("overview") }
   function toggleWallpaper() { return togglePopup("wallpaper") }
   function toggleKeybinds() { return togglePopup("keybinds") }
-  function toggleSession() { return togglePopup("session") }
+  function toggleSession() {
+    sessionInitialAction = ""
+    return togglePopup("session")
+  }
+
+  function openSession(actionId) {
+    const next = String(actionId || "").trim()
+    if (activePopup === "session" && sessionInitialAction === next) {
+      sessionInitialAction = ""
+      activePopup = ""
+      return false
+    }
+    sessionInitialAction = next
+    return openPopup("session")
+  }
   function toggleMediaControls() { return togglePopup("media") }
   function openMediaControls() { return openPopup("media") }
   function closeMediaControls() { return closePopup("media") }
@@ -278,6 +293,9 @@ QtObject {
   }
 
   onActivePopupChanged: {
+    if (activePopup !== "session" && sessionInitialAction !== "") {
+      sessionInitialAction = ""
+    }
     if (controlCenterOpen || powerMenuOpen || clockMenuOpen) {
       refreshLidGuard()
     }
@@ -395,9 +413,10 @@ QtObject {
 
   readonly property IpcHandler _sessionIpc: IpcHandler {
     target: "session"
-    function toggle(): bool { return root.togglePopup("session") }
-    function open(): bool { return root.openPopup("session") }
-    function close(): bool { return root.closePopup("session") }
+    function toggle(): bool { root.sessionInitialAction = ""; return root.togglePopup("session") }
+    function toggleAction(action: string): bool { return root.openSession(action) }
+    function open(): bool { root.sessionInitialAction = ""; return root.openPopup("session") }
+    function close(): bool { root.sessionInitialAction = ""; return root.closePopup("session") }
   }
 
   readonly property IpcHandler _weatherIpc: IpcHandler {
