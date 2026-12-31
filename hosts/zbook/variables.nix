@@ -14,7 +14,7 @@
   # ── System Defaults ─────────────────────────────────────────────────────────
   # Power manager: "ppd" | "tlp" | "auto-cpufreq" | "none"
   # "tlp" has zero resident daemon; "ppd" is a small C daemon with shell UI switching.
-  powerBackend = "tlp";
+  powerBackend = "auto-cpufreq";
 
   # Cap Nix build parallelism so heavy compiles do not thrash 16 GiB RAM/ZRAM.
   nixMaxJobs = 2;
@@ -154,13 +154,13 @@
   keyboardLayout = "us";
   keyboardVariant = "";
 
-  hyprBlurEnable = true;
-  hyprShadowEnable = true;
+  hyprBlurEnable = false;
+  hyprShadowEnable = false;
   hyprAnimationsEnable = true;
   hyprTouchpadEnable = true;
 
-  hyprGapsIn = 4;
-  hyprGapsOut = 8;
+  hyprGapsIn = 1;
+  hyprGapsOut = 0;
   hyprBorderSize = 0;
   hyprRounding = 12;
 
