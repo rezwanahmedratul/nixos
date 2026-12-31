@@ -2,9 +2,7 @@ module modules.controlcenter
 
 ControlCenter 1.0 ControlCenter.qml
 ControlCenterGrid 1.0 ControlCenterGrid.qml
-BluetoothSection 1.0 BluetoothSection.qml
 CalendarSection 1.0 CalendarSection.qml
-MediaCard 1.0 MediaCard.qml
 NotificationsSection 1.0 NotificationsSection.qml
 PomodoroSection 1.0 PomodoroSection.qml
 PowerProfileSection 1.0 PowerProfileSection.qml
@@ -12,4 +10,3 @@ QuickTogglesGrid 1.0 QuickTogglesGrid.qml
 SlidersSection 1.0 SlidersSection.qml
 TodoSection 1.0 TodoSection.qml
 VolumeMixerSection 1.0 VolumeMixerSection.qml
-WifiSection 1.0 WifiSection.qml

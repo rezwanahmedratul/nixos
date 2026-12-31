@@ -83,13 +83,13 @@ PanelWindow {
     anchors.right: parent.right
     anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barTopMargin + Style.barPopupGap
     anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barTopMargin + Style.barPopupGap : 0
-    anchors.rightMargin: Style.spacingMd
+    anchors.rightMargin: Style.space3
     width: toastWindow.deckWidth
     height: Math.max(0, Number(toastWindow.layoutData ? toastWindow.layoutData.height : 0))
 
     Behavior on height {
       enabled: !toastWindow.reduceMotion
-      NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
     }
 
     HoverHandler {
@@ -138,15 +138,26 @@ PanelWindow {
           && (NotificationService.openDeckKey === "" || NotificationService.openDeckKey === toastCard.groupKey)
         readonly property bool isKeyboardSelected: NotificationService.keyboardMode
           && NotificationService.keyboardNotifId === toastCard.notifId
+        readonly property bool isReplyMode: toastWindow.activeReplyNotifId === toastCard.notifId
         readonly property bool showDeeds: toastCard.isFront || toastCard.deckIsOpen || toastCard.isKeyboardSelected
         readonly property var deeds: NotificationService.deedsFor(toastCard.notifId, toastCard.codes, toastCard.actionsJson)
 
+        property bool bodyExpanded: false
         property real remainingFraction: 1.0
+        property real _remainingMs: toastCard.timeoutMs > 0 ? toastCard.timeoutMs : 0
+        property real _countdownStartedAt: 0
+        readonly property bool timerPaused: !toastWindow.visible
+          || toastCard.timeoutMs <= 0
+          || NotificationService.deckPointerIn
+          || cardHover.hovered
+          || NotificationService.keyboardMode
+          || toastCard.isReplyMode
+          || replyInput.activeFocus
         readonly property bool showCountdownBar: toastWindow.showProgress && toastCard.timeoutMs > 0
         readonly property string iconSource: toastCard.image !== ""
           ? toastCard.image
           : (toastCard.appIcon !== "" ? LauncherService.resolveIcon(toastCard.appIcon) : "")
-        readonly property real naturalHeight: toastInner.implicitHeight + Style.spacingMd * 2 + (toastCard.showCountdownBar ? 7 : 0)
+        readonly property real naturalHeight: toastInner.implicitHeight + Style.space3 * 2 + (toastCard.showCountdownBar ? 7 : 0)
 
         x: 0
         y: placement ? Number(placement.y || 0) : 0
@@ -157,10 +168,12 @@ PanelWindow {
         opacity: toastCard.isHidden ? 0 : (placement ? Number(placement.opacity || 1) : 1)
         transformOrigin: Item.Top
         visible: opacity > 0.01
-        radius: Style.roundingLg
-        color: Theme.glassSurface(Theme.surfaceContainerHigh, 0.96)
-        border.width: toastCard.isKeyboardSelected ? 2 : 0
-        border.color: toastCard.urgency === 2 ? Theme.error : Theme.primary
+        radius: Style.radiusLg
+        color: Theme.surfaceSheet
+        border.width: toastCard.isKeyboardSelected ? 2 : 1
+        border.color: toastCard.isKeyboardSelected
+          ? (toastCard.urgency === 2 ? Theme.error : Theme.strokeFocus)
+          : Theme.strokeHairline
         clip: true
 
         function reportSize() {
@@ -169,29 +182,83 @@ PanelWindow {
           }
         }
 
-        Component.onCompleted: reportSize()
+        function _syncCountdown() {
+          if (toastCard.timeoutMs <= 0) {
+            expireTimer.stop()
+            progressAnim.stop()
+            return
+          }
+          if (toastCard.timerPaused) {
+            if (expireTimer.running) {
+              const elapsed = Date.now() - toastCard._countdownStartedAt
+              toastCard._remainingMs = Math.max(0, toastCard._remainingMs - elapsed)
+              expireTimer.stop()
+            }
+            progressAnim.stop()
+            if (toastCard.timeoutMs > 0) {
+              toastCard.remainingFraction = Math.max(0, Math.min(1, toastCard._remainingMs / toastCard.timeoutMs))
+            }
+          } else {
+            if (toastCard._remainingMs <= 0) {
+              NotificationService.expireToast(toastCard.notifId)
+              return
+            }
+            toastCard._countdownStartedAt = Date.now()
+            expireTimer.interval = Math.max(1, Math.round(toastCard._remainingMs))
+            expireTimer.restart()
+            if (toastCard.showCountdownBar && !toastWindow.reduceMotion) {
+              progressAnim.from = toastCard.remainingFraction
+              progressAnim.to = 0.0
+              progressAnim.duration = Math.max(1, Math.round(toastCard._remainingMs))
+              progressAnim.restart()
+            }
+          }
+        }
+
+        function enterReplyMode() {
+          toastWindow.activeReplyNotifId = toastCard.notifId
+          Qt.callLater(function() {
+            replyInput.forceActiveFocus()
+          })
+        }
+
+        function exitReplyMode() {
+          replyInput.focus = false
+          if (toastWindow.activeReplyNotifId === toastCard.notifId) {
+            toastWindow.activeReplyNotifId = -1
+          }
+        }
+
+        Component.onCompleted: {
+          reportSize()
+          _syncCountdown()
+        }
         Component.onDestruction: {
+          expireTimer.stop()
+          progressAnim.stop()
           if (toastWindow.activeReplyNotifId === toastCard.notifId) {
             toastWindow.activeReplyNotifId = -1
           }
         }
         onNaturalHeightChanged: reportSize()
+        onTimerPausedChanged: _syncCountdown()
+        onShowCountdownBarChanged: _syncCountdown()
 
         Behavior on y {
           enabled: !toastWindow.reduceMotion
-          NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+          NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
         }
         Behavior on height {
           enabled: !toastWindow.reduceMotion
-          NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+          NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
         }
         Behavior on scale {
           enabled: !toastWindow.reduceMotion
-          NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+          NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
         }
         Behavior on opacity {
           enabled: !toastWindow.reduceMotion
-          NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+          NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
         }
 
         HoverHandler {
@@ -203,22 +270,23 @@ PanelWindow {
           }
         }
 
+        // Single-shot expiry timer (eliminates 20Hz JS Timer wakeup!)
         Timer {
-          interval: 50
-          repeat: true
-          running: toastWindow.visible
-            && toastCard.timeoutMs > 0
-            && !NotificationService.deckPointerIn
-            && !cardHover.hovered
-            && !NotificationService.keyboardMode
-            && !replyInput.activeFocus
+          id: expireTimer
+          repeat: false
           onTriggered: {
-            toastCard.remainingFraction -= 50.0 / toastCard.timeoutMs
-            if (toastCard.remainingFraction <= 0) {
-              toastCard.remainingFraction = 0
-              NotificationService.expireToast(toastCard.notifId)
-            }
+            toastCard._remainingMs = 0
+            toastCard.remainingFraction = 0
+            NotificationService.expireToast(toastCard.notifId)
           }
+        }
+
+        // Smooth GPU-interpolated countdown bar animation (only runs when progress bar is enabled)
+        NumberAnimation {
+          id: progressAnim
+          target: toastCard
+          property: "remainingFraction"
+          easing.type: Easing.Linear
         }
 
         MouseArea {
@@ -241,61 +309,84 @@ PanelWindow {
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
-          anchors.margins: Style.spacingMd
-          spacing: 4
+          anchors.margins: Style.space3
+          spacing: Style.space1 + 2
 
           RowLayout {
             width: parent.width
-            spacing: Style.spacingXs
+            spacing: Style.space1
 
             Text {
               Layout.fillWidth: true
               text: (toastCard.source !== "" ? toastCard.source : toastCard.appName) + " · " + toastCard.timeLabel
               textFormat: Text.PlainText
               elide: Text.ElideRight
-              color: toastCard.urgency === 2 ? Theme.error : Theme.primary
+              color: toastCard.urgency === 2 ? Theme.error : Theme.applyAlpha(Theme.fgSurfaceVariant, 0.88)
               font.family: Style.fontFamily
-              font.pixelSize: 10
-              font.weight: Font.DemiBold
+              font.pixelSize: Style.textSm
+              font.weight: Font.Medium
+              font.features: Style.tabularNums
             }
 
             Rectangle {
               visible: toastCard.isFront && !toastCard.deckIsOpen && toastCard.deckSize > 1
               Layout.preferredWidth: deckBadgeLabel.implicitWidth + 10
-              Layout.preferredHeight: 16
-              radius: 8
-              color: Theme.applyAlpha(Theme.primary, 0.18)
+              Layout.preferredHeight: 20
+              radius: 10
+              color: Theme.surfaceInteractive
 
               Text {
                 id: deckBadgeLabel
                 anchors.centerIn: parent
                 text: String(toastCard.deckSize)
                 textFormat: Text.PlainText
-                color: Theme.primary
+                color: Theme.fgSurfaceVariant
                 font.family: Style.fontFamily
-                font.pixelSize: 10
-                font.weight: Font.Bold
+                font.pixelSize: Style.textXs
+                font.weight: Font.DemiBold
+                font.features: Style.tabularNums
               }
             }
 
-            IconButton {
-              iconText: "close"
-              iconPixelSize: 14
-              horizontalPadding: 4
-              onClicked: NotificationService.dismissToast(toastCard.notifId)
+            // Close button unified at 20x20 with NotificationsSection
+            Rectangle {
+              Layout.preferredWidth: 20
+              Layout.preferredHeight: 20
+              radius: 10
+              opacity: (cardHover.hovered || closeMouse.containsMouse) ? 1.0 : 0.55
+              color: closeMouse.containsMouse ? Theme.stateLayer("transparent", Theme.fgSurface, 0.14) : "transparent"
+
+              Behavior on opacity {
+                NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+              }
+
+              MaterialSymbol {
+                anchors.centerIn: parent
+                text: "close"
+                iconSize: 13
+                color: Theme.fgSurfaceVariant
+              }
+
+              MouseArea {
+                id: closeMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: NotificationService.dismissToast(toastCard.notifId)
+              }
             }
           }
 
           RowLayout {
             width: parent.width
-            spacing: Style.spacingSm
+            spacing: Style.space2
 
             Rectangle {
               visible: toastWindow.showIcons && toastCard.iconSource !== "" && toastImg.status !== Image.Error
-              Layout.preferredWidth: 38
-              Layout.preferredHeight: 38
-              radius: Style.chipRadius
-              color: Theme.surfaceContainerHighest
+              Layout.preferredWidth: 36
+              Layout.preferredHeight: 36
+              radius: Style.radiusSm + 2
+              color: Theme.surfaceInteractive
               clip: true
 
               Image {
@@ -303,6 +394,7 @@ PanelWindow {
                 anchors.fill: parent
                 source: toastCard.iconSource
                 fillMode: Image.PreserveAspectCrop
+                asynchronous: true
               }
             }
 
@@ -318,26 +410,46 @@ PanelWindow {
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
-                color: Theme.fgSurface
+                color: toastCard.urgency === 2 ? Theme.error : Theme.fgSurface
                 font.family: Style.fontFamily
-                font.pixelSize: Style.fontSizeBody
+                font.pixelSize: Style.textBody
                 font.weight: Font.DemiBold
               }
 
               Text {
+                id: bodyText
                 visible: toastCard.bodyRich !== ""
                 width: parent.width
                 text: toastCard.bodyRich
                 textFormat: Text.StyledText
                 wrapMode: Text.Wrap
-                maximumLineCount: toastCard.deckIsOpen || toastCard.isKeyboardSelected ? 6 : 3
+                maximumLineCount: (toastCard.bodyExpanded || toastCard.deckIsOpen || toastCard.isKeyboardSelected) ? 12 : 2
                 elide: Text.ElideRight
-                color: Theme.fgSurfaceVariant
+                color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.86)
                 linkColor: Theme.primary
                 font.family: Style.fontFamily
-                font.pixelSize: Style.fontSizeSm
+                font.pixelSize: Style.fontSizeBody
                 onLinkActivated: function(link) {
                   NotificationService.openLink(link)
+                }
+
+                MouseArea {
+                  anchors.fill: parent
+                  acceptedButtons: Qt.LeftButton
+                  cursorShape: (bodyText.truncated || toastCard.bodyExpanded) ? Qt.PointingHandCursor : Qt.PointingHandCursor
+                  onClicked: function(mouse) {
+                    if (bodyText.linkAt(mouse.x, mouse.y) !== "") {
+                      mouse.accepted = false
+                      return
+                    }
+                    if (bodyText.truncated || toastCard.bodyExpanded) {
+                      toastCard.bodyExpanded = !toastCard.bodyExpanded
+                    } else if (toastCard.code !== "") {
+                      NotificationService.copyCode(toastCard.code, toastCard.notifId)
+                    } else {
+                      NotificationService.invokeDefaultOrDismiss(toastCard.notifId)
+                    }
+                  }
                 }
               }
 
@@ -346,7 +458,7 @@ PanelWindow {
                 width: parent.width
                 height: 4
                 radius: 2
-                color: Theme.surfaceContainerHighest
+                color: Theme.applyAlpha(Theme.fgSurface, 0.12)
 
                 Rectangle {
                   width: Math.max(0, Math.min(parent.width, parent.width * (toastCard.progress / 100.0)))
@@ -358,11 +470,12 @@ PanelWindow {
             }
           }
 
+          // Calm tonal non-OTP action chips (primaryContainer reserved for OTP copy)
           Flow {
             visible: toastCard.showDeeds && toastCard.deeds.length > 0
             width: parent.width
             topPadding: 2
-            spacing: Style.spacingXs
+            spacing: 6
 
             Repeater {
               model: toastCard.deeds
@@ -374,12 +487,16 @@ PanelWindow {
                 readonly property bool copied: isCode && NotificationService.isCodeCopied(toastCard.notifId, modelData.value)
                 readonly property string keyPrefix: toastCard.isKeyboardSelected ? ((index + 1) + " · ") : ""
                 iconText: isCode ? (copied ? "check" : "content_copy") : ""
-                iconPixelSize: 13
+                iconPixelSize: 12
                 labelText: keyPrefix + (isCode ? (copied ? "Copied" : ("Copy " + modelData.value)) : String(modelData.label || "Open"))
-                labelPixelSize: Style.fontSizeSm
-                horizontalPadding: 8
-                baseColor: isCode ? Theme.primaryContainer : Theme.primary
-                contentColor: isCode ? Theme.fgPrimaryContainer : Theme.fgPrimary
+                labelPixelSize: Style.textSm
+                horizontalPadding: 10
+                implicitHeight: 26
+                baseColor: isCode ? Theme.primaryContainer : Theme.surfaceInteractive
+                hoverColor: isCode
+                  ? Theme.stateLayer(Theme.primaryContainer, Theme.fgPrimaryContainer, 0.10)
+                  : Theme.surfaceInteractiveHover
+                contentColor: isCode ? Theme.fgPrimaryContainer : Theme.fgSurface
                 onClicked: {
                   if (isCode) {
                     NotificationService.copyCode(modelData.value, toastCard.notifId)
@@ -391,58 +508,121 @@ PanelWindow {
             }
           }
 
-          Row {
+          // Inline reply row with explicit Wayland focus trigger & padding click absorber
+          Item {
             visible: toastWindow.showInlineReply && toastCard.hasReply && toastCard.showDeeds
             width: parent.width
-            topPadding: 2
-            spacing: Style.spacingXs
+            height: 30
 
-            Rectangle {
-              width: Math.max(80, parent.width - 34)
-              height: 28
-              radius: 14
-              color: Theme.applyAlpha(Theme.fgSurface, 0.08)
-
-              TextInput {
-                id: replyInput
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                verticalAlignment: TextInput.AlignVCenter
-                color: Theme.fgSurface
-                font.family: Style.fontFamily
-                font.pixelSize: Style.fontSizeSm
-                clip: true
-                onActiveFocusChanged: {
-                  if (activeFocus) {
-                    toastWindow.activeReplyNotifId = toastCard.notifId
-                  } else if (toastWindow.activeReplyNotifId === toastCard.notifId) {
-                    toastWindow.activeReplyNotifId = -1
-                  }
-                }
-                Keys.onEscapePressed: {
-                  focus = false
-                  if (toastWindow.activeReplyNotifId === toastCard.notifId) {
-                    toastWindow.activeReplyNotifId = -1
-                  }
-                }
-                onAccepted: {
-                  if (NotificationService.invokeInlineReply(toastCard.notifId, text)) {
-                    text = ""
-                  }
+            // Absorb clicks across the entire reply row so padding never dismisses the toast
+            MouseArea {
+              anchors.fill: parent
+              acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+              onClicked: function(mouse) {
+                mouse.accepted = true
+                if (mouse.button === Qt.LeftButton) {
+                  toastCard.enterReplyMode()
                 }
               }
             }
 
-            IconButton {
-              iconText: "send"
-              iconPixelSize: 14
-              horizontalPadding: 6
-              baseColor: Theme.primary
-              contentColor: Theme.fgPrimary
-              onClicked: {
-                if (NotificationService.invokeInlineReply(toastCard.notifId, replyInput.text)) {
-                  replyInput.text = ""
+            Row {
+              anchors.fill: parent
+              anchors.topMargin: 2
+              spacing: 6
+
+              Rectangle {
+                id: replyPill
+                width: Math.max(80, parent.width - 34)
+                height: 28
+                radius: 14
+                color: Theme.surfaceInteractive
+                border.width: (toastCard.isReplyMode || replyInput.activeFocus) ? 1.5 : 0
+                border.color: Theme.strokeFocus
+
+                // Click anywhere on the pill (including padding) to explicitly request OnDemand focus
+                MouseArea {
+                  anchors.fill: parent
+                  acceptedButtons: Qt.LeftButton
+                  cursorShape: Qt.IBeamCursor
+                  onClicked: function(mouse) {
+                    mouse.accepted = true
+                    toastCard.enterReplyMode()
+                  }
+                }
+
+                Text {
+                  anchors.fill: parent
+                  anchors.leftMargin: 10
+                  anchors.rightMargin: 10
+                  verticalAlignment: Text.AlignVCenter
+                  visible: replyInput.text === ""
+                  text: "Reply…"
+                  textFormat: Text.PlainText
+                  color: Theme.fgSurfaceVariant
+                  opacity: 0.65
+                  font.family: Style.fontFamily
+                  font.pixelSize: Style.textSm
+                }
+
+                TextInput {
+                  id: replyInput
+                  anchors.fill: parent
+                  anchors.leftMargin: 10
+                  anchors.rightMargin: 10
+                  verticalAlignment: TextInput.AlignVCenter
+                  color: Theme.fgSurface
+                  selectionColor: Theme.primary
+                  selectedTextColor: Theme.fgPrimary
+                  font.family: Style.fontFamily
+                  font.pixelSize: Style.textSm
+                  clip: true
+                  onActiveFocusChanged: {
+                    if (activeFocus) {
+                      toastWindow.activeReplyNotifId = toastCard.notifId
+                    } else if (!toastCard.isReplyMode && toastWindow.activeReplyNotifId === toastCard.notifId) {
+                      toastWindow.activeReplyNotifId = -1
+                    }
+                  }
+                  Keys.onEscapePressed: function(event) {
+                    toastCard.exitReplyMode()
+                    event.accepted = true
+                  }
+                  onAccepted: {
+                    if (NotificationService.invokeInlineReply(toastCard.notifId, text)) {
+                      text = ""
+                      toastCard.exitReplyMode()
+                    }
+                  }
+                }
+              }
+
+              Rectangle {
+                width: 28
+                height: 28
+                radius: 14
+                color: sendMouse.containsMouse
+                  ? Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.12)
+                  : Theme.primary
+
+                MaterialSymbol {
+                  anchors.centerIn: parent
+                  text: "send"
+                  iconSize: 14
+                  color: Theme.fgPrimary
+                }
+
+                MouseArea {
+                  id: sendMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: {
+                    if (NotificationService.invokeInlineReply(toastCard.notifId, replyInput.text)) {
+                      replyInput.text = ""
+                      toastCard.exitReplyMode()
+                    }
+                  }
                 }
               }
             }
@@ -455,12 +635,12 @@ PanelWindow {
           anchors.left: parent.left
           anchors.right: parent.right
           anchors.bottom: parent.bottom
-          anchors.leftMargin: Style.spacingMd
-          anchors.rightMargin: Style.spacingMd
+          anchors.leftMargin: Style.space3
+          anchors.rightMargin: Style.space3
           anchors.bottomMargin: 7
           height: 3
           radius: height / 2
-          color: Theme.surfaceContainerHighest
+          color: Theme.applyAlpha(Theme.fgSurface, 0.12)
 
           Rectangle {
             anchors.left: parent.left

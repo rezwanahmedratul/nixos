@@ -11,6 +11,7 @@ Rectangle {
   required property int workspaceGroup
   required property int workspacesShown
   required property int activeWorkspaceId
+  required property int focusedWorkspaceId
   required property int draggingFromWorkspace
   required property int draggingTargetWorkspace
   required property real workspaceWidth
@@ -22,36 +23,64 @@ Rectangle {
   readonly property int workspaceValue: workspaceGroup * workspacesShown
     + rowIndex * OverviewService.columns + colIndex + 1
   readonly property bool isCurrentWorkspace: workspaceValue === activeWorkspaceId
-  property bool hoveredWhileDragging: false
+  readonly property bool isKeyboardFocused: workspaceValue === focusedWorkspaceId && !isCurrentWorkspace
+  readonly property bool isDragging: draggingFromWorkspace !== -1
+  readonly property bool isDropTarget: isDragging
+    && draggingTargetWorkspace === workspaceValue
+    && draggingFromWorkspace !== workspaceValue
 
   implicitWidth: workspaceWidth
   implicitHeight: workspaceHeight
-  radius: Style.chipRadius
-  color: hoveredWhileDragging
-    ? Theme.surfaceContainerHigh
+  radius: Style.radiusMd
+  color: isDropTarget
+    ? Theme.stateLayer(Theme.surfaceGroup, Theme.tertiary, 0.14)
     : (isCurrentWorkspace
-      ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.25)
-      : Theme.surfaceContainerLow)
-  border.width: (hoveredWhileDragging || isCurrentWorkspace) ? 2 : 1
-  border.color: hoveredWhileDragging
+      ? Theme.applyAlpha(Theme.primaryContainer, 0.35)
+      : Theme.surfaceGroup)
+  border.width: (isDropTarget || isCurrentWorkspace || isKeyboardFocused) ? 2 : 0
+  border.color: isDropTarget
     ? Theme.tertiary
-    : (isCurrentWorkspace ? Theme.primary : Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.45))
+    : (isKeyboardFocused ? Theme.strokeFocus : Theme.primary)
 
+  Behavior on color {
+    enabled: !Style.reduceMotion
+    ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+  }
+
+  // Quiet top-left corner workspace label
   Text {
-    anchors.centerIn: parent
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.topMargin: 6
+    anchors.leftMargin: 8
     text: String(wsCell.workspaceValue)
     textFormat: Text.PlainText
-    color: Qt.rgba(Theme.fgSurfaceVariant.r, Theme.fgSurfaceVariant.g, Theme.fgSurfaceVariant.b, 0.28)
+    color: wsCell.isCurrentWorkspace
+      ? Theme.primary
+      : Theme.applyAlpha(Theme.fgSurfaceVariant, 0.55)
+    font.family: Style.monoFamily
+    font.pixelSize: Style.textSm
+    font.weight: wsCell.isCurrentWorkspace ? Font.DemiBold : Font.Medium
+    font.features: Style.tabularNums
+  }
+
+  // Subtle drop affordance shown only during active drag over another workspace
+  Text {
+    anchors.centerIn: parent
+    visible: wsCell.isDropTarget
+    text: "+ drop"
+    textFormat: Text.PlainText
+    color: Theme.tertiary
     font.family: Style.fontFamily
-    font.pixelSize: Math.max(22, Math.round(wsCell.height * 0.34))
-    font.weight: Font.DemiBold
+    font.pixelSize: Style.textXs
+    font.weight: Font.Medium
   }
 
   MouseArea {
     anchors.fill: parent
     cursorShape: Qt.PointingHandCursor
     onClicked: {
-      if (wsCell.draggingTargetWorkspace === -1) {
+      if (wsCell.draggingFromWorkspace === -1 && wsCell.draggingTargetWorkspace === -1) {
         wsCell.focusWorkspaceRequested(wsCell.workspaceValue)
       }
     }
@@ -60,13 +89,11 @@ Rectangle {
   DropArea {
     anchors.fill: parent
     onEntered: {
-      wsCell.dragTargetChanged(wsCell.workspaceValue)
-      if (wsCell.draggingFromWorkspace !== wsCell.workspaceValue) {
-        wsCell.hoveredWhileDragging = true
+      if (wsCell.draggingFromWorkspace !== -1) {
+        wsCell.dragTargetChanged(wsCell.workspaceValue)
       }
     }
     onExited: {
-      wsCell.hoveredWhileDragging = false
       if (wsCell.draggingTargetWorkspace === wsCell.workspaceValue) {
         wsCell.dragTargetChanged(-1)
       }

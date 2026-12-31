@@ -27,9 +27,9 @@ PanelWindow {
     : (tipWindow.screen === TooltipService.targetScreen)
   readonly property bool activeHere: TooltipService.shown && tipWindow.isTargetScreen
   readonly property bool hasRows: Array.isArray(TooltipService.rows) && TooltipService.rows.length > 0
-  readonly property int edgeMargin: Math.max(8, Style.barSideMargin)
-  readonly property int gap: TooltipService.placement === "above" ? 8 : Math.max(6, Style.barPopupGap)
-  readonly property int padH: tipWindow.hasRows ? 12 : 10
+  readonly property int edgeMargin: Math.max(Style.space2, Style.barSideMargin)
+  readonly property int gap: TooltipService.placement === "above" ? Style.space2 : Math.max(6, Style.barPopupGap)
+  readonly property int padH: tipWindow.hasRows ? Style.space3 : 10
   readonly property int padV: tipWindow.hasRows ? 9 : 6
   readonly property int maxContentWidth: 256
 
@@ -42,12 +42,18 @@ PanelWindow {
     return Math.max(minX, Math.min(maxX, raw))
   }
 
+  // Flip above <-> below automatically if preferred placement would clip past screen edge
   readonly property real clampedY: {
     const minY = tipWindow.edgeMargin
     const maxY = Math.max(minY, tipWindow.height - tipCard.height - tipWindow.edgeMargin)
-    const raw = TooltipService.placement === "above"
-      ? Math.round(TooltipService.anchorY - tipCard.height - tipWindow.gap)
-      : Math.round(TooltipService.anchorY + tipWindow.gap)
+    const aboveY = Math.round(TooltipService.anchorY - tipCard.height - tipWindow.gap)
+    const belowY = Math.round(TooltipService.anchorY + tipWindow.gap)
+    let raw = TooltipService.placement === "above" ? aboveY : belowY
+    if (TooltipService.placement === "above" && aboveY < minY && belowY <= maxY) {
+      raw = belowY
+    } else if (TooltipService.placement !== "above" && belowY > maxY && aboveY >= minY) {
+      raw = aboveY
+    }
     return Math.max(minY, Math.min(maxY, raw))
   }
 
@@ -66,7 +72,7 @@ PanelWindow {
     text: TooltipService.title
     textFormat: Text.PlainText
     font.family: Style.fontFamily
-    font.pixelSize: tipWindow.hasRows ? 12 : 11
+    font.pixelSize: tipWindow.hasRows ? Style.fontSizeBody : Style.textSm
     font.weight: tipWindow.hasRows ? Font.DemiBold : Font.Medium
   }
 
@@ -76,14 +82,15 @@ PanelWindow {
     y: tipWindow.clampedY
     width: tipWindow.contentWidth + tipWindow.padH * 2
     height: contentCol.implicitHeight + tipWindow.padV * 2
-    radius: tipWindow.hasRows ? 14 : 10
-    color: Theme.lucidShellBg
-    border.width: 0
+    radius: tipWindow.hasRows ? Style.radiusMd : Style.radiusSm
+    color: Theme.surfaceSheet
+    border.width: 1
+    border.color: Theme.strokeHairline
     opacity: tipWindow.activeHere ? 1.0 : 0.0
 
     Behavior on opacity {
       NumberAnimation {
-        duration: Style.duration(tipWindow.activeHere ? 110 : 80)
+        duration: Style.motionFast
         easing.type: Easing.OutCubic
       }
     }
@@ -102,7 +109,7 @@ PanelWindow {
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
-        font.pixelSize: tipWindow.hasRows ? 12 : 11
+        font.pixelSize: tipWindow.hasRows ? Style.fontSizeBody : Style.textSm
         font.weight: tipWindow.hasRows ? Font.DemiBold : Font.Medium
         elide: Text.ElideRight
       }
@@ -132,7 +139,7 @@ PanelWindow {
               text: rowItem.labelStr
               textFormat: Text.PlainText
               font.family: Style.fontFamily
-              font.pixelSize: 11
+              font.pixelSize: Style.textSm
             }
 
             Text {
@@ -144,7 +151,7 @@ PanelWindow {
               textFormat: Text.PlainText
               color: Theme.fgSurfaceVariant
               font.family: Style.fontFamily
-              font.pixelSize: 11
+              font.pixelSize: Style.textSm
               font.weight: Font.Normal
               elide: Text.ElideRight
             }
@@ -157,9 +164,10 @@ PanelWindow {
               text: rowItem.valueStr
               textFormat: Text.PlainText
               color: Theme.fgSurface
-              font.family: Style.monoFamily
-              font.pixelSize: 11
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textSm
               font.weight: Font.Medium
+              font.features: Style.tabularNums
             }
           }
         }

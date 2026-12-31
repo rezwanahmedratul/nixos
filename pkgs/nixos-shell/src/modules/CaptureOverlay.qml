@@ -9,9 +9,11 @@ import "../services/internal/CaptureMath.js" as CaptureMath
 // Fullscreen capture overlay:
 // - frozen frame background with carved 4-rect dark veil
 // - crosshair guides + window hover snap + selection handles + WxH badge
-// - top center hint pill
-// - live colour loupe in colour mode
-// - floating M3 Expressive bottom toolbar pill + shutter FAB
+// - arrow-key 1px/10px nudge on selection
+// - cancellable countdown badge (Esc / click to cancel!)
+// - top center hint pill (fades while dragging)
+// - magnified 8x8 pixel-grid colour loupe with crosshair highlight
+// - floating borderless bottom toolbar pill + scrollable mic selector + shutter FAB
 PanelWindow {
   id: overlay
 
@@ -27,7 +29,10 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.namespace: "nixos-capture"
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.keyboardFocus: CaptureService.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+  // Keep Exclusive focus while countdownActive so Esc always cancels it (fixes P0!)
+  WlrLayershell.keyboardFocus: (CaptureService.open || CaptureService.countdownActive)
+    ? WlrKeyboardFocus.Exclusive
+    : WlrKeyboardFocus.None
   visible: CaptureService.open || CaptureService.countdownActive
 
   property bool dragging: false
@@ -39,8 +44,10 @@ PanelWindow {
   property real mouseX: width / 2
   property real mouseY: height / 2
   property color pickedColor: "#ffffff"
+  property var loupePixels: []
   property var hoveredWin: null
 
+  readonly property int loupeGridSize: 8
   readonly property bool hasLiveRect: hasSelection || dragging
   readonly property var liveRect: CaptureMath.normalizeRect(startX, startY, curX, curY)
   readonly property real selX: hasLiveRect ? liveRect.x : (hoveredWin ? Number(hoveredWin.x) : 0)
@@ -61,6 +68,19 @@ PanelWindow {
     return CaptureMath.findWindowAt(CaptureService.windows, px, py)
   }
 
+  function nudgeSelection(dx, dy) {
+    if (!overlay.hasSelection) return
+    const maxW = overlay.width
+    const maxH = overlay.height
+    const rect = overlay.liveRect
+    const clampedDx = Math.max(-rect.x, Math.min(maxW - (rect.x + rect.w), dx))
+    const clampedDy = Math.max(-rect.y, Math.min(maxH - (rect.y + rect.h), dy))
+    overlay.startX += clampedDx
+    overlay.curX += clampedDx
+    overlay.startY += clampedDy
+    overlay.curY += clampedDy
+  }
+
   component ToolbarChip: Rectangle {
     id: chip
     property bool active: false
@@ -69,14 +89,14 @@ PanelWindow {
     property bool showLabel: true
     property int chipHeight: 32
     property int iconSize: 15
-    property int labelSize: 11
+    property int labelSize: Style.textSm
     property int hPad: 18
     property int maxLabelWidth: 0
     property color activeBg: Theme.primaryContainer
     property color activeFg: Theme.fgPrimaryContainer
     property color inactiveIconColor: Theme.fgSurfaceVariant
     property color inactiveLabelColor: Theme.fgSurface
-    property color hoverBg: Theme.lucidTileHover
+    property color hoverBg: Theme.surfaceInteractiveHover
     signal activated()
 
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -129,11 +149,26 @@ PanelWindow {
     if (!canvas || !canvas.available || freezeImg.status !== Image.Ready) return
     const ctx = canvas.getContext("2d")
     if (!ctx) return
+    const n = overlay.loupeGridSize
+    const half = Math.floor(n / 2)
     const ix = Math.max(0, Math.min(overlay.width - 1, Math.floor(px)))
     const iy = Math.max(0, Math.min(overlay.height - 1, Math.floor(py)))
     try {
       const d = ctx.getImageData(ix, iy, 1, 1).data
       overlay.pickedColor = Qt.rgba(d[0] / 255.0, d[1] / 255.0, d[2] / 255.0, 1.0)
+
+      const sx = Math.max(0, Math.min(overlay.width - n, ix - half))
+      const sy = Math.max(0, Math.min(overlay.height - n, iy - half))
+      const patch = ctx.getImageData(sx, sy, n, n).data
+      const colors = new Array(n * n)
+      for (let i = 0; i < n * n; i++) {
+        const off = i * 4
+        colors[i] = "rgb(" + patch[off] + "," + patch[off + 1] + "," + patch[off + 2] + ")"
+      }
+      overlay.loupePixels = colors
+      loupeCanvas.cx = ix - sx
+      loupeCanvas.cy = iy - sy
+      loupeCanvas.requestPaint()
     } catch (e) {}
   }
 
@@ -165,6 +200,9 @@ PanelWindow {
 
   Component.onCompleted: {
     if (CaptureService.open) _handleOpen()
+    else if (CaptureService.countdownActive) {
+      Qt.callLater(function() { countdownScope.forceActiveFocus() })
+    }
   }
 
   Connections {
@@ -174,30 +212,66 @@ PanelWindow {
         overlay._handleOpen()
       }
     }
+    function onCountdownActiveChanged() {
+      if (CaptureService.countdownActive) {
+        Qt.callLater(function() { countdownScope.forceActiveFocus() })
+      }
+    }
   }
 
-  // Countdown badge (shown after overlay hides when timerSeconds > 0)
-  Item {
+  // Cancellable countdown overlay (Esc or click anywhere cancels!)
+  FocusScope {
+    id: countdownScope
     anchors.fill: parent
     visible: CaptureService.countdownActive
+    focus: CaptureService.countdownActive
+
+    Keys.onPressed: function(event) {
+      if (event.key === Qt.Key_Escape || event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
+        CaptureService.cancel()
+        event.accepted = true
+      }
+    }
+
+    MouseArea {
+      anchors.fill: parent
+      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+      cursorShape: Qt.PointingHandCursor
+      onClicked: CaptureService.cancel()
+    }
 
     Rectangle {
       anchors.centerIn: parent
-      width: 120
-      height: 120
-      radius: 60
-      color: Theme.lucidShellBg
+      width: 156
+      height: 156
+      radius: 78
+      color: Theme.surfaceSheet
       border.width: 2
       border.color: Theme.primary
 
-      Text {
+      Column {
         anchors.centerIn: parent
-        text: String(CaptureService.countdownRemaining)
-        textFormat: Text.PlainText
-        font.family: Style.fontFamily
-        font.pixelSize: 54
-        font.weight: Font.Bold
-        color: Theme.primary
+        spacing: 2
+
+        Text {
+          anchors.horizontalCenter: parent.horizontalCenter
+          text: String(CaptureService.countdownRemaining)
+          textFormat: Text.PlainText
+          font.family: Style.fontFamily
+          font.pixelSize: 54
+          font.weight: Font.Bold
+          font.features: Style.tabularNums
+          color: Theme.primary
+        }
+
+        Text {
+          anchors.horizontalCenter: parent.horizontalCenter
+          text: "Esc or click to cancel"
+          textFormat: Text.PlainText
+          font.family: Style.fontFamily
+          font.pixelSize: Style.textXs
+          color: Theme.fgSurfaceVariant
+        }
       }
     }
   }
@@ -209,8 +283,21 @@ PanelWindow {
     focus: CaptureService.open
 
     Keys.onPressed: function(event) {
+      const step = (event.modifiers & Qt.ShiftModifier) ? 10 : 1
       if (event.key === Qt.Key_Escape) {
         CaptureService.cancel()
+        event.accepted = true
+      } else if (event.key === Qt.Key_Left && overlay.hasSelection) {
+        overlay.nudgeSelection(-step, 0)
+        event.accepted = true
+      } else if (event.key === Qt.Key_Right && overlay.hasSelection) {
+        overlay.nudgeSelection(step, 0)
+        event.accepted = true
+      } else if (event.key === Qt.Key_Up && overlay.hasSelection) {
+        overlay.nudgeSelection(0, -step)
+        event.accepted = true
+      } else if (event.key === Qt.Key_Down && overlay.hasSelection) {
+        overlay.nudgeSelection(0, step)
         event.accepted = true
       } else if (event.key === Qt.Key_S) {
         CaptureService.setMode("shot")
@@ -248,7 +335,7 @@ PanelWindow {
       anchors.fill: parent
       cache: false
       asynchronous: false
-      fillMode: Image.Stretch
+      fillMode: Image.PreserveAspectFit
       source: CaptureService.freezePath !== "" ? ("file://" + CaptureService.freezePath) : ""
       onStatusChanged: {
         if (status === Image.Ready && colorCanvasLoader.item) {
@@ -314,7 +401,7 @@ PanelWindow {
       color: Qt.rgba(0, 0, 0, 0.42)
     }
 
-    // Crosshair guides (LucidShot style)
+    // Crosshair guides
     Rectangle {
       visible: !overlay.dragging && !overlay.hasSelection
       x: overlay.mouseX
@@ -344,24 +431,22 @@ PanelWindow {
       border.color: Theme.primary
       radius: (!overlay.hasLiveRect && overlay.hoveredWin) ? 10 : 2
 
-      // Corner handles (when region selected or dragging)
+      // Corner handles
       Rectangle { visible: overlay.hasLiveRect; x: -4; y: -4; width: 9; height: 9; radius: 4.5; color: Theme.primary }
       Rectangle { visible: overlay.hasLiveRect; x: parent.width - 5; y: -4; width: 9; height: 9; radius: 4.5; color: Theme.primary }
       Rectangle { visible: overlay.hasLiveRect; x: -4; y: parent.height - 5; width: 9; height: 9; radius: 4.5; color: Theme.primary }
       Rectangle { visible: overlay.hasLiveRect; x: parent.width - 5; y: parent.height - 5; width: 9; height: 9; radius: 4.5; color: Theme.primary }
     }
 
-    // Size or window title pill badge
+    // Size or window title pill badge (avoids top hint pill)
     Rectangle {
       visible: overlay.showCutout
-      x: Math.max(12, Math.min(overlay.width - width - 12, overlay.selX))
-      y: overlay.selY >= 34 ? (overlay.selY - 30) : (overlay.selY + 8)
+      x: Math.max(Style.space3, Math.min(overlay.width - width - Style.space3, overlay.selX))
+      y: overlay.selY >= (Style.barHeight + Style.barTopMargin + 64) ? (overlay.selY - 30) : (overlay.selY + 8)
       implicitWidth: badgeRow.implicitWidth + 16
       height: 24
       radius: 12
-      color: Theme.lucidShellBg
-      border.width: 1
-      border.color: Theme.glassBorder
+      color: Theme.surfaceSheet
 
       Row {
         id: badgeRow
@@ -374,48 +459,107 @@ PanelWindow {
             : (overlay.hoveredWin ? (String(overlay.hoveredWin.cls || overlay.hoveredWin.title || "Window")) : "")
           textFormat: Text.PlainText
           font.family: Style.monoFamily
-          font.pixelSize: 11
+          font.pixelSize: Style.textSm
           font.weight: Font.Bold
+          font.features: Style.tabularNums
           color: Theme.fgSurface
         }
       }
     }
 
-    // Colour picker live loupe pill
+    // Colour picker 8x8 magnified pixel-grid loupe with crosshair highlight
     Rectangle {
       visible: overlay.mode === "colour"
       x: Math.min(overlay.width - width - 16, overlay.mouseX + 20)
       y: Math.min(overlay.height - height - 16, overlay.mouseY + 20)
-      implicitWidth: loupeRow.implicitWidth + 20
-      height: 36
-      radius: 18
-      color: Theme.lucidShellBg
+      width: 112
+      height: 138
+      radius: Style.radiusMd
+      color: Theme.surfaceSheet
       border.width: 1
-      border.color: Theme.glassBorder
+      border.color: Theme.strokeHairline
+      clip: true
 
-      Row {
-        id: loupeRow
-        anchors.centerIn: parent
-        spacing: 8
+      Column {
+        anchors.fill: parent
+        anchors.margins: Style.space2
+        spacing: Style.space1
 
         Rectangle {
-          anchors.verticalCenter: parent.verticalCenter
-          width: 20
-          height: 20
-          radius: 10
-          color: overlay.pickedColor
-          border.width: 1.5
-          border.color: Theme.fgSurface
+          width: 96
+          height: 96
+          radius: Style.radiusSm
+          color: Theme.surfaceInteractive
+          clip: true
+
+          Canvas {
+            id: loupeCanvas
+            property int cx: 4
+            property int cy: 4
+            anchors.fill: parent
+            onPaint: {
+              const ctx = getContext("2d")
+              if (!ctx) return
+              const n = overlay.loupeGridSize
+              const cell = width / n
+              const pix = overlay.loupePixels
+              ctx.clearRect(0, 0, width, height)
+              if (pix && pix.length === n * n) {
+                for (let row = 0; row < n; row++) {
+                  for (let col = 0; col < n; col++) {
+                    ctx.fillStyle = pix[row * n + col]
+                    ctx.fillRect(col * cell, row * cell, cell, cell)
+                  }
+                }
+              }
+              // Subtle pixel grid lines
+              ctx.strokeStyle = "rgba(255,255,255,0.16)"
+              ctx.lineWidth = 0.5
+              for (let i = 1; i < n; i++) {
+                ctx.beginPath()
+                ctx.moveTo(i * cell, 0)
+                ctx.lineTo(i * cell, height)
+                ctx.stroke()
+                ctx.beginPath()
+                ctx.moveTo(0, i * cell)
+                ctx.lineTo(width, i * cell)
+                ctx.stroke()
+              }
+              // Crosshair highlight around sampled pixel
+              ctx.strokeStyle = "#ffffff"
+              ctx.lineWidth = 2
+              ctx.strokeRect(cx * cell + 1, cy * cell + 1, cell - 2, cell - 2)
+              ctx.strokeStyle = "#000000"
+              ctx.lineWidth = 1
+              ctx.strokeRect(cx * cell, cy * cell, cell, cell)
+            }
+          }
         }
 
-        Text {
-          anchors.verticalCenter: parent.verticalCenter
-          text: overlay.formatColor(overlay.pickedColor)
-          textFormat: Text.PlainText
-          font.family: Style.monoFamily
-          font.pixelSize: 12
-          font.weight: Font.Bold
-          color: Theme.fgSurface
+        Row {
+          anchors.horizontalCenter: parent.horizontalCenter
+          spacing: 6
+
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 12
+            height: 12
+            radius: 6
+            color: overlay.pickedColor
+            border.width: 1
+            border.color: Theme.strokeHairline
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: overlay.formatColor(overlay.pickedColor)
+            textFormat: Text.PlainText
+            font.family: Style.monoFamily
+            font.pixelSize: Style.textSm
+            font.weight: Font.Bold
+            font.features: Style.tabularNums
+            color: Theme.fgSurface
+          }
         }
       }
     }
@@ -468,7 +612,6 @@ PanelWindow {
         const w = Math.abs(mouse.x - overlay.startX)
         const h = Math.abs(mouse.y - overlay.startY)
         if (w < 6 && h < 6) {
-          // Single click: snap-capture hovered window if present
           const win = overlay.findWindowAt(mouse.x, mouse.y)
           if (win) {
             CaptureService.submitRect(win)
@@ -478,14 +621,13 @@ PanelWindow {
         overlay.curX = mouse.x
         overlay.curY = mouse.y
         overlay.hasSelection = true
-        // In text/qr/record mode or non-markup quick shot, capture immediately on release
         if (overlay.mode === "text" || overlay.mode === "qr" || overlay.mode === "record" || (overlay.mode === "shot" && !CaptureService.markup && CaptureService.timerSeconds === 0)) {
           CaptureService.submitRect({ x: overlay.selX, y: overlay.selY, w: overlay.selW, h: overlay.selH })
         }
       }
     }
 
-    // Top-center hint pill (LucidShot style)
+    // Top-center hint pill (fades while dragging)
     Rectangle {
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.top: parent.top
@@ -493,14 +635,17 @@ PanelWindow {
       implicitWidth: hintRow.implicitWidth + 28
       height: 36
       radius: 18
-      color: Theme.lucidShellBg
-      border.width: 1
-      border.color: Theme.glassBorder
+      color: Theme.surfaceSheet
+      opacity: overlay.dragging ? 0.18 : 1.0
+
+      Behavior on opacity {
+        NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+      }
 
       Row {
         id: hintRow
         anchors.centerIn: parent
-        spacing: 8
+        spacing: Style.space2
 
         MaterialSymbol {
           anchors.verticalCenter: parent.verticalCenter
@@ -514,40 +659,43 @@ PanelWindow {
           text: overlay.hintText
           textFormat: Text.PlainText
           font.family: Style.fontFamily
-          font.pixelSize: 12
+          font.pixelSize: Style.fontSizeBody
           font.weight: Font.DemiBold
           color: Theme.fgSurface
         }
       }
     }
 
-    // Floating M3 Expressive bottom toolbar stack (LucidShot style)
+    // Floating bottom toolbar stack (fades while dragging)
     Column {
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.bottom: parent.bottom
       anchors.bottomMargin: 42
       spacing: 10
       z: 5
+      opacity: overlay.dragging ? 0.18 : 1.0
+
+      Behavior on opacity {
+        NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+      }
 
       // Recording audio / mic / webcam options bar (record mode only)
       Column {
         visible: CaptureService.mode === "record"
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 8
+        spacing: Style.space2
 
         Rectangle {
           anchors.horizontalCenter: parent.horizontalCenter
           height: 44
-          implicitWidth: recOptsRow.implicitWidth + 16
+          implicitWidth: recOptsRow.implicitWidth + Style.space4
           radius: 22
-          color: Theme.lucidShellBg
-          border.width: 1
-          border.color: Theme.glassBorder
+          color: Theme.surfaceSheet
 
           Row {
             id: recOptsRow
             anchors.centerIn: parent
-            spacing: 4
+            spacing: Style.space1
 
             Repeater {
               model: [
@@ -576,7 +724,7 @@ PanelWindow {
               anchors.verticalCenter: parent.verticalCenter
               width: 1
               height: 20
-              color: Theme.lucidDivider
+              color: Theme.strokeHairline
             }
 
             ToolbarChip {
@@ -588,37 +736,45 @@ PanelWindow {
           }
         }
 
-        // Microphone selector chips (shown when a mic audio mode is active and mics are available)
+        // Scrollable microphone selector chips
         Rectangle {
           visible: (CaptureService.recordAudioMode === "mic" || CaptureService.recordAudioMode === "mic_and_system")
             && CaptureService.availableMics.length > 0
           anchors.horizontalCenter: parent.horizontalCenter
           height: 38
-          implicitWidth: Math.min(overlay.width - 64, micRow.implicitWidth + 16)
+          implicitWidth: Math.min(overlay.width - 64, micRow.implicitWidth + Style.space4)
           radius: 19
-          color: Theme.lucidShellBg
-          border.width: 1
-          border.color: Theme.glassBorder
+          color: Theme.surfaceSheet
           clip: true
 
-          Row {
-            id: micRow
-            anchors.centerIn: parent
-            spacing: 4
+          Flickable {
+            anchors.fill: parent
+            anchors.leftMargin: Style.space2
+            anchors.rightMargin: Style.space2
+            contentWidth: micRow.implicitWidth
+            contentHeight: height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
 
-            Repeater {
-              model: CaptureService.availableMics
+            Row {
+              id: micRow
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space1
 
-              delegate: ToolbarChip {
-                required property var modelData
-                active: CaptureService.recordMicDevice === String(modelData.id)
-                chipHeight: 28
-                hPad: 24
-                maxLabelWidth: 196
-                labelText: String(modelData.label)
-                activeBg: Theme.primary
-                activeFg: Theme.fgPrimary
-                onActivated: CaptureService.recordMicDevice = String(modelData.id)
+              Repeater {
+                model: CaptureService.availableMics
+
+                delegate: ToolbarChip {
+                  required property var modelData
+                  active: CaptureService.recordMicDevice === String(modelData.id)
+                  chipHeight: 28
+                  hPad: 20
+                  maxLabelWidth: 196
+                  labelText: String(modelData.label)
+                  activeBg: Theme.primary
+                  activeFg: Theme.fgPrimary
+                  onActivated: CaptureService.recordMicDevice = String(modelData.id)
+                }
               }
             }
           }
@@ -630,227 +786,222 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 10
 
-        // Main pill toolbar
         Rectangle {
-        height: 58
-        implicitWidth: tbRow.implicitWidth + 16
-        radius: 29
-        color: Theme.lucidShellBg
-        border.width: 1
-        border.color: Theme.glassBorder
+          height: 58
+          implicitWidth: tbRow.implicitWidth + Style.space4
+          radius: 29
+          color: Theme.surfaceSheet
 
-        Row {
-          id: tbRow
-          anchors.centerIn: parent
-          spacing: 4
+          Row {
+            id: tbRow
+            anchors.centerIn: parent
+            spacing: Style.space1
 
-          // Mode buttons
-          Repeater {
-            model: [
-              { id: "shot", icon: "screenshot_region", label: "Screenshot" },
-              { id: "record", icon: "screen_record", label: "Record" },
-              { id: "text", icon: "text_fields", label: "Text" },
-              { id: "qr", icon: "qr_code_scanner", label: "QR" },
-              { id: "colour", icon: "colorize", label: "Colour" }
-            ]
+            Repeater {
+              model: [
+                { id: "shot", icon: "screenshot_region", label: "Screenshot" },
+                { id: "record", icon: "screen_record", label: "Record" },
+                { id: "text", icon: "text_fields", label: "Text" },
+                { id: "qr", icon: "qr_code_scanner", label: "QR" },
+                { id: "colour", icon: "colorize", label: "Colour" }
+              ]
 
-            delegate: ToolbarChip {
-              required property var modelData
-              active: CaptureService.mode === String(modelData.id)
-              chipHeight: 42
-              iconSize: 19
-              labelSize: 12
-              hPad: 24
-              iconName: String(modelData.icon)
-              labelText: String(modelData.label)
-              showLabel: active
-              onActivated: CaptureService.setMode(String(modelData.id))
-
-              Behavior on implicitWidth { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            }
-          }
-
-          Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1
-            height: 24
-            color: Theme.lucidDivider
-          }
-
-          // Region / Window segment (non-colour modes)
-          Repeater {
-            model: CaptureService.mode !== "colour" ? [
-              { id: "region", icon: "crop_free" },
-              { id: "window", icon: "select_window" }
-            ] : []
-
-            delegate: Rectangle {
-              id: segBtn
-              required property var modelData
-              readonly property bool active: CaptureService.target === String(modelData.id)
-              anchors.verticalCenter: parent.verticalCenter
-              width: 38
-              height: 38
-              radius: segBtn.active ? 12 : 19
-              color: segBtn.active
-                ? Theme.primary
-                : (segMouse.containsMouse ? Theme.lucidTileHover : "transparent")
-
-              MaterialSymbol {
-                anchors.centerIn: parent
-                text: String(segBtn.modelData.icon)
-                iconSize: 18
-                color: segBtn.active ? Theme.fgPrimary : Theme.fgSurfaceVariant
+              delegate: ToolbarChip {
+                required property var modelData
+                active: CaptureService.mode === String(modelData.id)
+                chipHeight: 42
+                iconSize: 19
+                labelSize: Style.fontSizeBody
+                hPad: 22
+                iconName: String(modelData.icon)
+                labelText: String(modelData.label)
+                showLabel: active
+                onActivated: CaptureService.setMode(String(modelData.id))
               }
-
-              MouseArea {
-                id: segMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: CaptureService.setTarget(String(segBtn.modelData.id))
-              }
-            }
-          }
-
-          // HEX / RGB / HSL segments (colour mode)
-          Repeater {
-            model: CaptureService.mode === "colour" ? ["hex", "rgb", "hsl"] : []
-
-            delegate: ToolbarChip {
-              required property string modelData
-              active: CaptureService.format === modelData
-              chipHeight: 34
-              hPad: 16
-              labelText: modelData.toUpperCase()
-              activeBg: Theme.primary
-              activeFg: Theme.fgPrimary
-              inactiveLabelColor: Theme.fgSurfaceVariant
-              onActivated: CaptureService.format = modelData
-            }
-          }
-
-          Rectangle {
-            visible: CaptureService.mode === "shot"
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1
-            height: 24
-            color: Theme.lucidDivider
-          }
-
-          // Markup toggle (opens in Satty)
-          ToolbarChip {
-            visible: CaptureService.mode === "shot"
-            active: CaptureService.markup
-            chipHeight: 38
-            iconSize: 18
-            iconName: "edit"
-            showLabel: false
-            onActivated: CaptureService.markup = !CaptureService.markup
-          }
-
-          // Self-timer toggle
-          Rectangle {
-            visible: CaptureService.mode === "shot"
-            anchors.verticalCenter: parent.verticalCenter
-            width: 38
-            height: 38
-            radius: 19
-            color: CaptureService.timerSeconds > 0
-              ? Theme.primaryContainer
-              : (tmMouse.containsMouse ? Theme.lucidTileHover : "transparent")
-
-            MaterialSymbol {
-              anchors.centerIn: parent
-              text: "timer"
-              iconSize: 18
-              color: CaptureService.timerSeconds > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
             }
 
             Rectangle {
-              visible: CaptureService.timerSeconds > 0
-              anchors.right: parent.right
-              anchors.bottom: parent.bottom
-              anchors.margins: 2
-              implicitWidth: tmBadge.implicitWidth + 6
-              height: 14
-              radius: 7
-              color: Theme.primary
+              anchors.verticalCenter: parent.verticalCenter
+              width: 1
+              height: 24
+              color: Theme.strokeHairline
+            }
 
-              Text {
-                id: tmBadge
-                anchors.centerIn: parent
-                text: String(CaptureService.timerSeconds)
-                textFormat: Text.PlainText
-                font.family: Style.fontFamily
-                font.pixelSize: 9
-                font.weight: Font.Bold
-                color: Theme.fgPrimary
+            // Region / Window segment (non-colour modes)
+            Repeater {
+              model: CaptureService.mode !== "colour" ? [
+                { id: "region", icon: "crop_free" },
+                { id: "window", icon: "select_window" }
+              ] : []
+
+              delegate: Rectangle {
+                id: segBtn
+                required property var modelData
+                readonly property bool active: CaptureService.target === String(modelData.id)
+                anchors.verticalCenter: parent.verticalCenter
+                width: 38
+                height: 38
+                radius: segBtn.active ? Style.radiusMd : 19
+                color: segBtn.active
+                  ? Theme.primary
+                  : (segMouse.containsMouse ? Theme.surfaceInteractiveHover : "transparent")
+
+                MaterialSymbol {
+                  anchors.centerIn: parent
+                  text: String(segBtn.modelData.icon)
+                  iconSize: 18
+                  color: segBtn.active ? Theme.fgPrimary : Theme.fgSurfaceVariant
+                }
+
+                MouseArea {
+                  id: segMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: CaptureService.setTarget(String(segBtn.modelData.id))
+                }
               }
             }
 
-            MouseArea {
-              id: tmMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: CaptureService.cycleTimer()
+            // HEX / RGB / HSL segments (colour mode)
+            Repeater {
+              model: CaptureService.mode === "colour" ? ["hex", "rgb", "hsl"] : []
+
+              delegate: ToolbarChip {
+                required property string modelData
+                active: CaptureService.format === modelData
+                chipHeight: 34
+                hPad: 16
+                labelText: modelData.toUpperCase()
+                activeBg: Theme.primary
+                activeFg: Theme.fgPrimary
+                inactiveLabelColor: Theme.fgSurfaceVariant
+                onActivated: CaptureService.format = modelData
+              }
             }
-          }
 
-          // Close button
-          Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 38
-            height: 38
-            radius: 19
-            color: closeBtnMouse.containsMouse ? Theme.applyAlpha(Theme.error, 0.25) : "transparent"
+            Rectangle {
+              visible: CaptureService.mode === "shot"
+              anchors.verticalCenter: parent.verticalCenter
+              width: 1
+              height: 24
+              color: Theme.strokeHairline
+            }
 
-            MaterialSymbol {
-              anchors.centerIn: parent
-              text: "close"
+            ToolbarChip {
+              visible: CaptureService.mode === "shot"
+              active: CaptureService.markup
+              chipHeight: 38
               iconSize: 18
-              color: closeBtnMouse.containsMouse ? Theme.error : Theme.fgSurfaceVariant
+              iconName: "edit"
+              showLabel: false
+              onActivated: CaptureService.markup = !CaptureService.markup
             }
 
-            MouseArea {
-              id: closeBtnMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: CaptureService.cancel()
+            Rectangle {
+              visible: CaptureService.mode === "shot"
+              anchors.verticalCenter: parent.verticalCenter
+              width: 38
+              height: 38
+              radius: 19
+              color: CaptureService.timerSeconds > 0
+                ? Theme.primaryContainer
+                : (tmMouse.containsMouse ? Theme.surfaceInteractiveHover : "transparent")
+
+              MaterialSymbol {
+                anchors.centerIn: parent
+                text: "timer"
+                iconSize: 18
+                color: CaptureService.timerSeconds > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+              }
+
+              Rectangle {
+                visible: CaptureService.timerSeconds > 0
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: 2
+                implicitWidth: tmBadge.implicitWidth + 6
+                height: 14
+                radius: 7
+                color: Theme.primary
+
+                Text {
+                  id: tmBadge
+                  anchors.centerIn: parent
+                  text: String(CaptureService.timerSeconds)
+                  textFormat: Text.PlainText
+                  font.family: Style.fontFamily
+                  font.pixelSize: 9
+                  font.weight: Font.Bold
+                  font.features: Style.tabularNums
+                  color: Theme.fgPrimary
+                }
+              }
+
+              MouseArea {
+                id: tmMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: CaptureService.cycleTimer()
+              }
+            }
+
+            Rectangle {
+              anchors.verticalCenter: parent.verticalCenter
+              width: 38
+              height: 38
+              radius: 19
+              color: closeBtnMouse.containsMouse ? Theme.applyAlpha(Theme.error, 0.22) : "transparent"
+
+              MaterialSymbol {
+                anchors.centerIn: parent
+                text: "close"
+                iconSize: 18
+                color: closeBtnMouse.containsMouse ? Theme.error : Theme.fgSurfaceVariant
+              }
+
+              MouseArea {
+                id: closeBtnMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: CaptureService.cancel()
+              }
             }
           }
         }
-      }
 
-      // Separate circular/squircle shutter FAB
-      Rectangle {
-        width: 58
-        height: 58
-        radius: fabMouse.pressed ? 18 : 22
-        color: Theme.primary
+        // Shutter FAB
+        Rectangle {
+          width: 58
+          height: 58
+          radius: fabMouse.pressed ? 18 : 22
+          color: Theme.primary
 
-        Behavior on radius { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+          Behavior on radius {
+            enabled: !Style.reduceMotion
+            NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+          }
 
-        MaterialSymbol {
-          anchors.centerIn: parent
-          text: CaptureService.mode === "record" ? "videocam"
-            : (CaptureService.mode === "text" ? "text_fields"
-            : (CaptureService.mode === "qr" ? "qr_code_scanner"
-            : (CaptureService.mode === "colour" ? "colorize" : "photo_camera")))
-          iconSize: 24
-          fill: 1
-          color: Theme.fgPrimary
+          MaterialSymbol {
+            anchors.centerIn: parent
+            text: CaptureService.mode === "record" ? "videocam"
+              : (CaptureService.mode === "text" ? "text_fields"
+              : (CaptureService.mode === "qr" ? "qr_code_scanner"
+              : (CaptureService.mode === "colour" ? "colorize" : "photo_camera")))
+            iconSize: 24
+            fill: 1
+            color: Theme.fgPrimary
+          }
+
+          MouseArea {
+            id: fabMouse
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: overlay.confirmCapture()
+          }
         }
-
-        MouseArea {
-          id: fabMouse
-          anchors.fill: parent
-          cursorShape: Qt.PointingHandCursor
-          onClicked: overlay.confirmCapture()
-        }
-      }
       }
     }
   }

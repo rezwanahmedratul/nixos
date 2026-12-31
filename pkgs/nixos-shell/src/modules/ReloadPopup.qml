@@ -11,6 +11,7 @@ Scope {
 
   property bool failed: false
   property string errorString: ""
+  property bool copied: false
 
   Connections {
     target: Quickshell
@@ -19,6 +20,7 @@ Scope {
       if (Quickshell.screens.length === 0) return
       root.failed = false
       root.errorString = ""
+      root.copied = false
       popupLoader.active = true
     }
 
@@ -27,6 +29,7 @@ Scope {
       if (Quickshell.screens.length === 0) return
       root.failed = true
       root.errorString = error
+      root.copied = false
       popupLoader.active = true
     }
   }
@@ -37,6 +40,7 @@ Scope {
     PanelWindow {
       id: popup
 
+      screen: HyprlandService.focusedOutput
       exclusionMode: ExclusionMode.Ignore
       anchors.top: true
       color: "transparent"
@@ -45,25 +49,32 @@ Scope {
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-      implicitWidth: card.implicitWidth
-      implicitHeight: card.implicitHeight + 8
-
-      readonly property color bgColor: root.failed ? Theme.errorContainer : Theme.successContainer
-      readonly property color fgColor: root.failed ? Theme.fgErrorContainer : Theme.fgSuccessContainer
+      readonly property int maxErrorHeight: 260
       readonly property color accentColor: root.failed ? Theme.error : Theme.success
+
+      implicitWidth: card.implicitWidth
+      implicitHeight: card.implicitHeight + Style.space2 * 2
+
+      Timer {
+        id: copiedResetTimer
+        interval: 1600
+        repeat: false
+        onTriggered: root.copied = false
+      }
 
       Rectangle {
         id: card
 
         anchors.top: parent.top
-        anchors.topMargin: 8
+        anchors.topMargin: Style.space2
         anchors.horizontalCenter: parent.horizontalCenter
-        implicitWidth: Math.min(640, Math.max(240, contentCol.implicitWidth + Style.spacingLg * 2))
-        implicitHeight: contentCol.implicitHeight + Style.spacingMd * 2 + progressTrack.height + Style.spacingXs
-        radius: Style.roundingMd
-        color: popup.bgColor
+        implicitWidth: Math.min(640, Math.max(240, contentCol.implicitWidth + Style.space4 * 2))
+        implicitHeight: contentCol.implicitHeight + Style.space3 * 2 + progressTrack.height + Style.space1
+        radius: Style.radiusLg
+        color: Theme.surfaceSheet
         border.width: 1
-        border.color: Theme.applyAlpha(popup.accentColor, 0.45)
+        border.color: Theme.strokeHairline
+        clip: true
 
         MouseArea {
           id: hoverArea
@@ -79,41 +90,72 @@ Scope {
             top: parent.top
             left: parent.left
             right: parent.right
-            topMargin: Style.spacingMd
-            leftMargin: Style.spacingLg
-            rightMargin: Style.spacingLg
+            topMargin: Style.space3
+            leftMargin: Style.space4
+            rightMargin: Style.space4
           }
-          spacing: Style.spacingXs
+          spacing: Style.space2
 
           RowLayout {
-            spacing: Style.spacingSm
+            Layout.fillWidth: true
+            spacing: Style.space2
 
-            MaterialSymbol {
-              text: root.failed ? "error" : "check_circle"
-              iconSize: 18
-              fill: 1
-              color: popup.fgColor
+            Rectangle {
+              Layout.preferredWidth: 8
+              Layout.preferredHeight: 8
+              radius: 4
+              color: popup.accentColor
             }
 
             Text {
-              text: root.failed ? "Quickshell: Reload failed" : "Quickshell reloaded"
+              Layout.fillWidth: true
+              text: root.failed ? "Quickshell reload failed" : "Quickshell reloaded"
               textFormat: Text.PlainText
-              color: popup.fgColor
+              color: Theme.fgSurface
               font.family: Style.fontFamily
-              font.pixelSize: 14
+              font.pixelSize: Style.textBody
               font.weight: Font.DemiBold
+            }
+
+            IconButton {
+              visible: root.failed && root.errorString !== ""
+              iconText: root.copied ? "check" : "content_copy"
+              labelText: root.copied ? "Copied" : "Copy"
+              iconPixelSize: 13
+              labelPixelSize: Style.textSm
+              implicitHeight: 26
+              horizontalPadding: 8
+              baseColor: Theme.surfaceInteractive
+              hoverColor: Theme.surfaceInteractiveHover
+              contentColor: root.copied ? Theme.success : Theme.fgSurface
+              onClicked: {
+                Quickshell.execDetached(["wl-copy", "--", root.errorString])
+                root.copied = true
+                copiedResetTimer.restart()
+              }
             }
           }
 
-          Text {
+          Flickable {
             visible: root.errorString !== ""
             Layout.fillWidth: true
-            text: root.errorString
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            color: popup.fgColor
-            font.family: Style.monoFamily
-            font.pixelSize: Style.fontSizeSm
+            Layout.preferredWidth: Math.min(596, Math.max(200, errText.implicitWidth))
+            Layout.preferredHeight: Math.min(popup.maxErrorHeight, errText.implicitHeight)
+            contentWidth: width
+            contentHeight: errText.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            Text {
+              id: errText
+              width: parent.width
+              text: root.errorString
+              textFormat: Text.PlainText
+              wrapMode: Text.Wrap
+              color: Theme.error
+              font.family: Style.monoFamily
+              font.pixelSize: Style.textSm
+            }
           }
         }
 
@@ -123,11 +165,11 @@ Scope {
             bottom: parent.bottom
             left: parent.left
             right: parent.right
-            margins: Style.spacingSm
+            margins: Style.space2
           }
-          height: 4
-          radius: Style.roundingFull
-          color: Theme.applyAlpha(popup.fgColor, 0.22)
+          height: 3
+          radius: Style.radiusFull
+          color: Theme.applyAlpha(popup.accentColor, 0.2)
 
           Rectangle {
             id: progressFill
@@ -136,8 +178,8 @@ Scope {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: parent.width * Math.max(0.0, Math.min(1.0, progressFill.remaining))
-            radius: Style.roundingFull
-            color: popup.fgColor
+            radius: Style.radiusFull
+            color: popup.accentColor
 
             NumberAnimation {
               id: dismissAnim

@@ -13,13 +13,13 @@ FloatingWindow {
   implicitWidth: 960
   implicitHeight: 700
   minimumSize: Qt.size(460, 380)
-  color: Theme.lucidShellBg
+  color: Theme.surfaceSheet
   visible: ShellState.wallhavenOpen
 
   property string activeTab: "browse" // "browse" | "downloaded"
-  property string openMenu: "" // "" | "categories" | "purity" | "ratio" | "resolution" | "sort" | "topRange" | "color"
-  property real menuAnchorX: 0
-  property real menuAnchorY: 0
+  property bool filtersOpen: false
+  property real menuAnchorX: 12
+  property real menuAnchorY: 56
   property string downloadedQuery: ""
   property string downloadedSort: "name" // "name" | "size"
   property int selectedIndex: 0
@@ -27,6 +27,7 @@ FloatingWindow {
   property real lastPointerY: -1
   property var previewItem: null
   property bool previewIsDownloaded: false
+  property string localNotice: ""
   readonly property bool isDownloadedTab: activeTab === "downloaded"
 
   readonly property var downloadedWallpapers: {
@@ -77,73 +78,35 @@ FloatingWindow {
     { id: "1y", label: "1y" }
   ]
   readonly property var ratioOptions: [
-    { id: "", label: "Any ratio" },
+    { id: "", label: "Any" },
     { id: "landscape", label: "Landscape" },
     { id: "16x9", label: "16:9" },
     { id: "16x10", label: "16:10" }
   ]
   readonly property var resolutionOptions: [
-    { id: "", label: "Any res" },
+    { id: "", label: "Any" },
     { id: "1920x1080", label: "1080p+" },
     { id: "1920x1200", label: "1200p+" },
     { id: "2560x1440", label: "1440p+" },
     { id: "3840x2160", label: "4K+" }
   ]
 
-  function bucketSize(px) {
-    return Math.max(128, Math.ceil(Number(px || 0) / 128) * 128)
+  function flashNotice(msg) {
+    localNotice = msg
+    noticeTimer.restart()
   }
 
-  function applyWheelScroll(grid, event) {
-    if (!grid || grid.contentHeight <= grid.height) return
-    let dy = 0
-    if (event.pixelDelta && Math.abs(event.pixelDelta.y) > 0) {
-      dy = event.pixelDelta.y * 4.0
-    } else if (event.angleDelta && event.angleDelta.y !== 0) {
-      dy = (event.angleDelta.y / 120.0) * 240
-    }
-    if (dy === 0) return
-    const maxY = Math.max(0, grid.contentHeight - grid.height)
-    const nextY = Math.max(0, Math.min(maxY, grid.contentY - dy))
-    grid.contentY = nextY
-    event.accepted = true
-  }
-
-  function toggleMenu(name, triggerItem) {
-    if (openMenu === name) {
-      openMenu = ""
+  function toggleFilters(triggerItem) {
+    if (filtersOpen) {
+      filtersOpen = false
       return
     }
-    const menuWidth = name === "color" ? 218 : 170
-    const pos = triggerItem.mapToItem(modalCard, 0, triggerItem.height + 6)
-    menuAnchorX = Math.max(12, Math.min(pos.x, modalCard.width - menuWidth - 12))
-    menuAnchorY = pos.y
-    openMenu = name
-  }
-
-  function labelForOption(options, value, fallback) {
-    for (let i = 0; i < options.length; i++) {
-      if (options[i].id === value) return options[i].label
-    }
-    return fallback
-  }
-
-  function categoriesSummary() {
-    const on = []
-    if (WallhavenService.catGeneral) on.push("General")
-    if (WallhavenService.catAnime) on.push("Anime")
-    if (WallhavenService.catPeople) on.push("People")
-    if (on.length === 3) return "All"
-    return on.join(", ")
-  }
-
-  function puritySummary() {
-    const on = []
-    if (WallhavenService.puritySfw) on.push("SFW")
-    if (WallhavenService.puritySketchy) on.push("Sketchy")
-    if (WallhavenService.purityNsfw) on.push("NSFW")
-    if (on.length === 3) return "All"
-    return on.join(" + ")
+    const popW = Math.min(340, modalCard.width - 24)
+    const pos = triggerItem.mapToItem(modalCard, triggerItem.width - popW, triggerItem.height + 6)
+    menuAnchorX = Math.max(12, Math.min(pos.x, modalCard.width - popW - 12))
+    const maxY = Math.max(12, modalCard.height - Math.min(480, modalCard.height - 24) - 12)
+    menuAnchorY = Math.max(12, Math.min(pos.y, maxY))
+    filtersOpen = true
   }
 
   function activeGrid() {
@@ -190,7 +153,7 @@ FloatingWindow {
 
   function openPreview(item, isDl) {
     if (!item) return
-    openMenu = ""
+    filtersOpen = false
     previewItem = item
     previewIsDownloaded = !!isDl
   }
@@ -214,23 +177,45 @@ FloatingWindow {
     }
   }
 
-  onIsDownloadedTabChanged: syncSearchText()
-
-  Connections {
-    target: WallhavenService
-    function onQueryChanged() {
-      if (!root.isDownloadedTab) root.syncSearchText()
+  function applyItem(item, isDl) {
+    if (!item) return
+    if (isDl) {
+      WallpaperService.applyWallpaper(item.path)
+      flashNotice("Applying " + String(item.name || "wallpaper"))
+    } else if (WallhavenService.downloadingId !== "") {
+      flashNotice("Download in progress (" + WallhavenService.downloadingId + ")")
+    } else {
+      WallhavenService.downloadAndApply(item)
     }
   }
 
   function applySelected() {
     const item = itemAtIndex(selectedIndex)
+    if (item) applyItem(item, isDownloadedTab)
+  }
+
+  function deleteItemIfPossible(item, isDl) {
     if (!item) return
-    if (isDownloadedTab) {
-      WallpaperService.applyWallpaper(item.path)
+    if (isDl) {
+      if (!item.deletable) return
+      if (previewItem && previewItem.path === item.path) closePreview()
+      WallpaperService.deleteWallpaper(item.path)
     } else {
-      WallhavenService.downloadAndApply(item)
+      const cached = WallpaperService.pathForWallhavenId(item.id)
+      if (!cached || !WallpaperService.wallhavenWritable) return
+      if (previewItem && !previewIsDownloaded && previewItem.id === item.id) closePreview()
+      WallpaperService.deleteWallpaper(cached)
     }
+  }
+
+  function searchSimilarForItem(item, isDl) {
+    const id = wallhavenIdFromItem(item, isDl)
+    if (!id) return
+    closePreview()
+    activeTab = "browse"
+    selectedIndex = 0
+    WallhavenService.searchSimilar(id)
+    syncSearchText()
   }
 
   function _handleOpen() {
@@ -245,12 +230,15 @@ FloatingWindow {
     }
   }
 
+  onIsDownloadedTabChanged: syncSearchText()
+
   onVisibleChanged: {
     if (visible) {
       _handleOpen()
     } else {
-      openMenu = ""
+      filtersOpen = false
       previewItem = null
+      localNotice = ""
       if (ShellState.wallhavenOpen) {
         ShellState.closeWallhaven()
       }
@@ -261,6 +249,233 @@ FloatingWindow {
     if (visible) _handleOpen()
   }
 
+  Timer {
+    id: noticeTimer
+    interval: 2200
+    repeat: false
+    onTriggered: root.localNotice = ""
+  }
+
+  Connections {
+    target: WallhavenService
+    function onQueryChanged() {
+      if (!root.isDownloadedTab) root.syncSearchText()
+    }
+  }
+
+  // Shared minimal thumbnail tile for Browse & Downloaded grids
+  component WallpaperTile: Item {
+    id: tile
+
+    required property int tileIndex
+    required property string tileSource
+    required property string tileLabel
+    required property bool tileSelected
+    required property bool tileBadgeDot
+    required property bool tileDownloading
+    required property bool tileDeletable
+    required property bool tileIsDownloaded
+
+    signal tileHovered(int idx)
+    signal tileSelectedOnly(int idx)
+    signal tilePreviewRequested(int idx)
+    signal tileApplyRequested(int idx)
+    signal tileDeleteRequested(int idx)
+
+    Rectangle {
+      id: tileCard
+      anchors.fill: parent
+      anchors.margins: 4
+      radius: Style.radiusMd
+      color: Theme.surfaceInteractive
+      clip: true
+
+      HoverHandler {
+        id: tileHover
+      }
+
+      Image {
+        id: tileImg
+        anchors.fill: parent
+        source: tile.tileSource
+        // Fixed decode size avoids refetching/invalidating cache during window resize.
+        sourceSize.width: 360
+        sourceSize.height: 224
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        cache: true
+        visible: false
+      }
+
+      Rectangle {
+        id: tileMask
+        anchors.fill: parent
+        radius: Style.radiusMd
+        visible: false
+        layer.enabled: true
+        layer.smooth: true
+      }
+
+      MultiEffect {
+        anchors.fill: parent
+        source: tileImg
+        maskEnabled: true
+        maskSource: tileMask
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 0.05
+      }
+
+      // Single crisp selection ring (no double border)
+      Rectangle {
+        anchors.fill: parent
+        radius: Style.radiusMd
+        color: "transparent"
+        z: 5
+        visible: tile.tileSelected
+        border.width: 2
+        border.color: Theme.primary
+      }
+
+      // Subtle corner dot for downloaded / active wallpapers (visible even at rest)
+      Rectangle {
+        visible: tile.tileBadgeDot
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.margins: 7
+        width: 8
+        height: 8
+        radius: 4
+        z: 4
+        color: Theme.primary
+        border.width: 1
+        border.color: Theme.applyAlpha(Theme.scrim, 0.55)
+      }
+
+      // Metadata pill hidden until hover/selected
+      Rectangle {
+        visible: (tileHover.hovered || tile.tileSelected) && tile.tileLabel !== "" && !tile.tileDownloading
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 6
+        height: 20
+        radius: Style.radiusFull
+        color: Theme.applyAlpha(Theme.scrim, 0.68)
+        z: 4
+
+        Text {
+          anchors.fill: parent
+          anchors.leftMargin: 8
+          anchors.rightMargin: 8
+          verticalAlignment: Text.AlignVCenter
+          text: tile.tileLabel
+          textFormat: Text.PlainText
+          elide: Text.ElideRight
+          color: Theme.inkLight
+          font.family: Style.fontFamily
+          font.pixelSize: Style.textXs
+          font.weight: Font.Medium
+        }
+      }
+
+      // Downloading overlay
+      Rectangle {
+        anchors.fill: parent
+        visible: tile.tileDownloading
+        color: Theme.applyAlpha(Theme.scrim, 0.58)
+        z: 6
+
+        Text {
+          anchors.centerIn: parent
+          text: "Applying..."
+          textFormat: Text.PlainText
+          color: Theme.inkLight
+          font.family: Style.fontFamily
+          font.pixelSize: Style.textSm
+          font.weight: Font.DemiBold
+        }
+      }
+
+      MouseArea {
+        id: tileMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onPositionChanged: function(mouse) {
+          const p = tileMouse.mapToItem(modalCard, mouse.x, mouse.y)
+          if (Math.abs(p.x - root.lastPointerX) > 2 || Math.abs(p.y - root.lastPointerY) > 2) {
+            root.lastPointerX = p.x
+            root.lastPointerY = p.y
+            tile.tileHovered(tile.tileIndex)
+          }
+        }
+        onClicked: tile.tileSelectedOnly(tile.tileIndex)
+        onDoubleClicked: tile.tileApplyRequested(tile.tileIndex)
+      }
+
+      // Hover action buttons: Expand preview & Delete (when deletable)
+      Row {
+        visible: tileHover.hovered && !tile.tileDownloading
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 6
+        spacing: 4
+        z: 7
+
+        Rectangle {
+          width: 26
+          height: 26
+          radius: 13
+          color: expandMouse.containsMouse ? Theme.primary : Theme.applyAlpha(Theme.scrim, 0.68)
+
+          MaterialSymbol {
+            anchors.centerIn: parent
+            text: "open_in_full"
+            iconSize: 13
+            color: expandMouse.containsMouse ? Theme.fgPrimary : Theme.inkLight
+          }
+
+          MouseArea {
+            id: expandMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+              mouse.accepted = true
+              tile.tilePreviewRequested(tile.tileIndex)
+            }
+          }
+        }
+
+        Rectangle {
+          visible: tile.tileDeletable
+          width: 26
+          height: 26
+          radius: 13
+          color: delMouse.containsMouse ? Theme.error : Theme.applyAlpha(Theme.scrim, 0.68)
+
+          MaterialSymbol {
+            anchors.centerIn: parent
+            text: "delete"
+            iconSize: 14
+            color: delMouse.containsMouse ? Theme.fgError : Theme.inkLight
+          }
+
+          MouseArea {
+            id: delMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+              mouse.accepted = true
+              tile.tileDeleteRequested(tile.tileIndex)
+            }
+          }
+        }
+      }
+    }
+  }
+
   FocusScope {
     id: modalScope
     anchors.fill: parent
@@ -268,9 +483,10 @@ FloatingWindow {
     Keys.priority: Keys.BeforeItem
 
     Keys.onPressed: function(event) {
+      const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
       if (event.key === Qt.Key_Escape) {
-        if (root.openMenu !== "") {
-          root.openMenu = ""
+        if (root.filtersOpen) {
+          root.filtersOpen = false
         } else if (root.previewItem !== null) {
           root.closePreview()
         } else if (searchInput.activeFocus) {
@@ -281,21 +497,19 @@ FloatingWindow {
         event.accepted = true
         return
       }
-      if (event.key === Qt.Key_Slash && !searchInput.activeFocus && root.previewItem === null) {
-        root.openMenu = ""
+      if ((event.key === Qt.Key_Slash || (ctrl && (event.key === Qt.Key_F || event.key === Qt.Key_L))) &&
+          !searchInput.activeFocus && root.previewItem === null) {
+        root.filtersOpen = false
         searchInput.forceActiveFocus()
+        searchInput.selectAll()
         event.accepted = true
         return
       }
-      if (searchInput.activeFocus || root.openMenu !== "") return
+      if (searchInput.activeFocus || root.filtersOpen) return
 
       if (root.previewItem !== null) {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-          if (root.previewIsDownloaded) {
-            WallpaperService.applyWallpaper(root.previewItem.path)
-          } else {
-            WallhavenService.downloadAndApply(root.previewItem)
-          }
+          root.applyItem(root.previewItem, root.previewIsDownloaded)
           event.accepted = true
         } else if (event.key === Qt.Key_Space) {
           root.closePreview()
@@ -306,7 +520,27 @@ FloatingWindow {
         } else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
           root.moveSelection(-1)
           event.accepted = true
+        } else if (event.key === Qt.Key_S) {
+          root.searchSimilarForItem(root.previewItem, root.previewIsDownloaded)
+          event.accepted = true
+        } else if (event.key === Qt.Key_W && !root.previewIsDownloaded && root.previewItem.url) {
+          Qt.openUrlExternally(root.previewItem.url)
+          event.accepted = true
+        } else if (event.key === Qt.Key_D || event.key === Qt.Key_Delete) {
+          root.deleteItemIfPossible(root.previewItem, root.previewIsDownloaded)
+          event.accepted = true
         }
+        return
+      }
+
+      if (event.key === Qt.Key_Tab) {
+        root.filtersOpen = false
+        root.closePreview()
+        root.activeTab = root.isDownloadedTab ? "browse" : "downloaded"
+        root.selectedIndex = 0
+        if (root.isDownloadedTab) WallpaperService.refreshWallpapers()
+        else if (!WallhavenService.hasSearched && !WallhavenService.loading) WallhavenService.search(1)
+        event.accepted = true
         return
       }
 
@@ -333,204 +567,185 @@ FloatingWindow {
         const item = root.itemAtIndex(root.selectedIndex)
         if (item) root.openPreview(item, root.isDownloadedTab)
         event.accepted = true
+      } else if (event.key === Qt.Key_D || event.key === Qt.Key_Delete) {
+        const item = root.itemAtIndex(root.selectedIndex)
+        if (item) root.deleteItemIfPossible(item, root.isDownloadedTab)
+        event.accepted = true
       } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
         root.applySelected()
         event.accepted = true
       }
     }
 
-    Rectangle {
+    Item {
       id: modalCard
       anchors.fill: parent
-      color: Theme.lucidShellBg
       clip: true
 
       ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 12
+        anchors.leftMargin: Style.space4
+        anchors.rightMargin: Style.space4
+        anchors.topMargin: Style.space2
+        anchors.bottomMargin: Style.space2
+        spacing: Style.space2
 
-        // Header
+        // Minimal single-row header: underline tabs + borderless search + icon actions
         RowLayout {
           Layout.fillWidth: true
-          spacing: 8
+          Layout.preferredHeight: 40
+          spacing: Style.space3
 
-          MaterialSymbol {
-            text: "wallpaper"
-            iconSize: 20
-            fill: 1
-            color: Theme.primary
-          }
+          // Underline tab: Browse
+          Item {
+            implicitWidth: browseTabText.implicitWidth + 4
+            Layout.fillHeight: true
 
-          Text {
-            Layout.fillWidth: true
-            text: "Wallhaven"
-            textFormat: Text.PlainText
-            color: Theme.fgSurface
-            font.family: Style.fontFamily
-            font.pixelSize: 16
-            font.weight: Font.DemiBold
-          }
-
-          Rectangle {
-            implicitWidth: tabRow.implicitWidth + 6
-            implicitHeight: tabRow.implicitHeight + 6
-            radius: Style.roundingMd
-            color: Theme.lucidTileBg
-
-            Row {
-              id: tabRow
+            Text {
+              id: browseTabText
               anchors.centerIn: parent
-              spacing: 4
+              text: "Browse"
+              textFormat: Text.PlainText
+              color: !root.isDownloadedTab ? Theme.fgSurface : Theme.fgSurfaceVariant
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textBody
+              font.weight: !root.isDownloadedTab ? Font.DemiBold : Font.Normal
+            }
 
-              IconButton {
-                labelText: "Browse"
-                active: !root.isDownloadedTab
-                horizontalPadding: 12
-                baseColor: !root.isDownloadedTab ? Theme.primary : "transparent"
-                hoverColor: !root.isDownloadedTab ? Theme.primary : Theme.lucidTileHover
-                contentColor: !root.isDownloadedTab ? Theme.fgPrimary : Theme.fgSurface
-                onClicked: {
-                  root.openMenu = ""
-                  root.closePreview()
-                  root.activeTab = "browse"
-                  root.selectedIndex = 0
-                  if (!WallhavenService.hasSearched && !WallhavenService.loading) {
-                    WallhavenService.search(1)
-                  }
-                  Qt.callLater(function() { searchInput.forceActiveFocus() })
-                }
-              }
+            Rectangle {
+              visible: !root.isDownloadedTab
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.bottom: parent.bottom
+              height: 2
+              radius: 1
+              color: Theme.primary
+            }
 
-              IconButton {
-                labelText: "Downloaded (" + root.downloadedWallpapers.length + ")"
-                active: root.isDownloadedTab
-                horizontalPadding: 12
-                baseColor: root.isDownloadedTab ? Theme.primary : "transparent"
-                hoverColor: root.isDownloadedTab ? Theme.primary : Theme.lucidTileHover
-                contentColor: root.isDownloadedTab ? Theme.fgPrimary : Theme.fgSurface
-                onClicked: {
-                  root.openMenu = ""
-                  root.closePreview()
-                  root.activeTab = "downloaded"
-                  root.selectedIndex = 0
-                  WallpaperService.refreshWallpapers()
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: {
+                root.filtersOpen = false
+                root.closePreview()
+                root.activeTab = "browse"
+                root.selectedIndex = 0
+                if (!WallhavenService.hasSearched && !WallhavenService.loading) {
+                  WallhavenService.search(1)
                 }
+                Qt.callLater(function() { searchInput.forceActiveFocus() })
               }
             }
           }
 
-          IconButton {
-            visible: !root.isDownloadedTab
-            iconText: "shuffle"
-            labelText: "Random"
-            horizontalPadding: 12
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurface
-            enabled: !WallhavenService.loading && WallhavenService.downloadingId === ""
-            onClicked: WallhavenService.randomAndApply()
-          }
+          // Underline tab: Downloaded
+          Item {
+            implicitWidth: dlTabText.implicitWidth + 4
+            Layout.fillHeight: true
 
-          IconButton {
-            iconText: "photo_library"
-            labelText: "Local"
-            horizontalPadding: 12
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurface
-            onClicked: {
-              ShellState.closeWallhaven()
-              ShellState.openPopup("wallpaper")
+            Text {
+              id: dlTabText
+              anchors.centerIn: parent
+              text: "Downloaded " + root.downloadedWallpapers.length
+              textFormat: Text.PlainText
+              color: root.isDownloadedTab ? Theme.fgSurface : Theme.fgSurfaceVariant
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textBody
+              font.weight: root.isDownloadedTab ? Font.DemiBold : Font.Normal
+              font.features: Style.tabularNums
+            }
+
+            Rectangle {
+              visible: root.isDownloadedTab
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.bottom: parent.bottom
+              height: 2
+              radius: 1
+              color: Theme.primary
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: {
+                root.filtersOpen = false
+                root.closePreview()
+                root.activeTab = "downloaded"
+                root.selectedIndex = 0
+                WallpaperService.refreshWallpapers()
+              }
             }
           }
-
-          IconButton {
-            iconText: "close"
-            iconPixelSize: 17
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurface
-            onClicked: ShellState.closeWallhaven()
-          }
-        }
-
-        // Search bar (shared across Browse & Downloaded tabs)
-        RowLayout {
-          Layout.fillWidth: true
-          spacing: 8
 
           Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 18
+            color: Theme.strokeHairline
+          }
+
+          // Inline borderless search
+          Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            radius: Style.roundingMd
-            color: Theme.lucidTileBg
+            Layout.fillHeight: true
 
             RowLayout {
               anchors.fill: parent
-              anchors.leftMargin: 12
-              anchors.rightMargin: 8
-              spacing: 8
+              spacing: Style.space2
 
               MaterialSymbol {
                 text: "search"
                 iconSize: 17
-                color: Theme.fgSurfaceVariant
+                color: searchInput.activeFocus ? Theme.primary : Theme.fgSurfaceVariant
               }
 
-              TextInput {
-                id: searchInput
+              Item {
                 Layout.fillWidth: true
-                color: Theme.fgSurface
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.fgPrimaryContainer
-                font.family: Style.fontFamily
-                font.pixelSize: 13
-                verticalAlignment: TextInput.AlignVCenter
-                clip: true
-                text: root.isDownloadedTab ? root.downloadedQuery : WallhavenService.query
-                onTextChanged: {
-                  if (root.isDownloadedTab) {
-                    if (root.downloadedQuery !== text) {
-                      root.downloadedQuery = text
-                      root.selectedIndex = 0
-                    }
-                  } else if (WallhavenService.query !== text) {
-                    WallhavenService.query = text
-                  }
-                }
-                Keys.onReturnPressed: {
-                  if (!root.isDownloadedTab) {
-                    WallhavenService.search(1)
-                  } else {
-                    downloadedGrid.forceActiveFocus()
-                  }
-                }
-                Keys.onEnterPressed: {
-                  if (!root.isDownloadedTab) {
-                    WallhavenService.search(1)
-                  } else {
-                    downloadedGrid.forceActiveFocus()
-                  }
-                }
-                Keys.onDownPressed: {
-                  root.activeGrid().forceActiveFocus()
-                }
-                Keys.onTabPressed: {
-                  root.activeGrid().forceActiveFocus()
-                }
+                Layout.fillHeight: true
 
                 Text {
-                  anchors.fill: parent
-                  verticalAlignment: Text.AlignVCenter
-                  visible: searchInput.text.length === 0
-                  text: root.isDownloadedTab
-                    ? "Filter downloaded wallpapers by name or ID..."
-                    : "Search wallpapers (e.g. nature, minimal, like:id)..."
-                  textFormat: Text.PlainText
-                  color: Theme.fgSurfaceVariant
-                  font: searchInput.font
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: parent.width
                   elide: Text.ElideRight
+                  visible: searchInput.text.length === 0
+                  text: root.isDownloadedTab ? "Filter downloaded..." : "Search Wallhaven..."
+                  textFormat: Text.PlainText
+                  color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.72)
+                  font.family: Style.fontFamily
+                  font.pixelSize: Style.textBody
+                }
+
+                TextInput {
+                  id: searchInput
+                  anchors.fill: parent
+                  verticalAlignment: TextInput.AlignVCenter
+                  color: Theme.fgSurface
+                  selectionColor: Theme.primaryContainer
+                  selectedTextColor: Theme.fgPrimaryContainer
+                  font.family: Style.fontFamily
+                  font.pixelSize: Style.textBody
+                  clip: true
+                  text: root.isDownloadedTab ? root.downloadedQuery : WallhavenService.query
+                  onTextChanged: {
+                    if (root.isDownloadedTab) {
+                      if (root.downloadedQuery !== text) {
+                        root.downloadedQuery = text
+                        root.selectedIndex = 0
+                      }
+                    } else if (WallhavenService.query !== text) {
+                      WallhavenService.query = text
+                    }
+                  }
+                  Keys.onReturnPressed: {
+                    if (!root.isDownloadedTab) WallhavenService.search(1)
+                    else downloadedGrid.forceActiveFocus()
+                  }
+                  Keys.onEnterPressed: {
+                    if (!root.isDownloadedTab) WallhavenService.search(1)
+                    else downloadedGrid.forceActiveFocus()
+                  }
+                  Keys.onDownPressed: root.activeGrid().forceActiveFocus()
+                  Keys.onTabPressed: root.activeGrid().forceActiveFocus()
                 }
               }
 
@@ -541,7 +756,6 @@ FloatingWindow {
                 implicitWidth: 24
                 implicitHeight: 24
                 baseColor: "transparent"
-                hoverColor: Theme.lucidTileHover
                 contentColor: Theme.fgSurfaceVariant
                 onClicked: {
                   if (root.isDownloadedTab) {
@@ -555,254 +769,158 @@ FloatingWindow {
                 }
               }
             }
+
+            Rectangle {
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.bottom: parent.bottom
+              height: searchInput.activeFocus ? 2 : 0
+              color: Theme.strokeFocus
+            }
           }
 
-          IconButton {
+          // Collapsible Filters popover trigger (Browse tab)
+          Item {
+            id: filtersBtn
             visible: !root.isDownloadedTab
-            labelText: WallhavenService.loading ? "Searching..." : "Search"
-            iconText: "search"
-            horizontalPadding: 14
-            baseColor: Theme.primary
-            hoverColor: Theme.applyAlpha(Theme.primary, 0.88)
-            contentColor: Theme.fgPrimary
-            enabled: !WallhavenService.loading
-            onClicked: WallhavenService.search(1)
+            implicitWidth: filtersBtnInner.implicitWidth
+            implicitHeight: 30
+
+            IconButton {
+              id: filtersBtnInner
+              iconText: "tune"
+              labelText: "Filters"
+              iconPixelSize: 16
+              labelPixelSize: Style.textSm
+              horizontalPadding: 10
+              baseColor: root.filtersOpen ? Theme.primaryContainer : "transparent"
+              contentColor: root.filtersOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
+              onClicked: root.toggleFilters(filtersBtn)
+            }
+
+            Rectangle {
+              visible: WallhavenService.hasCustomFilters
+              anchors.top: parent.top
+              anchors.right: parent.right
+              anchors.topMargin: 4
+              anchors.rightMargin: 4
+              width: 6
+              height: 6
+              radius: 3
+              color: Theme.primary
+            }
           }
 
+          // Downloaded sort toggle
           IconButton {
             visible: root.isDownloadedTab
             iconText: root.downloadedSort === "size" ? "storage" : "sort_by_alpha"
             labelText: root.downloadedSort === "size" ? "Size" : "Name"
-            horizontalPadding: 12
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
+            iconPixelSize: 16
+            labelPixelSize: Style.textSm
+            horizontalPadding: 10
+            baseColor: "transparent"
             contentColor: Theme.fgSurface
             onClicked: {
               root.downloadedSort = root.downloadedSort === "name" ? "size" : "name"
               root.selectedIndex = 0
             }
           }
-        }
-
-        // Wrapping Wallhaven filter bar
-        Flow {
-          visible: !root.isDownloadedTab
-          Layout.fillWidth: true
-          spacing: 6
-
-          component FilterButton: Rectangle {
-            id: btn
-            required property string menuKey
-            required property string valueText
-            property string prefixText: ""
-            property string swatchHex: ""
-            readonly property bool isOpen: root.openMenu === menuKey
-
-            implicitWidth: btnRow.implicitWidth + 18
-            implicitHeight: 30
-            radius: Style.roundingSm
-            color: isOpen ? Theme.primaryContainer : (btnMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
-            border.width: isOpen ? 1 : 0
-            border.color: Theme.primary
-
-            Behavior on color {
-              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-            }
-
-            Row {
-              id: btnRow
-              anchors.centerIn: parent
-              spacing: 5
-
-              Rectangle {
-                visible: btn.swatchHex !== ""
-                anchors.verticalCenter: parent.verticalCenter
-                width: 12
-                height: 12
-                radius: 6
-                color: btn.swatchHex !== "" ? ("#" + btn.swatchHex) : "transparent"
-                border.width: 1
-                border.color: Theme.applyAlpha(Theme.fgSurface, 0.3)
-              }
-
-              Text {
-                visible: btn.prefixText !== ""
-                anchors.verticalCenter: parent.verticalCenter
-                text: btn.prefixText
-                textFormat: Text.PlainText
-                color: btn.isOpen ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-                font.family: Style.fontFamily
-                font.pixelSize: 12
-              }
-
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: btn.valueText
-                textFormat: Text.PlainText
-                color: btn.isOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
-                font.family: Style.fontFamily
-                font.pixelSize: 12
-                font.weight: Font.Medium
-              }
-
-              MaterialSymbol {
-                anchors.verticalCenter: parent.verticalCenter
-                text: btn.isOpen ? "expand_less" : "expand_more"
-                iconSize: 15
-                color: btn.isOpen ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-              }
-            }
-
-            MouseArea {
-              id: btnMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: root.toggleMenu(btn.menuKey, btn)
-            }
-          }
-
-          FilterButton {
-            menuKey: "categories"
-            prefixText: "Categories:"
-            valueText: root.categoriesSummary()
-          }
-
-          FilterButton {
-            menuKey: "purity"
-            prefixText: "Purity:"
-            valueText: root.puritySummary()
-          }
-
-          FilterButton {
-            menuKey: "ratio"
-            prefixText: "Ratio:"
-            valueText: root.labelForOption(root.ratioOptions, WallhavenService.ratio, "Any ratio")
-          }
-
-          FilterButton {
-            menuKey: "resolution"
-            prefixText: "Res:"
-            valueText: root.labelForOption(root.resolutionOptions, WallhavenService.minResolution, "Any res")
-          }
-
-          FilterButton {
-            menuKey: "color"
-            prefixText: WallhavenService.colorFilter === "" ? "Color:" : ""
-            swatchHex: WallhavenService.colorFilter
-            valueText: WallhavenService.colorFilter === "" ? "Any" : ("#" + WallhavenService.colorFilter)
-          }
-
-          FilterButton {
-            menuKey: "sort"
-            prefixText: "Sort:"
-            valueText: root.labelForOption(root.sortOptions, WallhavenService.sorting, "Latest")
-          }
 
           IconButton {
-            iconText: WallhavenService.sortOrder === "asc" ? "arrow_upward" : "arrow_downward"
-            labelText: WallhavenService.sortOrder === "asc" ? "Asc" : "Desc"
-            implicitHeight: 30
-            horizontalPadding: 10
-            baseColor: WallhavenService.sortOrder === "asc" ? Theme.primaryContainer : Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: WallhavenService.sortOrder === "asc" ? Theme.fgPrimaryContainer : Theme.fgSurface
-            onClicked: WallhavenService.toggleSortOrder()
-          }
-
-          FilterButton {
-            visible: WallhavenService.sorting === "toplist"
-            menuKey: "topRange"
-            valueText: root.labelForOption(root.topRangeOptions, WallhavenService.topRange, "1M")
-          }
-
-          IconButton {
-            iconText: WallhavenService.hideAiArt ? "check_box" : "auto_awesome"
-            labelText: "No AI"
-            implicitHeight: 30
-            horizontalPadding: 10
-            baseColor: WallhavenService.hideAiArt ? Theme.primaryContainer : Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: WallhavenService.hideAiArt ? Theme.fgPrimaryContainer : Theme.fgSurface
-            onClicked: WallhavenService.toggleAiArtFilter()
-          }
-
-          IconButton {
-            visible: WallhavenService.hasCustomFilters
-            iconText: "restart_alt"
-            labelText: "Reset"
-            implicitHeight: 30
-            horizontalPadding: 10
+            visible: !root.isDownloadedTab
+            iconText: "shuffle"
+            iconPixelSize: 17
+            horizontalPadding: 7
             baseColor: "transparent"
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurfaceVariant
+            contentColor: Theme.fgSurface
+            enabled: !WallhavenService.loading && WallhavenService.downloadingId === ""
+            tooltipTitle: "Random wallpaper"
+            onClicked: WallhavenService.randomAndApply()
+          }
+
+          IconButton {
+            iconText: "photo_library"
+            iconPixelSize: 17
+            horizontalPadding: 7
+            baseColor: "transparent"
+            contentColor: Theme.fgSurface
+            tooltipTitle: "Local picker"
             onClicked: {
-              root.openMenu = ""
-              WallhavenService.resetFilters()
+              ShellState.closeWallhaven()
+              ShellState.openPopup("wallpaper")
             }
+          }
+
+          IconButton {
+            iconText: "close"
+            iconPixelSize: 17
+            horizontalPadding: 7
+            baseColor: "transparent"
+            contentColor: Theme.fgSurfaceVariant
+            onClicked: ShellState.closeWallhaven()
           }
         }
 
-        // Status / error message bar
         Rectangle {
           Layout.fillWidth: true
-          visible: (!root.isDownloadedTab && (WallhavenService.errorMessage !== "" || WallhavenService.statusMessage !== ""))
+          Layout.preferredHeight: 1
+          color: Theme.strokeHairline
+        }
+
+        // Transient status / error line (only shown when non-empty)
+        RowLayout {
+          Layout.fillWidth: true
+          visible: root.localNotice !== ""
+            || (!root.isDownloadedTab && (WallhavenService.errorMessage !== "" || WallhavenService.statusMessage !== ""))
             || (root.isDownloadedTab && WallpaperService.statusMessage !== "")
-          implicitHeight: Math.max(statusRow.implicitHeight + 10, 32)
-          radius: Style.roundingSm
-          color: (!root.isDownloadedTab && WallhavenService.errorMessage !== "") ? Theme.errorContainer : Theme.lucidTileBg
+          spacing: Style.space2
 
-          RowLayout {
-            id: statusRow
-            anchors.fill: parent
-            anchors.leftMargin: 8
-            anchors.rightMargin: 8
-            spacing: 8
-
-            Text {
-              Layout.fillWidth: true
-              text: root.isDownloadedTab
+          Text {
+            Layout.fillWidth: true
+            text: root.localNotice !== ""
+              ? root.localNotice
+              : (root.isDownloadedTab
                 ? WallpaperService.statusMessage
-                : (WallhavenService.errorMessage !== "" ? WallhavenService.errorMessage : WallhavenService.statusMessage)
-              textFormat: Text.PlainText
-              wrapMode: Text.WordWrap
-              color: (!root.isDownloadedTab && WallhavenService.errorMessage !== "") ? Theme.fgErrorContainer : Theme.fgSurface
-              font.family: Style.fontFamily
-              font.pixelSize: 12
-            }
+                : (WallhavenService.errorMessage !== "" ? WallhavenService.errorMessage : WallhavenService.statusMessage))
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: (!root.isDownloadedTab && WallhavenService.errorMessage !== "" && root.localNotice === "")
+              ? Theme.error
+              : Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textSm
+          }
 
-            IconButton {
-              visible: !root.isDownloadedTab && WallhavenService.downloadingId !== ""
-              labelText: "Cancel"
-              iconText: "close"
-              implicitHeight: 24
-              horizontalPadding: 8
-              baseColor: Theme.errorContainer
-              hoverColor: Theme.error
-              contentColor: Theme.fgErrorContainer
-              onClicked: WallhavenService.cancelDownload()
-            }
+          IconButton {
+            visible: !root.isDownloadedTab && WallhavenService.downloadingId !== ""
+            labelText: "Cancel"
+            iconText: "close"
+            implicitHeight: 22
+            horizontalPadding: 8
+            baseColor: Theme.errorContainer
+            hoverColor: Theme.error
+            contentColor: Theme.fgErrorContainer
+            onClicked: WallhavenService.cancelDownload()
           }
         }
 
-        // Results grid
-        Rectangle {
+        // Edge-to-edge results stage directly on window canvas (zero wrapper card)
+        Item {
           Layout.fillWidth: true
           Layout.fillHeight: true
-          radius: Style.cardRadius - 2
-          color: Theme.lucidCardBg
           clip: true
 
           Text {
             anchors.centerIn: parent
             visible: !root.isDownloadedTab && WallhavenService.results.length === 0
             text: WallhavenService.loading
-              ? "Loading wallpapers from Wallhaven..."
-              : (WallhavenService.errorMessage !== "" ? "Press Search to retry." : "No wallpapers found.")
+              ? "Loading wallpapers..."
+              : (WallhavenService.errorMessage !== "" ? "Press Enter in search to retry." : "No wallpapers found.")
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: Style.textBody
           }
 
           Text {
@@ -810,11 +928,11 @@ FloatingWindow {
             visible: root.isDownloadedTab && root.downloadedWallpapers.length === 0
             text: WallpaperService.scanning
               ? "Scanning downloaded wallpapers..."
-              : (root.downloadedQuery !== "" ? "No downloaded wallpapers match your filter." : "No downloaded Wallhaven wallpapers yet.")
+              : (root.downloadedQuery !== "" ? "No matching downloaded wallpapers." : "No downloaded Wallhaven wallpapers yet.")
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: Style.textBody
           }
 
           ListModel {
@@ -844,27 +962,14 @@ FloatingWindow {
             id: resultsGrid
             visible: !root.isDownloadedTab
             anchors.fill: parent
-            anchors.margins: 10
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
-            maximumFlickVelocity: 4000
-            flickDeceleration: 2800
             cacheBuffer: Math.max(240, cellHeight * 2)
             readonly property int colCount: width >= 1000 ? 5 : (width >= 760 ? 4 : (width >= 520 ? 3 : 2))
             cellWidth: Math.floor(width / colCount)
-            cellHeight: Math.round(cellWidth * 0.62) + 8
+            cellHeight: Math.round(cellWidth * 0.62) + 6
             model: resultsModel
-
-            WheelHandler {
-              acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-              orientation: Qt.Vertical
-              blocking: true
-              target: null
-              onWheel: function(event) {
-                root.applyWheelScroll(resultsGrid, event)
-              }
-            }
 
             function maybeLoadMore() {
               if (!root.visible || root.isDownloadedTab) return
@@ -885,8 +990,8 @@ FloatingWindow {
               }
             }
 
-            delegate: Item {
-              id: tileSlot
+            delegate: WallpaperTile {
+              id: browseSlot
               required property int index
               required property string id
               required property string url
@@ -906,191 +1011,36 @@ FloatingWindow {
                 category: category,
                 fileSize: fileSize
               })
-              width: resultsGrid.cellWidth
-              height: resultsGrid.cellHeight
-
-              readonly property string cachedPath: WallpaperService.pathForWallhavenId(id)
-              readonly property bool isDownloading: WallhavenService.downloadingId === String(id)
-              readonly property bool isCached: cachedPath !== ""
-              readonly property bool isSelected: !root.isDownloadedTab && root.selectedIndex === index
               readonly property string sizeLabel: WallhavenService.formatFileSize(fileSize)
 
-              Rectangle {
-                id: thumbCard
-                anchors.fill: parent
-                anchors.margins: 5
-                radius: Style.roundingMd
-                color: Theme.lucidTileBg
-                clip: true
+              width: resultsGrid.cellWidth
+              height: resultsGrid.cellHeight
+              tileIndex: index
+              tileSource: thumb || ""
+              tileLabel: sizeLabel !== "" ? (resolution + " · " + sizeLabel) : (resolution || "")
+              tileSelected: !root.isDownloadedTab && root.selectedIndex === index
+              tileBadgeDot: WallpaperService.pathForWallhavenId(id) !== ""
+              tileDownloading: WallhavenService.downloadingId === String(id)
+              tileDeletable: WallpaperService.pathForWallhavenId(id) !== "" && WallpaperService.wallhavenWritable
+              tileIsDownloaded: false
 
-                HoverHandler {
-                  id: cardHover
-                }
-
-                Image {
-                  id: thumbImg
-                  anchors.fill: parent
-                  source: tileSlot.thumb || ""
-                  sourceSize.width: root.bucketSize(resultsGrid.cellWidth * 1.25)
-                  sourceSize.height: root.bucketSize(resultsGrid.cellHeight * 1.25)
-                  fillMode: Image.PreserveAspectCrop
-                  asynchronous: true
-                  cache: true
-                  visible: false
-                }
-
-                Rectangle {
-                  id: thumbMask
-                  anchors.fill: parent
-                  radius: Style.roundingMd
-                  visible: false
-                  layer.enabled: true
-                }
-
-                MultiEffect {
-                  anchors.fill: parent
-                  source: thumbImg
-                  maskEnabled: true
-                  maskSource: thumbMask
-                  maskThresholdMin: 0.5
-                  maskSpreadAtMin: 1.0
-                }
-
-                // Visible selection / hover ring drawn above the image
-                Rectangle {
-                  anchors.fill: parent
-                  radius: Style.roundingMd
-                  color: "transparent"
-                  z: 5
-                  visible: tileSlot.isSelected
-                  border.width: 3
-                  border.color: Theme.primary
-
-                  Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    radius: Math.max(2, Style.roundingMd - 3)
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Qt.rgba(0, 0, 0, 0.45)
-                  }
-                }
-
-                // Bottom metadata pill (resolution + file size)
-                Rectangle {
-                  anchors.left: parent.left
-                  anchors.bottom: parent.bottom
-                  anchors.margins: 6
-                  implicitWidth: metaRow.implicitWidth + 12
-                  implicitHeight: 20
-                  radius: 10
-                  color: Qt.rgba(0, 0, 0, 0.65)
-
-                  Row {
-                    id: metaRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    MaterialSymbol {
-                      visible: tileSlot.isCached
-                      anchors.verticalCenter: parent.verticalCenter
-                      text: "check_circle"
-                      iconSize: 12
-                      fill: 1
-                      color: Theme.primary
-                    }
-
-                    Text {
-                      anchors.verticalCenter: parent.verticalCenter
-                      text: tileSlot.sizeLabel !== ""
-                        ? (tileSlot.resolution + " · " + tileSlot.sizeLabel)
-                        : (tileSlot.resolution || "")
-                      textFormat: Text.PlainText
-                      color: "#ffffff"
-                      font.family: Style.fontFamily
-                      font.pixelSize: 10
-                      font.weight: Font.Medium
-                    }
-                  }
-                }
-
-                // Downloading overlay
-                Rectangle {
-                  anchors.fill: parent
-                  visible: tileSlot.isDownloading
-                  color: Qt.rgba(0, 0, 0, 0.55)
-
-                  Text {
-                    anchors.centerIn: parent
-                    text: "Applying..."
-                    textFormat: Text.PlainText
-                    color: "#ffffff"
-                    font.family: Style.fontFamily
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                  }
-                }
-
-                MouseArea {
-                  id: thumbMouse
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onPositionChanged: function(mouse) {
-                    const p = thumbMouse.mapToItem(modalCard, mouse.x, mouse.y)
-                    if (Math.abs(p.x - root.lastPointerX) > 1 || Math.abs(p.y - root.lastPointerY) > 1) {
-                      root.lastPointerX = p.x
-                      root.lastPointerY = p.y
-                      if (root.selectedIndex !== tileSlot.index) {
-                        root.selectedIndex = tileSlot.index
-                      }
-                    }
-                  }
-                  onClicked: {
-                    root.selectedIndex = tileSlot.index
-                    resultsGrid.forceActiveFocus()
-                    root.openPreview(tileSlot.itemData, false)
-                  }
-                  onDoubleClicked: {
-                    root.selectedIndex = tileSlot.index
-                    if (WallhavenService.downloadingId === "") {
-                      WallhavenService.downloadAndApply(tileSlot.itemData)
-                    }
-                  }
-                }
-
-                // Hover delete button for cached Wallhaven wallpapers
-                Rectangle {
-                  visible: tileSlot.isCached && WallpaperService.wallhavenWritable && cardHover.hovered && !tileSlot.isDownloading
-                  anchors.top: parent.top
-                  anchors.right: parent.right
-                  anchors.margins: 6
-                  width: 28
-                  height: 28
-                  radius: 14
-                  color: browseDelMouse.containsMouse ? Theme.error : Qt.rgba(0, 0, 0, 0.65)
-                  z: 2
-
-                  MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "delete"
-                    iconSize: 15
-                    color: browseDelMouse.containsMouse ? Theme.fgError : "#ffffff"
-                  }
-
-                  MouseArea {
-                    id: browseDelMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                      if (root.previewItem && !root.previewIsDownloaded && root.previewItem.id === tileSlot.id) {
-                        root.closePreview()
-                      }
-                      WallpaperService.deleteWallpaper(tileSlot.cachedPath)
-                    }
-                  }
-                }
+              onTileHovered: function(idx) {
+                if (root.selectedIndex !== idx) root.selectedIndex = idx
+              }
+              onTileSelectedOnly: function(idx) {
+                root.selectedIndex = idx
+                resultsGrid.forceActiveFocus()
+              }
+              onTilePreviewRequested: function(idx) {
+                root.selectedIndex = idx
+                root.openPreview(browseSlot.itemData, false)
+              }
+              onTileApplyRequested: function(idx) {
+                root.selectedIndex = idx
+                root.applyItem(browseSlot.itemData, false)
+              }
+              onTileDeleteRequested: function(_idx) {
+                root.deleteItemIfPossible(browseSlot.itemData, false)
               }
             }
           }
@@ -1099,221 +1049,74 @@ FloatingWindow {
             id: downloadedGrid
             visible: root.isDownloadedTab
             anchors.fill: parent
-            anchors.margins: 10
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
-            maximumFlickVelocity: 4000
-            flickDeceleration: 2800
             cacheBuffer: Math.max(240, cellHeight * 2)
             readonly property int colCount: width >= 1000 ? 5 : (width >= 760 ? 4 : (width >= 520 ? 3 : 2))
             cellWidth: Math.floor(width / colCount)
-            cellHeight: Math.round(cellWidth * 0.62) + 8
+            cellHeight: Math.round(cellWidth * 0.62) + 6
             model: root.downloadedWallpapers
 
-            WheelHandler {
-              acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-              orientation: Qt.Vertical
-              blocking: true
-              target: null
-              onWheel: function(event) {
-                root.applyWheelScroll(downloadedGrid, event)
-              }
-            }
-
-            delegate: Item {
+            delegate: WallpaperTile {
               id: dlSlot
               required property int index
               required property var modelData
-              width: downloadedGrid.cellWidth
-              height: downloadedGrid.cellHeight
-
               readonly property bool isActive: modelData.path === Theme.activeWallpaper || modelData.path === Theme.pendingWallpaper
-              readonly property bool isSelected: root.isDownloadedTab && root.selectedIndex === index
               readonly property string sizeLabel: WallhavenService.formatFileSize(modelData.fileSize)
 
-              Rectangle {
-                id: dlCard
-                anchors.fill: parent
-                anchors.margins: 5
-                radius: Style.roundingMd
-                color: Theme.lucidTileBg
-                clip: true
+              width: downloadedGrid.cellWidth
+              height: downloadedGrid.cellHeight
+              tileIndex: index
+              tileSource: WallpaperService.fileUrl(modelData.path)
+              tileLabel: sizeLabel !== "" ? (String(modelData.name || "") + " · " + sizeLabel) : String(modelData.name || "")
+              tileSelected: root.isDownloadedTab && root.selectedIndex === index
+              tileBadgeDot: isActive
+              tileDownloading: false
+              tileDeletable: Boolean(modelData.deletable)
+              tileIsDownloaded: true
 
-                HoverHandler {
-                  id: dlHover
-                }
-
-                Image {
-                  id: dlImg
-                  anchors.fill: parent
-                  source: WallpaperService.fileUrl(dlSlot.modelData.path)
-                  sourceSize.width: root.bucketSize(downloadedGrid.cellWidth * 1.25)
-                  sourceSize.height: root.bucketSize(downloadedGrid.cellHeight * 1.25)
-                  fillMode: Image.PreserveAspectCrop
-                  asynchronous: true
-                  cache: true
-                  visible: false
-                }
-
-                Rectangle {
-                  id: dlMask
-                  anchors.fill: parent
-                  radius: Style.roundingMd
-                  visible: false
-                  layer.enabled: true
-                }
-
-                MultiEffect {
-                  anchors.fill: parent
-                  source: dlImg
-                  maskEnabled: true
-                  maskSource: dlMask
-                  maskThresholdMin: 0.5
-                  maskSpreadAtMin: 1.0
-                }
-
-                // Visible selection / active ring drawn above the image
-                Rectangle {
-                  anchors.fill: parent
-                  radius: Style.roundingMd
-                  color: "transparent"
-                  z: 5
-                  visible: dlSlot.isSelected || dlSlot.isActive
-                  border.width: dlSlot.isSelected ? 3 : 2
-                  border.color: Theme.primary
-
-                  Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    radius: Math.max(2, Style.roundingMd - 3)
-                    color: "transparent"
-                    visible: dlSlot.isSelected
-                    border.width: 1
-                    border.color: Qt.rgba(0, 0, 0, 0.45)
-                  }
-                }
-
-                // Bottom metadata pill
-                Rectangle {
-                  anchors.left: parent.left
-                  anchors.bottom: parent.bottom
-                  anchors.margins: 6
-                  implicitWidth: dlMetaRow.implicitWidth + 12
-                  implicitHeight: 20
-                  radius: 10
-                  color: Qt.rgba(0, 0, 0, 0.65)
-
-                  Row {
-                    id: dlMetaRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    MaterialSymbol {
-                      visible: dlSlot.isActive
-                      anchors.verticalCenter: parent.verticalCenter
-                      text: "check_circle"
-                      iconSize: 12
-                      fill: 1
-                      color: Theme.primary
-                    }
-
-                    Text {
-                      anchors.verticalCenter: parent.verticalCenter
-                      text: {
-                        const base = dlSlot.isActive ? "Active" : dlSlot.modelData.name
-                        return dlSlot.sizeLabel !== "" ? (base + " · " + dlSlot.sizeLabel) : base
-                      }
-                      textFormat: Text.PlainText
-                      color: "#ffffff"
-                      font.family: Style.fontFamily
-                      font.pixelSize: 10
-                      font.weight: Font.Medium
-                    }
-                  }
-                }
-
-                MouseArea {
-                  id: dlMouse
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onPositionChanged: function(mouse) {
-                    const p = dlMouse.mapToItem(modalCard, mouse.x, mouse.y)
-                    if (Math.abs(p.x - root.lastPointerX) > 1 || Math.abs(p.y - root.lastPointerY) > 1) {
-                      root.lastPointerX = p.x
-                      root.lastPointerY = p.y
-                      if (root.selectedIndex !== dlSlot.index) {
-                        root.selectedIndex = dlSlot.index
-                      }
-                    }
-                  }
-                  onClicked: {
-                    root.selectedIndex = dlSlot.index
-                    downloadedGrid.forceActiveFocus()
-                    root.openPreview(dlSlot.modelData, true)
-                  }
-                  onDoubleClicked: {
-                    root.selectedIndex = dlSlot.index
-                    WallpaperService.applyWallpaper(dlSlot.modelData.path)
-                  }
-                }
-
-                // Hover delete button
-                Rectangle {
-                  visible: dlSlot.modelData.deletable && dlHover.hovered
-                  anchors.top: parent.top
-                  anchors.right: parent.right
-                  anchors.margins: 6
-                  width: 28
-                  height: 28
-                  radius: 14
-                  color: dlDelMouse.containsMouse ? Theme.error : Qt.rgba(0, 0, 0, 0.65)
-                  z: 2
-
-                  MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "delete"
-                    iconSize: 15
-                    color: dlDelMouse.containsMouse ? Theme.fgError : "#ffffff"
-                  }
-
-                  MouseArea {
-                    id: dlDelMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                      if (root.previewItem && root.previewItem.path === dlSlot.modelData.path) {
-                        root.closePreview()
-                      }
-                      WallpaperService.deleteWallpaper(dlSlot.modelData.path)
-                    }
-                  }
-                }
+              onTileHovered: function(idx) {
+                if (root.selectedIndex !== idx) root.selectedIndex = idx
+              }
+              onTileSelectedOnly: function(idx) {
+                root.selectedIndex = idx
+                downloadedGrid.forceActiveFocus()
+              }
+              onTilePreviewRequested: function(idx) {
+                root.selectedIndex = idx
+                root.openPreview(dlSlot.modelData, true)
+              }
+              onTileApplyRequested: function(idx) {
+                root.selectedIndex = idx
+                root.applyItem(dlSlot.modelData, true)
+              }
+              onTileDeleteRequested: function(_idx) {
+                root.deleteItemIfPossible(dlSlot.modelData, true)
               }
             }
           }
         }
 
-        // Status footer
+        // Concise footer
         RowLayout {
           Layout.fillWidth: true
-          spacing: 8
+          spacing: Style.space2
 
           Text {
             Layout.fillWidth: true
             text: root.isDownloadedTab
-              ? (root.downloadedWallpapers.length + " downloaded"
+              ? (root.downloadedWallpapers.length + " saved"
                 + (root.downloadedTotalBytes > 0 ? (" · " + WallhavenService.formatFileSize(root.downloadedTotalBytes)) : "")
-                + " · Click preview, double-click apply, hjkl/Space/Enter")
+                + " · Space preview · Enter apply")
               : (WallhavenService.totalResults > 0
-                ? (resultsModel.count + " of " + WallhavenService.totalResults + " results · Click preview, double-click apply, hjkl/Space/Enter")
+                ? (resultsModel.count + " / " + WallhavenService.totalResults + " · Space preview · Enter apply")
                 : "")
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: Style.textSm
+            font.features: Style.tabularNums
             elide: Text.ElideRight
           }
 
@@ -1321,41 +1124,31 @@ FloatingWindow {
             visible: root.activeGrid().contentY > Math.max(200, root.activeGrid().height * 0.8)
             iconText: "arrow_upward"
             labelText: "Top"
-            implicitHeight: 24
+            implicitHeight: 22
             horizontalPadding: 8
-            baseColor: Theme.lucidTileBg
-            hoverColor: Theme.lucidTileHover
-            contentColor: Theme.fgSurface
+            baseColor: "transparent"
+            contentColor: Theme.fgSurfaceVariant
             onClicked: root.activeGrid().contentY = 0
           }
 
           Text {
             visible: !root.isDownloadedTab && WallhavenService.loading && resultsModel.count > 0
-            text: "Loading more..."
+            text: "Loading..."
             textFormat: Text.PlainText
             color: Theme.primary
             font.family: Style.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: Style.textSm
             font.weight: Font.Medium
-          }
-
-          Text {
-            visible: !root.isDownloadedTab && !WallhavenService.loading && !WallhavenService.hasMore && resultsModel.count > 0
-            text: "All loaded"
-            textFormat: Text.PlainText
-            color: Theme.fgSurfaceVariant
-            font.family: Style.fontFamily
-            font.pixelSize: 12
           }
         }
       }
 
-      // Preview lightbox overlay
+      // Frameless lightbox floating directly over Theme.scrim
       Rectangle {
         id: previewOverlay
         anchors.fill: parent
         visible: root.previewItem !== null
-        color: Qt.rgba(0, 0, 0, 0.72)
+        color: Theme.applyAlpha(Theme.scrim, 0.88)
         z: 30
 
         readonly property bool isCachedBrowse: {
@@ -1376,416 +1169,549 @@ FloatingWindow {
           onClicked: root.closePreview()
         }
 
+        // Instant thumbnail placeholder while full-res loads
+        Image {
+          anchors.fill: parent
+          anchors.margins: Style.space6
+          anchors.bottomMargin: 72
+          visible: !root.previewIsDownloaded && root.previewItem !== null && !!root.previewItem.thumb && previewMainImg.status !== Image.Ready
+          source: (!root.previewIsDownloaded && root.previewItem) ? (root.previewItem.thumb || "") : ""
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          cache: true
+        }
+
+        // Main full-res preview directly over scrim
+        Image {
+          id: previewMainImg
+          anchors.fill: parent
+          anchors.margins: Style.space6
+          anchors.bottomMargin: 72
+          source: {
+            if (!root.previewItem) return ""
+            if (root.previewIsDownloaded) return WallpaperService.fileUrl(root.previewItem.path)
+            if (previewOverlay.cachedBrowsePath !== "") return WallpaperService.fileUrl(previewOverlay.cachedBrowsePath)
+            return root.previewItem.path || root.previewItem.thumb || ""
+          }
+          sourceSize.width: 1920
+          sourceSize.height: 1080
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          cache: true
+        }
+
+        // Loading spinner
+        MaterialSymbol {
+          visible: previewMainImg.status === Image.Loading
+          anchors.centerIn: previewMainImg
+          text: "progress_activity"
+          iconSize: 32
+          color: Theme.inkLight
+
+          RotationAnimator on rotation {
+            running: previewOverlay.visible && previewMainImg.status === Image.Loading
+            from: 0
+            to: 360
+            duration: 900
+            loops: Animation.Infinite
+          }
+        }
+
+        // Error fallback
+        Column {
+          visible: previewMainImg.status === Image.Error
+          anchors.centerIn: previewMainImg
+          spacing: Style.space2
+
+          MaterialSymbol {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "broken_image"
+            iconSize: 34
+            color: Theme.inkLightMuted
+          }
+
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "Failed to load preview"
+            textFormat: Text.PlainText
+            color: Theme.inkLight
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textBody
+          }
+        }
+
+        // Top-right close button
+        IconButton {
+          anchors.top: parent.top
+          anchors.right: parent.right
+          anchors.margins: Style.space4
+          iconText: "close"
+          iconPixelSize: 18
+          baseColor: Theme.applyAlpha(Theme.scrim, 0.55)
+          hoverColor: Theme.applyAlpha(Theme.scrim, 0.8)
+          contentColor: Theme.inkLight
+          onClicked: root.closePreview()
+        }
+
+        // Slim floating bottom metadata & action strip
         Rectangle {
-          anchors.centerIn: parent
-          width: Math.min(modalCard.width - 48, 860)
-          height: Math.min(modalCard.height - 48, 620)
-          radius: Style.surfaceRadiusXl
-          color: Theme.surfaceContainerHigh
+          anchors.bottom: parent.bottom
+          anchors.bottomMargin: Style.space4
+          anchors.horizontalCenter: parent.horizontalCenter
+          width: Math.min(parent.width - 32, Math.max(420, lbRow.implicitWidth + 28))
+          height: 44
+          radius: Style.radiusFull
+          color: Theme.applyAlpha(Theme.surfaceSheet, 0.88)
           border.width: 1
-          border.color: Theme.applyAlpha(Theme.fgSurface, 0.14)
-          clip: true
+          border.color: Theme.strokeHairline
 
           MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
           }
 
-          ColumnLayout {
+          RowLayout {
+            id: lbRow
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 10
+            anchors.leftMargin: Style.space4
+            anchors.rightMargin: Style.space2
+            spacing: Style.space2
 
-            // Preview image area
-            Rectangle {
-              Layout.fillWidth: true
-              Layout.fillHeight: true
-              radius: Style.roundingMd
-              color: Qt.rgba(0, 0, 0, 0.35)
-              clip: true
-
-              // Instant thumbnail placeholder while full-res loads
-              Image {
-                anchors.fill: parent
-                visible: !root.previewIsDownloaded && root.previewItem !== null && !!root.previewItem.thumb
-                source: (!root.previewIsDownloaded && root.previewItem) ? (root.previewItem.thumb || "") : ""
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                cache: true
+            Text {
+              Layout.maximumWidth: 260
+              text: {
+                if (!root.previewItem) return ""
+                const parts = []
+                parts.push(root.previewIsDownloaded ? String(root.previewItem.name || "") : ("#" + String(root.previewItem.id || "")))
+                if (root.previewItem.resolution) parts.push(root.previewItem.resolution)
+                const sz = WallhavenService.formatFileSize(root.previewItem.fileSize)
+                if (sz) parts.push(sz)
+                if (previewOverlay.isCachedBrowse) parts.push("Saved")
+                return parts.join(" · ")
               }
-
-              Image {
-                anchors.fill: parent
-                source: {
-                  if (!root.previewItem) return ""
-                  if (root.previewIsDownloaded) return WallpaperService.fileUrl(root.previewItem.path)
-                  if (previewOverlay.cachedBrowsePath !== "") return WallpaperService.fileUrl(previewOverlay.cachedBrowsePath)
-                  return root.previewItem.path || root.previewItem.thumb || ""
-                }
-                sourceSize.width: root.bucketSize(parent.width)
-                sourceSize.height: root.bucketSize(parent.height)
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                cache: true
-              }
-
-              IconButton {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: 10
-                iconText: "close"
-                iconPixelSize: 17
-                baseColor: Qt.rgba(0, 0, 0, 0.65)
-                hoverColor: Qt.rgba(0, 0, 0, 0.85)
-                contentColor: "#ffffff"
-                onClicked: root.closePreview()
-              }
+              textFormat: Text.PlainText
+              color: Theme.fgSurface
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textSm
+              elide: Text.ElideRight
             }
 
-            // Metadata & actions bar
-            RowLayout {
-              Layout.fillWidth: true
-              spacing: 8
+            IconButton {
+              visible: root.wallhavenIdFromItem(root.previewItem, root.previewIsDownloaded) !== ""
+              iconText: "travel_explore"
+              labelText: "Similar"
+              labelPixelSize: Style.textSm
+              implicitHeight: 28
+              horizontalPadding: 8
+              baseColor: "transparent"
+              contentColor: Theme.fgSurface
+              tooltipTitle: "Similar (S)"
+              onClicked: root.searchSimilarForItem(root.previewItem, root.previewIsDownloaded)
+            }
 
-              ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
+            IconButton {
+              visible: !root.previewIsDownloaded && root.previewItem !== null && !!root.previewItem.url
+              iconText: "open_in_new"
+              labelText: "Web"
+              labelPixelSize: Style.textSm
+              implicitHeight: 28
+              horizontalPadding: 8
+              baseColor: "transparent"
+              contentColor: Theme.fgSurface
+              tooltipTitle: "Open web (W)"
+              onClicked: Qt.openUrlExternally(root.previewItem.url)
+            }
 
-                Text {
-                  Layout.fillWidth: true
-                  text: root.previewItem
-                    ? (root.previewIsDownloaded ? String(root.previewItem.name || "") : ("Wallhaven #" + String(root.previewItem.id || "")))
-                    : ""
-                  textFormat: Text.PlainText
-                  color: Theme.fgSurface
-                  font.family: Style.fontFamily
-                  font.pixelSize: 14
-                  font.weight: Font.DemiBold
-                  elide: Text.ElideRight
-                }
+            IconButton {
+              visible: previewOverlay.isDownloadingPreview
+              iconText: "close"
+              labelText: "Cancel"
+              labelPixelSize: Style.textSm
+              implicitHeight: 28
+              horizontalPadding: 10
+              baseColor: Theme.errorContainer
+              hoverColor: Theme.error
+              contentColor: Theme.fgErrorContainer
+              onClicked: WallhavenService.cancelDownload()
+            }
 
-                Text {
-                  Layout.fillWidth: true
-                  text: {
-                    if (!root.previewItem) return ""
-                    const parts = []
-                    if (root.previewItem.resolution) parts.push(root.previewItem.resolution)
-                    const sz = WallhavenService.formatFileSize(root.previewItem.fileSize)
-                    if (sz) parts.push(sz)
-                    if (root.previewItem.category) parts.push(root.previewItem.category)
-                    if (previewOverlay.isCachedBrowse) parts.push("Downloaded")
-                    return parts.join(" · ")
-                  }
-                  textFormat: Text.PlainText
-                  color: Theme.fgSurfaceVariant
-                  font.family: Style.fontFamily
-                  font.pixelSize: 12
-                  elide: Text.ElideRight
-                }
-              }
-
-              IconButton {
-                visible: root.wallhavenIdFromItem(root.previewItem, root.previewIsDownloaded) !== ""
-                iconText: "travel_explore"
-                labelText: "Similar"
-                horizontalPadding: 12
-                baseColor: Theme.lucidTileBg
-                hoverColor: Theme.lucidTileHover
-                contentColor: Theme.fgSurface
-                onClicked: {
-                  const id = root.wallhavenIdFromItem(root.previewItem, root.previewIsDownloaded)
-                  root.closePreview()
-                  root.activeTab = "browse"
-                  root.selectedIndex = 0
-                  WallhavenService.searchSimilar(id)
-                  root.syncSearchText()
-                }
-              }
-
-              IconButton {
-                visible: !root.previewIsDownloaded && root.previewItem !== null && !!root.previewItem.url
-                iconText: "open_in_new"
-                labelText: "Web"
-                horizontalPadding: 12
-                baseColor: Theme.lucidTileBg
-                hoverColor: Theme.lucidTileHover
-                contentColor: Theme.fgSurface
-                onClicked: Qt.openUrlExternally(root.previewItem.url)
-              }
-
-              IconButton {
-                visible: previewOverlay.isDownloadingPreview
-                iconText: "close"
-                labelText: "Cancel"
-                horizontalPadding: 12
-                baseColor: Theme.errorContainer
-                hoverColor: Theme.error
-                contentColor: Theme.fgErrorContainer
-                onClicked: WallhavenService.cancelDownload()
-              }
-
-              IconButton {
-                labelText: previewOverlay.isDownloadingPreview ? "Downloading..." : "Apply"
-                iconText: "check"
-                horizontalPadding: 14
-                baseColor: Theme.primary
-                hoverColor: Theme.applyAlpha(Theme.primary, 0.88)
-                contentColor: Theme.fgPrimary
-                enabled: !previewOverlay.isDownloadingPreview && (root.previewIsDownloaded || WallhavenService.downloadingId === "")
-                onClicked: {
-                  if (root.previewIsDownloaded) {
-                    WallpaperService.applyWallpaper(root.previewItem.path)
-                  } else {
-                    WallhavenService.downloadAndApply(root.previewItem)
-                  }
-                }
-              }
+            IconButton {
+              labelText: previewOverlay.isDownloadingPreview ? "Downloading..." : "Apply"
+              iconText: "check"
+              labelPixelSize: Style.textSm
+              implicitHeight: 28
+              horizontalPadding: 12
+              baseColor: Theme.primary
+              hoverColor: Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.12)
+              contentColor: Theme.fgPrimary
+              enabled: !previewOverlay.isDownloadingPreview
+              onClicked: root.applyItem(root.previewItem, root.previewIsDownloaded)
             }
           }
         }
       }
 
-      // Click-outside overlay to dismiss open filter dropdown
+      // Click-outside overlay to dismiss Filters popover
       MouseArea {
         anchors.fill: parent
-        visible: root.openMenu !== ""
+        visible: root.filtersOpen
         z: 40
-        onClicked: root.openMenu = ""
+        onClicked: root.filtersOpen = false
       }
 
-      // Floating filter dropdown menu
+      // Single collapsible Filters popover (replaces 9 wrapping pill boxes)
       Rectangle {
-        id: dropdownPopup
-        visible: root.openMenu !== ""
+        id: filtersPopover
+        visible: root.filtersOpen
         z: 50
         x: root.menuAnchorX
         y: root.menuAnchorY
-        width: root.openMenu === "color" ? 218 : 170
-        implicitHeight: menuCol.implicitHeight + 12
-        radius: Style.roundingMd
+        width: Math.min(340, modalCard.width - 24)
+        height: Math.min(filtersCol.implicitHeight + 24, modalCard.height - root.menuAnchorY - 12)
+        radius: Style.radiusLg
         color: Theme.surfaceContainerHigh
         border.width: 1
-        border.color: Theme.applyAlpha(Theme.fgSurface, 0.14)
+        border.color: Theme.strokeHairline
+        clip: true
 
-        component MenuItem: Rectangle {
-          id: mi
+        component FilterChip: Rectangle {
+          id: chip
           required property string label
           property bool selected: false
-          property bool multi: false
-          signal triggered()
+          signal toggled()
 
-          width: parent.width
-          height: 32
-          radius: Style.roundingSm
-          color: miMouse.containsMouse
-            ? Theme.lucidTileHover
-            : (selected && !multi ? Theme.primaryContainer : "transparent")
+          implicitWidth: chipTxt.implicitWidth + 16
+          implicitHeight: 26
+          radius: Style.radiusFull
+          color: selected ? Theme.primaryContainer : Theme.surfaceInteractive
 
-          RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
-            spacing: 8
-
-            MaterialSymbol {
-              text: mi.multi
-                ? (mi.selected ? "check_box" : "check_box_outline_blank")
-                : (mi.selected ? "check" : "")
-              iconSize: 16
-              fill: mi.multi && mi.selected ? 1 : 0
-              color: mi.selected ? Theme.primary : Theme.fgSurfaceVariant
-              Layout.preferredWidth: 16
-            }
-
-            Text {
-              Layout.fillWidth: true
-              text: mi.label
-              textFormat: Text.PlainText
-              color: mi.selected && !mi.multi ? Theme.fgPrimaryContainer : Theme.fgSurface
-              font.family: Style.fontFamily
-              font.pixelSize: 12
-              font.weight: mi.selected ? Font.DemiBold : Font.Normal
-              elide: Text.ElideRight
-            }
+          Text {
+            id: chipTxt
+            anchors.centerIn: parent
+            text: chip.label
+            textFormat: Text.PlainText
+            color: chip.selected ? Theme.fgPrimaryContainer : Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textXs
+            font.weight: chip.selected ? Font.DemiBold : Font.Normal
           }
 
           MouseArea {
-            id: miMouse
             anchors.fill: parent
-            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: mi.triggered()
+            onClicked: chip.toggled()
           }
         }
 
-        Column {
-          id: menuCol
+        Flickable {
           anchors.fill: parent
-          anchors.margins: 6
-          spacing: 2
+          anchors.margins: Style.space3
+          clip: true
+          contentWidth: width
+          contentHeight: filtersCol.implicitHeight
+          boundsBehavior: Flickable.StopAtBounds
 
-          MenuItem {
-            visible: root.openMenu === "categories"
-            multi: true
-            label: "General"
-            selected: WallhavenService.catGeneral
-            onTriggered: WallhavenService.toggleCategory("general")
-          }
-          MenuItem {
-            visible: root.openMenu === "categories"
-            multi: true
-            label: "Anime"
-            selected: WallhavenService.catAnime
-            onTriggered: WallhavenService.toggleCategory("anime")
-          }
-          MenuItem {
-            visible: root.openMenu === "categories"
-            multi: true
-            label: "People"
-            selected: WallhavenService.catPeople
-            onTriggered: WallhavenService.toggleCategory("people")
-          }
-
-          MenuItem {
-            visible: root.openMenu === "purity"
-            multi: true
-            label: "SFW"
-            selected: WallhavenService.puritySfw
-            onTriggered: WallhavenService.togglePurity("sfw")
-          }
-          MenuItem {
-            visible: root.openMenu === "purity"
-            multi: true
-            label: "Sketchy"
-            selected: WallhavenService.puritySketchy
-            onTriggered: WallhavenService.togglePurity("sketchy")
-          }
-          MenuItem {
-            visible: root.openMenu === "purity"
-            multi: true
-            label: "NSFW"
-            selected: WallhavenService.purityNsfw
-            onTriggered: WallhavenService.togglePurity("nsfw")
-          }
-
-          // Color palette picker
           Column {
-            visible: root.openMenu === "color"
+            id: filtersCol
             width: parent.width
-            spacing: 6
+            spacing: Style.space3
 
-            RowLayout {
+            // Categories
+            Column {
               width: parent.width
-              spacing: 6
+              spacing: Style.space1
 
-              IconButton {
-                Layout.fillWidth: true
-                labelText: "Any"
-                implicitHeight: 28
-                baseColor: WallhavenService.colorFilter === "" ? Theme.primaryContainer : Theme.lucidTileBg
-                hoverColor: Theme.lucidTileHover
-                contentColor: WallhavenService.colorFilter === "" ? Theme.fgPrimaryContainer : Theme.fgSurface
-                onClicked: {
-                  WallhavenService.setColorFilter("")
-                  root.openMenu = ""
-                }
+              Text {
+                text: "CATEGORIES"
+                textFormat: Text.PlainText
+                color: Theme.fgSurfaceVariant
+                font.family: Style.fontFamily
+                font.pixelSize: Style.textXs
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.6
               }
 
-              IconButton {
-                Layout.fillWidth: true
-                iconText: "palette"
-                labelText: "Theme"
-                implicitHeight: 28
-                baseColor: Theme.lucidTileBg
-                hoverColor: Theme.lucidTileHover
-                contentColor: Theme.primary
-                onClicked: {
-                  const hex = WallhavenService.nearestWallhavenColor(Theme.primary)
-                  WallhavenService.setColorFilter(hex)
-                  root.openMenu = ""
+              Flow {
+                width: parent.width
+                spacing: 6
+
+                FilterChip {
+                  label: "General"
+                  selected: WallhavenService.catGeneral
+                  onToggled: WallhavenService.toggleCategory("general")
+                }
+                FilterChip {
+                  label: "Anime"
+                  selected: WallhavenService.catAnime
+                  onToggled: WallhavenService.toggleCategory("anime")
+                }
+                FilterChip {
+                  label: "People"
+                  selected: WallhavenService.catPeople
+                  onToggled: WallhavenService.toggleCategory("people")
                 }
               }
             }
 
-            Grid {
+            // Purity
+            Column {
               width: parent.width
-              columns: 6
-              spacing: 6
+              spacing: Style.space1
 
-              Repeater {
-                model: WallhavenService.paletteColors
-                delegate: Rectangle {
-                  id: swatchRect
-                  required property string modelData
-                  readonly property bool isSelected: WallhavenService.colorFilter === modelData
-                  width: 28
-                  height: 28
-                  radius: 6
-                  color: "#" + modelData
-                  border.width: isSelected ? 2 : 1
-                  border.color: isSelected ? Theme.primary : Theme.applyAlpha(Theme.fgSurface, 0.25)
+              Text {
+                text: "PURITY"
+                textFormat: Text.PlainText
+                color: Theme.fgSurfaceVariant
+                font.family: Style.fontFamily
+                font.pixelSize: Style.textXs
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.6
+              }
 
-                  MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                      WallhavenService.setColorFilter(swatchRect.modelData)
-                      root.openMenu = ""
+              Flow {
+                width: parent.width
+                spacing: 6
+
+                FilterChip {
+                  label: "SFW"
+                  selected: WallhavenService.puritySfw
+                  onToggled: WallhavenService.togglePurity("sfw")
+                }
+                FilterChip {
+                  label: "Sketchy"
+                  selected: WallhavenService.puritySketchy
+                  onToggled: WallhavenService.togglePurity("sketchy")
+                }
+                FilterChip {
+                  label: "NSFW"
+                  selected: WallhavenService.purityNsfw
+                  onToggled: WallhavenService.togglePurity("nsfw")
+                }
+              }
+            }
+
+            // Sort + Order
+            Column {
+              width: parent.width
+              spacing: Style.space1
+
+              RowLayout {
+                width: parent.width
+
+                Text {
+                  Layout.fillWidth: true
+                  text: "SORT"
+                  textFormat: Text.PlainText
+                  color: Theme.fgSurfaceVariant
+                  font.family: Style.fontFamily
+                  font.pixelSize: Style.textXs
+                  font.weight: Font.DemiBold
+                  font.letterSpacing: 0.6
+                }
+
+                IconButton {
+                  iconText: WallhavenService.sortOrder === "asc" ? "arrow_upward" : "arrow_downward"
+                  labelText: WallhavenService.sortOrder === "asc" ? "Asc" : "Desc"
+                  iconPixelSize: 13
+                  labelPixelSize: Style.textXs
+                  implicitHeight: 22
+                  horizontalPadding: 6
+                  baseColor: "transparent"
+                  contentColor: Theme.fgSurfaceVariant
+                  onClicked: WallhavenService.toggleSortOrder()
+                }
+              }
+
+              Flow {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                  model: root.sortOptions
+                  delegate: FilterChip {
+                    required property var modelData
+                    label: modelData.label
+                    selected: WallhavenService.sorting === modelData.id
+                    onToggled: WallhavenService.setSorting(modelData.id)
+                  }
+                }
+              }
+
+              Flow {
+                visible: WallhavenService.sorting === "toplist"
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                  model: root.topRangeOptions
+                  delegate: FilterChip {
+                    required property var modelData
+                    label: modelData.label
+                    selected: WallhavenService.topRange === modelData.id
+                    onToggled: WallhavenService.setTopRange(modelData.id)
+                  }
+                }
+              }
+            }
+
+            // Ratio
+            Column {
+              width: parent.width
+              spacing: Style.space1
+
+              Text {
+                text: "RATIO"
+                textFormat: Text.PlainText
+                color: Theme.fgSurfaceVariant
+                font.family: Style.fontFamily
+                font.pixelSize: Style.textXs
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.6
+              }
+
+              Flow {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                  model: root.ratioOptions
+                  delegate: FilterChip {
+                    required property var modelData
+                    label: modelData.label
+                    selected: WallhavenService.ratio === modelData.id
+                    onToggled: WallhavenService.setRatio(modelData.id)
+                  }
+                }
+              }
+            }
+
+            // Min Resolution
+            Column {
+              width: parent.width
+              spacing: Style.space1
+
+              Text {
+                text: "RESOLUTION"
+                textFormat: Text.PlainText
+                color: Theme.fgSurfaceVariant
+                font.family: Style.fontFamily
+                font.pixelSize: Style.textXs
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.6
+              }
+
+              Flow {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                  model: root.resolutionOptions
+                  delegate: FilterChip {
+                    required property var modelData
+                    label: modelData.label
+                    selected: WallhavenService.minResolution === modelData.id
+                    onToggled: WallhavenService.setMinResolution(modelData.id)
+                  }
+                }
+              }
+            }
+
+            // Color palette
+            Column {
+              width: parent.width
+              spacing: Style.space1
+
+              RowLayout {
+                width: parent.width
+
+                Text {
+                  Layout.fillWidth: true
+                  text: "COLOR"
+                  textFormat: Text.PlainText
+                  color: Theme.fgSurfaceVariant
+                  font.family: Style.fontFamily
+                  font.pixelSize: Style.textXs
+                  font.weight: Font.DemiBold
+                  font.letterSpacing: 0.6
+                }
+
+                IconButton {
+                  labelText: "Any"
+                  labelPixelSize: Style.textXs
+                  implicitHeight: 22
+                  horizontalPadding: 6
+                  baseColor: WallhavenService.colorFilter === "" ? Theme.primaryContainer : "transparent"
+                  contentColor: WallhavenService.colorFilter === "" ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+                  onClicked: WallhavenService.setColorFilter("")
+                }
+
+                IconButton {
+                  iconText: "palette"
+                  labelText: "Theme"
+                  iconPixelSize: 13
+                  labelPixelSize: Style.textXs
+                  implicitHeight: 22
+                  horizontalPadding: 6
+                  baseColor: "transparent"
+                  contentColor: Theme.primary
+                  onClicked: {
+                    const hex = WallhavenService.nearestWallhavenColor(Theme.primary)
+                    WallhavenService.setColorFilter(hex)
+                  }
+                }
+              }
+
+              Grid {
+                columns: 8
+                spacing: 5
+
+                Repeater {
+                  model: WallhavenService.paletteColors
+                  delegate: Rectangle {
+                    id: swatchRect
+                    required property string modelData
+                    readonly property bool isSelected: WallhavenService.colorFilter === modelData
+                    width: 24
+                    height: 24
+                    radius: Style.radiusSm
+                    color: "#" + modelData
+                    border.width: isSelected ? 2 : 1
+                    border.color: isSelected ? Theme.primary : Theme.applyAlpha(Theme.fgSurface, 0.22)
+
+                    MouseArea {
+                      anchors.fill: parent
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: WallhavenService.setColorFilter(swatchRect.modelData)
                     }
                   }
                 }
               }
             }
-          }
 
-          Repeater {
-            model: root.openMenu === "ratio" ? root.ratioOptions : []
-            delegate: MenuItem {
-              required property var modelData
-              label: modelData.label
-              selected: WallhavenService.ratio === modelData.id
-              onTriggered: {
-                WallhavenService.setRatio(modelData.id)
-                root.openMenu = ""
+            // Bottom row: No AI + Reset
+            RowLayout {
+              width: parent.width
+              spacing: Style.space2
+
+              FilterChip {
+                label: "Hide AI art"
+                selected: WallhavenService.hideAiArt
+                onToggled: WallhavenService.toggleAiArtFilter()
               }
-            }
-          }
 
-          Repeater {
-            model: root.openMenu === "resolution" ? root.resolutionOptions : []
-            delegate: MenuItem {
-              required property var modelData
-              label: modelData.label
-              selected: WallhavenService.minResolution === modelData.id
-              onTriggered: {
-                WallhavenService.setMinResolution(modelData.id)
-                root.openMenu = ""
-              }
-            }
-          }
+              Item { Layout.fillWidth: true }
 
-          Repeater {
-            model: root.openMenu === "sort" ? root.sortOptions : []
-            delegate: MenuItem {
-              required property var modelData
-              label: modelData.label
-              selected: WallhavenService.sorting === modelData.id
-              onTriggered: {
-                WallhavenService.setSorting(modelData.id)
-                root.openMenu = ""
-              }
-            }
-          }
-
-          Repeater {
-            model: root.openMenu === "topRange" ? root.topRangeOptions : []
-            delegate: MenuItem {
-              required property var modelData
-              label: modelData.label
-              selected: WallhavenService.topRange === modelData.id
-              onTriggered: {
-                WallhavenService.setTopRange(modelData.id)
-                root.openMenu = ""
+              IconButton {
+                visible: WallhavenService.hasCustomFilters
+                iconText: "restart_alt"
+                labelText: "Reset"
+                iconPixelSize: 14
+                labelPixelSize: Style.textXs
+                implicitHeight: 26
+                horizontalPadding: 8
+                baseColor: "transparent"
+                contentColor: Theme.fgSurfaceVariant
+                onClicked: WallhavenService.resetFilters()
               }
             }
           }

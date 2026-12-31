@@ -13,6 +13,7 @@ Item {
   required property int index
   required property int workspacesShown
   required property int draggingTargetWorkspace
+  required property string focusedWindowAddress
   required property real rawMonitorWidth
   required property real rawMonitorHeight
   required property real workspaceWidth
@@ -22,9 +23,20 @@ Item {
 
   signal dragStarted(int fromWorkspace)
   signal dragEnded()
+  signal hoverStateChanged(string address, bool isHovered)
 
   readonly property var winData: modelData.windowData
-  readonly property int winWsId: (winData && winData.workspace) ? Number(winData.workspace.id) : 1
+  readonly property string cardAddr: String(modelData.address || "")
+  readonly property int actualWsId: (winData && winData.workspace) ? Number(winData.workspace.id) : 1
+  property int _optimisticWsId: -1
+  readonly property int winWsId: _optimisticWsId !== -1 ? _optimisticWsId : actualWsId
+
+  onActualWsIdChanged: {
+    if (_optimisticWsId !== -1 && actualWsId === _optimisticWsId) {
+      _optimisticWsId = -1
+    }
+  }
+
   readonly property int srcMonId: winData && winData.monitor !== undefined ? Number(winData.monitor) : -1
   readonly property var srcMonitor: OverviewService.monitorDataFor(srcMonId)
   readonly property real srcMonW: {
@@ -56,28 +68,62 @@ Item {
   readonly property real monY: srcMonitor && srcMonitor.y !== undefined ? srcMonitor.y : 0
   readonly property real resLeft: (srcMonitor && srcMonitor.reserved && srcMonitor.reserved[0]) ? srcMonitor.reserved[0] : 0
   readonly property real resTop: (srcMonitor && srcMonitor.reserved && srcMonitor.reserved[1]) ? srcMonitor.reserved[1] : 0
-  readonly property real initX: Math.max((((winData && winData.at ? winData.at[0] : 0) - monX - resLeft) * cardScale), 0) + xOffset
-  readonly property real initY: Math.max((((winData && winData.at ? winData.at[1] : 0) - monY - resTop) * cardScale), 0) + yOffset
+
+  // Properly clamp offscreen floating windows by clipping origin AND shrinking extent.
+  readonly property real rawRelX: ((winData && winData.at ? winData.at[0] : 0) - monX - resLeft) * cardScale
+  readonly property real rawRelY: ((winData && winData.at ? winData.at[1] : 0) - monY - resTop) * cardScale
+  readonly property real rawW: (winData && winData.size ? winData.size[0] : 200) * cardScale
+  readonly property real rawH: (winData && winData.size ? winData.size[1] : 140) * cardScale
+  readonly property real clampedRelX: Math.max(0, Math.min(workspaceWidth - 16, rawRelX))
+  readonly property real clampedRelY: Math.max(0, Math.min(workspaceHeight - 16, rawRelY))
+  readonly property real clipRight: Math.min(workspaceWidth, rawRelX + rawW)
+  readonly property real clipBottom: Math.min(workspaceHeight, rawRelY + rawH)
+  readonly property real initX: clampedRelX + xOffset
+  readonly property real initY: clampedRelY + yOffset
+  readonly property real cardW: Math.max(20, clipRight - clampedRelX)
+  readonly property real cardH: Math.max(20, clipBottom - clampedRelY)
+  readonly property real cardRadius: Math.max(4, Math.min(10, Math.round(Style.windowRounding * effectiveScale * 2)))
 
   readonly property string winClass: String((winData && winData.class) || "")
   readonly property string winTitle: String((winData && winData.title) || winClass || "Window")
   readonly property var desktopEntry: winClass ? DesktopEntries.heuristicLookup(winClass) : null
   readonly property string iconSource: LauncherService.resolveIcon(desktopEntry ? desktopEntry.icon : winClass)
 
-  property bool hovered: false
+  // Passive HoverHandler prevents child close button from stealing hover and flickering.
+  HoverHandler {
+    id: cardHover
+    onHoveredChanged: winCard.hoverStateChanged(winCard.cardAddr, hovered)
+  }
+
+  readonly property bool hovered: cardHover.hovered
+  readonly property bool isKeyboardFocused: cardAddr !== "" && focusedWindowAddress === cardAddr
   property bool pressed: false
 
   x: initX
   y: initY
-  width: Math.max(24, Math.min(((winData && winData.size ? winData.size[0] : 200) * cardScale), workspaceWidth))
-  height: Math.max(24, Math.min(((winData && winData.size ? winData.size[1] : 140) * cardScale), workspaceHeight))
-  z: (x === initX && y === initY) ? (10 + index) : 9999
+  width: cardW
+  height: cardH
+  z: pressed ? 9999 : ((hovered || isKeyboardFocused) ? 500 : (10 + index))
 
   Drag.hotSpot.x: width / 2
   Drag.hotSpot.y: height / 2
 
-  Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-  Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+  // Gate position animation while dragging to eliminate rubber lag.
+  Behavior on x {
+    enabled: !winCard.pressed && !Style.reduceMotion
+    NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+  }
+  Behavior on y {
+    enabled: !winCard.pressed && !Style.reduceMotion
+    NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+  }
+
+  Timer {
+    id: optimisticResetTimer
+    interval: 600
+    repeat: false
+    onTriggered: winCard._optimisticWsId = -1
+  }
 
   Item {
     anchors.fill: parent
@@ -85,7 +131,7 @@ Item {
     Rectangle {
       id: cardMask
       anchors.fill: parent
-      radius: Math.max(4, Math.round(12 * winCard.effectiveScale * 4))
+      radius: winCard.cardRadius
       visible: false
       layer.enabled: ShellState.overviewOpen
       layer.smooth: true
@@ -103,36 +149,38 @@ Item {
         captureSource: (ShellState.overviewOpen && winCard.modelData.toplevel) ? winCard.modelData.toplevel : null
         live: true
 
+        // Zero muddy wash at rest; subtle tint only on hover/press.
         Rectangle {
           anchors.fill: parent
           color: winCard.pressed
-            ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
-            : (winCard.hovered
-              ? Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, 0.35)
-              : Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, 0.22))
-          border.width: winCard.hovered ? 2 : 1
-          border.color: winCard.hovered ? Theme.primary : Qt.rgba(Theme.outline.r, Theme.outline.g, Theme.outline.b, 0.55)
+            ? Theme.applyAlpha(Theme.primary, 0.28)
+            : (winCard.hovered ? Theme.applyAlpha(Theme.surface, 0.12) : "transparent")
         }
 
+        // Subtle bottom-left app icon badge (doesn't cover center of live preview)
         Image {
-          anchors.centerIn: parent
-          anchors.verticalCenterOffset: -6
-          width: Math.max(14, Math.min(34, Math.min(winCard.width, winCard.height) * 0.32))
+          anchors.left: parent.left
+          anchors.bottom: parent.bottom
+          anchors.leftMargin: 5
+          anchors.bottomMargin: (winCard.hovered || winCard.isKeyboardFocused) && winCard.width > 56 && winCard.height > 40 ? 22 : 5
+          width: Math.max(14, Math.min(22, Math.min(winCard.width, winCard.height) * 0.26))
           height: width
-          sourceSize.width: 64
-          sourceSize.height: 64
+          sourceSize.width: 44
+          sourceSize.height: 44
           fillMode: Image.PreserveAspectFit
-          visible: winCard.iconSource !== ""
+          visible: winCard.iconSource !== "" && winCard.width > 34 && winCard.height > 30
+          opacity: (winCard.hovered || winCard.isKeyboardFocused) ? 1.0 : 0.88
           source: winCard.iconSource
         }
 
+        // Title bar revealed cleanly on hover / keyboard focus
         Rectangle {
           anchors.left: parent.left
           anchors.right: parent.right
           anchors.bottom: parent.bottom
           height: Math.min(20, Math.max(14, winCard.height * 0.25))
-          color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
-          visible: winCard.width > 56 && winCard.height > 40
+          color: Theme.applyAlpha(Theme.scrim, 0.72)
+          visible: (winCard.hovered || winCard.isKeyboardFocused) && winCard.width > 56 && winCard.height > 40
 
           Text {
             anchors.fill: parent
@@ -143,9 +191,9 @@ Item {
             elide: Text.ElideRight
             text: winCard.winTitle
             textFormat: Text.PlainText
-            color: Theme.fgSurface
+            color: Theme.inkLight
             font.family: Style.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: Style.textXs
           }
         }
       }
@@ -157,22 +205,47 @@ Item {
       visible: ShellState.overviewOpen
       maskEnabled: true
       maskSource: cardMask
+      maskThresholdMin: 0.5
+      maskSpreadAtMin: 0.05
+    }
+  }
+
+  // Crisp window border drawn OUTSIDE the clip mask
+  Rectangle {
+    anchors.fill: parent
+    radius: winCard.cardRadius
+    color: "transparent"
+    border.width: (winCard.hovered || winCard.isKeyboardFocused) ? 2 : 1
+    border.color: winCard.isKeyboardFocused
+      ? Theme.strokeFocus
+      : (winCard.hovered ? Theme.primary : Theme.applyAlpha(Theme.fgSurface, 0.16))
+  }
+
+  function finishDrag() {
+    const targetWs = winCard.draggingTargetWorkspace
+    winCard.pressed = false
+    winCard.Drag.active = false
+    winCard.dragEnded()
+    if (targetWs !== -1 && targetWs !== winCard.actualWsId && winCard.winData) {
+      winCard._optimisticWsId = targetWs
+      optimisticResetTimer.restart()
+      OverviewService.moveWindowToWorkspace(winCard.cardAddr, targetWs)
+      OverviewService.refreshAll()
+    } else {
+      winCard.x = Qt.binding(function() { return winCard.initX })
+      winCard.y = Qt.binding(function() { return winCard.initY })
     }
   }
 
   MouseArea {
     id: cardMouse
     anchors.fill: parent
-    hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
     cursorShape: Qt.PointingHandCursor
     drag.target: winCard
 
-    onEntered: winCard.hovered = true
-    onExited: winCard.hovered = false
-
     onPressed: function(mouse) {
-      winCard.dragStarted(winCard.winWsId)
+      winCard.dragStarted(winCard.actualWsId)
       winCard.pressed = true
       winCard.Drag.active = true
       winCard.Drag.source = winCard
@@ -180,45 +253,41 @@ Item {
       winCard.Drag.hotSpot.y = mouse.y
     }
 
-    onReleased: {
-      const targetWs = winCard.draggingTargetWorkspace
+    onReleased: winCard.finishDrag()
+    onCanceled: {
       winCard.pressed = false
       winCard.Drag.active = false
       winCard.dragEnded()
-      if (targetWs !== -1 && targetWs !== winCard.winWsId && winCard.winData) {
-        OverviewService.moveWindowToWorkspace(winCard.winData.address, targetWs)
-        OverviewService.refreshAll()
-      } else {
-        winCard.x = winCard.initX
-        winCard.y = winCard.initY
-      }
+      winCard.x = Qt.binding(function() { return winCard.initX })
+      winCard.y = Qt.binding(function() { return winCard.initY })
     }
 
     onClicked: function(mouse) {
       if (!winCard.winData) return
       if (mouse.button === Qt.LeftButton) {
-        OverviewService.focusWindow(winCard.winData.address)
+        OverviewService.focusWindow(winCard.cardAddr)
       } else if (mouse.button === Qt.MiddleButton) {
-        OverviewService.closeWindow(winCard.winData.address)
+        OverviewService.closeWindow(winCard.cardAddr)
       }
     }
   }
 
-  // Close button on hover
+  // Close button on hover (safe from hover-steal flicker thanks to HoverHandler)
   Rectangle {
-    visible: winCard.hovered && winCard.width > 44 && winCard.height > 36
+    visible: winCard.hovered && !winCard.pressed && winCard.width > 44 && winCard.height > 36
     anchors.top: parent.top
     anchors.right: parent.right
     anchors.margins: 4
     width: 18
     height: 18
     radius: 9
-    color: closeMouse.containsMouse ? Theme.error : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.85)
+    color: closeMouse.containsMouse ? Theme.error : Theme.applyAlpha(Theme.scrim, 0.78)
+    z: 10
 
     MaterialSymbol {
       anchors.centerIn: parent
       text: "close"
-      color: closeMouse.containsMouse ? Theme.fgError : Theme.fgSurface
+      color: closeMouse.containsMouse ? Theme.fgError : Theme.inkLight
       iconSize: 12
     }
 
@@ -229,7 +298,7 @@ Item {
       cursorShape: Qt.PointingHandCursor
       onClicked: function(mouse) {
         mouse.accepted = true
-        if (winCard.winData) OverviewService.closeWindow(winCard.winData.address)
+        if (winCard.winData) OverviewService.closeWindow(winCard.cardAddr)
       }
     }
   }
