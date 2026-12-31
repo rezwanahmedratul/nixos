@@ -9,12 +9,10 @@ Item {
   required property int activeWsId
   property string screenName: ""
   required property color adaptiveFg
-  required property color adaptiveFgMuted
-  required property color adaptiveDotIdle
 
   anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-  implicitWidth: wsOmanixRow.implicitWidth + 4
-  implicitHeight: Style.barHeight - 8
+  implicitWidth: wsOmanixRow.implicitWidth + Style.space1
+  implicitHeight: Style.barHeight
 
   MouseArea {
     anchors.fill: parent
@@ -32,7 +30,7 @@ Item {
   Row {
     id: wsOmanixRow
     anchors.centerIn: parent
-    spacing: 4
+    spacing: Style.space1
 
     Repeater {
       model: HyprlandService.workspaceIdsForScreen(wsCluster.activeWsId, wsCluster.screenName)
@@ -45,7 +43,7 @@ Item {
 
         anchors.verticalCenter: parent.verticalCenter
         width: 20
-        height: 22
+        height: Style.barHeight
 
         Text {
           anchors.centerIn: parent
@@ -56,6 +54,12 @@ Item {
           font.family: omItem.focused ? Style.monoFamily : Style.fontFamily
           font.pixelSize: 12
           font.weight: omItem.occupied || omItem.focused ? Font.DemiBold : Font.Medium
+          font.features: Style.tabularNums
+
+          Behavior on color {
+            enabled: Theme.animateColors
+            ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+          }
         }
 
         MouseArea {
@@ -66,5 +70,14 @@ Item {
         }
       }
     }
+  }
+
+  TooltipTrigger {
+    targetScreen: null
+    tooltipTitle: "Workspaces"
+    tooltipRows: [
+      { label: "Right-click", value: "Overview" },
+      { label: "Scroll", value: "Cycle" }
+    ]
   }
 }

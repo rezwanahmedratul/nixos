@@ -38,7 +38,7 @@ PanelWindow {
   readonly property int activeWsId: HyprlandService.activeWorkspaceIdForScreen(barWindow.screen)
   readonly property string activeWpPath: Theme.pendingWallpaper || Theme.activeWallpaper
 
-  readonly property color leftFg: leftUseDarkFg ? "#141218" : "#f5f2f7"
+  readonly property color leftFg: leftUseDarkFg ? Theme.inkDark : Theme.inkLight
   readonly property color launcherFg: {
     const choice = WallpaperMath.pickReadableAccent(
       sampler.leftLuminance,
@@ -50,16 +50,12 @@ PanelWindow {
     if (choice === "alt") return Theme.altPrimary
     return barWindow.leftFg
   }
-  readonly property color leftFgMuted: leftUseDarkFg ? "#3a3642" : "#dcd6e3"
-  readonly property color leftDotIdle: leftUseDarkFg
-    ? Qt.rgba(0.08, 0.07, 0.09, 0.32)
-    : Qt.rgba(0.96, 0.95, 0.97, 0.35)
 
-  readonly property color centerFg: centerUseDarkFg ? "#141218" : "#f5f2f7"
-  readonly property color centerFgMuted: centerUseDarkFg ? "#3a3642" : "#dcd6e3"
+  readonly property color centerFg: centerUseDarkFg ? Theme.inkDark : Theme.inkLight
+  readonly property color centerFgMuted: centerUseDarkFg ? Theme.inkDarkMuted : Theme.inkLightMuted
 
-  readonly property color rightFg: rightUseDarkFg ? "#141218" : "#f5f2f7"
-  readonly property color rightFgMuted: rightUseDarkFg ? "#3a3642" : "#dcd6e3"
+  readonly property color rightFg: rightUseDarkFg ? Theme.inkDark : Theme.inkLight
+  readonly property color rightFgMuted: rightUseDarkFg ? Theme.inkDarkMuted : Theme.inkLightMuted
 
   readonly property string clockStyle: StyleConfig.barStyleClock
   readonly property string trayStyle: StyleConfig.barStyleTray
@@ -71,15 +67,16 @@ PanelWindow {
   readonly property bool clockActionsOwnsRecord: barWindow.clockActionsVisible && ClockActionsLib.hasAction(StyleConfig.barClockActions, "record")
   readonly property bool clockActionsOwnsWarp: barWindow.clockActionsVisible && ClockActionsLib.hasAction(StyleConfig.barClockActions, "warp") && WarpService.enabled
 
-  readonly property int activeTrayCount: {
+  readonly property var activeTrayItems: {
     const vals = (SystemTray.items && SystemTray.items.values) ? SystemTray.items.values : []
-    let count = 0
+    const out = []
     for (let i = 0; i < vals.length; i++) {
       const item = vals[i]
-      if (item && item.status !== Status.Passive) count += 1
+      if (item && item.status !== Status.Passive) out.push(item)
     }
-    return count
+    return out
   }
+  readonly property int activeTrayCount: barWindow.activeTrayItems.length
 
   readonly property bool anyIndicatorVisible: SettingsService.barShowIndicators && (
     (SystemStatsService.recording && !barWindow.clockActionsOwnsRecord)
@@ -94,86 +91,32 @@ PanelWindow {
   )
   readonly property bool trayItemVisible: SettingsService.barShowTray && barWindow.activeTrayCount > 0
 
-  readonly property var leftVisibleIds: {
-    const out = []
-    if (SettingsService.barShowLauncher) out.push("launcher")
-    if (SettingsService.barShowWorkspaces) out.push("workspaces")
-    return out
-  }
-  readonly property var rightVisibleIds: {
-    const out = []
-    if (barWindow.anyIndicatorVisible) out.push("indicators")
-    if (barWindow.trayItemVisible) out.push("tray")
-    if (SettingsService.barShowNotifications) out.push("notifications")
-    if (SettingsService.barShowTodo) out.push("todo")
-    if (SettingsService.barShowWifi) out.push("wifi")
-    if (SettingsService.barShowBluetooth) out.push("bluetooth")
-    if (barWindow.brightnessItemVisible) out.push("brightness")
-    if (SettingsService.barShowAudio) out.push("audio")
-    if (SettingsService.barShowBattery) out.push("battery")
-    return out
-  }
-  readonly property var joinedGroups: StyleConfig.barJoinedGroups
-
-  function _groupIndexFor(itemId) {
-    const groups = barWindow.joinedGroups
-    if (!Array.isArray(groups) || !itemId) return -1
-    for (let i = 0; i < groups.length; i++) {
-      const grp = groups[i]
-      if (Array.isArray(grp) && grp.indexOf(itemId) >= 0) return i
-    }
-    return -1
-  }
-
-  function _joinState(visibleItems, itemId) {
-    const result = { left: false, right: false }
-    if (!Array.isArray(visibleItems) || !itemId) return result
-    const idx = visibleItems.indexOf(itemId)
-    if (idx < 0) return result
-    const gIdx = _groupIndexFor(itemId)
-    if (gIdx < 0) return result
-    if (idx > 0 && _groupIndexFor(visibleItems[idx - 1]) === gIdx) result.left = true
-    if (idx + 1 < visibleItems.length && _groupIndexFor(visibleItems[idx + 1]) === gIdx) result.right = true
-    return result
-  }
-
-  function leftJoin(itemId) {
-    return barWindow._joinState(barWindow.leftVisibleIds, itemId)
-  }
-
-  function rightJoin(itemId) {
-    return barWindow._joinState(barWindow.rightVisibleIds, itemId)
-  }
-
   component BarItemShell: Item {
     id: shell
 
     property bool activeItem: true
-    property bool joinLeft: false
-    property bool joinRight: false
-    property int padLeft: 4
-    property int padRight: 4
+    property int padLeft: Style.space1
+    property int padRight: Style.space1
     property int barHeight: Style.barHeight
     property real contentScale: Style.barContentScale
     default property alias contentData: inner.data
 
-    readonly property int gapLeft: !shell.activeItem ? 0 : (shell.joinLeft ? 0 : Math.max(0, Math.round(Style.barSpacing / 2)))
-    readonly property int gapRight: !shell.activeItem ? 0 : (shell.joinRight ? 0 : Math.max(0, Math.round(Style.barSpacing / 2)))
-    readonly property int innerPadL: shell.joinLeft ? 1 : shell.padLeft
-    readonly property int innerPadR: shell.joinRight ? 1 : shell.padRight
-    readonly property int pillVisualHeight: Math.max(18, shell.barHeight - 2)
+    readonly property int gapLeft: !shell.activeItem ? 0 : Math.max(0, Math.floor(Style.barSpacing / 2))
+    readonly property int gapRight: !shell.activeItem ? 0 : Math.max(0, Math.ceil(Style.barSpacing / 2))
+    readonly property real safeScale: (isFinite(shell.contentScale) && shell.contentScale > 0) ? shell.contentScale : 1.0
+    readonly property real scaledInnerWidth: inner.implicitWidth * shell.safeScale
 
     visible: shell.activeItem
-    implicitWidth: shell.activeItem ? (inner.implicitWidth + shell.innerPadL + shell.innerPadR + shell.gapLeft + shell.gapRight) : 0
+    implicitWidth: shell.activeItem ? (Math.ceil(shell.scaledInnerWidth) + shell.padLeft + shell.padRight + shell.gapLeft + shell.gapRight) : 0
     implicitHeight: shell.barHeight
 
     Row {
       id: inner
-      x: shell.gapLeft + shell.innerPadL
-      y: Math.round((shell.height - shell.pillVisualHeight) / 2)
-      height: shell.pillVisualHeight
+      x: shell.gapLeft + shell.padLeft + (shell.scaledInnerWidth - inner.implicitWidth) / 2
+      y: (shell.height - shell.barHeight) / 2
+      height: shell.barHeight
       spacing: 0
-      scale: shell.contentScale
+      scale: shell.safeScale
       transformOrigin: Item.Center
     }
   }
@@ -184,10 +127,17 @@ PanelWindow {
     return pt ? pt.x : -1
   }
 
+  function anchorXOfUpdates() {
+    if (updatesAnchor.width > 0) return barWindow.anchorXOf(updatesAnchor)
+    const fallbackW = Math.max(24, updatesAnchor.fullWidth)
+    const pt = barWindow.contentItem.mapFromItem(updatesAnchor, fallbackW / 2, 0)
+    return pt ? pt.x : barWindow.anchorXOf(centerGroup)
+  }
+
   function anchorXForPopup(name) {
     switch (name) {
       case "clock": return barWindow.anchorXOf(clockShell)
-      case "updates": return barWindow.anchorXOf(updatesAnchor)
+      case "updates": return barWindow.anchorXOfUpdates()
       case "weather": return barWindow.anchorXOf(weatherShell)
       case "notifications": return barWindow.anchorXOf(notifShell)
       case "todo": return barWindow.anchorXOf(todoShell)
@@ -242,6 +192,7 @@ PanelWindow {
       : (NetworkService.linkSpeed || band)
     if (linkVal) rows.push({ label: "Link", value: linkVal })
     if (NetworkService.ipAddress) rows.push({ label: "IP", value: NetworkService.ipAddress })
+    rows.push({ label: "Right-click", value: "Toggle Wi-Fi" })
     return rows
   }
 
@@ -268,6 +219,7 @@ PanelWindow {
     if (devs.length > 3) {
       rows.push({ label: "+" + (devs.length - 3) + " more", value: "" })
     }
+    rows.push({ label: "Right-click", value: "Toggle Bluetooth" })
     return rows
   }
 
@@ -277,8 +229,13 @@ PanelWindow {
   }
 
   function audioTooltipRows() {
-    if (!AudioService.hasAudio) return []
-    return [{ label: "Volume", value: AudioService.muted ? "Muted" : (AudioService.volumePercent + "%") }]
+    const rows = []
+    if (AudioService.hasAudio) {
+      rows.push({ label: "Volume", value: AudioService.muted ? "Muted" : (AudioService.volumePercent + "%") })
+    }
+    rows.push({ label: "Right/Middle-click", value: "Mute" })
+    rows.push({ label: "Scroll", value: "Volume" })
+    return rows
   }
 
   function batteryTooltipTitle() {
@@ -296,6 +253,7 @@ PanelWindow {
     if (BatteryService.energyRateLabel) {
       rows.push({ label: "Rate", value: BatteryService.energyRateLabel })
     }
+    rows.push({ label: "Right/Middle-click", value: "Stay Awake" })
     return rows
   }
 
@@ -312,6 +270,7 @@ PanelWindow {
     if (WeatherService.feelsLikeLabel) rows.push({ label: "Feels like", value: WeatherService.feelsLikeLabel })
     if (WeatherService.humidityLabel) rows.push({ label: "Humidity", value: WeatherService.humidityLabel })
     if (WeatherService.windLabel) rows.push({ label: "Wind", value: WeatherService.windLabel })
+    rows.push({ label: "Right/Middle-click", value: "Refresh" })
     return rows
   }
 
@@ -321,6 +280,7 @@ PanelWindow {
     sampleWidth: barWindow.width
     sampleHeight: HyprlandService.logicalHeightForScreen(barWindow.screen, barWindow.width)
     stripHeight: Style.barHeight
+    stripOffsetY: Style.barTopMargin
     leftEndFrac: barWindow.width > 0 ? Math.min(0.45, Math.max(0.10, (leftGroup.x + leftGroup.width + 16) / barWindow.width)) : 0.28
     centerStartFrac: barWindow.width > 0 ? Math.max(0.25, Math.min(0.48, (centerGroup.x - 8) / barWindow.width)) : 0.36
     centerEndFrac: barWindow.width > 0 ? Math.min(0.75, Math.max(0.52, (centerGroup.x + centerGroup.width + 8) / barWindow.width)) : 0.64
@@ -342,6 +302,10 @@ PanelWindow {
     anchors.rightMargin: Style.barSideMargin
     height: Style.barHeight
 
+    readonly property real centerMinX: leftGroup.x + leftGroup.width + Style.space2
+    readonly property real centerMaxX: Math.max(centerMinX, rightGroup.x - Style.space2 - centerGroup.width)
+    readonly property real idealCenterX: (width - centerGroup.width) / 2
+
     // Left: NixOS launcher button + Workspaces
     Row {
       id: leftGroup
@@ -351,17 +315,15 @@ PanelWindow {
 
       BarItemShell {
         activeItem: SettingsService.barShowLauncher
-        joinLeft: barWindow.leftJoin("launcher").left
-        joinRight: barWindow.leftJoin("launcher").right
-        padLeft: 4
+        padLeft: Style.space1
         padRight: 2
 
         Rectangle {
           id: launcherBtn
           anchors.verticalCenter: parent.verticalCenter
-          implicitWidth: 22
-          implicitHeight: Style.barHeight - 10
-          radius: height / 2
+          implicitWidth: 26
+          implicitHeight: Style.barHeight
+          radius: Style.radiusSm
           color: "transparent"
 
           Text {
@@ -370,7 +332,7 @@ PanelWindow {
             textFormat: Text.PlainText
             color: barWindow.launcherFg
             font.family: Style.monoFamily
-            font.pixelSize: 16
+            font.pixelSize: Style.barIconSize
             font.weight: Font.Normal
 
             Behavior on color {
@@ -395,37 +357,41 @@ PanelWindow {
               }
             }
           }
+
+          TooltipTrigger {
+            targetScreen: barWindow.screen
+            tooltipTitle: "Launcher"
+            tooltipRows: [{ label: "Right-click", value: "Control Center" }]
+          }
         }
       }
 
       BarItemShell {
         activeItem: SettingsService.barShowWorkspaces
-        joinLeft: barWindow.leftJoin("workspaces").left
-        joinRight: barWindow.leftJoin("workspaces").right
         padLeft: 2
-        padRight: 4
+        padRight: Style.space1
 
         WorkspaceStrip {
           activeWsId: barWindow.activeWsId
           screenName: HyprlandService.screenName(barWindow.screen)
           adaptiveFg: barWindow.leftFg
-          adaptiveFgMuted: barWindow.leftFgMuted
-          adaptiveDotIdle: barWindow.leftDotIdle
         }
       }
     }
 
-    // Center: Clock Actions (single fixed-size, always-visible zone covering the
-    // full length of all action icons left of the clock so hover never shifts,
-    // flickers, or loses tracking across icons and gaps) + Clock + Weather +
-    // Updates (fixed-size zone right of centerGroup, mirroring Clock Actions)
+    // Center: Clock Actions (fixed-size zone covering action icons left of the
+    // clock so hover never shifts, flickers, or loses tracking across icons) +
+    // Clock + Weather + Updates (fixed-size zone right of centerGroup)
     Item {
       id: clockActionsZone
-      visible: barWindow.clockActionsVisible
+      readonly property real availableW: Math.max(0, centerGroup.x - (leftGroup.x + leftGroup.width + Style.space1))
+      readonly property real idealW: Math.max(28, Math.round(clockActionsCluster.idleFullWidth + clockActionsCluster.activeFullWidth) + Style.space2)
+      visible: barWindow.clockActionsVisible && availableW >= 18
       anchors.right: centerGroup.left
       anchors.top: parent.top
       anchors.bottom: parent.bottom
-      width: Math.max(28, Math.round(clockActionsCluster.idleFullWidth + clockActionsCluster.activeFullWidth) + 8)
+      width: Math.min(idealW, availableW)
+      clip: true
 
       HoverHandler {
         id: clockActionsZoneHover
@@ -439,18 +405,21 @@ PanelWindow {
         fgColor: barWindow.centerFg
         fgMuted: barWindow.centerFgMuted
         targetScreen: barWindow.screen
-        clockHovered: false
+        clockHovered: clockHoverHandler.hovered
         zoneHovered: clockActionsZoneHover.hovered
       }
     }
 
     Item {
       id: updatesZone
-      visible: SettingsService.barShowUpdates
+      readonly property real availableW: Math.max(0, (rightGroup.x - Style.space1) - (centerGroup.x + centerGroup.width))
+      readonly property real idealW: Math.max(28, Math.round(updatesAnchor.fullWidth) + Style.space2)
+      visible: SettingsService.barShowUpdates && availableW >= 18
       anchors.left: centerGroup.right
       anchors.top: parent.top
       anchors.bottom: parent.bottom
-      width: Math.max(28, Math.round(updatesAnchor.fullWidth) + 8)
+      width: Math.min(idealW, availableW)
+      clip: true
 
       HoverHandler {
         id: updatesZoneHover
@@ -465,21 +434,22 @@ PanelWindow {
         fgMuted: barWindow.centerFgMuted
         targetScreen: barWindow.screen
         clockHovered: clockHoverHandler.hovered
-        zoneHovered: updatesZoneHover.hovered || weatherHoverHandler.hovered
-        onActivated: ShellState.toggleAnchoredPopup("updates", barWindow.anchorXOf(updatesAnchor))
+        zoneHovered: updatesZoneHover.hovered
+        onActivated: ShellState.toggleAnchoredPopup("updates", barWindow.anchorXOfUpdates())
       }
     }
 
     Row {
       id: centerGroup
-      anchors.centerIn: parent
+      x: Math.max(barContainer.centerMinX, Math.min(barContainer.centerMaxX, barContainer.idealCenterX))
+      anchors.verticalCenter: parent.verticalCenter
       spacing: 0
 
       BarItemShell {
         id: clockShell
         activeItem: SettingsService.barShowClock
-        padLeft: barWindow.clockStyle === "accent" ? 10 : 8
-        padRight: barWindow.weatherItemVisible ? 4 : (barWindow.clockStyle === "accent" ? 6 : 8)
+        padLeft: barWindow.clockStyle === "accent" ? 10 : Style.space2
+        padRight: barWindow.weatherItemVisible ? Style.space1 : (barWindow.clockStyle === "accent" ? 6 : Style.space2)
 
         HoverHandler {
           id: clockHoverHandler
@@ -491,15 +461,15 @@ PanelWindow {
           anchors.verticalCenter: parent.verticalCenter
           implicitWidth: barWindow.clockStyle === "accent"
             ? clockAccentRow.implicitWidth
-            : (barWindow.clockStyle === "stacked" ? clockStackedCol.implicitWidth + 12 : clockInlineText.implicitWidth + 12)
-          implicitHeight: Style.barHeight - 8
+            : (barWindow.clockStyle === "stacked" ? clockStackedCol.implicitWidth + Style.space3 : clockInlineText.implicitWidth + Style.space3)
+          implicitHeight: Style.barHeight
 
           // Accent face (date + time on saturated Theme.primary pill)
           Row {
             id: clockAccentRow
             visible: barWindow.clockStyle === "accent"
             anchors.centerIn: parent
-            spacing: 8
+            spacing: Style.space2
 
             Text {
               anchors.verticalCenter: parent.verticalCenter
@@ -509,11 +479,17 @@ PanelWindow {
               font.family: Style.fontFamily
               font.pixelSize: 12
               font.weight: Font.Medium
+              font.features: Style.tabularNums
+
+              Behavior on color {
+                enabled: Theme.animateColors
+                ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+              }
             }
 
             Rectangle {
               anchors.verticalCenter: parent.verticalCenter
-              implicitWidth: accentTimeTxt.implicitWidth + 16
+              implicitWidth: accentTimeTxt.implicitWidth + Style.space4
               height: Math.max(20, Style.barHeight - 12)
               radius: height / 2
               color: Theme.primary
@@ -527,6 +503,7 @@ PanelWindow {
                 font.family: Style.fontFamily
                 font.pixelSize: 12
                 font.weight: Font.Bold
+                font.features: Style.tabularNums
               }
             }
           }
@@ -542,6 +519,7 @@ PanelWindow {
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeBody
             font.weight: Font.DemiBold
+            font.features: Style.tabularNums
 
             Behavior on color {
               enabled: Theme.animateColors
@@ -554,7 +532,7 @@ PanelWindow {
             id: clockStackedCol
             visible: barWindow.clockStyle === "stacked"
             anchors.centerIn: parent
-            spacing: -2
+            spacing: 0
 
             Text {
               anchors.horizontalCenter: parent.horizontalCenter
@@ -564,6 +542,12 @@ PanelWindow {
               font.family: Style.fontFamily
               font.pixelSize: 12
               font.weight: Font.Bold
+              font.features: Style.tabularNums
+
+              Behavior on color {
+                enabled: Theme.animateColors
+                ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+              }
             }
 
             Text {
@@ -572,8 +556,14 @@ PanelWindow {
               textFormat: Text.PlainText
               color: barWindow.centerFgMuted
               font.family: Style.fontFamily
-              font.pixelSize: 9
+              font.pixelSize: Style.textXs
               font.weight: Font.Medium
+              font.features: Style.tabularNums
+
+              Behavior on color {
+                enabled: Theme.animateColors
+                ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+              }
             }
           }
 
@@ -593,6 +583,10 @@ PanelWindow {
           TooltipTrigger {
             targetScreen: barWindow.screen
             tooltipTitle: Qt.formatDateTime(sysClock.date, "dddd, d MMMM yyyy")
+            tooltipRows: [
+              { label: "Right-click", value: "Control Center" },
+              { label: "Middle-click", value: "Full date" }
+            ]
           }
         }
       }
@@ -601,29 +595,24 @@ PanelWindow {
       BarItemShell {
         id: weatherShell
         activeItem: barWindow.weatherItemVisible
-        padLeft: 4
-        padRight: 8
-
-        HoverHandler {
-          id: weatherHoverHandler
-          blocking: false
-        }
+        padLeft: Style.space1
+        padRight: Style.space2
 
         Item {
           id: weatherHost
           anchors.verticalCenter: parent.verticalCenter
           implicitWidth: weatherRow.implicitWidth + 6
-          implicitHeight: Style.barHeight - 8
+          implicitHeight: Style.barHeight
 
           Row {
             id: weatherRow
             anchors.centerIn: parent
-            spacing: 4
+            spacing: Style.space1
 
             MaterialSymbol {
               anchors.verticalCenter: parent.verticalCenter
               text: WeatherService.iconName
-              iconSize: 16
+              iconSize: Style.barIconSize
               fill: 1
               color: barWindow.centerFg
 
@@ -641,6 +630,7 @@ PanelWindow {
               font.family: Style.fontFamily
               font.pixelSize: Style.fontSizeBody
               font.weight: Font.DemiBold
+              font.features: Style.tabularNums
 
               Behavior on color {
                 enabled: Theme.animateColors
@@ -682,8 +672,6 @@ PanelWindow {
 
       BarItemShell {
         activeItem: barWindow.anyIndicatorVisible
-        joinLeft: barWindow.rightJoin("indicators").left
-        joinRight: barWindow.rightJoin("indicators").right
         padLeft: 6
         padRight: 6
 
@@ -691,13 +679,19 @@ PanelWindow {
           anchors.verticalCenter: parent.verticalCenter
           spacing: 2
 
-          Rectangle {
+          Item {
             visible: SettingsService.barShowIndicators && SystemStatsService.recording && !barWindow.clockActionsOwnsRecord
             anchors.verticalCenter: parent.verticalCenter
-            width: 8
-            height: 8
-            radius: 4
-            color: Theme.error
+            width: 20
+            height: Style.barHeight
+
+            Rectangle {
+              anchors.centerIn: parent
+              width: 8
+              height: 8
+              radius: 4
+              color: Theme.error
+            }
 
             TooltipTrigger {
               targetScreen: barWindow.screen
@@ -705,13 +699,19 @@ PanelWindow {
             }
           }
 
-          Rectangle {
+          Item {
             visible: SettingsService.barShowIndicators && AudioService.micInUse
             anchors.verticalCenter: parent.verticalCenter
-            width: 7
-            height: 7
-            radius: 3.5
-            color: Theme.tertiary
+            width: 20
+            height: Style.barHeight
+
+            Rectangle {
+              anchors.centerIn: parent
+              width: 7
+              height: 7
+              radius: 3.5
+              color: Theme.tertiary
+            }
 
             TooltipTrigger {
               targetScreen: barWindow.screen
@@ -745,27 +745,43 @@ PanelWindow {
             }
           }
 
-          BarIconBtn {
+          Item {
             visible: SettingsService.barShowIndicators && SystemStatsService.capsLock
-            fgColor: barWindow.rightFg
-            iconText: "keyboard_capslock"
-            iconColor: Theme.primary
-            tooltipScreen: barWindow.screen
-            tooltipTitle: "Caps Lock"
-            onClicked: {}
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.barIconSize + Style.space2
+            height: Style.barHeight
+
+            MaterialSymbol {
+              anchors.centerIn: parent
+              text: "keyboard_capslock"
+              iconSize: Style.barIconSize
+              fill: 1
+              color: Theme.primary
+            }
+
+            HoverHandler {
+              blocking: false
+              cursorShape: Qt.ArrowCursor
+            }
+
+            TooltipTrigger {
+              targetScreen: barWindow.screen
+              tooltipTitle: "Caps Lock is on"
+            }
           }
 
           Text {
             visible: SettingsService.barShowIndicators && SystemStatsService.showKbLayout
             anchors.verticalCenter: parent.verticalCenter
-            leftPadding: 4
-            rightPadding: 4
+            leftPadding: Style.space1
+            rightPadding: Style.space1
             text: SystemStatsService.kbLayout
             textFormat: Text.PlainText
             color: barWindow.rightFgMuted
             font.family: Style.monoFamily
-            font.pixelSize: 10
+            font.pixelSize: Style.textXs
             font.weight: Font.DemiBold
+            font.features: Style.tabularNums
 
             TooltipTrigger {
               targetScreen: barWindow.screen
@@ -780,6 +796,7 @@ PanelWindow {
             iconColor: Theme.primary
             tooltipScreen: barWindow.screen
             tooltipTitle: "Night Light · " + NightLightService.nightTemperature + "K"
+            tooltipRows: [{ label: "Click", value: "Turn off" }]
             onClicked: NightLightService.toggle()
           }
 
@@ -790,6 +807,7 @@ PanelWindow {
             iconColor: Theme.primary
             tooltipScreen: barWindow.screen
             tooltipTitle: "WARP · Connected"
+            tooltipRows: [{ label: "Click", value: "Disconnect" }]
             onClicked: WarpService.disconnect()
           }
 
@@ -807,17 +825,15 @@ PanelWindow {
 
       BarItemShell {
         activeItem: barWindow.trayItemVisible
-        joinLeft: barWindow.rightJoin("tray").left
-        joinRight: barWindow.rightJoin("tray").right
         padLeft: 6
         padRight: 6
 
         Row {
           id: trayRow
           anchors.verticalCenter: parent.verticalCenter
-          spacing: (barWindow.trayStyle === "collapsed" && !barWindow.trayExpanded) ? -4 : 6
-          leftPadding: 4
-          rightPadding: 4
+          spacing: (barWindow.trayStyle === "collapsed" && !barWindow.trayExpanded) ? Style.space1 : 6
+          leftPadding: Style.space1
+          rightPadding: Style.space1
 
           Repeater {
             id: trayRepeater
@@ -826,26 +842,27 @@ PanelWindow {
             delegate: Item {
               id: trayDelegate
               required property SystemTrayItem modelData
-              required property int index
               readonly property bool activeItem: modelData && modelData.status !== Status.Passive
-              readonly property bool hiddenByCollapse: barWindow.trayStyle === "collapsed" && !barWindow.trayExpanded && index >= 3
+              readonly property int activeIndex: activeItem ? barWindow.activeTrayItems.indexOf(modelData) : -1
+              readonly property bool hiddenByCollapse: barWindow.trayStyle === "collapsed" && !barWindow.trayExpanded && activeIndex >= 3
               readonly property string iconSource: modelData ? String(modelData.icon || "") : ""
-              readonly property bool isSymbolic: iconSource.split("?")[0].slice(-9) === "-symbolic"
+              readonly property bool isSymbolic: /-symbolic(\.[^.?/]+)?$/i.test(iconSource.split("?")[0])
 
               visible: activeItem && !hiddenByCollapse
               objectName: activeItem ? "active" : "passive"
+              z: activeIndex >= 0 ? (100 - activeIndex) : 0
               width: (activeItem && !hiddenByCollapse) ? 20 : 0
-              height: 20
+              height: Style.barHeight
               anchors.verticalCenter: parent.verticalCenter
 
               Image {
                 id: trayImg
                 anchors.centerIn: parent
-                width: 15
-                height: 15
+                width: Style.barIconSize
+                height: Style.barIconSize
                 fillMode: Image.PreserveAspectFit
-                sourceSize.width: 30
-                sourceSize.height: 30
+                sourceSize.width: Style.barIconSize * 2
+                sourceSize.height: Style.barIconSize * 2
                 source: trayDelegate.iconSource
                 visible: !trayDelegate.isSymbolic
                 layer.enabled: trayDelegate.isSymbolic
@@ -866,13 +883,15 @@ PanelWindow {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: function(mouse) {
                   TooltipService.hideAll()
-                  if (mouse.button === Qt.RightButton && trayDelegate.modelData.hasMenu) {
+                  const item = trayDelegate.modelData
+                  if (!item) return
+                  if (mouse.button === Qt.RightButton && item.hasMenu) {
                     const pt = barWindow.contentItem.mapFromItem(trayDelegate, mouse.x, mouse.y)
-                    trayDelegate.modelData.display(barWindow, pt.x, pt.y)
+                    item.display(barWindow, pt.x, pt.y)
                   } else if (mouse.button === Qt.MiddleButton) {
-                    trayDelegate.modelData.secondaryActivate()
+                    item.secondaryActivate()
                   } else {
-                    trayDelegate.modelData.activate()
+                    item.activate()
                   }
                 }
               }
@@ -888,23 +907,30 @@ PanelWindow {
             }
           }
 
-          Rectangle {
+          Item {
             visible: barWindow.trayStyle === "collapsed" && barWindow.activeTrayCount > 3
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: trayMoreTxt.implicitWidth + 10
-            height: 18
-            radius: 9
-            color: Theme.applyAlpha(Theme.primary, 0.22)
+            height: Style.barHeight
 
-            Text {
-              id: trayMoreTxt
+            Rectangle {
               anchors.centerIn: parent
-              text: barWindow.trayExpanded ? "‹" : ("+" + (barWindow.activeTrayCount - 3))
-              textFormat: Text.PlainText
-              color: barWindow.rightFg
-              font.family: Style.fontFamily
-              font.pixelSize: 10
-              font.weight: Font.Bold
+              width: parent.width
+              height: 18
+              radius: 9
+              color: Theme.applyAlpha(barWindow.rightFg, 0.16)
+
+              Text {
+                id: trayMoreTxt
+                anchors.centerIn: parent
+                text: barWindow.trayExpanded ? "‹" : ("+" + (barWindow.activeTrayCount - 3))
+                textFormat: Text.PlainText
+                color: barWindow.rightFg
+                font.family: Style.fontFamily
+                font.pixelSize: Style.textXs
+                font.weight: Font.Bold
+                font.features: Style.tabularNums
+              }
             }
 
             MouseArea {
@@ -919,15 +945,12 @@ PanelWindow {
       BarItemShell {
         id: notifShell
         activeItem: SettingsService.barShowNotifications
-        joinLeft: barWindow.rightJoin("notifications").left
-        joinRight: barWindow.rightJoin("notifications").right
         padLeft: 2
         padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
           iconText: ShellState.dndEnabled ? "notifications_off" : "notifications"
-          iconPixelSize: 17
           badgeDot: barWindow.notifStyle === "dot" && NotificationService.historyCount > 0 && !ShellState.notificationsOpen
           badgeCount: barWindow.notifStyle === "badge" && !ShellState.notificationsOpen ? NotificationService.historyCount : 0
           active: ShellState.notificationsOpen
@@ -935,6 +958,7 @@ PanelWindow {
           tooltipTitle: ShellState.dndEnabled
             ? "Do Not Disturb"
             : (NotificationService.historyCount > 0 ? (NotificationService.historyCount + " notifications") : "No notifications")
+          tooltipRows: [{ label: "Middle-click", value: "Toggle DND" }]
           onClicked: function(button) {
             if (button === Qt.MiddleButton) ShellState.dndEnabled = !ShellState.dndEnabled
             else ShellState.toggleAnchoredPopup("notifications", barWindow.anchorXOf(notifShell))
@@ -945,15 +969,12 @@ PanelWindow {
       BarItemShell {
         id: todoShell
         activeItem: SettingsService.barShowTodo
-        joinLeft: barWindow.rightJoin("todo").left
-        joinRight: barWindow.rightJoin("todo").right
         padLeft: 2
         padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
           iconText: "check_circle"
-          iconPixelSize: 17
           active: ShellState.todoMenuOpen
           tooltipScreen: barWindow.screen
           tooltipTitle: TodoService.pendingCount > 0 ? (TodoService.pendingCount + " pending") : "All done"
@@ -968,8 +989,6 @@ PanelWindow {
       BarItemShell {
         id: wifiShell
         activeItem: SettingsService.barShowWifi
-        joinLeft: barWindow.rightJoin("wifi").left
-        joinRight: barWindow.rightJoin("wifi").right
         padLeft: 2
         padRight: 2
 
@@ -979,7 +998,6 @@ PanelWindow {
             ? Theme.error
             : (NetworkService.connectivity === "limited" ? Theme.tertiary : barWindow.rightFg)
           iconText: barWindow.networkGlyph()
-          iconPixelSize: 17
           badgeDot: NetworkService.hasCaptivePortal
           active: ShellState.wifiMenuOpen
           tooltipScreen: barWindow.screen
@@ -996,15 +1014,12 @@ PanelWindow {
       BarItemShell {
         id: btShell
         activeItem: SettingsService.barShowBluetooth
-        joinLeft: barWindow.rightJoin("bluetooth").left
-        joinRight: barWindow.rightJoin("bluetooth").right
         padLeft: 2
         padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
           iconText: BluetoothService.iconGlyph()
-          iconPixelSize: 17
           active: ShellState.bluetoothMenuOpen
           tooltipScreen: barWindow.screen
           tooltipTitle: barWindow.btTooltipTitle()
@@ -1019,19 +1034,20 @@ PanelWindow {
       BarItemShell {
         id: brightnessShell
         activeItem: barWindow.brightnessItemVisible
-        joinLeft: barWindow.rightJoin("brightness").left
-        joinRight: barWindow.rightJoin("brightness").right
         padLeft: 2
         padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
           iconText: BrightnessService.iconGlyph()
-          iconPixelSize: 17
           active: ShellState.brightnessMenuOpen
           tooltipScreen: barWindow.screen
           tooltipTitle: "Display"
-          tooltipRows: [{ label: "Brightness", value: BrightnessService.percent + "%" }]
+          tooltipRows: [
+            { label: "Brightness", value: BrightnessService.percent + "%" },
+            { label: "Right-click", value: "Control Center" },
+            { label: "Scroll", value: "Adjust" }
+          ]
           onClicked: function(button) {
             if (button === Qt.RightButton) ShellState.toggleControlCenter()
             else ShellState.toggleAnchoredPopup("brightness", barWindow.anchorXOf(brightnessShell))
@@ -1046,15 +1062,12 @@ PanelWindow {
       BarItemShell {
         id: audioShell
         activeItem: SettingsService.barShowAudio
-        joinLeft: barWindow.rightJoin("audio").left
-        joinRight: barWindow.rightJoin("audio").right
         padLeft: 2
         padRight: 2
 
         BarIconBtn {
           fgColor: barWindow.rightFg
           iconText: AudioService.audioIcon()
-          iconPixelSize: 17
           active: ShellState.audioMenuOpen
           tooltipScreen: barWindow.screen
           tooltipTitle: barWindow.audioTooltipTitle()
@@ -1072,8 +1085,6 @@ PanelWindow {
       BarItemShell {
         id: batteryShell
         activeItem: SettingsService.barShowBattery
-        joinLeft: barWindow.rightJoin("battery").left
-        joinRight: barWindow.rightJoin("battery").right
         padLeft: 2
         padRight: 2
 
