@@ -237,103 +237,109 @@ PanelWindow {
       anchors.margins: Style.space4
       spacing: Style.space2
 
-      // Frameless search input header (matches LauncherModal)
-      RowLayout {
+      // Frameless search input header (wrapped in Item so inner fillHeight cannot propagate to ColumnLayout)
+      Item {
         Layout.fillWidth: true
         Layout.preferredHeight: 38
-        spacing: Style.space2
+        Layout.maximumHeight: 38
+        Layout.fillHeight: false
 
-        MaterialSymbol {
-          text: "search"
-          color: Theme.primary
-          iconSize: 19
-        }
+        RowLayout {
+          anchors.fill: parent
+          spacing: Style.space2
 
-        Item {
-          Layout.fillWidth: true
-          Layout.fillHeight: true
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
-            elide: Text.ElideRight
-            visible: searchInput.text.length === 0
-            text: "Filter keybindings..."
-            textFormat: Text.PlainText
-            color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.72)
-            font.family: Style.fontFamily
-            font.pixelSize: Style.textTitle
+          MaterialSymbol {
+            text: "search"
+            color: Theme.primary
+            iconSize: 19
           }
 
-          TextInput {
-            id: searchInput
-            anchors.fill: parent
-            verticalAlignment: TextInput.AlignVCenter
-            color: Theme.fgSurface
-            selectionColor: Theme.primaryContainer
-            selectedTextColor: Theme.fgPrimaryContainer
-            font.family: Style.fontFamily
-            font.pixelSize: Style.textTitle
-            selectByMouse: true
-            focus: true
+          Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
 
-            onTextChanged: {
-              root.filterText = text
-              root.selectedIndex = root.firstSelectableIndex()
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              width: parent.width
+              elide: Text.ElideRight
+              visible: searchInput.text.length === 0
+              text: "Filter keybindings..."
+              textFormat: Text.PlainText
+              color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.72)
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textTitle
             }
 
-            Keys.onPressed: function(event) {
-              const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
-              if (event.key === Qt.Key_Escape) {
-                if (text.length > 0) text = ""
-                else ShellState.closePopup("keybinds")
-                event.accepted = true
-              } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N) ||
-                         (text.length === 0 && event.key === Qt.Key_J && !ctrl)) {
-                root.stepSelection(1)
-                event.accepted = true
-              } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P) ||
-                         (text.length === 0 && event.key === Qt.Key_K && !ctrl)) {
-                root.stepSelection(-1)
-                event.accepted = true
-              } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (root.selectedIndex >= 0 && root.selectedIndex < root.sectionedRows.length) {
-                  root.copyChord(root.sectionedRows[root.selectedIndex])
+            TextInput {
+              id: searchInput
+              anchors.fill: parent
+              verticalAlignment: TextInput.AlignVCenter
+              color: Theme.fgSurface
+              selectionColor: Theme.primaryContainer
+              selectedTextColor: Theme.fgPrimaryContainer
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textTitle
+              selectByMouse: true
+              focus: true
+
+              onTextChanged: {
+                root.filterText = text
+                root.selectedIndex = root.firstSelectableIndex()
+              }
+
+              Keys.onPressed: function(event) {
+                const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
+                if (event.key === Qt.Key_Escape) {
+                  if (text.length > 0) text = ""
+                  else ShellState.closePopup("keybinds")
+                  event.accepted = true
+                } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N) ||
+                           (text.length === 0 && event.key === Qt.Key_J && !ctrl)) {
+                  root.stepSelection(1)
+                  event.accepted = true
+                } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P) ||
+                           (text.length === 0 && event.key === Qt.Key_K && !ctrl)) {
+                  root.stepSelection(-1)
+                  event.accepted = true
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                  if (root.selectedIndex >= 0 && root.selectedIndex < root.sectionedRows.length) {
+                    root.copyChord(root.sectionedRows[root.selectedIndex])
+                  }
+                  event.accepted = true
                 }
-                event.accepted = true
               }
             }
           }
-        }
 
-        // Only show source indicator when falling back to static Lua list
-        Text {
-          visible: !root.usingLiveBindings
-          text: "Fallback"
-          textFormat: Text.PlainText
-          color: Theme.tertiary
-          font.family: Style.fontFamily
-          font.pixelSize: Style.textXs
-          font.weight: Font.Medium
-        }
+          // Only show source indicator when falling back to static Lua list
+          Text {
+            visible: !root.usingLiveBindings
+            text: "Fallback"
+            textFormat: Text.PlainText
+            color: Theme.tertiary
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textXs
+            font.weight: Font.Medium
+          }
 
-        Text {
-          text: root.copiedChord !== ""
-            ? ("Copied " + root.copiedChord)
-            : String(root.filteredBindings.length)
-          textFormat: Text.PlainText
-          color: root.copiedChord !== "" ? Theme.primary : Theme.fgSurfaceVariant
-          font.family: Style.monoFamily
-          font.pixelSize: Style.textSm
-          font.features: Style.tabularNums
-        }
+          Text {
+            text: root.copiedChord !== ""
+              ? ("Copied " + root.copiedChord)
+              : String(root.filteredBindings.length)
+            textFormat: Text.PlainText
+            color: root.copiedChord !== "" ? Theme.primary : Theme.fgSurfaceVariant
+            font.family: Style.monoFamily
+            font.pixelSize: Style.textSm
+            font.features: Style.tabularNums
+          }
 
-        IconButton {
-          iconText: "close"
-          horizontalPadding: 6
-          baseColor: "transparent"
-          contentColor: Theme.fgSurfaceVariant
-          onClicked: ShellState.closePopup("keybinds")
+          IconButton {
+            iconText: "close"
+            horizontalPadding: 6
+            baseColor: "transparent"
+            contentColor: Theme.fgSurfaceVariant
+            onClicked: ShellState.closePopup("keybinds")
+          }
         }
       }
 
@@ -402,6 +408,7 @@ PanelWindow {
         id: bindsList
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.minimumHeight: 0
         clip: true
         spacing: 1
         boundsBehavior: Flickable.StopAtBounds

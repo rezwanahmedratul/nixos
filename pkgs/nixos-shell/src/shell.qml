@@ -211,8 +211,9 @@ ShellRoot {
   }
 
   // Focused-output modals & overlays (lazy-loaded on demand with delayed unload)
-  PopupHost {
-    open: ShellState.launcherOpen
+  // Keep the launcher mounted so ALT+SPACE opens instantly (~23ms vs ~125ms cold reload)
+  Loader {
+    active: Quickshell.screens.length > 0
     source: "modules/launcher/LauncherModal.qml"
   }
 

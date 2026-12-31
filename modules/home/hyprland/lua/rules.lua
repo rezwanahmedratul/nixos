@@ -463,6 +463,12 @@ hl.layer_rule({
   no_anim = true,
 })
 
+hl.layer_rule({
+  name = "launcher-no-anim",
+  match = { namespace = "^(nixos-launcher)$" },
+  no_anim = true,
+})
+
 local nixos_blur_layers = {
   "quickshell",
   "nixos-bar",

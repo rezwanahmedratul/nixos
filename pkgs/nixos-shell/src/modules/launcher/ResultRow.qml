@@ -106,6 +106,7 @@ Rectangle {
         anchors.centerIn: parent
         width: 24
         height: 24
+        asynchronous: true
         fillMode: Image.PreserveAspectFit
         sourceSize.width: 48
         sourceSize.height: 48
