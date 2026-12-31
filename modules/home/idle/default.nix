@@ -16,6 +16,7 @@
     ];
     text = ''
       ready_file="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nixos-qylock-secure"
+      handled=0
       while read -r line; do
         case "$line" in
           *"boolean true"*)
@@ -38,11 +39,13 @@
             if [ -e "$ready_file" ]; then
               sleep 0.3
             fi
+            handled=1
             break
             ;;
         esac
       done < <(dbus-monitor --system \
         "type=signal,interface=org.freedesktop.login1.Manager,member=PrepareForSleep")
+      [ "$handled" -eq 1 ]
     '';
   };
 
@@ -112,13 +115,22 @@
   lockBeforeSleep = pkgs.writeShellApplication {
     name = "nixos-lock-before-sleep";
     runtimeInputs = [
+      pkgs.coreutils
       pkgs.systemd
       lockWatcher
     ];
     text = ''
-      exec systemd-inhibit --what=sleep --mode=delay \
-        --who=nixos --why="Lock screen before suspend" \
-        nixos-lock-before-sleep-watch
+      # Re-acquire the delay inhibitor immediately after each sleep cycle
+      # (well inside HoldoffTimeoutSec = 2) instead of waiting for systemd RestartSec = 2.
+      while true; do
+        if systemd-inhibit --what=sleep --mode=delay \
+          --who=nixos --why="Lock screen before suspend" \
+          nixos-lock-before-sleep-watch; then
+          sleep 0.2
+        else
+          sleep 1
+        fi
+      done
     '';
   };
 in {
@@ -145,7 +157,7 @@ in {
         {
           timeout = idleCfg.dpmsTimeout;
           on-timeout = "hyprctl eval \"hl.dispatch(hl.dsp.dpms('off'))\"";
-          on-resume = "hyprctl monitors 2>/dev/null | grep -q 'dpmsStatus: 0' && hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\" || true";
+          on-resume = "hyprctl monitors 2>/dev/null | grep -q 'dpmsStatus: 0' && hyprctl eval \"hl.dispatch(hl.dsp.dpms('on'))\" || true; ${idleRestore}/bin/nixos-idle-restore";
         }
         {
           timeout = idleCfg.suspendTimeout;
@@ -161,12 +173,13 @@ in {
       Description = "Lock Desktop Shell screen before system sleep";
       After = ["graphical-session.target"];
       PartOf = ["graphical-session.target"];
+      StartLimitIntervalSec = 0;
     };
     Service = {
       Type = "simple";
       ExecStart = "${lockBeforeSleep}/bin/nixos-lock-before-sleep";
       Restart = "always";
-      RestartSec = 2;
+      RestartSec = 1;
     };
     Install = {
       WantedBy = ["graphical-session.target"];

@@ -23,16 +23,19 @@ PanelWindow {
   WlrLayershell.namespace: "nixos-launcher"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: ShellState.launcherOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-  visible: ShellState.launcherOpen
+  visible: ShellState.launcherOpen || exitAnim.running
 
   property string searchText: ""
   property int selectedIndex: 0
   property var results: []
-  property int clipboardThumbRevision: 0
   property bool clipboardEditing: false
   property string _editingItemId: ""
   property string extendedBadge: ""
   property string extendedKind: "none"
+  property bool _suppressModeRebuild: false
+  property bool _suppressTextRebuild: false
+  property real _animProgress: ShellState.launcherOpen ? 1.0 : 0.0
+
   readonly property bool isExtendedActive: StyleConfig.launcherModes && ShellState.launcherMode === "apps" && extendedKind !== "none"
   readonly property int configuredWidth: {
     if (StyleConfig.launcherWidth === "compact") return 460
@@ -48,11 +51,36 @@ PanelWindow {
   readonly property bool isEmojiMode: ShellState.launcherMode === "emoji"
   readonly property var selectedItem: (selectedIndex >= 0 && selectedIndex < results.length) ? results[selectedIndex] : null
 
+  readonly property var _commandCompletions: ({
+    "wallpaper": ">wallpaper",
+    "wallhaven": ">wallhaven",
+    "keybinds": ">keybinds",
+    "overview": ">overview",
+    "reload": ">reload",
+    "dnd": ">dnd",
+    "awake": ">awake",
+    "lid": ">lid",
+    "ocr": ">ocr",
+    "record": ">record",
+    "screenshot": ">screenshot",
+    "theme-menu": ">theme ",
+    "toggle-mode": ">theme toggle",
+    "dark": ">theme dark",
+    "light": ">theme light",
+    "lock": ">lock",
+    "suspend": ">suspend",
+    "reboot": ">reboot",
+    "poweroff": ">poweroff",
+    "logout": ">logout"
+  })
+
   function placeholderForMode(modeName) {
     if (modeName === "power") return "Power & session..."
     if (modeName === "clipboard") return "Search clipboard..."
     if (modeName === "emoji") return "Search emoji..."
-    return "Search apps..."
+    return StyleConfig.launcherModes
+      ? "Search apps...  (> cmd · ? web · $ run)"
+      : "Search apps..."
   }
 
   function iconForMode(modeName) {
@@ -60,6 +88,26 @@ PanelWindow {
     if (modeName === "clipboard") return "content_paste"
     if (modeName === "emoji") return "sentiment_satisfied"
     return "search"
+  }
+
+  function setSearchTextSilently(next) {
+    _suppressTextRebuild = true
+    searchText = next
+    searchInput.text = next
+    _suppressTextRebuild = false
+  }
+
+  function autocompleteCommand() {
+    if (ShellState.launcherMode !== "apps" || !StyleConfig.launcherModes) return false
+    if (searchText.trim().charAt(0) !== ">") return false
+    if (!selectedItem || !selectedItem.id) return false
+    const completion = _commandCompletions[String(selectedItem.id)] || ""
+    if (!completion || completion === searchText) return false
+    setSearchTextSilently(completion)
+    searchInput.cursorPosition = completion.length
+    selectedIndex = 0
+    rebuildResults()
+    return true
   }
 
   function syncClipboardSelection() {
@@ -98,6 +146,23 @@ PanelWindow {
     clipboardEditing = false
     _editingItemId = ""
     detailPane.resetDraft()
+    Qt.callLater(function() { searchInput.forceActiveFocus() })
+  }
+
+  function deleteClipboardItem(item) {
+    if (!item) return
+    if (clipboardEditing && String(item.id || "") === _editingItemId) {
+      cancelClipboardEdit()
+    }
+    ClipboardService.remove(item)
+    Qt.callLater(function() { searchInput.forceActiveFocus() })
+  }
+
+  function wipeClipboardAll() {
+    clipboardEditing = false
+    _editingItemId = ""
+    detailPane.resetDraft()
+    ClipboardService.wipe()
     Qt.callLater(function() { searchInput.forceActiveFocus() })
   }
 
@@ -178,9 +243,10 @@ PanelWindow {
     clipboardEditing = false
     _editingItemId = ""
     detailPane.resetDraft()
+    _suppressModeRebuild = true
     ShellState.launcherMode = modeName
-    searchText = ""
-    searchInput.text = ""
+    _suppressModeRebuild = false
+    setSearchTextSilently("")
     selectedIndex = 0
     if (modeName === "clipboard") ClipboardService.refresh()
     else ClipboardService.clearActiveDecode()
@@ -200,8 +266,8 @@ PanelWindow {
       LauncherService.selectEmoji(item)
     } else if (item && item.kind) {
       if (item.kind === "open-theme") {
-        searchInput.text = ">theme "
-        searchText = ">theme "
+        setSearchTextSilently(">theme ")
+        searchInput.cursorPosition = searchInput.text.length
         selectedIndex = 0
         rebuildResults()
         Qt.callLater(function() { searchInput.forceActiveFocus() })
@@ -214,17 +280,18 @@ PanelWindow {
   }
 
   onSelectedIndexChanged: {
-    if (visible && isClipboardMode) {
+    if (ShellState.launcherOpen && isClipboardMode) {
       syncClipboardSelection()
     }
   }
 
   function _handleOpen() {
+    exitAnim.stop()
+    enterAnim.restart()
     clipboardEditing = false
     _editingItemId = ""
     detailPane.resetDraft()
-    searchText = ""
-    searchInput.text = ""
+    setSearchTextSilently("")
     selectedIndex = 0
     if (isClipboardMode) {
       ClipboardService.refresh()
@@ -236,32 +303,29 @@ PanelWindow {
     Qt.callLater(function() { searchInput.forceActiveFocus() })
   }
 
-  onVisibleChanged: {
-    if (visible) {
-      _handleOpen()
-    } else {
-      clipboardEditing = false
-      _editingItemId = ""
-      detailPane.resetDraft()
-      grabTimer.stop()
-      focusGrab.active = false
-    }
-  }
-
-  Component.onCompleted: {
-    if (visible) _handleOpen()
-  }
-
-  Component.onDestruction: {
+  function _handleClose() {
+    enterAnim.stop()
+    clipboardEditing = false
+    _editingItemId = ""
+    detailPane.resetDraft()
     grabTimer.stop()
     focusGrab.active = false
-    ClipboardService.clearActiveDecode()
+    if (Style.motionFast > 0) {
+      exitAnim.restart()
+    } else {
+      _animProgress = 0.0
+    }
   }
 
   Connections {
     target: ShellState
+    function onLauncherOpenChanged() {
+      if (ShellState.launcherOpen) root._handleOpen()
+      else root._handleClose()
+    }
     function onLauncherModeChanged() {
-      if (root.visible) {
+      if (root._suppressModeRebuild) return
+      if (ShellState.launcherOpen) {
         root.clipboardEditing = false
         root._editingItemId = ""
         root.selectedIndex = 0
@@ -272,24 +336,47 @@ PanelWindow {
     }
   }
 
+  Component.onCompleted: {
+    if (ShellState.launcherOpen) _handleOpen()
+  }
+
+  Component.onDestruction: {
+    enterAnim.stop()
+    exitAnim.stop()
+    grabTimer.stop()
+    focusGrab.active = false
+    ClipboardService.clearActiveDecode()
+  }
+
+  NumberAnimation {
+    id: enterAnim
+    target: root
+    property: "_animProgress"
+    to: 1.0
+    duration: Style.motionFast
+    easing.type: Easing.OutCubic
+  }
+
+  NumberAnimation {
+    id: exitAnim
+    target: root
+    property: "_animProgress"
+    to: 0.0
+    duration: Style.motionFast
+    easing.type: Easing.InCubic
+  }
+
   Connections {
     target: ClipboardService
     function onItemsChanged() {
-      if (root.visible && root.isClipboardMode) root.rebuildResults()
-    }
-    function onThumbReady(id, path) {
-      void id
-      void path
-      if (root.visible && root.isClipboardMode) {
-        root.clipboardThumbRevision += 1
-      }
+      if (ShellState.launcherOpen && root.isClipboardMode) root.rebuildResults()
     }
   }
 
   Connections {
     target: LauncherService
     function on_AppRevisionChanged() {
-      if (root.visible && ShellState.launcherMode === "apps") root.rebuildResults()
+      if (ShellState.launcherOpen && ShellState.launcherMode === "apps") root.rebuildResults()
     }
   }
 
@@ -309,7 +396,7 @@ PanelWindow {
     interval: 80
     repeat: false
     onTriggered: {
-      if (root.visible && root.hyprlandAvailable) {
+      if (ShellState.launcherOpen && root.hyprlandAvailable) {
         focusGrab.active = true
       }
     }
@@ -322,6 +409,7 @@ PanelWindow {
 
     MouseArea {
       anchors.fill: parent
+      enabled: ShellState.launcherOpen
       onClicked: ShellState.closePopup("launcher")
     }
   }
@@ -335,10 +423,12 @@ PanelWindow {
     height: root.isClipboardMode
       ? Math.min(560, Math.max(380, root.height - 96))
       : Math.min(root.comfortableDensity ? 520 : 460, Math.max(300, root.height - 96))
-    radius: Style.cardRadius + 6
-    fillColor: Theme.lucidShellBg
+    radius: Style.radiusLg
+    fillColor: Theme.surfaceSheet
     strokeWidth: 1
-    strokeColor: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.55)
+    strokeColor: Theme.strokeHairline
+    opacity: root._animProgress
+    scale: 0.97 + 0.03 * root._animProgress
 
     // Absorb clicks inside the card
     MouseArea {
@@ -349,11 +439,11 @@ PanelWindow {
     Item {
       id: cardInner
       anchors.fill: parent
-      anchors.margins: root.comfortableDensity ? 18 : Style.spacingLg
+      anchors.margins: root.comfortableDensity ? Style.space4 + 2 : Style.spacingLg
 
-      readonly property int gap: root.comfortableDensity ? 12 : Style.spacingMd
+      readonly property int gap: root.comfortableDensity ? Style.space3 : Style.spacingMd
       readonly property int modeBarH: root.showModeBar ? 28 : 0
-      readonly property int searchH: root.comfortableDensity ? 48 : 42
+      readonly property int searchH: root.comfortableDensity ? 46 : 40
       readonly property int topChromeH: root.searchAtBottom
         ? (modeBarH > 0 ? modeBarH + gap : 0)
         : ((modeBarH > 0 ? modeBarH + gap : 0) + searchH + gap + 1 + gap)
@@ -361,14 +451,14 @@ PanelWindow {
         ? (searchH + gap + 1 + gap)
         : 0
 
-      // Optional mode pill bar (Lucid)
+      // Optional mode pill bar
       Row {
         id: modeBarRow
         visible: root.showModeBar
         x: Math.round((parent.width - width) / 2)
         y: 0
         height: 28
-        spacing: 6
+        spacing: Style.space1
 
         Repeater {
           model: [
@@ -382,10 +472,12 @@ PanelWindow {
             id: modeTab
             required property var modelData
             readonly property bool active: ShellState.launcherMode === String(modelData.id)
-            implicitWidth: mtRow.implicitWidth + 18
+            implicitWidth: mtRow.implicitWidth + 16
             height: 28
-            radius: 14
-            color: modeTab.active ? Theme.primary : Theme.lucidTileBg
+            radius: Style.radiusFull
+            color: modeTab.active
+              ? Theme.primaryContainer
+              : (mtMouse.containsMouse ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08) : "transparent")
 
             Row {
               id: mtRow
@@ -397,7 +489,7 @@ PanelWindow {
                 text: String(modeTab.modelData.icon)
                 iconSize: 14
                 fill: modeTab.active ? 1 : 0
-                color: modeTab.active ? Theme.fgPrimary : Theme.fgSurfaceVariant
+                color: modeTab.active ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
               }
 
               Text {
@@ -405,14 +497,16 @@ PanelWindow {
                 text: String(modeTab.modelData.label)
                 textFormat: Text.PlainText
                 font.family: Style.fontFamily
-                font.pixelSize: 11
-                font.weight: modeTab.active ? Font.Bold : Font.Medium
-                color: modeTab.active ? Theme.fgPrimary : Theme.fgSurface
+                font.pixelSize: Style.textSm
+                font.weight: modeTab.active ? Font.DemiBold : Font.Medium
+                color: modeTab.active ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
               }
             }
 
             MouseArea {
+              id: mtMouse
               anchors.fill: parent
+              hoverEnabled: true
               cursorShape: Qt.PointingHandCursor
               onClicked: root.switchMode(String(modeTab.modelData.id))
             }
@@ -433,20 +527,20 @@ PanelWindow {
 
         RowLayout {
           anchors.fill: parent
-          spacing: Style.spacingSm
+          spacing: Style.space2
 
           MaterialSymbol {
             text: root.iconForMode(ShellState.launcherMode)
             color: Theme.primary
-            iconSize: 20
+            iconSize: 19
           }
 
           Rectangle {
             visible: root.isExtendedActive && root.extendedBadge !== ""
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: badgeText.implicitWidth + 12
-            implicitHeight: 22
-            radius: 11
+            implicitWidth: badgeText.implicitWidth + 10
+            implicitHeight: 20
+            radius: Style.radiusSm
             color: Theme.primaryContainer
 
             Text {
@@ -456,7 +550,7 @@ PanelWindow {
               textFormat: Text.PlainText
               color: Theme.fgPrimaryContainer
               font.family: Style.monoFamily
-              font.pixelSize: 10
+              font.pixelSize: Style.textXs
               font.weight: Font.Bold
             }
           }
@@ -467,27 +561,32 @@ PanelWindow {
 
             Text {
               anchors.verticalCenter: parent.verticalCenter
+              width: parent.width
+              elide: Text.ElideRight
               visible: searchInput.text.length === 0
               text: root.placeholderForMode(ShellState.launcherMode)
               textFormat: Text.PlainText
-              color: Qt.rgba(Theme.fgSurfaceVariant.r, Theme.fgSurfaceVariant.g, Theme.fgSurfaceVariant.b, 0.72)
+              color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.72)
               font.family: Style.fontFamily
-              font.pixelSize: 15
+              font.pixelSize: Style.textTitle
             }
 
             TextInput {
               id: searchInput
               anchors.fill: parent
               verticalAlignment: TextInput.AlignVCenter
+              readOnly: root.clipboardEditing
+              opacity: root.clipboardEditing ? 0.5 : 1.0
               color: Theme.fgSurface
               selectionColor: Theme.primaryContainer
               selectedTextColor: Theme.fgPrimaryContainer
               font.family: Style.fontFamily
-              font.pixelSize: 15
-              selectByMouse: true
+              font.pixelSize: Style.textTitle
+              selectByMouse: !root.clipboardEditing
               focus: true
 
               onTextChanged: {
+                if (root._suppressTextRebuild) return
                 if (root.searchText !== text) {
                   root.searchText = text
                   root.selectedIndex = 0
@@ -496,6 +595,8 @@ PanelWindow {
               }
 
               Keys.onPressed: function(event) {
+                const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
+                const shift = (event.modifiers & Qt.ShiftModifier) !== 0
                 if (event.key === Qt.Key_Escape) {
                   if (root.clipboardEditing) {
                     root.cancelClipboardEdit()
@@ -503,43 +604,59 @@ PanelWindow {
                     ShellState.closePopup("launcher")
                   }
                   event.accepted = true
-                } else if (event.key === Qt.Key_Tab) {
-                  root.cycleMode(1)
+                } else if (ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                  root.cycleMode((shift || event.key === Qt.Key_Backtab) ? -1 : 1)
                   event.accepted = true
-                } else if (event.key === Qt.Key_Backtab) {
-                  root.cycleMode(-1)
-                  event.accepted = true
-                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_1) {
+                } else if (event.key === Qt.Key_Tab && !ctrl && !shift) {
+                  if (root.autocompleteCommand()) {
+                    event.accepted = true
+                  } else if (root.showModeBar) {
+                    root.cycleMode(1)
+                    event.accepted = true
+                  }
+                } else if ((event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && shift)) && !ctrl) {
+                  if (root.showModeBar) {
+                    root.cycleMode(-1)
+                    event.accepted = true
+                  }
+                } else if (ctrl && event.key === Qt.Key_1) {
                   root.switchMode("apps")
                   event.accepted = true
-                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_2) {
+                } else if (ctrl && event.key === Qt.Key_2) {
                   root.switchMode("power")
                   event.accepted = true
-                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_3) {
+                } else if (ctrl && event.key === Qt.Key_3) {
                   root.switchMode("clipboard")
                   event.accepted = true
-                } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_4) {
+                } else if (ctrl && event.key === Qt.Key_4) {
                   root.switchMode("emoji")
                   event.accepted = true
-                } else if (root.isClipboardMode && (event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_E) {
+                } else if (ctrl && event.key === Qt.Key_U && !root.clipboardEditing) {
+                  searchInput.text = ""
+                  event.accepted = true
+                } else if (root.isClipboardMode && ctrl && event.key === Qt.Key_E) {
                   root.enterClipboardEdit()
                   event.accepted = true
-                } else if (event.key === Qt.Key_Down || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_N)) {
+                } else if (root.isClipboardMode && !root.clipboardEditing && root.selectedItem &&
+                           ((ctrl && event.key === Qt.Key_D) || (event.key === Qt.Key_Delete && text.length === 0))) {
+                  root.deleteClipboardItem(root.selectedItem)
+                  event.accepted = true
+                } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N)) {
                   if (root.isEmojiMode) root.stepGridRow(1)
                   else root.stepSelection(1)
                   event.accepted = true
-                } else if (event.key === Qt.Key_Up || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P)) {
+                } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P)) {
                   if (root.isEmojiMode) root.stepGridRow(-1)
                   else root.stepSelection(-1)
                   event.accepted = true
-                } else if (root.isEmojiMode && event.key === Qt.Key_Right && (text.length === 0 || (event.modifiers & Qt.ControlModifier))) {
+                } else if (root.isEmojiMode && event.key === Qt.Key_Right && (text.length === 0 || ctrl)) {
                   root.stepSelection(1)
                   event.accepted = true
-                } else if (root.isEmojiMode && event.key === Qt.Key_Left && (text.length === 0 || (event.modifiers & Qt.ControlModifier))) {
+                } else if (root.isEmojiMode && event.key === Qt.Key_Left && (text.length === 0 || ctrl)) {
                   root.stepSelection(-1)
                   event.accepted = true
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                  root.activateItem(root.selectedIndex)
+                  if (!root.clipboardEditing) root.activateItem(root.selectedIndex)
                   event.accepted = true
                 }
               }
@@ -547,22 +664,17 @@ PanelWindow {
           }
 
           IconButton {
-            visible: root.isClipboardMode && ClipboardService.items.length > 0
+            visible: root.isClipboardMode && !root.searchAtBottom && ClipboardService.items.length > 0
             iconText: "delete_sweep"
             horizontalPadding: 8
             baseColor: "transparent"
             contentColor: Theme.fgSurfaceVariant
-            onClicked: {
-              root.clipboardEditing = false
-              root._editingItemId = ""
-              detailPane.resetDraft()
-              ClipboardService.wipe()
-              Qt.callLater(function() { searchInput.forceActiveFocus() })
-            }
+            tooltipTitle: "Clear clipboard"
+            onClicked: root.wipeClipboardAll()
           }
 
           IconButton {
-            visible: root.isClipboardMode
+            visible: root.isClipboardMode && !root.searchAtBottom
             iconText: "close"
             horizontalPadding: 8
             baseColor: "transparent"
@@ -580,7 +692,7 @@ PanelWindow {
         y: root.searchAtBottom
           ? (searchBarItem.y - cardInner.gap - 1)
           : (searchBarItem.y + searchBarItem.height + cardInner.gap)
-        color: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.35)
+        color: Theme.strokeHairline
       }
 
       // Main results stage
@@ -594,7 +706,7 @@ PanelWindow {
         // Loading / empty / error state
         Column {
           anchors.centerIn: parent
-          spacing: Style.spacingSm
+          spacing: Style.space2
           visible: root.results.length === 0
 
           MaterialSymbol {
@@ -606,7 +718,7 @@ PanelWindow {
               return "content_paste"
             }
             iconSize: 26
-            color: Qt.rgba(Theme.fgSurfaceVariant.r, Theme.fgSurfaceVariant.g, Theme.fgSurfaceVariant.b, 0.65)
+            color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.65)
           }
 
           Text {
@@ -620,7 +732,7 @@ PanelWindow {
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: Style.textBody
           }
         }
 
@@ -630,7 +742,8 @@ PanelWindow {
           anchors.fill: parent
           visible: !root.isEmojiMode && !root.isClipboardMode && root.results.length > 0
           clip: true
-          spacing: 3
+          spacing: 2
+          boundsBehavior: Flickable.StopAtBounds
           model: (!root.isEmojiMode && !root.isClipboardMode) ? root.results : []
 
           delegate: ResultRow {
@@ -646,41 +759,56 @@ PanelWindow {
         RowLayout {
           anchors.fill: parent
           visible: root.isClipboardMode && root.results.length > 0
-          spacing: Style.spacingMd
+          spacing: Style.space3
 
-          ListView {
-            id: clipboardList
+          ColumnLayout {
             Layout.preferredWidth: Math.round(contentArea.width * 0.36)
             Layout.minimumWidth: Math.round(contentArea.width * 0.36)
             Layout.maximumWidth: Math.round(contentArea.width * 0.36)
             Layout.fillHeight: true
-            clip: true
-            spacing: 3
-            model: root.isClipboardMode ? root.results : []
+            spacing: Style.space1
 
-            delegate: ResultRow {
-              width: clipboardList.width
-              selectedIndex: root.selectedIndex
-              launcherMode: "clipboard"
-              thumbRevision: root.clipboardThumbRevision
-              onHoveredIndex: function(idx) {
-                if (!root.clipboardEditing) root.selectedIndex = idx
-              }
-              onActivated: function(idx) {
-                if (root.selectedIndex !== idx) {
+            ListView {
+              id: clipboardList
+              Layout.fillWidth: true
+              Layout.fillHeight: true
+              clip: true
+              spacing: 2
+              boundsBehavior: Flickable.StopAtBounds
+              model: root.isClipboardMode ? root.results : []
+
+              delegate: ResultRow {
+                width: clipboardList.width
+                selectedIndex: root.selectedIndex
+                launcherMode: "clipboard"
+                // Hover highlights row visually without hijacking click-to-preview selection.
+                onHoveredIndex: function(_idx) {}
+                onActivated: function(idx) {
+                  if (root.clipboardEditing) return
                   root.selectedIndex = idx
                   root.syncClipboardSelection()
-                } else if (!root.clipboardEditing) {
+                }
+                onDoubleActivated: function(idx) {
+                  if (root.clipboardEditing) return
+                  root.selectedIndex = idx
                   root.activateItem(idx)
                 }
-              }
-              onDeleteClipboardRequested: function(item) {
-                if (root.clipboardEditing && String(item.id || "") === root._editingItemId) {
-                  root.cancelClipboardEdit()
+                onDeleteClipboardRequested: function(item) {
+                  root.deleteClipboardItem(item)
                 }
-                ClipboardService.remove(item)
-                Qt.callLater(function() { searchInput.forceActiveFocus() })
               }
+            }
+
+            Text {
+              Layout.fillWidth: true
+              Layout.leftMargin: Style.space2
+              visible: ClipboardService.hasMore
+              text: "+" + Math.max(0, ClipboardService.totalCount - ClipboardService.items.length) + " older entries"
+              textFormat: Text.PlainText
+              color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.72)
+              font.family: Style.monoFamily
+              font.pixelSize: Style.textXs
+              font.features: Style.tabularNums
             }
           }
 
@@ -690,7 +818,7 @@ PanelWindow {
             Layout.minimumWidth: 1
             Layout.maximumWidth: 1
             Layout.fillHeight: true
-            color: Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, 0.35)
+            color: Theme.strokeHairline
           }
 
           ClipboardDetailPane {
@@ -699,7 +827,7 @@ PanelWindow {
             Layout.fillHeight: true
             item: root.selectedItem
             editing: root.clipboardEditing
-            thumbRevision: root.clipboardThumbRevision
+            showShellActions: root.searchAtBottom
             onEditRequested: root.enterClipboardEdit()
             onEditCancelled: root.cancelClipboardEdit()
             onSaveRequested: function(item, newText) {
@@ -711,12 +839,10 @@ PanelWindow {
               ClipboardService.select(item)
             }
             onDeleteRequested: function(item) {
-              if (root.clipboardEditing && String(item.id || "") === root._editingItemId) {
-                root.cancelClipboardEdit()
-              }
-              ClipboardService.remove(item)
-              Qt.callLater(function() { searchInput.forceActiveFocus() })
+              root.deleteClipboardItem(item)
             }
+            onWipeRequested: root.wipeClipboardAll()
+            onCloseRequested: ShellState.closePopup("launcher")
           }
         }
 

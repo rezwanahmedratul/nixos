@@ -29,11 +29,13 @@
       enable = true;
       cache32Bit = lib.mkDefault config.nixos.services.steam.enable;
       defaultFonts = {
-        sansSerif = [
-          "RedHatDisplay"
-          "Noto Sans"
-          "Noto Sans Bengali"
-        ];
+        sansSerif =
+          [config.nixos.desktopShell.font]
+          ++ [
+            "Red Hat Text"
+            "Noto Sans"
+            "Noto Sans Bengali"
+          ];
         serif = ["Noto Serif"];
         monospace = [
           "JetBrainsMono Nerd Font"

@@ -607,9 +607,15 @@
         while IFS= read -r line; do
           if [[ $line == *"'OnBattery'"* || $line == "The name org.freedesktop.UPower is owned by "* ]]; then
             delay=1
+            attempts=0
+            max_attempts=5
             until sync_source; do
+              (( attempts++ ))
+              if (( attempts >= max_attempts )); then
+                break
+              fi
               sleep "$delay"
-              (( delay < 32 )) && delay=$((delay * 2))
+              (( delay < 16 )) && delay=$((delay * 2))
             done
           elif [[ $line == *"'ActiveProfile'"* ]]; then
             current=$(read_active_profile)
@@ -623,11 +629,17 @@
             fi
           fi
         done < <(
-          setpriv --pdeathsig TERM gdbus monitor --system \
-            --dest org.freedesktop.UPower --object-path /org/freedesktop/UPower 2>/dev/null &
-          setpriv --pdeathsig TERM gdbus monitor --system \
-            --dest net.hadess.PowerProfiles --object-path /net/hadess/PowerProfiles 2>/dev/null &
-          wait
+          (
+            p1="" p2=""
+            trap 'kill "$p1" "$p2" 2>/dev/null || true' EXIT TERM INT
+            setpriv --pdeathsig TERM gdbus monitor --system \
+              --dest org.freedesktop.UPower --object-path /org/freedesktop/UPower 2>/dev/null &
+            p1=$!
+            setpriv --pdeathsig TERM gdbus monitor --system \
+              --dest net.hadess.PowerProfiles --object-path /net/hadess/PowerProfiles 2>/dev/null &
+            p2=$!
+            wait -n "$p1" "$p2"
+          )
         )
         sleep 2
       done
@@ -674,7 +686,7 @@ in {
       tlp = {
         enable = backend == "tlp";
         settings = lib.mkIf (backend == "tlp") {
-          TLP_AUTO_SWITCH = 0;
+          TLP_AUTO_SWITCH = 1;
           TLP_DEFAULT_MODE = "SAV";
 
           CPU_DRIVER_OPMODE_ON_AC = "active";
@@ -687,7 +699,7 @@ in {
 
           CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
           CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
-          CPU_ENERGY_PERF_POLICY_ON_SAV = "balance-power";
+          CPU_ENERGY_PERF_POLICY_ON_SAV = "balance_power";
 
           CPU_MIN_PERF_ON_AC = 0;
           CPU_MAX_PERF_ON_AC = 100;

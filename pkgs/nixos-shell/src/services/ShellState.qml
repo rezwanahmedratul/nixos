@@ -16,11 +16,6 @@ QtObject {
   property real popupAnchorX: -1
   property real _pendingCycleAnchorX: -1
 
-  readonly property var barFlyoutOrder: [
-    "clock", "updates", "weather", "notifications", "todo",
-    "wifi", "bluetooth", "brightness", "audio", "power"
-  ]
-
   function availableBarFlyouts() {
     const out = []
     if (SettingsService.barShowClock) out.push("clock")
@@ -46,6 +41,7 @@ QtObject {
 
   function openAnchoredPopup(name, anchorX) {
     const target = String(name || "")
+    if (!isKnownPopup(target)) return false
     popupAnchorX = (isFinite(anchorX) && anchorX >= 0) ? anchorX : -1
     activePopup = target
     return activePopup !== ""
@@ -69,7 +65,7 @@ QtObject {
   readonly property bool launcherOpen: activePopup === "launcher"
   readonly property bool overviewOpen: activePopup === "overview"
   readonly property bool wallpaperOpen: activePopup === "wallpaper"
-  property bool wallhavenOpen: false
+  readonly property bool wallhavenOpen: activePopup === "wallhaven"
   readonly property bool keybindsOpen: activePopup === "keybinds"
   readonly property bool sessionOpen: activePopup === "session"
   readonly property bool mediaControlsOpen: activePopup === "media"
@@ -109,23 +105,20 @@ QtObject {
   }
 
   function openWallhaven() {
-    wallhavenOpen = true
-    return true
+    return openPopup("wallhaven")
   }
 
   function closeWallhaven() {
-    wallhavenOpen = false
-    return false
+    return closePopup("wallhaven")
   }
 
   function toggleWallhaven() {
-    wallhavenOpen = !wallhavenOpen
-    return wallhavenOpen
+    return togglePopup("wallhaven")
   }
 
   function openPopup(name) {
     const target = String(name || "")
-    if (target === "wallhaven") return openWallhaven()
+    if (!isKnownPopup(target)) return false
     activePopup = target
     popupAnchorX = -1
     return activePopup !== ""
@@ -133,7 +126,6 @@ QtObject {
 
   function closePopup(name) {
     const target = String(name || "")
-    if (target === "wallhaven") return closeWallhaven()
     if (!target || activePopup === target) {
       activePopup = ""
       popupAnchorX = -1
@@ -143,7 +135,7 @@ QtObject {
 
   function togglePopup(name) {
     const target = String(name || "")
-    if (target === "wallhaven") return toggleWallhaven()
+    if (!isKnownPopup(target)) return false
     const next = activePopup !== target
     activePopup = next ? target : ""
     popupAnchorX = -1
@@ -152,6 +144,7 @@ QtObject {
 
   function toggleAnchoredPopup(name, anchorX) {
     const target = String(name || "")
+    if (!isKnownPopup(target)) return false
     const next = activePopup !== target
     popupAnchorX = (next && isFinite(anchorX) && anchorX >= 0) ? anchorX : -1
     activePopup = next ? target : ""
@@ -213,7 +206,7 @@ QtObject {
       return
     }
     const action = awake ? "stop" : "start"
-    _hypridleProc.command = ["sh", "-c", "systemctl --user " + action + " hypridle.service >/dev/null 2>&1 || true"]
+    _hypridleProc.command = ["systemctl", "--user", action, "hypridle.service"]
     _hypridleProc.running = true
   }
 
@@ -255,14 +248,15 @@ QtObject {
     _lidGuardNotifyPending = true
 
     if (next) {
-      const cmd = "systemctl --user reset-failed " + root._lidGuardUnit + " >/dev/null 2>&1 || true; "
-        + "systemd-run --user --quiet --collect --unit=" + root._lidGuardUnit
-        + " --description='Desktop Shell Lid Guard'"
-        + " systemd-inhibit --what=handle-lid-switch"
-        + " --who='Desktop Shell Lid Guard'"
-        + " --why='Keep background jobs running while the laptop lid is closed'"
-        + " --mode=block sleep infinity"
-      _lidGuardActionProc.command = ["sh", "-c", cmd]
+      _lidGuardActionProc.command = [
+        "systemd-run", "--user", "--quiet", "--collect",
+        "--unit=" + root._lidGuardUnit,
+        "--description=Desktop Shell Lid Guard",
+        "systemd-inhibit", "--what=handle-lid-switch",
+        "--who=Desktop Shell Lid Guard",
+        "--why=Keep background jobs running while the laptop lid is closed",
+        "--mode=block", "sleep", "infinity"
+      ]
     } else {
       _lidGuardActionProc.command = ["systemctl", "--user", "stop", root._lidGuardUnit]
     }
@@ -274,11 +268,19 @@ QtObject {
     return setLidGuard(!lidGuardActive)
   }
 
+  // Only poll while Lid Guard is actually active (avoids idle 5s systemctl wakeups).
+  // Opening Control Center, Power Menu, or Clock Menu triggers an on-demand refresh.
   readonly property Timer _lidGuardPollTimer: Timer {
-    interval: 5000
+    interval: 30000
     repeat: true
-    running: true
+    running: root.lidGuardActive
     onTriggered: root.refreshLidGuard()
+  }
+
+  onActivePopupChanged: {
+    if (controlCenterOpen || powerMenuOpen || clockMenuOpen) {
+      refreshLidGuard()
+    }
   }
 
   readonly property Process _lidGuardCheckProc: Process {

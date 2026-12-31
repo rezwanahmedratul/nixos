@@ -22,6 +22,7 @@
 
   # Default terminal: "alacritty" | "kitty" | "ghostty"
   defaultTerminal = "alacritty";
+  terminalOpacity = 0.92; # 0.0 (transparent) – 1.0 (opaque)
 
   # Security & idle
   fingerprintEnable = true;
@@ -92,7 +93,7 @@
       notifications = true;
       todo = false;
 
-      # Right (Status Group: left-click flyout, right-click Control Center)
+      # Right (Status Group: left-click flyout, right-click quick-toggle; brightness opens Control Center)
       wifi = true;
       bluetooth = true;
       brightness = true; # hidden when BrightnessService has no backlight device
@@ -123,7 +124,7 @@
 
     controlCenter = {
       layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"
-      cardBehindBlocks = true;
+      cardBehindBlocks = false;
       styles = {
         sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
         bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
@@ -135,7 +136,7 @@
     launcher = {
       provider = "quickshell"; # "quickshell" | "vicinae"
       modes = true;
-      width = "standard"; # "compact" | "standard" | "wide"
+      width = "standard"; # "compact" | "standard" | "wide" (clipboard split preview uses 920×560 max)
       density = "compact"; # "compact" | "comfortable"
       searchPosition = "bottom"; # "top" | "bottom"
       modeBar = false;
@@ -153,13 +154,13 @@
   keyboardLayout = "us";
   keyboardVariant = "";
 
-  hyprBlurEnable = false;
-  hyprShadowEnable = false;
+  hyprBlurEnable = true;
+  hyprShadowEnable = true;
   hyprAnimationsEnable = true;
   hyprTouchpadEnable = true;
 
-  hyprGapsIn = 1;
-  hyprGapsOut = 0;
+  hyprGapsIn = 4;
+  hyprGapsOut = 8;
   hyprBorderSize = 0;
   hyprRounding = 12;
 

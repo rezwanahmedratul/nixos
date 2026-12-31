@@ -35,6 +35,8 @@
   nvidiaHm = nvidiaCfg.home-manager.users.${nvidiaCfg.nixos.user};
   hybridHm = hybridCfg.home-manager.users.${hybridCfg.nixos.user};
 
+  vmReloadShell = builtins.head (builtins.filter (p: (p.pname or p.name or "") == "nixos-reload-shell") vmHm.home.packages);
+
   vmHyprTree = renderHyprConfigTree "vm" vmHm;
   physicalHyprTree = renderHyprConfigTree "physical" physicalHm;
   nvidiaHyprTree = renderHyprConfigTree "nvidia" nvidiaHm;
@@ -60,6 +62,7 @@
       curves = {},
       animations = {},
       events = {},
+      submaps = {},
     }
 
     local mock_config_present = {
@@ -97,13 +100,21 @@
           return make_dsp(name .. "." .. k)
         end,
         __call = function(_, ...)
-          return { dispatcher = name, args = { ... } }
+          local args = { ... }
+          if name == "hl.dsp.window.fullscreen" and type(args[1]) == "table" and args[1].mode ~= nil then
+            assert(
+              args[1].mode == "fullscreen" or args[1].mode == "maximized",
+              "hl.dsp.window.fullscreen: invalid mode " .. tostring(args[1].mode)
+            )
+          end
+          return { dispatcher = name, args = args }
         end,
       })
     end
 
     local exec_cmds = {}
     local dispatched = {}
+    local active_submap = nil
     _G.hl = {
       config = function(tbl)
         assert(type(tbl) == "table", "hl.config expects a table")
@@ -138,11 +149,27 @@
       bind = function(keys, action, opts)
         assert(type(keys) == "string" and keys ~= "", "hl.bind expects non-empty keys string")
         assert(action ~= nil, "hl.bind expects action for " .. keys)
-        table.insert(state.binds, { keys = keys, action = action, opts = opts or {} })
+        local entry = { keys = keys, action = action, opts = opts or {} }
+        if active_submap then
+          state.submaps[active_submap] = state.submaps[active_submap] or {}
+          table.insert(state.submaps[active_submap], entry)
+        else
+          table.insert(state.binds, entry)
+        end
         return {
           unbind = function() end,
           set_enabled = function() end,
         }
+      end,
+      define_submap = function(name, reset_or_fn, fn)
+        assert(type(name) == "string" and name ~= "", "hl.define_submap expects non-empty name")
+        local body = type(reset_or_fn) == "function" and reset_or_fn or fn
+        assert(type(body) == "function", "hl.define_submap expects callback function")
+        local prev = active_submap
+        active_submap = name
+        state.submaps[name] = state.submaps[name] or {}
+        body()
+        active_submap = prev
       end,
       window_rule = function(spec)
         assert(type(spec) == "table", "hl.window_rule expects table")
@@ -199,6 +226,9 @@
     assert(state.config.decoration.rounding_power == 2.5, "decoration.rounding_power must be 2.5")
     assert(state.config.decoration.active_opacity == 1.0, "decoration.active_opacity must be 1.0")
     assert(state.config.decoration.inactive_opacity == 1.0, "decoration.inactive_opacity must be 1.0")
+    assert(state.config.decoration.dim_inactive == true, "decoration.dim_inactive must be true")
+    assert(state.config.decoration.dim_strength == 0.07, "decoration.dim_strength must be 0.07")
+    assert(state.config.decoration.dim_special == 0.35, "decoration.dim_special must be 0.35")
     assert(state.config.input and state.config.input.kb_options == "", "input.kb_options must be empty string")
     assert(state.config.input.kb_layout == "us", "input.kb_layout must be us")
     assert(state.config.input.repeat_delay == 300, "input.repeat_delay must be 300")
@@ -231,7 +261,7 @@
     assert_curve("m3EmphasizedAccel", 0.3, 0.0, 0.8, 0.15)
     assert_curve("menu_decel", 0.1, 1.0, 0.0, 1.0)
     assert_curve("menu_accel", 0.52, 0.03, 0.72, 0.08)
-    assert_curve("stall", 1.0, -0.1, 0.7, 0.85)
+    assert(state.curves["stall"] == nil, "negative-Y stall curve must be removed")
 
     local anim_by_leaf = {}
     for _, a in ipairs(state.animations) do
@@ -248,13 +278,14 @@
     end
     assert_anim("windowsIn", 3.0, "m3EmphasizedDecel", "popin 80%")
     assert_anim("windowsOut", 2.0, "m3EmphasizedDecel", "popin 90%")
-    assert_anim("windowsMove", 3.0, "expressiveDefaultSpatial", "slide")
+    assert_anim("windowsMove", 3.0, "m3EmphasizedDecel", "slide")
     assert_anim("layersIn", 2.7, "m3EmphasizedDecel", "popin 93%")
     assert_anim("layersOut", 2.4, "menu_accel", "popin 94%")
-    assert_anim("fadeLayersIn", 0.5, "menu_decel")
-    assert_anim("fadeLayersOut", 2.7, "stall")
-    assert_anim("workspaces", 7.0, "menu_decel", "slide")
+    assert_anim("fadeLayersIn", 2.7, "m3EmphasizedDecel")
+    assert_anim("fadeLayersOut", 2.4, "m3EmphasizedAccel")
+    assert_anim("workspaces", 4.0, "menu_decel", "slidefade 15%")
     assert_anim("specialWorkspace", 2.8, "m3EmphasizedDecel", "slidevert")
+    assert_anim("zoomFactor", 3.0, "m3EmphasizedDecel")
     assert(anim_by_leaf["monitorAdded"] and anim_by_leaf["monitorAdded"].enabled == false, "monitorAdded animation must be disabled")
 
     -- Verify color loading (absent fallback vs present runtime file)
@@ -278,12 +309,23 @@
       cb()
     end
     local joined_exec = table.concat(exec_cmds, "\n")
-    assert(joined_exec:find("dbus%-update%-activation%-environment", 1), "startup hook must invoke dbus-update-activation-environment")
+    local startup_exec = nil
+    for _, cmd in ipairs(exec_cmds) do
+      if cmd:find("nixos%-hypr%-start", 1) then
+        startup_exec = cmd
+      end
+    end
+    assert(startup_exec, "startup hook must include socket readiness and session marker guard")
+    local env_pos = startup_exec:find("NIXOS_POWER_BACKEND", 1)
+    local dbus_pos = startup_exec:find("dbus%-update%-activation%-environment", 1)
+    assert(dbus_pos, "startup hook must invoke dbus-update-activation-environment")
+    assert(env_pos, "startup hook must export NIXOS_POWER_BACKEND")
+    assert(env_pos < dbus_pos, "startup hook must export shellEnv BEFORE dbus-update-activation-environment")
     assert(joined_exec:find("systemctl %-%-user import%-environment", 1), "startup hook must invoke systemctl --user import-environment")
-    assert(joined_exec:find("cliphist", 1) and joined_exec:find("wl%-paste", 1), "startup hook must start wl-paste --watch cliphist store")
-    assert(joined_exec:find("quickshell", 1), "startup hook must launch wrapped quickshell Desktop Shell")
-    assert(joined_exec:find("NIXOS_POWER_BACKEND", 1), "startup hook must export NIXOS_POWER_BACKEND")
-    assert(joined_exec:find("WAYLAND_DISPLAY", 1) and joined_exec:find("nixos%-hypr%-start", 1), "startup hook must include socket readiness and session marker guard")
+    assert(startup_exec:find("cliphist", 1) and startup_exec:find("wl%-paste", 1), "startup hook must start wl-paste --watch cliphist store")
+    assert(startup_exec:find("x%-kde%-passwordManagerHint", 1), "startup hook must filter x-kde-passwordManagerHint out of cliphist")
+    assert(startup_exec:find("quickshell", 1), "startup hook must launch wrapped quickshell Desktop Shell")
+    assert(startup_exec:find("WAYLAND_DISPLAY", 1), "startup hook must include WAYLAND_DISPLAY socket readiness")
 
     -- Exercise any function-valued keybinds (e.g. ALT+TAB) to catch runtime Lua errors
     for _, b in ipairs(state.binds) do
@@ -300,7 +342,7 @@
       assert(b.enabled == expected_enabled, profile .. " blur.enabled mismatch (expected " .. tostring(expected_enabled) .. ", got " .. tostring(b.enabled) .. ")")
       assert(b.size == 10, "blur.size must be 10")
       assert(b.passes == 3, "blur.passes must be 3")
-      assert(b.xray == true, "blur.xray must be true")
+      assert(b.xray == false, "blur.xray must be false")
       assert(b.contrast == 0.89, "blur.contrast must be 0.89")
       assert(b.vibrancy == 0.5, "blur.vibrancy must be 0.5")
       assert(b.noise == 0.05, "blur.noise must be 0.05")
@@ -333,22 +375,22 @@
       then "true"
       else "false"
     }, "physical shadow.enabled mismatch")
-      assert(state.config.decoration.shadow.range == 12, "shadow.range must be 12")
-      assert(state.config.decoration.shadow.render_power == 3, "shadow.render_power must be 3")
+      assert(state.config.decoration.shadow.range == 8, "shadow.range must be 8")
+      assert(state.config.decoration.shadow.render_power == 4, "shadow.render_power must be 4")
       assert(state.config.input.sensitivity == 0.0, "input.sensitivity must be 0.0")
       assert(state.config.input.scroll_factor == 1.0, "input.scroll_factor must be 1.0")
       assert(state.config.input.touchpad and state.config.input.touchpad.natural_scroll == true, "touchpad.natural_scroll must be true")
       assert(state.config.input.touchpad.tap_to_click == true, "touchpad.tap_to_click must be true")
       assert(state.config.input.touchpad.disable_while_typing == true, "touchpad.disable_while_typing must be true")
       assert(state.config.input.touchpad.clickfinger_behavior == true, "touchpad.clickfinger_behavior must be true")
-      assert(state.config.input.touchpad.scroll_factor == 1.2, "touchpad.scroll_factor must be 1.2")
+      assert(state.config.input.touchpad.scroll_factor == 1.1, "touchpad.scroll_factor must be 1.1")
       local found_touchpad_device = false
       for _, d in ipairs(state.devices) do
-        if d.name == "elan07ac:00-04f3:31ec-touchpad" and d.sensitivity == 0.5 then
+        if d.name == "elan07ac:00-04f3:31ec-touchpad" and d.sensitivity == 0.3 then
           found_touchpad_device = true
         end
       end
-      assert(found_touchpad_device, "Missing elan07ac:00-04f3:31ec-touchpad sensitivity = 0.5 device override")
+      assert(found_touchpad_device, "Missing elan07ac:00-04f3:31ec-touchpad sensitivity = 0.3 device override")
       local found_workspace_gesture = false
       local found_pinch_gesture = false
       local found_overview_up = false
@@ -437,7 +479,11 @@
       "SUPER+ESCAPE", "CTRL+SUPER+V", "SUPER+E", "SUPER+TAB",
       "SUPER+C", "SUPER+M", "SHIFT+SUPER+N", "SHIFT+SUPER+W",
       "CTRL+SUPER+W", "CTRL+SUPER+I", "CTRL+SUPER+K", "CTRL+SUPER+COMMA",
-      "SUPER+P", "SHIFT+SUPER+P", "XF86DISPLAY", "SUPER+BACKSLASH", "CTRL+SUPER+Z", "ALT+CTRL+SUPER+Z",
+      "SUPER+P", "SHIFT+SUPER+P", "XF86DISPLAY", "SUPER+BACKSLASH", "CTRL+SUPER+Z", "CTRL+SHIFT+SUPER+Z", "ALT+CTRL+SUPER+Z",
+      "SUPER+Z", "CTRL+SUPER+P", "CTRL+SUPER+C", "SUPER+U", "SUPER+R",
+      "SUPER+BRACKETLEFT", "SUPER+BRACKETRIGHT", "ALT+SUPER+BRACKETLEFT", "ALT+SUPER+BRACKETRIGHT",
+      "SUPER+GRAVE", "SHIFT+SUPER+GRAVE",
+      "ALT+CTRL+SUPER+H", "ALT+CTRL+SUPER+L", "CTRL+SHIFT+SUPER+H", "CTRL+SHIFT+SUPER+L",
       "SHIFT+SUPER+BACKSPACE", "XF86POWEROFF",
       "CAPS_LOCK",
       "XF86AUDIORAISEVOLUME", "XF86AUDIOLOWERVOLUME", "XF86AUDIOMUTE",
@@ -476,12 +522,12 @@
       "ALT+XF86AUDIORAISEVOLUME", "ALT+XF86AUDIOLOWERVOLUME",
       "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN",
       "ALT+XF86MONBRIGHTNESSUP", "ALT+XF86MONBRIGHTNESSDOWN",
-      "SHIFT+XF86MONBRIGHTNESSUP", "SHIFT+XF86MONBRIGHTNESSDOWN",
       "XF86KBDBRIGHTNESSUP", "XF86KBDBRIGHTNESSDOWN",
     }) do
       assert(hardware_checks[k].locked == true and hardware_checks[k].repeating == true, k .. " must be locked and repeating")
     end
     for _, k in ipairs({
+      "SHIFT+XF86MONBRIGHTNESSUP", "SHIFT+XF86MONBRIGHTNESSDOWN",
       "XF86AUDIOMUTE", "SHIFT+XF86AUDIOMUTE",
       "XF86AUDIOPLAY", "XF86AUDIOPAUSE", "XF86AUDIONEXT", "XF86AUDIOPREV",
       "XF86KBDLIGHTONOFF", "XF86TOUCHPADTOGGLE", "XF86TOUCHPADON", "XF86TOUCHPADOFF",
@@ -504,12 +550,16 @@
     for _, k in ipairs({ "XF86MONBRIGHTNESSUP", "XF86MONBRIGHTNESSDOWN", "ALT+XF86MONBRIGHTNESSUP", "ALT+XF86MONBRIGHTNESSDOWN", "SHIFT+XF86MONBRIGHTNESSUP", "SHIFT+XF86MONBRIGHTNESSDOWN" }) do
       assert(bind_cmds[k]:find("nixos-brightness-display", 1, true), k .. " must invoke nixos-brightness-display")
     end
-    assert(bind_cmds["XF86MONBRIGHTNESSUP"]:find("+1%", 1, true), "normal brightness up must adjust by +1%")
-    assert(bind_cmds["XF86MONBRIGHTNESSDOWN"]:find("1%-", 1, true), "normal brightness down must adjust by 1%-")
+    assert(bind_cmds["XF86MONBRIGHTNESSUP"]:find("+5%", 1, true), "normal brightness up must adjust by +5%")
+    assert(bind_cmds["XF86MONBRIGHTNESSDOWN"]:find("5%-", 1, true), "normal brightness down must adjust by 5%-")
     assert(bind_cmds["ALT+XF86MONBRIGHTNESSUP"]:find("+1%", 1, true), "ALT brightness up must adjust by +1%")
     assert(bind_cmds["ALT+XF86MONBRIGHTNESSDOWN"]:find("1%-", 1, true), "ALT brightness down must adjust by 1%-")
     assert(bind_cmds["SHIFT+XF86MONBRIGHTNESSUP"]:find("100%", 1, true), "SHIFT brightness up must set 100%")
     assert(bind_cmds["SHIFT+XF86MONBRIGHTNESSDOWN"]:find("1%", 1, true), "SHIFT brightness down must set 1%")
+    assert(bind_cmds["ALT+SUPER+P"]:find("session toggle", 1, true), "SUPER+ALT+P must route through SessionScreen")
+    assert(bind_cmds["ALT+SUPER+R"]:find("session toggle", 1, true), "SUPER+ALT+R must route through SessionScreen")
+    assert(bind_cmds["SHIFT+SUPER+C"]:find("session toggle", 1, true), "SUPER+SHIFT+C must route through SessionScreen")
+    assert(state.submaps["resize"] and #state.submaps["resize"] >= 18, "resize submap must register HJKL/Arrow/fine/exit binds")
 
     -- Verify ALT+SHIFT+TAB uses alter_zorder(bottom) instead of bring_to_top
     dispatched = {}
@@ -528,12 +578,18 @@
     end
     assert(rev_has_bottom and rev_has_prev and not rev_has_top, "ALT+SHIFT+TAB must dispatch alter_zorder(bottom) + cycle_next(prev) without bring_to_top")
 
-    -- Verify zoom binds (SUPER+CTRL+Z and SUPER+CTRL+ALT+Z)
+    -- Verify zoom binds (SUPER+CTRL+Z, SUPER+CTRL+SHIFT+Z, and SUPER+CTRL+ALT+Z)
     state.config.cursor.zoom_factor = 1
     bind_fns["CTRL+SUPER+Z"]()
     assert(state.config.cursor.zoom_factor == 2, "SUPER+CTRL+Z must increment cursor.zoom_factor")
+    for _ = 1, 5 do bind_fns["CTRL+SUPER+Z"]() end
+    assert(state.config.cursor.zoom_factor == 4, "SUPER+CTRL+Z must clamp cursor.zoom_factor at 4")
+    bind_fns["CTRL+SHIFT+SUPER+Z"]()
+    assert(state.config.cursor.zoom_factor == 3, "SUPER+CTRL+SHIFT+Z must decrement cursor.zoom_factor")
     bind_fns["ALT+CTRL+SUPER+Z"]()
     assert(state.config.cursor.zoom_factor == 1, "SUPER+CTRL+ALT+Z must reset cursor.zoom_factor to 1")
+    bind_fns["CTRL+SHIFT+SUPER+Z"]()
+    assert(state.config.cursor.zoom_factor == 1, "SUPER+CTRL+SHIFT+Z must clamp cursor.zoom_factor at 1")
 
     -- Verify gaps toggle (SUPER+SHIFT+BACKSPACE)
     local orig_gaps_in = state.config.general.gaps_in
@@ -896,12 +952,20 @@
 
     -- Verify workspace, window & layer rules
     local has_special_ws_rule = false
+    local has_wtv1_ws_rule = false
+    local has_f1_ws_rule = false
     for _, wr in ipairs(state.workspace_rules) do
       if wr.workspace == "s[true]" and wr.gaps_out == 75 then
         has_special_ws_rule = true
+      elseif wr.workspace == "w[tv1]" and wr.gaps_out == 0 and wr.gaps_in == 0 then
+        has_wtv1_ws_rule = true
+      elseif wr.workspace == "f[1]" and wr.gaps_out == 0 and wr.gaps_in == 0 then
+        has_f1_ws_rule = true
       end
     end
     assert(has_special_ws_rule, "Missing workspace_rule for s[true] gaps_out = 75")
+    assert(not has_wtv1_ws_rule, "w[tv1] smart-gaps workspace rule must be removed so single tiled windows keep declarative gaps and rounding")
+    assert(has_f1_ws_rule, "Missing edge-to-edge workspace rule for f[1]")
 
     local has_idle_inhibit = false
     local has_no_screen_share = false
@@ -915,14 +979,31 @@
     assert(has_idle_inhibit, "Missing idle_inhibit = 'fullscreen' window rule")
     assert(has_no_screen_share, "Missing no_screen_share window rule")
 
+    assert(not rule_by_name["no-gaps-wtv1"], "no-gaps-wtv1 window rule must be removed so single tiled windows keep declarative rounding")
+    assert(not rule_by_name["terminals-opacity"], "terminals-opacity window rule must be removed to avoid double-multiplying terminal opacity")
+    assert(rule_by_name["no-gaps-f1"] and rule_by_name["no-gaps-f1"].border_size == 0 and rule_by_name["no-gaps-f1"].rounding == 0, "Missing no-gaps-f1 window rule")
     assert(rule_by_name["jetbrains"] and rule_by_name["jetbrains"].no_follow_mouse == true, "Missing jetbrains no_follow_mouse window rule")
-    assert(rule_by_name["browser-sharing-indicator"] and rule_by_name["browser-sharing-indicator"].workspace == "special silent" and rule_by_name["browser-sharing-indicator"].match.title == ".*is sharing.*", "Missing browser sharing special silent rule")
+    assert(rule_by_name["browser-sharing-indicator"] and rule_by_name["browser-sharing-indicator"].workspace == "special silent", "Missing browser sharing special silent rule")
+    assert(rule_by_name["polkit-agent"] and rule_by_name["polkit-agent"].match.class == "^(hyprpolkitagent)$" and rule_by_name["polkit-agent"].stay_focused == true, "Missing hyprpolkitagent window rule")
     assert(rule_by_name["pip"] and rule_by_name["pip"].border_size == 0 and rule_by_name["pip"].match.title:find("Bild im Bild", 1, true) and rule_by_name["pip"].match.title:find("画中画", 1, true), "Missing localized PiP rule with border_size = 0")
-    assert(rule_by_name["google-meet-pip"] and rule_by_name["google-meet-pip"].border_size == 0 and rule_by_name["google-meet-pip"].match.tag == "chromium-based-browser", "Missing Google Meet PiP rule with border_size = 0")
-    assert(rule_by_name["localsend"] and rule_by_name["localsend"].float == true and rule_by_name["localsend"].center == true, "Missing LocalSend float/center rule")
+    assert(rule_by_name["google-meet-pip"] and rule_by_name["google-meet-pip"].border_size == 0 and rule_by_name["google-meet-pip"].match.tag == "chromium-based-browser" and rule_by_name["google-meet-pip"].match.float == true, "Missing Google Meet PiP rule restricted to floating windows")
+    assert(rule_by_name["webcam-overlay"] and rule_by_name["webcam-overlay"].float == true and rule_by_name["webcam-overlay"].pin == true and rule_by_name["webcam-overlay"].rounding == 16, "Missing WebcamOverlay PiP rule")
+    assert(rule_by_name["steam-games"] and rule_by_name["steam-games"].match.class == "^(steam_app_\\d+|gamescope)$", "steam-games regex must include underscore: steam_app_\\d+")
+    assert(rule_by_name["localsend"] and rule_by_name["localsend"].float == true and rule_by_name["localsend"].center == true and rule_by_name["localsend"].size:find("%", 1, true), "Missing LocalSend float/center/% size rule")
     assert(rule_by_name["alacritty-kitty-scroll"] and rule_by_name["alacritty-kitty-scroll"].scroll_touchpad == 1.5, "Missing Alacritty/kitty scroll_touchpad = 1.5 rule")
     assert(rule_by_name["ghostty-scroll"] and rule_by_name["ghostty-scroll"].scroll_touchpad == 0.2, "Missing Ghostty scroll_touchpad = 0.2 rule")
     assert(state.events["window.open"] and #state.events["window.open"] >= 1, "Native Steam game window.open handler must be registered")
+
+    -- Emit key rule regexes to verify PCRE matching with Python in the Nix check runner.
+    local dump_path = os.getenv("RULES_DUMP_PATH")
+    if dump_path then
+      local df = assert(io.open(dump_path, "w"))
+      for _, name in ipairs({ "steam-games", "firefox-browser-tag", "browser-sharing-indicator", "file-dialogs", "polkit-agent", "webcam-overlay" }) do
+        local m = rule_by_name[name] and rule_by_name[name].match or {}
+        df:write(name .. "\t" .. (m.class or "") .. "\t" .. (m.title or "") .. "\t" .. (m.initial_title or "") .. "\n")
+      end
+      df:close()
+    end
 
     -- Verify Steam game window.open handler skips browsers/terminals/steam client safely
     dispatched = {}
@@ -995,6 +1076,10 @@
       ["nixos-keybinds"] = false,
       ["nixos-session"] = false,
       ["nixos-weather"] = false,
+      ["nixos-hotspot"] = false,
+      ["nixos-updates"] = false,
+      ["nixos-reload-popup"] = false,
+      ["nixos-tooltip"] = false,
       ["nixos-osk"] = false,
     }
     for _, r in ipairs(state.layer_rules) do
@@ -1013,18 +1098,23 @@
       end
     end
     assert(has_selection_no_anim, "Missing selection no_anim layer rule")
-    assert(has_shell_blur, "Missing Desktop Shell blur + ignore_alpha layer rule")
-    assert(has_cc_blur, "Missing nixos-control-center blur + ignore_alpha layer rule")
-    assert(has_toasts_blur, "Missing nixos-toasts blur + ignore_alpha layer rule")
-    assert(has_osd_blur, "Missing nixos-osd blur + ignore_alpha layer rule")
-    for ns, ok in pairs(required_shell_namespaces) do
-      assert(ok, "Missing explicit blur + ignore_alpha layer rule for namespace: " .. ns)
+    if NIXOS_HYPR.transparencyEnabled then
+      assert(has_shell_blur, "Missing Desktop Shell blur + ignore_alpha layer rule")
+      assert(has_cc_blur, "Missing nixos-control-center blur + ignore_alpha layer rule")
+      assert(has_toasts_blur, "Missing nixos-toasts blur + ignore_alpha layer rule")
+      assert(has_osd_blur, "Missing nixos-osd blur + ignore_alpha layer rule")
+      for ns, ok in pairs(required_shell_namespaces) do
+        assert(ok, "Missing explicit blur + ignore_alpha layer rule for namespace: " .. ns)
+      end
+    else
+      assert(not has_shell_blur, "Desktop Shell blur layer rules must be skipped when transparencyEnabled is false")
     end
   '';
 in
   pkgs.runCommand "hyprland-lua" {
     nativeBuildInputs = [
       pkgs.lua
+      pkgs.python3
       pkgsWithOverlay.nixos-theme
     ];
   } ''
@@ -1044,10 +1134,55 @@ in
     # 2. Stub load test when generated/hyprland-colors.lua is ABSENT (fallback colors)
     export XDG_STATE_HOME="$TMPDIR/state-absent"
     mkdir -p "$XDG_STATE_HOME"
-    lua ${luaHarness} ${vmHyprTree} vm absent
+    RULES_DUMP_PATH="$TMPDIR/rules-dump.tsv" lua ${luaHarness} ${vmHyprTree} vm absent
     lua ${luaHarness} ${physicalHyprTree} physical absent
     lua ${luaHarness} ${nvidiaHyprTree} nvidia absent
     lua ${luaHarness} ${hybridHyprTree} hybrid absent
+
+    # 2b. Verify regex regression cases with Python re.search (matching Hyprland RE2/PCRE semantics)
+    python3 - "$TMPDIR/rules-dump.tsv" <<'PYEOF'
+    import re, sys
+    rules = {}
+    with open(sys.argv[1], encoding="utf-8") as fh:
+      for line in fh:
+        name, cls, title, init = line.rstrip("\n").split("\t")
+        rules[name] = (cls, title, init)
+
+    steam_re = re.compile(rules["steam-games"][0])
+    assert steam_re.search("steam_app_440"), "steam-games must match steam_app_440"
+    assert steam_re.search("gamescope"), "steam-games must match gamescope"
+    assert not steam_re.search("steam_app440"), "steam-games must not match steam_app440"
+
+    ff_re = re.compile(rules["firefox-browser-tag"][0])
+    for ok in ("firefox", "org.mozilla.firefox", "zen", "zen-beta", "zen-alpha", "zen-browser", "librewolf"):
+      assert ff_re.search(ok), f"firefox-browser-tag must match {ok}"
+    for bad in ("zenith", "citizen-app", "my-zen-note"):
+      assert not ff_re.search(bad), f"firefox-browser-tag must not match {bad}"
+
+    share_re = re.compile(rules["browser-sharing-indicator"][1])
+    assert share_re.search("meet.google.com is sharing your screen.")
+    assert share_re.search("zoom.us is sharing a window.")
+    assert share_re.search("discord.com is sharing a tab")
+    assert not share_re.search("Alice is sharing notes - Element")
+
+    dlg_re = re.compile(rules["file-dialogs"][2])
+    for ok in ("Open", "Open File", "Open Files", "Open Folder", "Save", "Save As", "Choose File", "All Files", "File Upload"):
+      assert dlg_re.search(ok), f"file-dialogs must match {ok}"
+    for bad in ("OpenCode", "Saved Games", "OpenAPI Docs"):
+      assert not dlg_re.search(bad), f"file-dialogs must not match {bad}"
+
+    assert re.compile(rules["polkit-agent"][0]).search("hyprpolkitagent")
+    assert re.compile(rules["webcam-overlay"][1]).search("WebcamOverlay")
+    PYEOF
+
+    # 2c. Verify nixos-reload-shell protects qylock, uses clean `hyprctl reload` (no duplicate binds), and logs stderr
+    reload_bin=${lib.escapeShellArg "${vmReloadShell}/bin/nixos-reload-shell"}
+    grep -q 'lock_shell\.qml' "$reload_bin"
+    grep -q 'hyprctl reload' "$reload_bin"
+    ! grep -q 'hyprctl eval' "$reload_bin"
+    grep -q 'dbus-update-activation-environment --systemd' "$reload_bin"
+    grep -q 'warp-cli --no-ansi --listen status' "$reload_bin"
+    grep -q 'nixos-shell.log' "$reload_bin"
 
     # 3. Stub load test when generated/hyprland-colors.lua is PRESENT (via nixos-theme)
     export XDG_STATE_HOME="$TMPDIR/state-present"

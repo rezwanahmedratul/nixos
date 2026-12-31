@@ -12,6 +12,16 @@ QtObject {
   property string status: "unknown" // "connected" | "connecting" | "disconnected" | "registration_missing" | "unable" | "unknown"
   property string statusDetail: ""
   property string _actionErrorPrefix: "Action failed"
+  property bool _statusStdoutDone: false
+  property bool _statusStderrDone: false
+  property bool _statusExited: false
+  property int _statusExitCode: 0
+  property string _statusStdoutBuf: ""
+  property string _statusStderrBuf: ""
+  property bool _actionStderrDone: false
+  property bool _actionExited: false
+  property int _actionExitCode: 0
+  property string _actionStderrBuf: ""
 
   readonly property bool connected: enabled && status === "connected"
   readonly property bool connecting: enabled && status === "connecting"
@@ -115,12 +125,58 @@ QtObject {
 
   function refresh() {
     if (!root.enabled || _statusProc.running) return
+    root._statusStdoutDone = false
+    root._statusStderrDone = false
+    root._statusExited = false
+    root._statusExitCode = 0
+    root._statusStdoutBuf = ""
+    root._statusStderrBuf = ""
     _statusProc.running = true
+  }
+
+  function _finalizeStatus() {
+    if (!root._statusExited || !root._statusStdoutDone || !root._statusStderrDone) return
+    const exitCode = root._statusExitCode
+    const out = root._statusStdoutBuf
+    const err = root._statusStderrBuf
+    root._statusExited = false
+    root._statusStdoutDone = false
+    root._statusStderrDone = false
+    root._statusStdoutBuf = ""
+    root._statusStderrBuf = ""
+    if (exitCode !== 0) {
+      if (out === "" || !root._applyJsonStatus(out)) {
+        root.status = "unable"
+        root.statusDetail = err !== "" ? err : "Daemon unreachable"
+      }
+      return
+    }
+    if (!root._applyJsonStatus(out)) {
+      root.status = "unable"
+      root.statusDetail = err !== "" ? err : "Invalid status response"
+    }
+  }
+
+  function _finalizeAction() {
+    if (!root._actionExited || !root._actionStderrDone) return
+    const exitCode = root._actionExitCode
+    const err = root._actionStderrBuf
+    root._actionExited = false
+    root._actionStderrDone = false
+    root._actionStderrBuf = ""
+    if (exitCode !== 0) {
+      root._notifyError(err !== "" ? (root._actionErrorPrefix + ": " + err) : root._actionErrorPrefix)
+    }
+    root.refresh()
   }
 
   function _runAction(args, errorPrefix) {
     if (!root.enabled || _actionProc.running) return
     root._actionErrorPrefix = errorPrefix
+    root._actionStderrDone = false
+    root._actionExited = false
+    root._actionExitCode = 0
+    root._actionStderrBuf = ""
     _actionProc.command = [root.warpBin].concat(args)
     _actionProc.running = true
   }
@@ -181,25 +237,25 @@ QtObject {
   property Process _statusProc: Process {
     command: [root.warpBin, "--json", "status"]
     stdout: StdioCollector {
-      id: statusOut
+      waitForEnd: true
+      onStreamFinished: {
+        root._statusStdoutBuf = String(text || "").trim()
+        root._statusStdoutDone = true
+        root._finalizeStatus()
+      }
     }
     stderr: StdioCollector {
-      id: statusErr
+      waitForEnd: true
+      onStreamFinished: {
+        root._statusStderrBuf = String(text || "").trim()
+        root._statusStderrDone = true
+        root._finalizeStatus()
+      }
     }
     onExited: function(exitCode) {
-      const out = String(statusOut.text || "").trim()
-      const err = String(statusErr.text || "").trim()
-      if (exitCode !== 0) {
-        if (out === "" || !root._applyJsonStatus(out)) {
-          root.status = "unable"
-          root.statusDetail = err !== "" ? err : "Daemon unreachable"
-        }
-        return
-      }
-      if (!root._applyJsonStatus(out)) {
-        root.status = "unable"
-        root.statusDetail = err !== "" ? err : "Invalid status response"
-      }
+      root._statusExitCode = exitCode
+      root._statusExited = true
+      root._finalizeStatus()
     }
   }
 
@@ -226,14 +282,17 @@ QtObject {
 
   property Process _actionProc: Process {
     stderr: StdioCollector {
-      id: actionErr
+      waitForEnd: true
+      onStreamFinished: {
+        root._actionStderrBuf = String(text || "").trim()
+        root._actionStderrDone = true
+        root._finalizeAction()
+      }
     }
     onExited: function(exitCode) {
-      if (exitCode !== 0) {
-        const err = String(actionErr.text || "").trim()
-        root._notifyError(err !== "" ? (root._actionErrorPrefix + ": " + err) : root._actionErrorPrefix)
-      }
-      root.refresh()
+      root._actionExitCode = exitCode
+      root._actionExited = true
+      root._finalizeAction()
     }
   }
 
@@ -260,6 +319,13 @@ QtObject {
     if (root.enabled) {
       root.refresh()
       root._startListen()
+    }
+  }
+
+  Component.onDestruction: {
+    _listenRestartTimer.stop()
+    if (_listenProc.running) {
+      _listenProc.running = false
     }
   }
 }

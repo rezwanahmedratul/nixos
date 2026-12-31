@@ -9,7 +9,16 @@ FlyoutMenu {
 
   popupName: "notifications"
   layerNamespace: "nixos-notifications"
-  panelWidth: 356
+  panelWidth: 380
+  enableNavKeys: true
+
+  onNavShortcutRequested: function(key) {
+    if (key === "d") {
+      ShellState.dndEnabled = !ShellState.dndEnabled
+    } else if (key === "c" && NotificationService.historyCount > 0) {
+      NotificationService.clearHistory()
+    }
+  }
 
   FlyoutHeader {
     iconName: ShellState.dndEnabled ? "notifications_off" : "notifications"
@@ -17,72 +26,40 @@ FlyoutMenu {
     titleText: "Notifications"
     subtitleText: ShellState.dndEnabled
       ? "Do Not Disturb"
-      : (NotificationService.historyCount > 0 ? (NotificationService.historyCount + " notifications") : "All caught up")
+      : (NotificationService.historyCount > 0
+        ? (NotificationService.historyCount + (NotificationService.historyCount === 1 ? " notification" : " notifications"))
+        : "All caught up")
 
-    Rectangle {
+    IconButton {
       visible: NotificationService.historyCount > 0
       width: 30
       height: 30
-      radius: 15
-      color: clearMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg
-
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: "clear_all"
-        iconSize: 16
-        color: clearMouse.containsMouse ? Theme.fgSurface : Theme.fgSurfaceVariant
-      }
-
-      MouseArea {
-        id: clearMouse
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          TooltipService.hideAll()
-          NotificationService.clearHistory()
-        }
-      }
-
-      TooltipTrigger {
-        allowWhilePopupOpen: true
-        placement: "below"
-        tooltipTitle: "Clear all"
-      }
+      horizontalPadding: 0
+      iconText: "clear_all"
+      iconPixelSize: 16
+      baseColor: "transparent"
+      hoverColor: Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      contentColor: Theme.fgSurfaceVariant
+      tooltipTitle: "Clear all (C)"
+      tooltipPlacement: "below"
+      onClicked: NotificationService.clearHistory()
     }
 
-    Rectangle {
+    IconButton {
       width: 30
       height: 30
-      radius: 15
-      color: ShellState.dndEnabled
-        ? Theme.primaryContainer
-        : (dndMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
-
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: ShellState.dndEnabled ? "notifications_off" : "notifications_active"
-        iconSize: 16
-        fill: ShellState.dndEnabled ? 1 : 0
-        color: ShellState.dndEnabled ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-      }
-
-      MouseArea {
-        id: dndMouse
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          TooltipService.hideAll()
-          ShellState.dndEnabled = !ShellState.dndEnabled
-        }
-      }
-
-      TooltipTrigger {
-        allowWhilePopupOpen: true
-        placement: "below"
-        tooltipTitle: ShellState.dndEnabled ? "Enable notifications" : "Do Not Disturb"
-      }
+      horizontalPadding: 0
+      active: ShellState.dndEnabled
+      iconText: ShellState.dndEnabled ? "notifications_off" : "notifications_active"
+      iconPixelSize: 16
+      baseColor: ShellState.dndEnabled ? Theme.surfaceActive : "transparent"
+      hoverColor: ShellState.dndEnabled
+        ? Theme.stateLayer(Theme.surfaceActive, Theme.fgPrimaryContainer, 0.12)
+        : Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      contentColor: ShellState.dndEnabled ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+      tooltipTitle: ShellState.dndEnabled ? "Enable notifications (D)" : "Do Not Disturb (D)"
+      tooltipPlacement: "below"
+      onClicked: ShellState.dndEnabled = !ShellState.dndEnabled
     }
   }
 

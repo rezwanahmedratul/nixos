@@ -23,8 +23,9 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.namespace: "nixos-media-controls"
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.keyboardFocus: mcWindow.visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-  visible: ShellState.mediaControlsOpen
+  readonly property bool isOpen: ShellState.mediaControlsOpen
+  WlrLayershell.keyboardFocus: mcWindow.isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+  visible: mcWindow.isOpen || exitAnim.running
 
   property real displayPosition: 0
   property bool seeking: false
@@ -45,27 +46,53 @@ PanelWindow {
     return String(player.identity || player.desktopEntry || ("Player " + (index + 1)))
   }
 
+  function seekRelative(deltaSeconds) {
+    if (!MediaService.canSeek || MediaService.length <= 0) return
+    const next = Math.max(0, Math.min(MediaService.length, mcWindow.displayPosition + deltaSeconds))
+    MediaService.seekTo(next)
+    mcWindow.displayPosition = next
+  }
+
   function _handleOpen() {
+    exitAnim.stop()
     seeking = false
     displayPosition = MediaService.position
     enterAnim.restart()
     Qt.callLater(function() { popupScope.forceActiveFocus() })
   }
 
-  onVisibleChanged: {
-    if (visible) {
+  function _handleClose() {
+    enterAnim.stop()
+    seeking = false
+    if (Style.reduceMotion) {
+      cardSurface.opacity = 0
+      cardSurface.scale = 0.96
+    } else {
+      exitAnim.restart()
+    }
+  }
+
+  onIsOpenChanged: {
+    if (isOpen) {
       _handleOpen()
     } else {
-      seeking = false
-      enterAnim.stop()
+      _handleClose()
     }
   }
 
   Component.onCompleted: {
-    if (visible) _handleOpen()
+    if (isOpen) {
+      _handleOpen()
+    } else {
+      cardSurface.opacity = 0
+      cardSurface.scale = 0.96
+    }
   }
 
-  Component.onDestruction: enterAnim.stop()
+  Component.onDestruction: {
+    enterAnim.stop()
+    exitAnim.stop()
+  }
 
   Connections {
     target: MediaService
@@ -86,7 +113,7 @@ PanelWindow {
     id: positionTimer
     interval: 500
     repeat: true
-    running: mcWindow.visible
+    running: mcWindow.isOpen
       && MediaService.activePlayer !== null
       && MediaService.isPlaying
       && MediaService.length > 0
@@ -95,8 +122,11 @@ PanelWindow {
       const p = MediaService.activePlayer
       const raw = p && p.positionSupported ? Number(p.position) : NaN
       const live = isFinite(raw) && raw >= 0 ? raw : MediaService.position
-      const next = live > mcWindow.displayPosition + 0.1 ? live : (mcWindow.displayPosition + 0.5)
-      mcWindow.displayPosition = Math.min(MediaService.length, next)
+      // Accept backward and forward seeks whenever live position diverges by > 1s
+      const next = Math.abs(live - mcWindow.displayPosition) > 1.0
+        ? live
+        : (mcWindow.displayPosition + 0.5)
+      mcWindow.displayPosition = Math.max(0, Math.min(MediaService.length, next))
     }
   }
 
@@ -108,9 +138,8 @@ PanelWindow {
       property: "opacity"
       from: 0
       to: 1
-      duration: Style.motionEnterMs
-      easing.type: Easing.BezierSpline
-      easing.bezierCurve: Style.curveEmphasizedDecel
+      duration: Style.motionFast
+      easing.type: Easing.OutCubic
     }
 
     NumberAnimation {
@@ -118,36 +147,66 @@ PanelWindow {
       property: "scale"
       from: 0.95
       to: 1.0
-      duration: Style.motionEnterMs
+      duration: Style.motionDefault
       easing.type: Easing.BezierSpline
-      easing.bezierCurve: Style.curveExpressiveDefaultSpatial
+      easing.bezierCurve: Style.curveEmphasizedDecel
+    }
+  }
+
+  ParallelAnimation {
+    id: exitAnim
+
+    NumberAnimation {
+      target: cardSurface
+      property: "opacity"
+      to: 0
+      duration: Style.motionFast
+      easing.type: Easing.InCubic
+    }
+
+    NumberAnimation {
+      target: cardSurface
+      property: "scale"
+      to: 0.96
+      duration: Style.motionFast
+      easing.type: Easing.InCubic
     }
   }
 
   // Transparent click-outside dismissal layer
   MouseArea {
     anchors.fill: parent
+    enabled: mcWindow.isOpen
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     onClicked: ShellState.closeMediaControls()
   }
 
   FocusScope {
     id: popupScope
-    focus: mcWindow.visible
+    focus: mcWindow.isOpen
     anchors.top: Style.barIsBottom ? undefined : parent.top
     anchors.bottom: Style.barIsBottom ? parent.bottom : undefined
     anchors.horizontalCenter: parent.horizontalCenter
-    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barEdgeMargin + Style.barMarginTop + Style.spacingSm
-    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barEdgeMargin + Style.spacingSm : 0
-    width: Math.min(420, Math.max(300, mcWindow.width - Style.spacingLg * 2))
-    height: cardContent.implicitHeight + Style.spacingLg * 2
+    anchors.topMargin: Style.barIsBottom ? 0 : Style.barHeight + Style.barTopMargin + Style.barPopupGap
+    anchors.bottomMargin: Style.barIsBottom ? Style.barHeight + Style.barTopMargin + Style.barPopupGap : 0
+    width: Math.min(416, Math.max(300, mcWindow.width - Style.space6))
+    height: cardContent.implicitHeight + Style.space4 * 2
 
     Keys.onPressed: function(event) {
+      const shiftHeld = (event.modifiers & Qt.ShiftModifier) !== 0
       if (event.key === Qt.Key_Escape) {
         ShellState.closeMediaControls()
         event.accepted = true
       } else if (event.key === Qt.Key_Space && MediaService.activePlayer !== null) {
         MediaService.playPause()
+        event.accepted = true
+      } else if (event.key === Qt.Key_Right && MediaService.activePlayer !== null) {
+        if (shiftHeld) MediaService.next()
+        else mcWindow.seekRelative(5)
+        event.accepted = true
+      } else if (event.key === Qt.Key_Left && MediaService.activePlayer !== null) {
+        if (shiftHeld) MediaService.previous()
+        else mcWindow.seekRelative(-5)
         event.accepted = true
       }
     }
@@ -155,10 +214,10 @@ PanelWindow {
     Rectangle {
       id: cardSurface
       anchors.fill: parent
-      radius: Style.roundingXl
-      color: Theme.layer1
+      radius: Style.radiusSheet
+      color: Theme.surfaceSheet
       border.width: 1
-      border.color: Theme.applyAlpha(Theme.outlineVariant, 0.65)
+      border.color: Theme.strokeHairline
       transformOrigin: Item.Top
       clip: true
 
@@ -179,9 +238,9 @@ PanelWindow {
           top: parent.top
           left: parent.left
           right: parent.right
-          margins: Style.spacingLg
+          margins: Style.space4
         }
-        spacing: Style.spacingMd
+        spacing: Style.space3
 
         // Multi-player switcher strip
         Flickable {
@@ -196,7 +255,7 @@ PanelWindow {
 
           Row {
             id: switcherRow
-            spacing: Style.spacingXs
+            spacing: Style.space1
 
             Repeater {
               model: MediaService.selectablePlayers
@@ -211,31 +270,27 @@ PanelWindow {
 
                 implicitWidth: pillRow.implicitWidth + 16
                 implicitHeight: 26
-                radius: Style.roundingFull
+                radius: Style.radiusFull
                 color: selected
-                  ? Theme.primary
-                  : (hovered ? Theme.layer2Hover : Theme.layer2)
-                border.width: 1
-                border.color: selected
-                  ? Theme.applyAlpha(Theme.primary, 0.55)
-                  : Theme.applyAlpha(Theme.outlineVariant, 0.45)
+                  ? Theme.primaryContainer
+                  : (hovered ? Theme.surfaceInteractiveHover : Theme.surfaceInteractive)
 
                 Behavior on color {
                   enabled: Theme.animateColors
-                  ColorAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveEffects }
+                  ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
                 }
 
                 Row {
                   id: pillRow
                   anchors.centerIn: parent
-                  spacing: 4
+                  spacing: Style.space1
 
                   MaterialSymbol {
                     anchors.verticalCenter: parent.verticalCenter
                     text: playerPill.modelData && playerPill.modelData.isPlaying ? "play_arrow" : "music_note"
                     iconSize: 13
                     fill: playerPill.modelData && playerPill.modelData.isPlaying ? 1 : 0
-                    color: playerPill.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
+                    color: playerPill.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
                   }
 
                   Text {
@@ -244,9 +299,9 @@ PanelWindow {
                     text: mcWindow.playerLabel(playerPill.modelData, playerPill.index)
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    color: playerPill.selected ? Theme.fgPrimary : Theme.fgSurfaceVariant
+                    color: playerPill.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
                     font.family: Style.fontFamily
-                    font.pixelSize: Style.fontSizeSm
+                    font.pixelSize: Style.textSm
                     font.weight: playerPill.selected ? Font.DemiBold : Font.Medium
                   }
                 }
@@ -267,16 +322,16 @@ PanelWindow {
         ColumnLayout {
           visible: MediaService.activePlayer === null
           Layout.fillWidth: true
-          Layout.topMargin: Style.spacingSm
-          Layout.bottomMargin: Style.spacingSm
-          spacing: Style.spacingSm
+          Layout.topMargin: Style.space2
+          Layout.bottomMargin: Style.space2
+          spacing: Style.space2
 
           Rectangle {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 52
             Layout.preferredHeight: 52
-            radius: Style.roundingFull
-            color: Theme.layer2
+            radius: Style.radiusFull
+            color: Theme.surfaceInteractive
 
             MaterialSymbol {
               anchors.centerIn: parent
@@ -292,7 +347,7 @@ PanelWindow {
             textFormat: Text.PlainText
             color: Theme.fgSurface
             font.family: Style.fontFamily
-            font.pixelSize: 14
+            font.pixelSize: Style.textBody
             font.weight: Font.DemiBold
           }
 
@@ -302,7 +357,7 @@ PanelWindow {
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeBody
+            font.pixelSize: Style.textSm
           }
         }
 
@@ -310,12 +365,12 @@ PanelWindow {
         ColumnLayout {
           visible: MediaService.activePlayer !== null
           Layout.fillWidth: true
-          spacing: Style.spacingMd
+          spacing: Style.space3
 
           // Artwork & track metadata
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacingMd
+            spacing: Style.space3
 
             Rectangle {
               id: artBox
@@ -323,10 +378,8 @@ PanelWindow {
 
               Layout.preferredWidth: 84
               Layout.preferredHeight: 84
-              radius: Style.roundingMd
-              color: Theme.layer2
-              border.width: 1
-              border.color: Theme.applyAlpha(Theme.outlineVariant, 0.45)
+              radius: Style.radiusMd
+              color: Theme.surfaceInteractive
               clip: true
 
               Image {
@@ -343,7 +396,7 @@ PanelWindow {
               Rectangle {
                 id: artMask
                 anchors.fill: parent
-                radius: Style.roundingMd
+                radius: Style.radiusMd
                 visible: false
                 layer.enabled: artBox.artReady
                 layer.smooth: true
@@ -369,40 +422,29 @@ PanelWindow {
             ColumnLayout {
               Layout.fillWidth: true
               Layout.alignment: Qt.AlignVCenter
-              spacing: 4
+              spacing: 3
 
-              Rectangle {
+              Row {
                 visible: MediaService.identity !== ""
-                implicitWidth: badgeRow.implicitWidth + 12
-                implicitHeight: 20
-                radius: Style.roundingFull
-                color: Theme.layer2
-                border.width: 1
-                border.color: Theme.applyAlpha(Theme.outlineVariant, 0.45)
+                spacing: Style.space1
 
-                Row {
-                  id: badgeRow
-                  anchors.centerIn: parent
-                  spacing: 4
+                MaterialSymbol {
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: MediaService.isPlaying ? "graphic_eq" : "music_note"
+                  iconSize: 13
+                  color: Theme.primary
+                }
 
-                  MaterialSymbol {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: MediaService.isPlaying ? "graphic_eq" : "music_note"
-                    iconSize: 12
-                    color: Theme.primary
-                  }
-
-                  Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, 180)
-                    text: MediaService.identity
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    color: Theme.primary
-                    font.family: Style.fontFamily
-                    font.pixelSize: 10
-                    font.weight: Font.DemiBold
-                  }
+                Text {
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: Math.min(implicitWidth, 180)
+                  text: MediaService.identity
+                  textFormat: Text.PlainText
+                  elide: Text.ElideRight
+                  color: Theme.primary
+                  font.family: Style.fontFamily
+                  font.pixelSize: Style.textXs
+                  font.weight: Font.DemiBold
                 }
               }
 
@@ -415,7 +457,7 @@ PanelWindow {
                 wrapMode: Text.Wrap
                 color: Theme.fgSurface
                 font.family: Style.fontFamily
-                font.pixelSize: 15
+                font.pixelSize: Style.textTitle
                 font.weight: Font.DemiBold
               }
 
@@ -427,7 +469,7 @@ PanelWindow {
                 elide: Text.ElideRight
                 color: Theme.fgSurfaceVariant
                 font.family: Style.fontFamily
-                font.pixelSize: Style.fontSizeBody
+                font.pixelSize: Style.textBody
                 font.weight: Font.Medium
               }
 
@@ -437,14 +479,14 @@ PanelWindow {
                 text: MediaService.album
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.82)
+                color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.78)
                 font.family: Style.fontFamily
-                font.pixelSize: Style.fontSizeSm
+                font.pixelSize: Style.textSm
               }
             }
           }
 
-          // Seek bar & timestamps
+          // Seek bar & tabular timestamps
           ColumnLayout {
             visible: MediaService.length > 0 || MediaService.positionSupported
             Layout.fillWidth: true
@@ -461,11 +503,11 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 height: (MediaService.canSeek && (seekMouse.containsMouse || mcWindow.seeking)) ? 6 : 4
-                radius: Style.roundingFull
-                color: Theme.layer2
+                radius: Style.radiusFull
+                color: Theme.applyAlpha(Theme.fgSurface, 0.14)
 
                 Behavior on height {
-                  NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.OutCubic }
+                  NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
                 }
 
                 Rectangle {
@@ -473,7 +515,7 @@ PanelWindow {
                   anchors.top: parent.top
                   anchors.bottom: parent.bottom
                   width: parent.width * mcWindow.displayProgress
-                  radius: Style.roundingFull
+                  radius: Style.radiusFull
                   color: MediaService.canSeek ? Theme.primary : Theme.applyAlpha(Theme.primary, 0.65)
                 }
               }
@@ -483,15 +525,13 @@ PanelWindow {
                 visible: MediaService.canSeek
                 width: seekMouse.pressed ? 14 : 12
                 height: width
-                radius: Style.roundingFull
+                radius: Style.radiusFull
                 color: Theme.primary
-                border.width: 2
-                border.color: Theme.layer1
                 anchors.verticalCenter: parent.verticalCenter
                 x: Math.max(0, Math.min(seekTrack.width - width, railBg.width * mcWindow.displayProgress - width / 2))
 
                 Behavior on width {
-                  NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.OutCubic }
+                  NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
                 }
               }
 
@@ -535,8 +575,9 @@ PanelWindow {
                 )
                 textFormat: Text.PlainText
                 color: Theme.fgSurfaceVariant
-                font.family: Style.monoFamily
-                font.pixelSize: Style.fontSizeSm
+                font.family: Style.fontFamily
+                font.pixelSize: Style.textSm
+                font.features: Style.tabularNums
               }
 
               Item { Layout.fillWidth: true }
@@ -545,39 +586,49 @@ PanelWindow {
                 text: MediaService.length > 0 ? MediaService.formatTime(MediaService.length) : "--:--"
                 textFormat: Text.PlainText
                 color: Theme.fgSurfaceVariant
-                font.family: Style.monoFamily
-                font.pixelSize: Style.fontSizeSm
+                font.family: Style.fontFamily
+                font.pixelSize: Style.textSm
+                font.features: Style.tabularNums
               }
             }
           }
 
+          Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            color: Theme.strokeHairline
+          }
+
           // Transport controls
-          Row {
+          RowLayout {
             Layout.alignment: Qt.AlignHCenter
-            spacing: Style.spacingMd
+            spacing: Style.space3
 
             TransportButton {
+              Layout.alignment: Qt.AlignVCenter
               iconText: "skip_previous"
               enabledAction: MediaService.canGoPrevious
               onClicked: MediaService.previous()
             }
 
             TransportButton {
+              Layout.alignment: Qt.AlignVCenter
               iconText: MediaService.isPlaying ? "pause" : "play_arrow"
               iconSize: 26
               iconFill: 1
               iconColor: Theme.fgPrimary
               baseColor: Theme.primary
-              hoverColor: Qt.lighter(Theme.primary, 1.08)
+              hoverColor: Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.10)
               buttonWidth: 52
               buttonHeight: 48
-              buttonRadius: MediaService.isPlaying ? Style.roundingMd : Style.roundingFull
+              buttonRadius: MediaService.isPlaying ? Style.radiusMd : Style.radiusFull
               disabledOpacity: 0.48
               enabledAction: MediaService.canTogglePlaying
               onClicked: MediaService.playPause()
             }
 
             TransportButton {
+              Layout.alignment: Qt.AlignVCenter
               iconText: "skip_next"
               enabledAction: MediaService.canGoNext
               onClicked: MediaService.next()

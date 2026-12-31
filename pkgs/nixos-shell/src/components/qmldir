@@ -3,9 +3,7 @@ module components
 singleton Style 1.0 Style.qml
 PillSurface 1.0 PillSurface.qml
 IconButton 1.0 IconButton.qml
-StatusChip 1.0 StatusChip.qml
 QuickTile 1.0 QuickTile.qml
-SliderRow 1.0 SliderRow.qml
 MaterialSymbol 1.0 MaterialSymbol.qml
 ToggleSwitch 1.0 ToggleSwitch.qml
 BarIconBtn 1.0 BarIconBtn.qml

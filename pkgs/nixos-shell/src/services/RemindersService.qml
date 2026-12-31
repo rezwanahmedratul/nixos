@@ -16,6 +16,19 @@ QtObject {
   property string badgeLabel: ""
   property string tooltipTitle: "No reminders"
   property var tooltipRows: []
+  property bool _pollStdoutDone: false
+  property bool _pollExited: false
+  property int _pollExitCode: 0
+  property string _pollStdoutBuf: ""
+
+  readonly property int _pollIntervalMs: {
+    if (!root.active || !Array.isArray(root.reminders) || root.reminders.length === 0) return 60000
+    const nextSec = Number(root.reminders[0].remainingSeconds)
+    if (!isFinite(nextSec) || nextSec <= 120) return 10000
+    if (nextSec <= 600) return 30000
+    if (nextSec <= 3600) return 60000
+    return 300000
+  }
 
   function _applyStatus(status) {
     root.active = !!status.active
@@ -33,9 +46,27 @@ QtObject {
 
   function refresh() {
     if (pollProc.running) return false
+    root._pollStdoutDone = false
+    root._pollExited = false
+    root._pollExitCode = 0
+    root._pollStdoutBuf = ""
     pollProc.command = [root.nixcliBin, "reminder", "show", "--json"]
     pollProc.running = true
     return true
+  }
+
+  function _finalizePoll() {
+    if (!root._pollExited || !root._pollStdoutDone) return
+    const code = root._pollExitCode
+    const raw = root._pollStdoutBuf
+    root._pollExited = false
+    root._pollStdoutDone = false
+    root._pollStdoutBuf = ""
+    if (code === 0) {
+      root._parseOutput(raw)
+    } else if (code === 127) {
+      root._applyStatus(RemindersLib.emptyStatus())
+    }
   }
 
   function notifySummary() {
@@ -68,7 +99,7 @@ QtObject {
   Component.onCompleted: root.refresh()
 
   readonly property Timer _pollTimer: Timer {
-    interval: root.active ? 15000 : 60000
+    interval: root._pollIntervalMs
     running: true
     repeat: true
     onTriggered: root.refresh()
@@ -78,12 +109,16 @@ QtObject {
     id: pollProc
     stdout: StdioCollector {
       waitForEnd: true
-      onStreamFinished: root._parseOutput(text)
+      onStreamFinished: {
+        root._pollStdoutBuf = String(text || "")
+        root._pollStdoutDone = true
+        root._finalizePoll()
+      }
     }
     onExited: function(exitCode) {
-      if (exitCode !== 0) {
-        root._applyStatus(RemindersLib.emptyStatus())
-      }
+      root._pollExitCode = exitCode
+      root._pollExited = true
+      root._finalizePoll()
     }
   }
 

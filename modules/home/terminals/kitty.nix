@@ -16,8 +16,8 @@ in {
       scrollback_lines = 10000;
       enable_audio_bell = false;
       confirm_os_window_close = 0;
-      window_padding_width = 6;
-      background_opacity = "0.92";
+      window_padding_width = 8;
+      background_opacity = toString termCfg.opacity;
     };
     shellIntegration = {
       enableZshIntegration = true;

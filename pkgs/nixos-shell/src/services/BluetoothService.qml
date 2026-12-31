@@ -50,6 +50,10 @@ QtObject {
   property bool _hasQueuedPower: false
   property bool _queuedPowerOn: false
   property string powerError: ""
+  property bool _powerStderrDone: false
+  property bool _powerExited: false
+  property int _powerExitCode: 0
+  property string _powerStderrBuf: ""
 
   // Per-address pending actions: lowercased MAC -> { action, startedAt }
   property var pendingActions: ({})
@@ -65,6 +69,8 @@ QtObject {
   property bool _autoConnectLoaded: false
   property var _manualDisconnectAddresses: ({})
   property var _autoConnectLastAttempt: ({})
+  property int _autoConnectBackoffStep: 0
+  readonly property var _autoConnectBackoffMs: [5000, 15000, 60000]
   readonly property var _autoConnectTargets: BtLogic.autoConnectCandidates(pairedDevices, _manualDisconnectAddresses)
 
   // Bounded auto-switch to newly connected PipeWire Bluetooth audio output sink.
@@ -100,20 +106,30 @@ QtObject {
         root.powerError = ""
       }
       root._autoConnectLastAttempt = ({})
+      root._autoConnectBackoffStep = 0
       if (!root.adapter || !root.adapter.enabled) {
         root._manualDisconnectAddresses = ({})
         root._autoConnectTimer.stop()
       } else if (root.autoConnect) {
+        root._autoConnectTimer.interval = root._autoConnectBackoffMs[0]
         root._autoConnectTimer.restart()
       }
+    }
+  }
+
+  onConnectedCountChanged: {
+    if (connectedCount > 0) {
+      root._autoConnectBackoffStep = 0
+      root._autoConnectTimer.interval = root._autoConnectBackoffMs[0]
     }
   }
 
   // Periodically retry connecting to trusted disconnected devices while
   // auto-connect is enabled, Bluetooth is powered on, and nothing is connected.
   // Skips devices manually disconnected in the current session.
+  // Uses exponential backoff (5s -> 15s -> 60s) to avoid draining battery.
   readonly property Timer _autoConnectTimer: Timer {
-    interval: BtLogic.AUTO_CONNECT_INTERVAL_MS
+    interval: root._autoConnectBackoffMs[Math.min(root._autoConnectBackoffStep, root._autoConnectBackoffMs.length - 1)]
     repeat: true
     triggeredOnStart: true
     running: root.autoConnect
@@ -187,32 +203,47 @@ QtObject {
   // Moves the rfkill soft block for BlueZ hci* controllers so systemd-rfkill
   // persists Bluetooth power state across reboots without unplugging platform
   // ACPI switches (e.g. ThinkPad tpacpi_bluetooth_sw).
+  function _finalizePower() {
+    if (!root._powerExited || !root._powerStderrDone) return
+    const exitCode = root._powerExitCode
+    const target = root._powerTargetOn
+    const errText = root._powerStderrBuf
+    root._powerExited = false
+    root._powerStderrDone = false
+    root._powerStderrBuf = ""
+    root._powerBusy = false
+
+    if (exitCode === 127) {
+      // Fallback when rfkill is absent (e.g., minimal container/sandbox).
+      if (root.adapter) root.adapter.enabled = target
+      root.powerError = ""
+    } else if (exitCode !== 0) {
+      root.powerError = errText !== "" ? errText : ("Failed to turn Bluetooth " + (target ? "on" : "off"))
+    } else {
+      root.powerError = ""
+    }
+
+    if (root._hasQueuedPower) {
+      const queued = root._queuedPowerOn
+      root._hasQueuedPower = false
+      root.setAdapterEnabled(queued)
+    }
+  }
+
   readonly property Process _powerProc: Process {
     id: powerProc
     stderr: StdioCollector {
-      id: powerStderr
       waitForEnd: true
+      onStreamFinished: {
+        root._powerStderrBuf = String(text || "").trim()
+        root._powerStderrDone = true
+        root._finalizePower()
+      }
     }
     onExited: function(exitCode) {
-      const target = root._powerTargetOn
-      const errText = String(powerStderr.text || "").trim()
-      root._powerBusy = false
-
-      if (exitCode === 127) {
-        // Fallback when rfkill is absent (e.g., minimal container/sandbox).
-        if (root.adapter) root.adapter.enabled = target
-        root.powerError = ""
-      } else if (exitCode !== 0) {
-        root.powerError = errText !== "" ? errText : ("Failed to turn Bluetooth " + (target ? "on" : "off"))
-      } else {
-        root.powerError = ""
-      }
-
-      if (root._hasQueuedPower) {
-        const queued = root._queuedPowerOn
-        root._hasQueuedPower = false
-        root.setAdapterEnabled(queued)
-      }
+      root._powerExitCode = exitCode
+      root._powerExited = true
+      root._finalizePower()
     }
   }
 
@@ -271,6 +302,10 @@ QtObject {
     powerError = ""
     _powerTargetOn = target
     _powerBusy = true
+    _powerStderrDone = false
+    _powerExited = false
+    _powerExitCode = 0
+    _powerStderrBuf = ""
     powerProc.command = ["sh", "-c", _powerScript(target)]
     powerProc.running = true
     return true
@@ -307,15 +342,18 @@ QtObject {
     if (candidates.length === 0) return
     const now = Date.now()
     const nextAttempts = BtLogic.cloneMap(_autoConnectLastAttempt)
+    const minInterval = root._autoConnectBackoffMs[Math.min(root._autoConnectBackoffStep, root._autoConnectBackoffMs.length - 1)]
+    let attempted = false
     for (let i = 0; i < candidates.length; i++) {
       const addr = candidates[i].address
       const key = BtLogic.addressKey(addr)
       if (!key || pendingAction(key)) continue
       const lastTs = Number(nextAttempts[key] || 0)
-      if (lastTs > 0 && now - lastTs < BtLogic.AUTO_CONNECT_INTERVAL_MS) continue
+      if (lastTs > 0 && now - lastTs < minInterval) continue
       const live = _resolveDevice(key)
       if (!live || live.connected || !live.trusted || live.blocked) continue
       nextAttempts[key] = now
+      attempted = true
       try {
         // Silent background connect attempt so powered-off devices do not
         // produce repeated timeout error banners in the menu.
@@ -323,6 +361,9 @@ QtObject {
       } catch (_e) {}
     }
     _autoConnectLastAttempt = nextAttempts
+    if (attempted && root._autoConnectBackoffStep < root._autoConnectBackoffMs.length - 1) {
+      root._autoConnectBackoffStep += 1
+    }
   }
 
   function setAutoConnect(on) {
@@ -333,6 +374,7 @@ QtObject {
     if (next) {
       _manualDisconnectAddresses = ({})
       _autoConnectLastAttempt = ({})
+      _autoConnectBackoffStep = 0
       if (available && enabled && connectedCount === 0) {
         _runAutoConnect()
       }

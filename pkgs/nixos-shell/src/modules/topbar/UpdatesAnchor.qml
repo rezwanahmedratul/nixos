@@ -16,7 +16,7 @@ Item {
 
   readonly property bool pinned: UpdatesService.hasUpdates
     || ShellState.updatesMenuOpen
-  readonly property bool pointerInside: anchor.zoneHovered
+  readonly property bool pointerInside: anchor.clockHovered || anchor.zoneHovered
 
   property bool hoverRevealHeld: false
   readonly property bool revealed: anchor.pinned || anchor.hoverRevealHeld
@@ -66,6 +66,7 @@ Item {
     } else if (UpdatesService.lastError !== "") {
       rows.push({ label: UpdatesService.lastError, value: "" })
     }
+    rows.push({ label: "Right/Middle-click", value: "Refresh" })
     return rows
   }
 
@@ -97,12 +98,12 @@ Item {
 
     Behavior on width {
       enabled: !Style.reduceMotion
-      NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
     }
 
     Behavior on opacity {
       enabled: !Style.reduceMotion
-      NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
     }
 
     BarIconBtn {
@@ -117,7 +118,7 @@ Item {
       iconText: UpdatesService.checking
         ? "sync"
         : (UpdatesService.hasUpdates ? "system_update_alt" : (UpdatesService.lastError !== "" ? "sync_problem" : "update"))
-      iconPixelSize: Math.min(16, Math.max(13, Style.barHeight - 10))
+      iconPixelSize: Style.barIconSize
       active: ShellState.updatesMenuOpen
       tooltipScreen: anchor.targetScreen
       tooltipTitle: anchor.tooltipTitle()

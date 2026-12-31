@@ -93,7 +93,7 @@ QtObject {
 
   // Control Center layout & block styles
   readonly property string ccLayout: _pickEnum("ccLayout", ["classic", "column", "two-columns", "wide"], "two-columns")
-  readonly property bool ccCardBehindBlocks: _pickBool("ccCardBehindBlocks", true)
+  readonly property bool ccCardBehindBlocks: _pickBool("ccCardBehindBlocks", false)
   readonly property string ccStyleSliders: _pickEnum("ccStyleSliders", ["bold", "plain", "thin", "wavy"], "thin")
   readonly property string ccStyleBigTiles: _pickEnum("ccStyleBigTiles", ["pill", "shapes", "compact", "outline"], "pill")
   readonly property string ccStyleTiles: _pickEnum("ccStyleTiles", ["round", "shapes", "icons", "square"], "round")

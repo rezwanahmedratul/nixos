@@ -25,6 +25,8 @@ in {
       keyMap = vars.consoleKeyMap;
     };
 
+    network.hotspot.enable = vars.hotspotEnable;
+
     git = {
       userName = vars.gitUsername;
       userEmail = vars.gitEmail;
@@ -36,7 +38,10 @@ in {
       cores = vars.nixCores;
     };
     hardware.smartd.enable = vars.smartdEnable;
-    terminal.default = vars.defaultTerminal;
+    terminal = {
+      default = vars.defaultTerminal;
+      opacity = vars.terminalOpacity;
+    };
     security = {
       fingerprint.enable = vars.fingerprintEnable;
       fprintTui.enable = vars.fprintTuiEnable;
@@ -49,6 +54,14 @@ in {
       wallhavenApiKey.enable = vars.wallhavenApiKeyEnable;
     };
     idle.enable = vars.idleEnable;
+    swap.hibernation = {
+      enable = vars.hibernationEnable;
+      sizeGB = vars.hibernationSizeGB;
+      swapfilePath = vars.hibernationSwapfilePath;
+      resumeDevice = vars.hibernationResumeDevice;
+      resumeOffset = vars.hibernationResumeOffset;
+      ramGB = vars.hibernationRamGB;
+    };
     bar = vars.bar;
     weather = vars.weather;
     theme = vars.theme;

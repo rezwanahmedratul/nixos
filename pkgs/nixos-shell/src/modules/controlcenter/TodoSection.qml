@@ -7,6 +7,9 @@ import "../../services"
 Rectangle {
   id: root
 
+  // Hidden by default so flyout headers (e.g. TodoMenu) never show duplicate titles.
+  property bool showHeader: false
+
   readonly property bool hasCorruptError: TodoService.lastError !== "" && TodoService.lastError !== "todo.json not found"
 
   function submitTask() {
@@ -18,26 +21,34 @@ Rectangle {
     }
   }
 
-  implicitHeight: todoCol.implicitHeight + Style.spacingMd * 2
-  radius: Style.roundingLg
-  color: Theme.surfaceContainerLow
-  border.width: 0
-
-  Behavior on color {
-    enabled: Theme.animateColors
-    ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+  function _focusInputSoon() {
+    Qt.callLater(function() {
+      if (root.visible) taskInput.forceActiveFocus()
+    })
   }
+
+  onVisibleChanged: {
+    if (visible) _focusInputSoon()
+  }
+
+  Component.onCompleted: {
+    if (visible) _focusInputSoon()
+  }
+
+  implicitHeight: todoCol.implicitHeight
+  color: "transparent"
+  border.width: 0
 
   Column {
     id: todoCol
-    anchors.fill: parent
-    anchors.margins: Style.spacingMd
-    spacing: Style.spacingMd
+    width: parent.width
+    spacing: Style.space3
 
-    // Header row
+    // Optional header row (hidden when embedded in TodoMenu)
     RowLayout {
+      visible: root.showHeader
       width: parent.width
-      spacing: Style.spacingSm
+      spacing: Style.space2
 
       MaterialSymbol {
         text: "check_circle"
@@ -50,7 +61,7 @@ Rectangle {
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
-        font.pixelSize: 15
+        font.pixelSize: Style.textTitle
         font.weight: Font.DemiBold
       }
 
@@ -58,18 +69,19 @@ Rectangle {
         visible: TodoService.count > 0
         Layout.preferredWidth: Math.max(22, pendingTxt.implicitWidth + 12)
         Layout.preferredHeight: 20
-        radius: Style.roundingFull
-        color: TodoService.pendingCount > 0 ? Theme.primary : Theme.layer2
+        radius: Style.radiusFull
+        color: TodoService.pendingCount > 0 ? Theme.primaryContainer : Theme.surfaceInteractive
 
         Text {
           id: pendingTxt
           anchors.centerIn: parent
           text: String(TodoService.pendingCount)
           textFormat: Text.PlainText
-          color: TodoService.pendingCount > 0 ? Theme.fgPrimary : Theme.fgSurfaceVariant
-          font.family: Style.monoFamily
-          font.pixelSize: 10
+          color: TodoService.pendingCount > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          font.family: Style.fontFamily
+          font.pixelSize: Style.textXs
           font.weight: Font.Bold
+          font.features: Style.tabularNums
         }
       }
 
@@ -79,21 +91,17 @@ Rectangle {
         visible: TodoService.doneCount > 0
         Layout.preferredWidth: 28
         Layout.preferredHeight: 26
-        radius: Style.roundingFull
-        color: clearHover.hovered ? Theme.layer3 : Theme.layer2
-
-        Behavior on color {
-          ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-        }
+        radius: Style.radiusFull
+        color: clearHeaderHover.hovered ? Theme.surfaceInteractiveHover : "transparent"
 
         MaterialSymbol {
           anchors.centerIn: parent
           text: "clear_all"
-          iconSize: 15
+          iconSize: 16
           color: Theme.fgSurfaceVariant
         }
 
-        HoverHandler { id: clearHover }
+        HoverHandler { id: clearHeaderHover }
         MouseArea {
           anchors.fill: parent
           cursorShape: Qt.PointingHandCursor
@@ -106,15 +114,15 @@ Rectangle {
     Rectangle {
       visible: root.hasCorruptError
       width: parent.width
-      implicitHeight: errRow.implicitHeight + Style.spacingSm * 2
-      radius: Style.roundingMd
+      implicitHeight: errRow.implicitHeight + Style.space2 * 2
+      radius: Style.radiusMd
       color: Theme.errorContainer
 
       RowLayout {
         id: errRow
         anchors.fill: parent
-        anchors.margins: Style.spacingSm
-        spacing: Style.spacingXs
+        anchors.margins: Style.space2
+        spacing: Style.space1
 
         MaterialSymbol {
           text: "warning"
@@ -129,29 +137,25 @@ Rectangle {
           wrapMode: Text.Wrap
           color: Theme.fgErrorContainer
           font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
+          font.pixelSize: Style.textSm
         }
       }
     }
 
-    // Input row
+    // Flat input row (no decorative border; subtle focus ring only)
     Rectangle {
       width: parent.width
       height: 40
-      radius: Style.roundingMd
-      color: Theme.layer2
-      border.width: 1
-      border.color: taskInput.activeFocus ? Theme.primary : Theme.layer0Border
-
-      Behavior on border.color {
-        ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-      }
+      radius: Style.radiusMd
+      color: Theme.surfaceInteractive
+      border.width: taskInput.activeFocus ? 1.5 : 0
+      border.color: Theme.strokeFocus
 
       RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Style.spacingMd
-        anchors.rightMargin: Style.spacingXs
-        spacing: Style.spacingSm
+        anchors.leftMargin: Style.space3
+        anchors.rightMargin: Style.space1
+        spacing: Style.space2
 
         Item {
           Layout.fillWidth: true
@@ -161,10 +165,10 @@ Rectangle {
             anchors.fill: parent
             verticalAlignment: Text.AlignVCenter
             visible: taskInput.text === ""
-            text: "..."
+            text: "Add a task…"
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
-            opacity: 0.6
+            opacity: 0.65
             font.family: Style.fontFamily
             font.pixelSize: Style.fontSizeBody
           }
@@ -188,10 +192,12 @@ Rectangle {
           readonly property bool canAdd: String(taskInput.text || "").trim().length > 0
           Layout.preferredWidth: 30
           Layout.preferredHeight: 30
-          radius: Style.roundingFull
+          radius: Style.radiusFull
           color: canAdd
-            ? (addHover.hovered ? Qt.lighter(Theme.primary, 1.1) : Theme.primary)
-            : Theme.layer3
+            ? (addHover.hovered
+              ? Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.12)
+              : Theme.primary)
+            : "transparent"
           opacity: canAdd ? 1.0 : 0.45
 
           Behavior on color {
@@ -216,21 +222,21 @@ Rectangle {
       }
     }
 
-    // Minimal empty state
+    // Quiet empty state prompt
     Text {
       visible: TodoService.count === 0
       width: parent.width
       horizontalAlignment: Text.AlignHCenter
-      topPadding: Style.spacingSm
-      bottomPadding: Style.spacingSm
-      text: "—"
+      topPadding: Style.space4
+      bottomPadding: Style.space4
+      text: "Nothing on your list"
       textFormat: Text.PlainText
-      color: Theme.fgSurfaceVariant
+      color: Theme.applyAlpha(Theme.fgSurfaceVariant, 0.72)
       font.family: Style.fontFamily
-      font.pixelSize: Style.fontSizeSm
+      font.pixelSize: Style.textSm
     }
 
-    // Scrollable task list
+    // Flat hairline-separated scrollable task list
     Flickable {
       visible: TodoService.count > 0
       width: parent.width
@@ -243,41 +249,56 @@ Rectangle {
       Column {
         id: listCol
         width: parent.width
-        spacing: Style.spacingXs
+        spacing: 0
 
         Repeater {
           model: TodoService.items
 
-          delegate: Rectangle {
+          delegate: Item {
             id: taskRow
             required property var modelData
+            required property int index
             readonly property int taskId: Number(modelData.id)
             readonly property string taskText: String(modelData.text || "")
             readonly property bool taskDone: !!modelData.done
 
             width: listCol.width
-            implicitHeight: Math.max(40, rowLayout.implicitHeight + Style.spacingSm * 2)
-            radius: Style.roundingMd
-            color: rowHover.hovered ? Theme.layer3 : Theme.layer2
+            implicitHeight: Math.max(42, rowLayout.implicitHeight + Style.space2 * 2)
 
-            Behavior on color {
-              ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+            Rectangle {
+              visible: taskRow.index > 0
+              anchors.top: parent.top
+              anchors.left: parent.left
+              anchors.right: parent.right
+              height: 1
+              color: Theme.strokeHairline
+            }
+
+            Rectangle {
+              anchors.fill: parent
+              anchors.topMargin: 1
+              radius: Style.radiusSm
+              color: rowHover.hovered ? Theme.stateLayer("transparent", Theme.fgSurface, 0.06) : "transparent"
+
+              Behavior on color {
+                ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+              }
             }
 
             RowLayout {
               id: rowLayout
               anchors.fill: parent
-              anchors.leftMargin: Style.spacingSm
-              anchors.rightMargin: Style.spacingXs
-              anchors.topMargin: Style.spacingXs
-              anchors.bottomMargin: Style.spacingXs
-              spacing: Style.spacingSm
+              anchors.leftMargin: Style.space1
+              anchors.rightMargin: Style.space1
+              anchors.topMargin: Style.space2
+              anchors.bottomMargin: Style.space2
+              spacing: Style.space2
 
               Rectangle {
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-                radius: Style.roundingFull
-                color: checkHover.hovered ? Theme.layer1Hover : "transparent"
+                Layout.preferredWidth: 26
+                Layout.preferredHeight: 26
+                radius: Style.radiusFull
+                color: checkHover.hovered ? Theme.stateLayer("transparent", Theme.fgSurface, 0.10) : "transparent"
 
                 MaterialSymbol {
                   anchors.centerIn: parent
@@ -303,16 +324,17 @@ Rectangle {
                 maximumLineCount: 3
                 elide: Text.ElideRight
                 color: taskRow.taskDone ? Theme.fgSurfaceVariant : Theme.fgSurface
-                opacity: taskRow.taskDone ? 0.62 : 1.0
+                opacity: taskRow.taskDone ? 0.58 : 1.0
                 font.family: Style.fontFamily
                 font.pixelSize: Style.fontSizeBody
                 font.strikeout: taskRow.taskDone
               }
 
               Rectangle {
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-                radius: Style.roundingFull
+                Layout.preferredWidth: 26
+                Layout.preferredHeight: 26
+                radius: Style.radiusFull
+                opacity: (rowHover.hovered || removeHover.hovered) ? 1.0 : 0.45
                 color: removeHover.hovered ? Theme.errorContainer : "transparent"
 
                 Behavior on color {
@@ -322,7 +344,7 @@ Rectangle {
                 MaterialSymbol {
                   anchors.centerIn: parent
                   text: "close"
-                  iconSize: 16
+                  iconSize: 15
                   color: removeHover.hovered ? Theme.fgErrorContainer : Theme.fgSurfaceVariant
                 }
 
@@ -337,6 +359,44 @@ Rectangle {
 
             HoverHandler { id: rowHover }
           }
+        }
+      }
+    }
+
+    // Subtle footer action to clear completed tasks when header is hidden
+    RowLayout {
+      visible: !root.showHeader && TodoService.doneCount > 0
+      width: parent.width
+
+      Rectangle {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 1
+        color: Theme.strokeHairline
+      }
+
+      Rectangle {
+        Layout.preferredWidth: clearText.implicitWidth + 20
+        Layout.preferredHeight: 26
+        radius: Style.radiusFull
+        color: clearFooterHover.hovered ? Theme.surfaceInteractiveHover : "transparent"
+
+        Text {
+          id: clearText
+          anchors.centerIn: parent
+          text: "Clear " + TodoService.doneCount + " done"
+          textFormat: Text.PlainText
+          color: Theme.fgSurfaceVariant
+          font.family: Style.fontFamily
+          font.pixelSize: Style.textSm
+          font.weight: Font.Medium
+          font.features: Style.tabularNums
+        }
+
+        HoverHandler { id: clearFooterHover }
+        MouseArea {
+          anchors.fill: parent
+          cursorShape: Qt.PointingHandCursor
+          onClicked: TodoService.clearCompleted()
         }
       }
     }

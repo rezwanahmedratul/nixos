@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import "../../components"
 import "../../services"
 
 Item {
@@ -12,6 +13,7 @@ Item {
   required property int filterPosition
   required property int selectedFilterPosition
   required property int activeSelectedIndex
+  required property bool isActiveWallpaper
   required property int expandedWidth
   required property int expandedHeight
   required property int sliceWidth
@@ -27,11 +29,13 @@ Item {
   readonly property int relIndex: filterPosition - selectedFilterPosition
   readonly property bool matched: filterPosition >= 0
   readonly property bool selected: matched && index === activeSelectedIndex
-  readonly property bool nearby: matched && Math.abs(relIndex) <= 16
-  readonly property bool layerActive: ShellState.wallpaperOpen && nearby
-  readonly property int decodeSize: Math.ceil(Math.max(expandedWidth, expandedHeight) * 1.25)
+  readonly property bool nearby: matched && Math.abs(relIndex) <= 6
+  readonly property bool layerActive: visible && nearby
+  readonly property int decodeW: selected ? 960 : 220
+  readonly property int decodeH: selected ? 600 : 440
 
   visible: nearby
+  opacity: nearby ? 1.0 : 0.0
   x: selected
     ? previewX
     : (relIndex < 0
@@ -41,6 +45,27 @@ Item {
   width: selected ? expandedWidth : sliceWidth
   height: selected ? expandedHeight : sliceHeight
   z: selected ? 100 : 50 - Math.min(Math.abs(relIndex), 40)
+
+  Behavior on x {
+    enabled: !Style.reduceMotion
+    NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
+  }
+  Behavior on y {
+    enabled: !Style.reduceMotion
+    NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
+  }
+  Behavior on width {
+    enabled: !Style.reduceMotion
+    NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
+  }
+  Behavior on height {
+    enabled: !Style.reduceMotion
+    NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
+  }
+  Behavior on opacity {
+    enabled: !Style.reduceMotion
+    NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+  }
 
   readonly property real skAbs: Math.abs(skewOffset)
   readonly property real topLeft: skewOffset >= 0 ? skAbs : 0
@@ -86,30 +111,35 @@ Item {
       id: image
       anchors.fill: parent
       source: sliceItem.layerActive && sliceItem.wallpaperData ? WallpaperService.fileUrl(sliceItem.wallpaperData.path) : ""
-      sourceSize.width: sliceItem.decodeSize
-      sourceSize.height: sliceItem.decodeSize
+      sourceSize.width: sliceItem.decodeW
+      sourceSize.height: sliceItem.decodeH
       fillMode: Image.PreserveAspectCrop
       asynchronous: true
-      cache: false
+      cache: true
       smooth: true
     }
 
     Rectangle {
       anchors.fill: parent
-      color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, sliceItem.selected ? 0.0 : 0.42)
+      color: Theme.applyAlpha(Theme.surface, sliceItem.selected ? 0.0 : 0.42)
+
+      Behavior on color {
+        enabled: !Style.reduceMotion
+        ColorAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
+      }
     }
   }
 
+  // Only outline the selected slice (unselected slices rely on subtle dim)
   Shape {
     anchors.fill: parent
+    visible: sliceItem.selected
     antialiasing: true
     preferredRendererType: Shape.CurveRenderer
     ShapePath {
       fillColor: "transparent"
-      strokeColor: sliceItem.selected
-        ? Theme.primary
-        : Qt.rgba(Theme.fgSurface.r, Theme.fgSurface.g, Theme.fgSurface.b, 0.28)
-      strokeWidth: sliceItem.selected ? 3 : 1
+      strokeColor: Theme.primary
+      strokeWidth: 2
       startX: sliceItem.topLeft
       startY: 0
       PathLine { x: sliceItem.topRight; y: 0 }
@@ -117,6 +147,20 @@ Item {
       PathLine { x: sliceItem.bottomLeft; y: sliceItem.height }
       PathLine { x: sliceItem.topLeft; y: 0 }
     }
+  }
+
+  // Active-wallpaper indicator dot
+  Rectangle {
+    visible: sliceItem.isActiveWallpaper
+    anchors.bottom: parent.bottom
+    anchors.bottomMargin: 12
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: 8
+    height: 8
+    radius: 4
+    color: Theme.primary
+    border.width: 1
+    border.color: Theme.applyAlpha(Theme.scrim, 0.5)
   }
 
   MouseArea {

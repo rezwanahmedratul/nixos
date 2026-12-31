@@ -1,17 +1,18 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import "../../components"
 import "../../services"
 
-// Declarative Lucid Control Center bento grid supporting:
-// - layoutPreset: "column" | "two-columns" | "wide"
-// - cardBehindBlocks: wrap each block in an elevated tonal card
+// Minimal Material 3 Expressive Control Center grid supporting:
+// - layoutPreset: "column" | "two-columns" | "wide" (single active Loader!)
+// - cardBehindBlocks: wrap blocks in tonal surfaceGroup cards (default false = airy hairline sections)
 // - styles.sliders: "bold" | "plain" | "thin" | "wavy"
 // - styles.bigTiles: "pill" | "shapes" | "compact" | "outline"
 // - styles.tiles: "round" | "shapes" | "icons" | "square"
 // - styles.gauges: "rings" | "bars" | "tiles" | "compact" | "graph" | "dial"
-Column {
+Item {
   id: gridRoot
 
   property string layoutPreset: "column"
@@ -23,6 +24,8 @@ Column {
   readonly property string gaugeStyle: StyleConfig.ccStyleGauges
   readonly property bool isWide: layoutPreset === "wide"
   readonly property bool isTwoCol: layoutPreset === "two-columns"
+
+  implicitHeight: presetLoader.implicitHeight
 
   readonly property var tileItems: {
     const items = [
@@ -46,9 +49,10 @@ Column {
       },
       {
         key: "mic",
-        label: "Mic",
+        label: AudioService.micMuted ? "Muted" : "Mic",
         icon: AudioService.micMuted ? "mic_off" : "mic",
-        active: AudioService.micMuted
+        active: AudioService.micMuted,
+        tone: "danger"
       },
       {
         key: "clipboard",
@@ -66,7 +70,8 @@ Column {
         key: "record",
         label: "Record",
         icon: "screen_record",
-        active: SystemStatsService.recording
+        active: SystemStatsService.recording,
+        tone: "danger"
       },
       {
         key: "timer",
@@ -165,24 +170,197 @@ Column {
     }
   }
 
-  spacing: 12
-
-  // Reusable block wrappers
+  // Reusable block wrapper honoring cardBehindBlocks consistently
   component BlockCard: Rectangle {
     id: blockCard
     default property alias content: innerCol.data
-    property int pad: gridRoot.cardBehind ? 12 : 0
+    property int pad: gridRoot.cardBehind ? Style.space3 : 0
     width: parent ? parent.width : 360
     implicitHeight: innerCol.implicitHeight + pad * 2
-    radius: Style.cardRadius - 2
-    color: gridRoot.cardBehind ? Theme.lucidCardBg : "transparent"
+    radius: Style.radiusLg
+    color: gridRoot.cardBehind ? Theme.surfaceGroup : "transparent"
 
     Column {
       id: innerCol
       x: blockCard.pad
       y: blockCard.pad
       width: blockCard.width - blockCard.pad * 2
-      spacing: 10
+      spacing: Style.space2
+    }
+  }
+
+  // Subtle divider shown between sections only in flat mode (cardBehind === false)
+  component SectionRule: Rectangle {
+    visible: !gridRoot.cardBehind
+    width: parent ? parent.width : 360
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // Shared split big tile: left side toggles immediately, right chevron opens flyout
+  component BigTile: Rectangle {
+    id: bt
+    property string iconName: ""
+    property string titleText: ""
+    property string subtitleText: ""
+    property bool active: false
+    property bool interactive: true
+    property int tileHeight: 60
+    property int tileRadius: 30
+    signal toggled()
+    signal menuRequested()
+
+    readonly property bool isOutline: gridRoot.bigTileStyle === "outline"
+    readonly property color baseBg: isOutline
+      ? "transparent"
+      : (active ? Theme.primary : Theme.surfaceInteractive)
+    readonly property color mainHoverBg: isOutline
+      ? Theme.stateLayer("transparent", active ? Theme.primary : Theme.fgSurface, 0.08)
+      : (active
+        ? Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.10)
+        : Theme.surfaceInteractiveHover)
+    readonly property color chevHoverBg: isOutline
+      ? Theme.stateLayer("transparent", active ? Theme.primary : Theme.fgSurface, 0.12)
+      : (active
+        ? Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.16)
+        : Theme.stateLayer(Theme.surfaceInteractive, Theme.fgSurface, 0.10))
+
+    height: tileHeight
+    radius: tileRadius
+    color: baseBg
+    border.width: isOutline ? 1.5 : 0
+    border.color: active ? Theme.primary : Theme.outlineVariant
+    opacity: interactive ? 1.0 : 0.5
+    clip: true
+
+    Behavior on color {
+      enabled: Theme.animateColors
+      ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+    }
+
+    Row {
+      anchors.fill: parent
+      spacing: 0
+
+      // Left toggle area
+      Item {
+        id: leftZone
+        width: Math.max(60, parent.width - chevZone.width - 1)
+        height: parent.height
+
+        Rectangle {
+          anchors.fill: parent
+          color: leftMouse.containsMouse && bt.interactive ? bt.mainHoverBg : "transparent"
+
+          Behavior on color {
+            ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+          }
+        }
+
+        Row {
+          anchors.fill: parent
+          anchors.leftMargin: Style.space3
+          anchors.rightMargin: Style.space2
+          spacing: Style.space2
+
+          MaterialSymbol {
+            anchors.verticalCenter: parent.verticalCenter
+            text: bt.iconName
+            iconSize: 20
+            fill: bt.active ? 1 : 0
+            color: bt.isOutline
+              ? (bt.active ? Theme.primary : Theme.fgSurfaceVariant)
+              : (bt.active ? Theme.fgPrimary : Theme.fgSurfaceVariant)
+          }
+
+          Column {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(24, parent.width - 44)
+            spacing: 1
+
+            Text {
+              width: parent.width
+              text: bt.titleText
+              textFormat: Text.PlainText
+              elide: Text.ElideRight
+              color: bt.isOutline
+                ? Theme.fgSurface
+                : (bt.active ? Theme.fgPrimary : Theme.fgSurface)
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textBody
+              font.weight: Font.DemiBold
+            }
+
+            Text {
+              width: parent.width
+              text: bt.subtitleText
+              textFormat: Text.PlainText
+              elide: Text.ElideRight
+              color: bt.isOutline
+                ? Theme.fgSurfaceVariant
+                : (bt.active ? Theme.applyAlpha(Theme.fgPrimary, 0.82) : Theme.fgSurfaceVariant)
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textSm
+            }
+          }
+        }
+
+        MouseArea {
+          id: leftMouse
+          anchors.fill: parent
+          enabled: bt.interactive
+          hoverEnabled: true
+          acceptedButtons: Qt.LeftButton | Qt.RightButton
+          cursorShape: bt.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+          onClicked: function(mouse) {
+            if (mouse.button === Qt.RightButton) bt.menuRequested()
+            else bt.toggled()
+          }
+        }
+      }
+
+      // Subtle vertical split hairline
+      Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: 1
+        height: parent.height * 0.45
+        color: bt.isOutline
+          ? Theme.strokeHairline
+          : (bt.active ? Theme.applyAlpha(Theme.fgPrimary, 0.22) : Theme.strokeHairline)
+      }
+
+      // Right chevron flyout trigger
+      Item {
+        id: chevZone
+        width: 34
+        height: parent.height
+
+        Rectangle {
+          anchors.fill: parent
+          color: chevMouse.containsMouse ? bt.chevHoverBg : "transparent"
+
+          Behavior on color {
+            ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+          }
+        }
+
+        MaterialSymbol {
+          anchors.centerIn: parent
+          text: "chevron_right"
+          iconSize: 18
+          color: bt.isOutline
+            ? Theme.fgSurfaceVariant
+            : (bt.active ? Theme.fgPrimary : Theme.fgSurfaceVariant)
+        }
+
+        MouseArea {
+          id: chevMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: bt.menuRequested()
+        }
+      }
     }
   }
 
@@ -200,6 +378,7 @@ Column {
     ExpressiveSlider {
       width: parent.width
       look: gridRoot.sliderStyle
+      enabled: AudioService.hasAudio
       icon: AudioService.audioIcon()
       from: 0
       to: 150
@@ -216,183 +395,125 @@ Column {
     }
   }
 
-  component BigTilesBlock: Row {
-    width: parent ? parent.width : 360
-    spacing: 10
+  component BigTilesBlock: BlockCard {
+    pad: gridRoot.cardBehind ? Style.space2 : 0
 
-    readonly property real halfW: Math.max(100, (width - spacing) / 2)
-    readonly property int tileH: gridRoot.bigTileStyle === "compact" ? 50 : 62
-    readonly property int tileRad: gridRoot.bigTileStyle === "shapes"
-      ? 28
-      : (gridRoot.bigTileStyle === "compact"
-        ? 16
-        : (gridRoot.bigTileStyle === "pill" ? Math.round(tileH / 2) : 18))
+    Row {
+      width: parent.width
+      spacing: Style.space2
 
-    // Wi-Fi tile
-    Rectangle {
-      id: wifiTile
-      readonly property bool active: NetworkService.wifiConnected
-      width: parent.halfW
-      height: parent.tileH
-      radius: parent.tileRad
-      color: gridRoot.bigTileStyle === "outline"
-        ? "transparent"
-        : (wifiTile.active ? Theme.primary : Theme.lucidTileBg)
-      border.width: gridRoot.bigTileStyle === "outline" ? 1.5 : 0
-      border.color: wifiTile.active ? Theme.primary : Theme.outlineVariant
+      readonly property real halfW: Math.max(100, (width - spacing) / 2)
+      readonly property int tileH: gridRoot.bigTileStyle === "compact" ? 50 : 60
+      readonly property int tileRad: gridRoot.bigTileStyle === "shapes"
+        ? Style.radiusSheet
+        : (gridRoot.bigTileStyle === "compact"
+          ? Style.radiusLg
+          : (gridRoot.bigTileStyle === "pill" ? Math.round(tileH / 2) : Style.radiusLg))
 
-      Row {
-        anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 10
-        spacing: 8
-
-        MaterialSymbol {
-          anchors.verticalCenter: parent.verticalCenter
-          text: NetworkService.networkIcon()
-          iconSize: 20
-          fill: wifiTile.active ? 1 : 0
-          color: gridRoot.bigTileStyle === "outline"
-            ? (wifiTile.active ? Theme.primary : Theme.fgSurfaceVariant)
-            : (wifiTile.active ? Theme.fgPrimary : Theme.fgSurfaceVariant)
-        }
-
-        Column {
-          anchors.verticalCenter: parent.verticalCenter
-          width: Math.max(40, parent.width - 54)
-          spacing: 1
-
-          Text {
-            width: parent.width
-            text: "Wi-Fi"
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: gridRoot.bigTileStyle === "outline"
-              ? Theme.fgSurface
-              : (wifiTile.active ? Theme.fgPrimary : Theme.fgSurface)
-            font.family: Style.fontFamily
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
-          }
-
-          Text {
-            width: parent.width
-            text: NetworkService.wifiConnected
-              ? NetworkService.networkName
-              : (NetworkService.wifiEnabled ? "Disconnected" : "Off")
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: gridRoot.bigTileStyle === "outline"
-              ? Theme.fgSurfaceVariant
-              : (wifiTile.active ? Theme.applyAlpha(Theme.fgPrimary, 0.82) : Theme.fgSurfaceVariant)
-            font.family: Style.fontFamily
-            font.pixelSize: 11
-          }
-        }
-
-        MaterialSymbol {
-          anchors.verticalCenter: parent.verticalCenter
-          text: "chevron_right"
-          iconSize: 18
-          color: gridRoot.bigTileStyle === "outline"
-            ? Theme.fgSurfaceVariant
-            : (wifiTile.active ? Theme.fgPrimary : Theme.fgSurfaceVariant)
-        }
+      BigTile {
+        width: parent.halfW
+        tileHeight: parent.tileH
+        tileRadius: parent.tileRad
+        iconName: NetworkService.networkIcon()
+        titleText: "Wi-Fi"
+        subtitleText: NetworkService.wifiConnected
+          ? NetworkService.networkName
+          : (NetworkService.wifiEnabled ? "Disconnected" : "Off")
+        active: NetworkService.wifiEnabled || NetworkService.ethernetConnected
+        interactive: NetworkService.networkManagerAvailable
+        onToggled: NetworkService.toggleWifi()
+        onMenuRequested: ShellState.toggleWifiMenu()
       }
 
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: ShellState.toggleWifiMenu()
+      BigTile {
+        width: parent.halfW
+        tileHeight: parent.tileH
+        tileRadius: parent.tileRad
+        iconName: BluetoothService.iconGlyph()
+        titleText: "Bluetooth"
+        subtitleText: BluetoothService.statusText
+        active: BluetoothService.available && BluetoothService.enabled
+        interactive: BluetoothService.available
+        onToggled: BluetoothService.toggleAdapter()
+        onMenuRequested: ShellState.toggleBluetoothMenu()
+      }
+    }
+  }
+
+  // Compact single-line "Now playing · Track" row when media is active
+  component NowPlayingRow: Rectangle {
+    id: npRow
+    visible: MediaService.hasMedia
+    width: parent ? parent.width : 360
+    height: visible ? 40 : 0
+    radius: Style.radiusFull
+    color: npMouse.containsMouse
+      ? Theme.surfaceInteractiveHover
+      : (gridRoot.cardBehind ? Theme.surfaceGroup : Theme.surfaceInteractive)
+
+    Behavior on color {
+      ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
+    }
+
+    RowLayout {
+      anchors.fill: parent
+      anchors.leftMargin: Style.space3
+      anchors.rightMargin: Style.space2
+      spacing: Style.space2
+
+      MaterialSymbol {
+        text: MediaService.isPlaying ? "graphic_eq" : "music_note"
+        iconSize: 16
+        fill: 1
+        color: Theme.primary
+      }
+
+      Text {
+        Layout.fillWidth: true
+        text: {
+          const title = MediaService.title !== "" ? MediaService.title : MediaService.identity
+          return MediaService.artist !== "" ? (title + " · " + MediaService.artist) : title
+        }
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        color: Theme.fgSurface
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.weight: Font.Medium
+      }
+
+      IconButton {
+        iconText: MediaService.isPlaying ? "pause" : "play_arrow"
+        iconPixelSize: 16
+        horizontalPadding: 4
+        baseColor: "transparent"
+        hoverColor: Theme.stateLayer("transparent", Theme.fgSurface, 0.12)
+        contentColor: Theme.fgSurface
+        onClicked: MediaService.playPause()
       }
     }
 
-    // Bluetooth tile
-    Rectangle {
-      id: btTile
-      readonly property bool active: BluetoothService.available && BluetoothService.enabled
-      width: parent.halfW
-      height: parent.tileH
-      radius: parent.tileRad
-      color: gridRoot.bigTileStyle === "outline"
-        ? "transparent"
-        : (btTile.active ? Theme.primary : Theme.lucidTileBg)
-      border.width: gridRoot.bigTileStyle === "outline" ? 1.5 : 0
-      border.color: btTile.active ? Theme.primary : Theme.outlineVariant
-
-      Row {
-        anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 10
-        spacing: 8
-
-        MaterialSymbol {
-          anchors.verticalCenter: parent.verticalCenter
-          text: BluetoothService.iconGlyph()
-          iconSize: 20
-          color: gridRoot.bigTileStyle === "outline"
-            ? (btTile.active ? Theme.primary : Theme.fgSurfaceVariant)
-            : (btTile.active ? Theme.fgPrimary : Theme.fgSurfaceVariant)
-        }
-
-        Column {
-          anchors.verticalCenter: parent.verticalCenter
-          width: Math.max(40, parent.width - 54)
-          spacing: 1
-
-          Text {
-            width: parent.width
-            text: "Bluetooth"
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: gridRoot.bigTileStyle === "outline"
-              ? Theme.fgSurface
-              : (btTile.active ? Theme.fgPrimary : Theme.fgSurface)
-            font.family: Style.fontFamily
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
-          }
-
-          Text {
-            width: parent.width
-            text: BluetoothService.statusText
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: gridRoot.bigTileStyle === "outline"
-              ? Theme.fgSurfaceVariant
-              : (btTile.active ? Theme.applyAlpha(Theme.fgPrimary, 0.82) : Theme.fgSurfaceVariant)
-            font.family: Style.fontFamily
-            font.pixelSize: 11
-          }
-        }
-
-        MaterialSymbol {
-          anchors.verticalCenter: parent.verticalCenter
-          text: "chevron_right"
-          iconSize: 18
-          color: gridRoot.bigTileStyle === "outline"
-            ? Theme.fgSurfaceVariant
-            : (btTile.active ? Theme.fgPrimary : Theme.fgSurfaceVariant)
-        }
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: ShellState.toggleBluetoothMenu()
-      }
+    MouseArea {
+      id: npMouse
+      anchors.fill: parent
+      anchors.rightMargin: 36
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: ShellState.openMediaControls()
     }
   }
 
   component SmallTilesBlock: BlockCard {
     Grid {
       id: tilesGrid
-      readonly property int cols: 6
-      readonly property real cellW: Math.max(36, Math.floor((width - (cols - 1) * columnSpacing) / cols))
+      // Balanced 4 or 5 columns (avoids 6+6+1 orphan tile)
+      readonly property int count: gridRoot.tileItems.length
+      readonly property int cols: (count % 4 === 0 || count === 11) ? 4 : 5
+      readonly property real cellW: Math.max(40, Math.floor((width - (cols - 1) * columnSpacing) / cols))
       width: parent.width
       columns: cols
-      columnSpacing: 6
-      rowSpacing: 10
+      columnSpacing: Style.space2
+      rowSpacing: Style.space3
 
       Repeater {
         model: gridRoot.tileItems
@@ -401,19 +522,22 @@ Column {
           id: tItem
           required property var modelData
           readonly property bool isActive: !!modelData.active
+          readonly property bool isDanger: String(modelData.tone || "") === "danger"
           readonly property int btnSz: 42
           readonly property int btnRad: {
-            if (gridRoot.tileStyle === "square") return 11
+            if (gridRoot.tileStyle === "square") return Style.radiusMd
             if (gridRoot.tileStyle === "shapes") return tItem.isActive ? 14 : 21
             return 21
           }
+          readonly property color activeBg: isDanger ? Theme.errorContainer : Theme.primary
+          readonly property color activeFg: isDanger ? Theme.fgErrorContainer : Theme.fgPrimary
 
           width: tilesGrid.cellW
-          height: gridRoot.tileStyle === "icons" ? 46 : 62
+          height: gridRoot.tileStyle === "icons" ? 44 : 60
 
           Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 4
+            spacing: Style.space1
 
             Rectangle {
               anchors.horizontalCenter: parent.horizontalCenter
@@ -421,14 +545,17 @@ Column {
               height: tItem.btnSz
               radius: tItem.btnRad
               color: tItem.isActive
-                ? Theme.primary
-                : (tileMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
+                ? (tileMouse.containsMouse
+                  ? Theme.stateLayer(tItem.activeBg, tItem.activeFg, 0.10)
+                  : tItem.activeBg)
+                : (tileMouse.containsMouse ? Theme.surfaceInteractiveHover : Theme.surfaceInteractive)
 
               Behavior on color {
-                ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
+                ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
               }
               Behavior on radius {
-                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                enabled: !Style.reduceMotion
+                NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
               }
 
               MaterialSymbol {
@@ -436,7 +563,7 @@ Column {
                 text: String(tItem.modelData.icon || "star")
                 iconSize: 19
                 fill: tItem.isActive ? 1 : 0
-                color: tItem.isActive ? Theme.fgPrimary : Theme.fgSurface
+                color: tItem.isActive ? tItem.activeFg : Theme.fgSurface
               }
             }
 
@@ -450,7 +577,7 @@ Column {
               textFormat: Text.PlainText
               color: tItem.isActive ? Theme.fgSurface : Theme.fgSurfaceVariant
               font.family: Style.fontFamily
-              font.pixelSize: 10
+              font.pixelSize: Style.textXs
               font.weight: tItem.isActive ? Font.DemiBold : Font.Normal
             }
           }
@@ -472,11 +599,11 @@ Column {
           }
 
           TooltipTrigger {
-            enabledTooltip: String(tItem.modelData.tooltipTitle || "") !== ""
+            enabledTooltip: gridRoot.tileStyle === "icons" || String(tItem.modelData.tooltipTitle || "") !== ""
             placement: "above"
             allowWhilePopupOpen: true
             targetScreen: HyprlandService.focusedOutput
-            tooltipTitle: String(tItem.modelData.tooltipTitle || "")
+            tooltipTitle: String(tItem.modelData.tooltipTitle || tItem.modelData.label || "")
             tooltipRows: Array.isArray(tItem.modelData.tooltipRows) ? tItem.modelData.tooltipRows : []
           }
         }
@@ -490,8 +617,8 @@ Column {
       readonly property real cellW: Math.max(54, Math.floor((width - (cols - 1) * columnSpacing) / cols))
       width: parent.width
       columns: cols
-      columnSpacing: 8
-      rowSpacing: 8
+      columnSpacing: Style.space2
+      rowSpacing: Style.space2
 
       ArcGauge {
         width: parent.cellW
@@ -609,76 +736,104 @@ Column {
     }
   }
 
-  // Preset 1: "column" (vertical 6-column stack matching Lucid default)
-  Column {
-    visible: !gridRoot.isTwoCol && !gridRoot.isWide
-    width: parent.width
-    spacing: 12
-
-    SlidersBlock { width: parent.width }
-    BigTilesBlock { width: parent.width }
-    SmallTilesBlock { width: parent.width }
-    GaugesBlock { width: parent.width }
-    PowerProfileSection { width: parent.width }
+  // Single Loader instantiates only the active preset (fixes triple-mounted presets P0)
+  Loader {
+    id: presetLoader
+    width: gridRoot.width
+    sourceComponent: gridRoot.isWide ? widePreset : (gridRoot.isTwoCol ? twoColPreset : columnPreset)
   }
 
-  // Preset 2: "two-columns" (sliders + big tiles left, tiles + gauges right)
-  Row {
-    visible: gridRoot.isTwoCol
-    width: parent.width
-    spacing: 12
+  Component {
+    id: columnPreset
 
     Column {
-      width: Math.floor((parent.width - 12) * 0.44)
-      spacing: 12
+      width: presetLoader.width
+      spacing: Style.space3
 
-      SlidersBlock { width: parent.width }
       BigTilesBlock { width: parent.width }
+      SectionRule {}
+      SlidersBlock { width: parent.width }
+      NowPlayingRow { width: parent.width }
+      SectionRule {}
+      SmallTilesBlock { width: parent.width }
+      SectionRule {}
+      GaugesBlock { width: parent.width }
+      SectionRule { visible: !gridRoot.cardBehind && PowerProfileService.enabled }
       PowerProfileSection { width: parent.width }
     }
-
-    Column {
-      width: parent.width - Math.floor((parent.width - 12) * 0.44) - 12
-      spacing: 12
-
-      SmallTilesBlock { width: parent.width }
-      GaugesBlock { width: parent.width }
-    }
   }
 
-  // Preset 3: "wide" (landscape: sliders + big tiles, tiles, 2x2 gauges side by side)
-  Column {
-    visible: gridRoot.isWide
-    width: parent.width
-    spacing: 12
+  Component {
+    id: twoColPreset
 
     Row {
-      width: parent.width
-      spacing: 12
+      width: presetLoader.width
+      spacing: Style.space4
 
       Column {
-        width: Math.floor((parent.width - 24) * 0.37)
-        spacing: 10
+        width: Math.floor((parent.width - Style.space4) * 0.45)
+        spacing: Style.space3
 
-        SlidersBlock { width: parent.width }
         BigTilesBlock { width: parent.width }
+        SectionRule {}
+        SlidersBlock { width: parent.width }
+        NowPlayingRow { width: parent.width }
+        SectionRule { visible: !gridRoot.cardBehind && PowerProfileService.enabled }
+        PowerProfileSection { width: parent.width }
       }
 
       Column {
-        width: Math.floor((parent.width - 24) * 0.40)
-        spacing: 10
+        width: parent.width - Math.floor((parent.width - Style.space4) * 0.45) - Style.space4
+        spacing: Style.space3
 
         SmallTilesBlock { width: parent.width }
-      }
-
-      Column {
-        width: parent.width - Math.floor((parent.width - 24) * 0.37) - Math.floor((parent.width - 24) * 0.40) - 24
-        spacing: 10
-
+        SectionRule {}
         GaugesBlock { width: parent.width }
       }
     }
+  }
 
-    PowerProfileSection { width: parent.width }
+  Component {
+    id: widePreset
+
+    Column {
+      width: presetLoader.width
+      spacing: Style.space3
+
+      Row {
+        width: parent.width
+        spacing: Style.space4
+
+        Column {
+          width: Math.floor((parent.width - Style.space4 * 2) * 0.37)
+          spacing: Style.space3
+
+          BigTilesBlock { width: parent.width }
+          SectionRule {}
+          SlidersBlock { width: parent.width }
+          NowPlayingRow { width: parent.width }
+        }
+
+        Column {
+          width: Math.floor((parent.width - Style.space4 * 2) * 0.40)
+          spacing: Style.space3
+
+          SmallTilesBlock { width: parent.width }
+        }
+
+        Column {
+          width: parent.width
+            - Math.floor((parent.width - Style.space4 * 2) * 0.37)
+            - Math.floor((parent.width - Style.space4 * 2) * 0.40)
+            - Style.space4 * 2
+          spacing: Style.space3
+
+          GaugesBlock { width: parent.width }
+        }
+      }
+
+      SectionRule { visible: !gridRoot.cardBehind && PowerProfileService.enabled }
+      PowerProfileSection { width: parent.width }
+    }
   }
 }

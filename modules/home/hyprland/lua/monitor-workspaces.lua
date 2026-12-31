@@ -861,7 +861,7 @@ function M.reconcile(added, gone)
   end
 end
 
-if hl and hl.on then
+if hl and hl.on and not _G.NIXOS_HYPR_RELOADING then
   hl.on("hyprland.start", function()
     merged = {}
     save_merged()

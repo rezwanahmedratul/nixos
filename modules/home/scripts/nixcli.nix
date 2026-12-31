@@ -526,12 +526,17 @@
           if [ -z "$new_host" ]; then
             read -r -p "Enter the new hostname: " new_host
           fi
-          if [ -z "$new_host" ] || [ "$new_host" = "default" ]; then
+          if [ -z "$new_host" ] || [ "$new_host" = "default" ] || [[ ! "$new_host" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || [[ "$new_host" == *".."* ]]; then
             echo "Error: Invalid hostname '$new_host'." >&2
             exit 1
           fi
 
-          host_dir="$REPO_DIR/hosts/$new_host"
+          hosts_root="$(realpath -m "$REPO_DIR/hosts")"
+          host_dir="$(realpath -m "$hosts_root/$new_host")"
+          if [[ "$host_dir" != "$hosts_root/"* ]]; then
+            echo "Error: Invalid host path '$new_host'." >&2
+            exit 1
+          fi
           if [ -d "$host_dir" ]; then
             echo "Error: Host '$new_host' already exists at $host_dir." >&2
             exit 1
@@ -593,12 +598,17 @@
           if [ -z "$del_host" ]; then
             read -r -p "Enter the hostname to delete: " del_host
           fi
-          if [ -z "$del_host" ] || [ "$del_host" = "default" ]; then
+          if [ -z "$del_host" ] || [ "$del_host" = "default" ] || [[ ! "$del_host" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || [[ "$del_host" == *".."* ]]; then
             echo "Error: Refusing to delete '$del_host'." >&2
             exit 1
           fi
 
-          host_dir="$REPO_DIR/hosts/$del_host"
+          hosts_root="$(realpath -m "$REPO_DIR/hosts")"
+          host_dir="$(realpath -m "$hosts_root/$del_host")"
+          if [[ "$host_dir" != "$hosts_root/"* ]]; then
+            echo "Error: Refusing to delete path outside hosts/: '$del_host'." >&2
+            exit 1
+          fi
           if [ ! -d "$host_dir" ]; then
             echo "Error: Host '$del_host' does not exist at $host_dir." >&2
             exit 1

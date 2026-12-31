@@ -68,7 +68,7 @@ in {
     assert lib.assertMsg (!(hasZbookHmPkg "gemini-cli")) "zbook must not install gemini-cli";
     assert lib.assertMsg (zbookCfg.nixos.login.enable && zbookCfg.nixos.login.theme == "sword") "zbook qylock settings mismatch";
     assert lib.assertMsg (zbookCfg.nixos.hyprland.monitors == ["eDP-1, 1920x1200@60, 0x0, 1.20"]) "zbook monitor mismatch";
-    assert lib.assertMsg (!zbookCfg.nixos.hyprland.blur.enable && !zbookCfg.nixos.hyprland.shadow.enable && zbookCfg.nixos.hyprland.animations.enable && zbookCfg.nixos.hyprland.touchpad.enable) "zbook Hyprland effects and touchpad mismatch";
+    assert lib.assertMsg (zbookCfg.nixos.hyprland.blur.enable && zbookCfg.nixos.hyprland.shadow.enable && zbookCfg.nixos.hyprland.animations.enable && zbookCfg.nixos.hyprland.touchpad.enable) "zbook Hyprland effects and touchpad mismatch";
     assert lib.assertMsg (hmZbook.services.hypridle.enable && hasIdleTimeout 150 && hasIdleTimeout 300 && hasIdleTimeout 330 && hasIdleTimeout 900) "zbook hypridle timers mismatch";
       pkgs.runCommand "eval-zbook" {} ''
         printf '%s\n' ${lib.escapeShellArg zbookDrv} > $out

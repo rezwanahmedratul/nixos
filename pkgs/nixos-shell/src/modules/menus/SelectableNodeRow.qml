@@ -16,19 +16,24 @@ Rectangle {
   signal hovered()
 
   width: parent ? parent.width : 300
-  height: 40
-  radius: 14
+  height: 38
+  radius: Style.radiusMd
   color: row.isCurrent
-    ? Theme.primaryContainer
-    : (rowMouse.containsMouse || row.focused ? Theme.lucidTileHover : Theme.lucidCardBg)
-  border.width: row.focused ? 1.5 : 0
-  border.color: Theme.primary
+    ? Theme.surfaceActive
+    : (rowMouse.containsMouse || row.focused
+      ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      : "transparent")
+  border.width: 0
+
+  Behavior on color {
+    ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+  }
 
   RowLayout {
     anchors.fill: parent
-    anchors.leftMargin: 12
-    anchors.rightMargin: 12
-    spacing: 10
+    anchors.leftMargin: Style.space3
+    anchors.rightMargin: Style.space3
+    spacing: Style.space2 + 2
 
     MaterialSymbol {
       text: row.isCurrent ? "check_circle" : row.iconName
@@ -44,7 +49,7 @@ Rectangle {
       elide: Text.ElideRight
       color: row.isCurrent ? Theme.fgPrimaryContainer : Theme.fgSurface
       font.family: Style.fontFamily
-      font.pixelSize: Style.fontSizeBody
+      font.pixelSize: Style.textBody
       font.weight: row.isCurrent ? Font.DemiBold : Font.Normal
     }
   }

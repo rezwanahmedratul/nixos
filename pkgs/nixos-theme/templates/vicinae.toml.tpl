@@ -21,31 +21,31 @@ border = "{{colors.outline.default.hex}}"
 
 [colors.accents]
 blue = "{{colors.primary.default.hex}}"
-green = "{{colors.tertiary.default.hex}}"
-magenta = "{{colors.secondary.default.hex}}"
-orange = { name = "{{colors.error.default.hex}}", lighter = 40 }
+green = "{{colors.success.default.hex}}"
+magenta = "{{colors.ansi_magenta.default.hex}}"
+orange = "{{colors.warning.default.hex}}"
 red = "{{colors.error.default.hex}}"
-yellow = { name = "{{colors.tertiary.default.hex}}", lighter = 80 }
-cyan = { name = "{{colors.primary.default.hex}}", lighter = 50 }
-purple = "{{colors.secondary.default.hex}}"
+yellow = "{{colors.warning.default.hex}}"
+cyan = "{{colors.ansi_cyan.default.hex}}"
+purple = "{{colors.ansi_magenta.default.hex}}"
 
 [colors.text]
 default = "{{colors.on_surface.default.hex}}"
 muted = "{{colors.on_surface_variant.default.hex}}"
 danger = "{{colors.error.default.hex}}"
-success = "{{colors.tertiary.default.hex}}"
-placeholder = { name = "{{colors.on_surface_variant.default.hex}}", opacity = 0.6 }
+success = "{{colors.success.default.hex}}"
+placeholder = "{{colors.on_surface_variant.default.hex}}"
 
 [colors.text.selection]
-background = "{{colors.primary.default.hex}}"
-foreground = "{{colors.on_primary.default.hex}}"
+background = "{{colors.primary_container.default.hex}}"
+foreground = "{{colors.on_primary_container.default.hex}}"
 
 [colors.text.links]
 default = "{{colors.primary.default.hex}}"
-visited = { name = "{{colors.tertiary.default.hex}}", darker = 20 }
+visited = "{{colors.tertiary.default.hex}}"
 
 [colors.input]
-border = "{{colors.outline.default.hex}}"
+border = "{{colors.outline_variant.default.hex}}"
 border_focus = "{{colors.primary.default.hex}}"
 border_error = "{{colors.error.default.hex}}"
 
@@ -60,7 +60,7 @@ background = "{{colors.surface_container_highest.default.hex}}"
 outline = "{{colors.primary.default.hex}}"
 
 [colors.list.item.hover]
-background = "{{colors.surface_container_highest.default.hex}}"
+background = "{{colors.surface_container_high.default.hex}}"
 foreground = "{{colors.on_surface.default.hex}}"
 
 [colors.list.item.selection]
@@ -73,9 +73,11 @@ secondary_foreground = "{{colors.on_primary_container.default.hex}}"
 background = "{{colors.surface_container.default.hex}}"
 
 [colors.grid.item.hover]
-outline = "{{colors.secondary.default.hex}}"
+outline = "{{colors.outline.default.hex}}"
 
 [colors.grid.item.selection]
+background = "{{colors.primary_container.default.hex}}"
+foreground = "{{colors.on_primary_container.default.hex}}"
 outline = "{{colors.primary.default.hex}}"
 
 [colors.scrollbars]

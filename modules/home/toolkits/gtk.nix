@@ -6,6 +6,11 @@
   ...
 }: let
   mode = config.desktop.host.theme.mode;
+  dsFont = config.desktop.host.desktopShell.font;
+  fontPkg =
+    if dsFont == "Google Sans Flex"
+    then pkgs.google-sans-flex
+    else pkgs.inter;
   gtk3Colors = self.lib.state.generatedPath config.xdg.stateHome "gtk3-colors.css";
   gtk4Colors = self.lib.state.generatedPath config.xdg.stateHome "gtk4-colors.css";
 in {
@@ -14,9 +19,9 @@ in {
     colorScheme = lib.mkDefault mode;
 
     font = {
-      name = "RedHatDisplay";
-      size = 11;
-      package = pkgs.redhat-official-fonts;
+      name = dsFont;
+      size = 10;
+      package = fontPkg;
     };
 
     theme = {
@@ -28,7 +33,10 @@ in {
     };
 
     iconTheme = {
-      name = "Papirus-Dark";
+      name =
+        if mode == "light"
+        then "Papirus-Light"
+        else "Papirus-Dark";
       package = pkgs.papirus-icon-theme;
     };
 

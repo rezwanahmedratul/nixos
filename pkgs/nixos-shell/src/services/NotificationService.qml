@@ -835,7 +835,7 @@ QtObject {
       _trimHistory()
     }
 
-    const suppress = ShellState.dndEnabled || _isTargetOutputFullscreen()
+    const suppress = (ShellState.dndEnabled || _isTargetOutputFullscreen()) && entry.urgency !== 2
     if (suppress) {
       if (isTransient && isLiveObject && notifObj) {
         delete _liveRefs[id]
@@ -902,8 +902,10 @@ QtObject {
     _deliverEntry(entry, _isTransient(notif), true, notif)
   }
 
-  function pushSynthetic(summaryText, bodyText, appNameText) {
+  function pushSynthetic(summaryText, bodyText, appNameText, urgencyOverride) {
     const id = _nextInternalId
+    const urgNum = Number(urgencyOverride)
+    const urgency = (isFinite(urgNum) && urgNum >= 0 && urgNum <= 2) ? Math.floor(urgNum) : 1
     const entry = _makePlainEntry({
       notifId: id,
       originalId: 0,
@@ -912,8 +914,8 @@ QtObject {
       summary: summaryText || "",
       body: bodyText || "",
       image: "",
-      urgency: 1,
-      timeoutMs: 5500,
+      urgency: urgency,
+      timeoutMs: urgency === 2 ? 0 : 5500,
       timestamp: Date.now(),
       actionsJson: "[]",
       progress: -1,

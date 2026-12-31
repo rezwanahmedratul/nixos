@@ -4,6 +4,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import "../components"
 import "../services"
 import "../services/internal/PathHelpers.js" as PathHelpers
 
@@ -26,13 +27,14 @@ PanelWindow {
   property string targetWallpaper: ""
   property string displayedWallpaper: ""
   property string incomingWallpaper: ""
-  property string oldWallpaper: ""
   property real revealProgress: 1.0
   property bool transitioning: false
   property bool _waitingForSync: false
   readonly property real dpr: HyprlandService.scaleForScreen(root.screen)
-  // Oversize slightly past max physical dimension so PreserveAspectCrop stays sharp across 16:9 / 16:10 images without decoding 4K/5K originals.
-  readonly property int decodeSize: Math.max(640, Math.round(Math.max(width, height) * dpr * 1.2))
+  // Match physical screen aspect ratio instead of allocating a massive square buffer.
+  readonly property int decodeWidth: Math.max(640, Math.round(Math.max(1, width) * dpr * 1.1))
+  readonly property int decodeHeight: Math.max(360, Math.round(Math.max(1, height) * dpr * 1.1))
+  readonly property bool instantMode: Style.reduceMotion || Theme.transitionKind === "instant"
 
   function fileUrl(path) {
     return PathHelpers.fileUrl(path)
@@ -44,12 +46,11 @@ PanelWindow {
 
     targetWallpaper = clean
 
-    if (!displayedWallpaper || instantOverride || Theme.transitionKind === "instant") {
+    if (!displayedWallpaper || instantOverride || root.instantMode) {
       syncFallbackTimer.stop()
       revealAnimation.stop()
       displayedWallpaper = clean
       incomingWallpaper = ""
-      oldWallpaper = ""
       revealProgress = 1.0
       transitioning = false
       _waitingForSync = false
@@ -63,7 +64,6 @@ PanelWindow {
     }
 
     revealAnimation.stop()
-    oldWallpaper = displayedWallpaper
     incomingWallpaper = clean
     revealProgress = 0.0
     transitioning = true
@@ -82,7 +82,14 @@ PanelWindow {
     syncFallbackTimer.stop()
     _waitingForSync = false
     Theme.commitPendingPalette()
-    revealAnimation.restart()
+    if (root.instantMode) {
+      root.displayedWallpaper = root.incomingWallpaper || root.targetWallpaper
+      root.incomingWallpaper = ""
+      root.revealProgress = 1.0
+      root.transitioning = false
+    } else {
+      revealAnimation.restart()
+    }
   }
 
   Component.onCompleted: {
@@ -103,12 +110,11 @@ PanelWindow {
       if (root._waitingForSync && root.incomingWallpaper) {
         root._waitingForSync = false
         Theme.commitPendingPalette()
-        if (incomingFrame.status === Image.Ready) {
+        if (incomingFrame.status === Image.Ready && !root.instantMode) {
           revealAnimation.restart()
         } else {
           root.displayedWallpaper = root.incomingWallpaper
           root.incomingWallpaper = ""
-          root.oldWallpaper = ""
           root.revealProgress = 1.0
           root.transitioning = false
         }
@@ -146,12 +152,11 @@ PanelWindow {
     property: "revealProgress"
     from: 0.0
     to: 1.0
-    duration: Theme.transitionKind === "crossfade" ? 360 : 420
+    duration: Style.duration(Theme.transitionKind === "crossfade" ? 360 : 420)
     easing.type: Easing.InOutCubic
     onFinished: {
       root.displayedWallpaper = root.incomingWallpaper || root.targetWallpaper
       root.incomingWallpaper = ""
-      root.oldWallpaper = ""
       root.transitioning = false
       Theme.commitPendingPalette()
     }
@@ -162,19 +167,20 @@ PanelWindow {
     color: Theme.surface
     Behavior on color {
       enabled: Theme.animateColors
-      ColorAnimation { duration: 260; easing.type: Easing.InOutCubic }
+      ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
     }
   }
 
+  // Single base wallpaper frame (redundant oldFrame removed!)
   Image {
     id: baseFrame
     anchors.fill: parent
     source: root.fileUrl(root.displayedWallpaper)
-    sourceSize.width: root.decodeSize
-    sourceSize.height: root.decodeSize
+    sourceSize.width: root.decodeWidth
+    sourceSize.height: root.decodeHeight
     fillMode: Image.PreserveAspectCrop
-    asynchronous: false
-    cache: true
+    asynchronous: true
+    cache: false
     smooth: true
     onStatusChanged: {
       if (status === Image.Error && root.displayedWallpaper) {
@@ -183,25 +189,12 @@ PanelWindow {
     }
   }
 
-  Image {
-    id: oldFrame
-    anchors.fill: parent
-    source: root.transitioning && root.revealProgress < 1.0 ? root.fileUrl(root.oldWallpaper) : ""
-    sourceSize.width: root.decodeSize
-    sourceSize.height: root.decodeSize
-    fillMode: Image.PreserveAspectCrop
-    asynchronous: false
-    cache: false
-    smooth: true
-    visible: root.oldWallpaper !== "" && root.revealProgress < 1.0 && status === Image.Ready
-  }
-
   Item {
     id: incomingLayer
     anchors.fill: parent
     visible: root.incomingWallpaper !== "" && incomingFrame.status === Image.Ready
     opacity: Theme.transitionKind === "crossfade" ? root.revealProgress : 1.0
-    layer.enabled: Theme.transitionKind === "slanted" && visible && root.revealProgress < 1.0
+    layer.enabled: !root.instantMode && Theme.transitionKind === "slanted" && visible && root.revealProgress < 1.0
     layer.smooth: true
     layer.effect: MultiEffect {
       maskEnabled: true
@@ -214,8 +207,8 @@ PanelWindow {
       id: incomingFrame
       anchors.fill: parent
       source: root.fileUrl(root.incomingWallpaper)
-      sourceSize.width: root.decodeSize
-      sourceSize.height: root.decodeSize
+      sourceSize.width: root.decodeWidth
+      sourceSize.height: root.decodeHeight
       fillMode: Image.PreserveAspectCrop
       asynchronous: true
       cache: false
@@ -229,7 +222,6 @@ PanelWindow {
           root._waitingForSync = false
           root.transitioning = false
           root.incomingWallpaper = ""
-          root.oldWallpaper = ""
           root.revealProgress = 1.0
         }
       }
@@ -240,7 +232,7 @@ PanelWindow {
     id: revealMask
     anchors.fill: parent
     visible: false
-    layer.enabled: Theme.transitionKind === "slanted" && root.transitioning && root.revealProgress < 1.0
+    layer.enabled: !root.instantMode && Theme.transitionKind === "slanted" && root.transitioning && root.revealProgress < 1.0
 
     readonly property real slant: -0.18
     readonly property real centerTop: width / 2 - slant * height / 2

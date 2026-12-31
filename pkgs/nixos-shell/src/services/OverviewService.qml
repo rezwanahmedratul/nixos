@@ -59,34 +59,66 @@ QtObject {
 
   function focusWindow(address) {
     const addr = String(address || "").trim()
-    if (!addr) return
+    if (!/^0x[0-9a-f]+$/i.test(addr)) return
     ShellState.closePopup("overview")
     HyprlandService.dispatchCmd("hl.dsp.exec_raw(\"focuswindow address:" + addr + "\")", "focuswindow address:" + addr)
   }
 
   function closeWindow(address) {
     const addr = String(address || "").trim()
-    if (!addr) return
+    if (!/^0x[0-9a-f]+$/i.test(addr)) return
     HyprlandService.dispatchCmd("hl.dsp.exec_raw(\"closewindow address:" + addr + "\")", "closewindow address:" + addr)
   }
 
   function moveWindowToWorkspace(address, wsId) {
     const addr = String(address || "").trim()
-    if (!addr) return
-    const targetWs = Number(wsId)
+    if (!/^0x[0-9a-f]+$/i.test(addr)) return
+    const targetWs = Math.floor(Number(wsId))
+    if (!isFinite(targetWs) || targetWs <= 0) return
     HyprlandService.dispatchCmd(
       "hl.dsp.exec_raw(\"movetoworkspacesilent " + targetWs + ",address:" + addr + "\")",
       "movetoworkspacesilent " + targetWs + ",address:" + addr
     )
   }
 
-  Component.onCompleted: refreshAll()
+  readonly property var _relevantEvents: ({
+    openwindow: true,
+    closewindow: true,
+    movewindow: true,
+    movewindowv2: true,
+    changefloatingmode: true,
+    workspace: true,
+    workspacev2: true,
+    createworkspace: true,
+    createworkspacev2: true,
+    destroyworkspace: true,
+    destroyworkspacev2: true,
+    moveworkspace: true,
+    moveworkspacev2: true,
+    focusedmon: true,
+    focusedmonv2: true,
+    monitoradded: true,
+    monitoraddedv2: true,
+    monitorremoved: true,
+    fullscreen: true,
+    windowtitle: true,
+    windowtitlev2: true
+  })
+
+  readonly property Timer _eventDebounce: Timer {
+    interval: 120
+    repeat: false
+    onTriggered: {
+      if (ShellState.overviewOpen) root.refreshAll()
+    }
+  }
 
   readonly property Connections _hyprConn: Connections {
     target: Hyprland
     function onRawEvent(event) {
-      void event
-      if (ShellState.overviewOpen) root.refreshAll()
+      if (!ShellState.overviewOpen) return
+      if (!event || !event.name || !root._relevantEvents[event.name]) return
+      root._eventDebounce.restart()
     }
   }
 
@@ -94,6 +126,7 @@ QtObject {
     target: ShellState
     function onOverviewOpenChanged() {
       if (ShellState.overviewOpen) root.refreshAll()
+      else root._eventDebounce.stop()
     }
   }
 

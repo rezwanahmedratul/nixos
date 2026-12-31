@@ -14,17 +14,15 @@ in {
     mimeApps = {
       enable = true;
       defaultApplications = {
-        "application/pdf" = ["org.kde.okular.desktop"];
-        "application/x-pdf" = ["org.kde.okular.desktop"];
-
-        "x-scheme-handler/http" = ["zen-beta.desktop"];
-        "x-scheme-handler/https" = ["zen-beta.desktop"];
-        "x-scheme-handler/about" = ["zen-beta.desktop"];
-        "x-scheme-handler/unknown" = ["zen-beta.desktop"];
-        "text/html" = ["zen-beta.desktop"];
-        "application/xhtml+xml" = ["zen-beta.desktop"];
+        # Default browser MIME handlers are managed by programs.zen-browser.setAsDefaultBrowser.
 
         "text/plain" = ["nvim.desktop"];
+        "text/markdown" = ["nvim.desktop"];
+        "application/json" = ["nvim.desktop"];
+        "text/x-nix" = ["nvim.desktop"];
+        "text/x-python" = ["nvim.desktop"];
+        "application/toml" = ["nvim.desktop"];
+        "application/yaml" = ["nvim.desktop"];
 
         "image/png" = ["qimgv.desktop"];
         "image/jpeg" = ["qimgv.desktop"];
@@ -69,9 +67,15 @@ in {
       mimeType = [
         "text/plain"
         "text/english"
+        "text/markdown"
         "text/x-makefile"
         "text/x-c++"
         "text/x-c"
+        "text/x-nix"
+        "text/x-python"
+        "application/json"
+        "application/toml"
+        "application/yaml"
         "application/x-shellscript"
       ];
       categories = [

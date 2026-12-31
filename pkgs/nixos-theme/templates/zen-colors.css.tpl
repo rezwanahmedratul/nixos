@@ -2,6 +2,8 @@
 :root {
   --nixos-surface: {{colors.surface.default.hex}};
   --nixos-surface-dim: {{colors.surface_dim.default.hex}};
+  --nixos-surface-container-lowest: {{colors.surface_container_lowest.default.hex}};
+  --nixos-surface-container-low: {{colors.surface_container_low.default.hex}};
   --nixos-surface-container: {{colors.surface_container.default.hex}};
   --nixos-surface-container-high: {{colors.surface_container_high.default.hex}};
   --nixos-on-surface: {{colors.on_surface.default.hex}};
@@ -9,21 +11,49 @@
   --nixos-primary: {{colors.primary.default.hex}};
   --nixos-on-primary: {{colors.on_primary.default.hex}};
   --nixos-primary-container: {{colors.primary_container.default.hex}};
+  --nixos-on-primary-container: {{colors.on_primary_container.default.hex}};
   --nixos-secondary: {{colors.secondary.default.hex}};
+  --nixos-secondary-container: {{colors.secondary_container.default.hex}};
+  --nixos-on-secondary-container: {{colors.on_secondary_container.default.hex}};
   --nixos-tertiary: {{colors.tertiary.default.hex}};
   --nixos-outline: {{colors.outline.default.hex}};
+  --nixos-outline-variant: {{colors.outline_variant.default.hex}};
   --nixos-error: {{colors.error.default.hex}};
+  --nixos-success: {{colors.success.default.hex}};
+  --nixos-warning: {{colors.warning.default.hex}};
+}
 
-  --zen-colors-primary: {{colors.primary.default.hex}} !important;
-  --zen-colors-secondary: {{colors.surface_container.default.hex}} !important;
-  --zen-colors-tertiary: {{colors.surface_container_low.default.hex}} !important;
-  --zen-colors-border: {{colors.outline_variant.default.hex}} !important;
-  --zen-primary-color: {{colors.primary.default.hex}} !important;
-  --toolbar-bgcolor: {{colors.surface_container.default.hex}} !important;
-  --toolbar-color: {{colors.on_surface.default.hex}} !important;
-  --lwt-accent-color: {{colors.surface.default.hex}} !important;
-  --lwt-text-color: {{colors.on_surface.default.hex}} !important;
-  --arrowpanel-background: {{colors.surface_container_high.default.hex}} !important;
-  --arrowpanel-color: {{colors.on_surface.default.hex}} !important;
-  --arrowpanel-border-color: {{colors.outline_variant.default.hex}} !important;
+/* Scope browser-chrome and internal about: page overrides so regular web content stays clean. */
+@-moz-document url-prefix("chrome://"), url-prefix("about:") {
+  :root {
+    --zen-colors-primary: {{colors.primary.default.hex}} !important;
+    --zen-colors-secondary: {{colors.surface_container.default.hex}} !important;
+    --zen-colors-tertiary: {{colors.surface_container_low.default.hex}} !important;
+    --zen-colors-border: {{colors.outline_variant.default.hex}} !important;
+    --zen-primary-color: {{colors.primary.default.hex}} !important;
+    --zen-dialog-background: {{colors.surface_container_high.default.hex}} !important;
+    --toolbar-bgcolor: {{colors.surface_container.default.hex}} !important;
+    --toolbar-color: {{colors.on_surface.default.hex}} !important;
+    --toolbar-field-background-color: {{colors.surface_container_low.default.hex}} !important;
+    --toolbar-field-color: {{colors.on_surface.default.hex}} !important;
+    --toolbar-field-focus-background-color: {{colors.surface_container_lowest.default.hex}} !important;
+    --toolbar-field-focus-color: {{colors.on_surface.default.hex}} !important;
+    --toolbar-field-border-color: {{colors.outline_variant.default.hex}} !important;
+    --toolbar-field-focus-border-color: {{colors.primary.default.hex}} !important;
+    --urlbar-box-bgcolor: {{colors.surface_container_high.default.hex}} !important;
+    --urlbar-box-text-color: {{colors.on_surface.default.hex}} !important;
+    --tab-selected-bgcolor: {{colors.surface_container_high.default.hex}} !important;
+    --tab-selected-textcolor: {{colors.on_surface.default.hex}} !important;
+    --sidebar-background-color: {{colors.surface_container_low.default.hex}} !important;
+    --sidebar-text-color: {{colors.on_surface.default.hex}} !important;
+    --sidebar-border-color: {{colors.outline_variant.default.hex}} !important;
+    --lwt-accent-color: {{colors.surface.default.hex}} !important;
+    --lwt-text-color: {{colors.on_surface.default.hex}} !important;
+    --arrowpanel-background: {{colors.surface_container_high.default.hex}} !important;
+    --arrowpanel-color: {{colors.on_surface.default.hex}} !important;
+    --arrowpanel-border-color: {{colors.outline_variant.default.hex}} !important;
+    --focus-outline-color: {{colors.primary.default.hex}} !important;
+    --newtab-background-color: {{colors.surface.default.hex}} !important;
+    --newtab-text-primary-color: {{colors.on_surface.default.hex}} !important;
+  }
 }

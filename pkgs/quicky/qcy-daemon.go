@@ -131,11 +131,21 @@ func (d *daemon) scanOne(ctx context.Context, timeout time.Duration) (quicky.Sca
 	}
 }
 
+func sleepCtx(ctx context.Context, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
 func (d *daemon) connect(ctx context.Context) error {
-	emitStatus(false, "", "", "")
 	res, ok := d.scanOne(ctx, 10*time.Second)
 	if !ok {
-		return fmt.Errorf("BLE unavailable (close QCY app on phone)")
+		return fmt.Errorf("earbuds not found nearby (check they are out of case, or close QCY app on phone)")
 	}
 
 	mac := res.BLEAddress
@@ -162,17 +172,19 @@ func (d *daemon) connect(ctx context.Context) error {
 		return err
 	}
 
+	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	if err := client.Connect(cctx); err != nil {
+		_ = client.Disconnect()
+		return err
+	}
+
+	// Start reading Events() only after Connect succeeds so failed attempts never leak a goroutine.
 	go func() {
 		for ev := range client.Events() {
 			d.handleEvent(ev)
 		}
 	}()
-
-	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	if err := client.Connect(cctx); err != nil {
-		return err
-	}
 
 	d.mu.Lock()
 	d.client = client
@@ -185,8 +197,10 @@ func (d *daemon) connect(ctx context.Context) error {
 
 	// Wait briefly for the initial RCSP handshake, then query live ANC/settings state.
 	go func() {
-		time.Sleep(1400 * time.Millisecond)
-		d.queryState()
+		if !sleepCtx(ctx, 1400*time.Millisecond) {
+			return
+		}
+		d.queryState(ctx)
 	}()
 	return nil
 }
@@ -248,7 +262,7 @@ func (d *daemon) handleEvent(ev quicky.Event) {
 	}
 }
 
-func (d *daemon) queryState() {
+func (d *daemon) queryState(ctx context.Context) {
 	d.mu.Lock()
 	c := d.client
 	d.mu.Unlock()
@@ -256,8 +270,12 @@ func (d *daemon) queryState() {
 		return
 	}
 	for _, id := range []byte{0x17, 0x10, 0x09, 0x2F} {
-		_ = c.RequestData(id)
-		time.Sleep(80 * time.Millisecond)
+		if err := c.RequestData(id); err != nil {
+			emitErr(fmt.Sprintf("query 0x%02X failed: %v", id, err))
+		}
+		if !sleepCtx(ctx, 80*time.Millisecond) {
+			return
+		}
 	}
 }
 
@@ -302,31 +320,37 @@ func main() {
 
 	d := newDaemon()
 
-	// Connection supervisor loop: connects once and keeps retrying after remote loss.
+	// Connection supervisor loop: connects once and retries with exponential backoff
+	// so idle scanning does not drain battery when earbuds are away or in their case.
 	go func() {
+		emitStatus(false, "", "", "")
 		backoff := 2 * time.Second
+		const maxBackoff = 60 * time.Second
 		for !d.isClosing() {
 			if err := d.connect(ctx); err != nil {
-				if d.isClosing() {
+				if d.isClosing() || ctx.Err() != nil {
 					return
 				}
 				emitErr(err.Error())
 				select {
 				case <-time.After(backoff):
+					backoff *= 2
+					if backoff > maxBackoff {
+						backoff = maxBackoff
+					}
 				case <-d.retryCh:
 					backoff = 2 * time.Second
 				case <-ctx.Done():
 					return
-				}
-				if backoff < 10*time.Second {
-					backoff += 2 * time.Second
 				}
 				continue
 			}
 			backoff = 2 * time.Second
 			select {
 			case <-d.discCh:
-				time.Sleep(1500 * time.Millisecond)
+				if !sleepCtx(ctx, 1500*time.Millisecond) {
+					return
+				}
 			case <-ctx.Done():
 				return
 			}
@@ -347,7 +371,7 @@ func main() {
 		}
 		switch msg.Cmd {
 		case "refresh":
-			go d.queryState()
+			go d.queryState(ctx)
 		case "retry":
 			select {
 			case d.retryCh <- struct{}{}:

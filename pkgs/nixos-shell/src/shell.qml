@@ -2,10 +2,47 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import "components"
 import "services"
 
 ShellRoot {
   id: root
+
+  // Reusable lazy loader that keeps popups mounted briefly on close so exit
+  // transitions can animate smoothly without breaking loaded window APIs.
+  component PopupHost: Loader {
+    id: host
+    property bool open: false
+    property int exitDuration: Style.motionFast
+    property bool _keepAlive: false
+
+    active: Quickshell.screens.length > 0 && (open || _keepAlive)
+
+    onOpenChanged: {
+      if (open) {
+        unloadTimer.stop()
+        _keepAlive = true
+      } else if (exitDuration > 0) {
+        unloadTimer.restart()
+      } else {
+        unloadTimer.stop()
+        _keepAlive = false
+      }
+    }
+
+    Component.onCompleted: {
+      if (open) _keepAlive = true
+    }
+
+    Timer {
+      id: unloadTimer
+      interval: Math.max(1, host.exitDuration)
+      repeat: false
+      onTriggered: {
+        if (!host.open) host._keepAlive = false
+      }
+    }
+  }
 
   Component.onCompleted: {
     // Eagerly instantiate all service singletons (including IPC handlers and
@@ -38,6 +75,8 @@ ShellRoot {
     void UpdatesService.hasUpdates
     void OskService.shiftActive
     void TooltipService.shown
+    void WarpService.enabled
+    void CaptureService.open
   }
 
   // All active outputs: Wallpaper backdrop & Top Bar
@@ -95,117 +134,117 @@ ShellRoot {
     }
   }
 
-  // Focused-output transient popups & flyouts (lazy-loaded once on demand)
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.weatherOpen
+  // Focused-output transient popups & flyouts (lazy-loaded with delayed unload for exit transitions)
+  PopupHost {
+    open: ShellState.weatherOpen
     source: "modules/WeatherPopup.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.oskOpen
+  PopupHost {
+    open: ShellState.oskOpen
     source: "modules/OnScreenKeyboard.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.mediaControlsOpen
+  PopupHost {
+    open: ShellState.mediaControlsOpen
     source: "modules/MediaControls.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.controlCenterOpen
+  PopupHost {
+    open: ShellState.controlCenterOpen
     source: "modules/controlcenter/ControlCenter.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.wifiMenuOpen
+  PopupHost {
+    open: ShellState.wifiMenuOpen
     source: "modules/menus/WifiMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.bluetoothMenuOpen
+  PopupHost {
+    open: ShellState.bluetoothMenuOpen
     source: "modules/menus/BluetoothMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.brightnessMenuOpen
+  PopupHost {
+    open: ShellState.brightnessMenuOpen
     source: "modules/menus/BrightnessMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.audioMenuOpen
+  PopupHost {
+    open: ShellState.audioMenuOpen
     source: "modules/menus/AudioMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.powerMenuOpen
+  PopupHost {
+    open: ShellState.powerMenuOpen
     source: "modules/menus/PowerMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.clockMenuOpen
+  PopupHost {
+    open: ShellState.clockMenuOpen
     source: "modules/menus/ClockMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.updatesMenuOpen
+  PopupHost {
+    open: ShellState.updatesMenuOpen
     source: "modules/menus/UpdatesMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.notificationsOpen
+  PopupHost {
+    open: ShellState.notificationsOpen
     source: "modules/menus/NotificationsMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.todoMenuOpen
+  PopupHost {
+    open: ShellState.todoMenuOpen
     source: "modules/menus/TodoMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.hotspotMenuOpen
+  PopupHost {
+    open: ShellState.hotspotMenuOpen
     source: "modules/menus/HotspotMenu.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && OsdService.active
+  PopupHost {
+    open: OsdService.active
     source: "modules/OsdOverlay.qml"
   }
 
-  // Focused-output modals & overlays (lazy-loaded on demand)
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.launcherOpen
+  // Focused-output modals & overlays (lazy-loaded on demand with delayed unload)
+  PopupHost {
+    open: ShellState.launcherOpen
     source: "modules/launcher/LauncherModal.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.wallpaperOpen
+  PopupHost {
+    open: ShellState.wallpaperOpen
     source: "modules/wallpaper/WallpaperPicker.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.wallhavenOpen
+  PopupHost {
+    open: ShellState.wallhavenOpen
     source: "modules/wallpaper/WallhavenModal.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.overviewOpen
+  PopupHost {
+    open: ShellState.overviewOpen
     source: "modules/overview/WindowOverview.qml"
   }
 
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.keybindsOpen
+  PopupHost {
+    open: ShellState.keybindsOpen
     source: "modules/KeybindsModal.qml"
   }
 
   // Fullscreen ii SessionScreen overlay
-  Loader {
-    active: Quickshell.screens.length > 0 && ShellState.sessionOpen
+  PopupHost {
+    open: ShellState.sessionOpen
     source: "modules/SessionScreen.qml"
   }
 
   // LucidShot-inspired fullscreen Capture overlay
-  Loader {
-    active: Quickshell.screens.length > 0 && (CaptureService.open || CaptureService.countdownActive)
+  PopupHost {
+    open: CaptureService.open || CaptureService.countdownActive
     source: "modules/CaptureOverlay.qml"
   }
 

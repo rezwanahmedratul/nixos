@@ -138,7 +138,7 @@ in {
         };
         video = {
           device_path = faceDevicePath;
-          timeout = 4;
+          timeout = 3;
         };
       };
     };
@@ -198,7 +198,7 @@ in {
       sudo = {
         fprintAuth = fpEnabled;
         howdy.enable = faceSudoPolkitEnabled;
-        # Run Howdy before fprintd sequentially (PAM cannot race modules in parallel).
+        # Run Howdy (IR camera) before fprintd for fast hands-free auth; 3s timeout keeps fingerprint fallback snappy.
         rules.auth.howdy.order = lib.mkIf (faceSudoPolkitEnabled && fpEnabled) (
           config.security.pam.services.sudo.rules.auth.fprintd.order - 10
         );

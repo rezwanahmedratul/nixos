@@ -14,6 +14,11 @@ QtObject {
   property string activeProfile: ""
   property bool busy: false
   property string lastError: ""
+  property string _prevProfile: ""
+  property bool _setStderrDone: false
+  property bool _setExited: false
+  property int _setExitCode: 0
+  property string _setStderrBuf: ""
 
   function profileIcon(name) {
     switch (name) {
@@ -66,10 +71,35 @@ QtObject {
 
     busy = true
     lastError = ""
+    _prevProfile = activeProfile
     activeProfile = target
+    _setStderrDone = false
+    _setExited = false
+    _setExitCode = 0
+    _setStderrBuf = ""
     setProc.command = [powerProfilesBin, "set", target]
     setProc.running = true
     return true
+  }
+
+  function _finalizeSet() {
+    if (!root._setExited || !root._setStderrDone) return
+    const code = root._setExitCode
+    const err = root._setStderrBuf
+    const prev = root._prevProfile
+    root._setExited = false
+    root._setStderrDone = false
+    root._setStderrBuf = ""
+    root._prevProfile = ""
+    root.busy = false
+    if (code !== 0) {
+      if (prev) root.activeProfile = prev
+      root.lastError = err !== "" ? err : ("powerprofilesctl exited with code " + code)
+      NotificationService.pushSynthetic("Power Profile", root.lastError, "Power")
+    } else {
+      root.lastError = ""
+    }
+    root.refresh()
   }
 
   function _parseQueryOutput(rawText) {
@@ -118,16 +148,15 @@ QtObject {
     stderr: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const err = String(text || "").trim()
-        if (err) root.lastError = err
+        root._setStderrBuf = String(text || "").trim()
+        root._setStderrDone = true
+        root._finalizeSet()
       }
     }
     onExited: function(exitCode) {
-      root.busy = false
-      if (exitCode !== 0 && !root.lastError) {
-        root.lastError = "powerprofilesctl exited with code " + exitCode
-      }
-      root.refresh()
+      root._setExitCode = exitCode
+      root._setExited = true
+      root._finalizeSet()
     }
   }
 

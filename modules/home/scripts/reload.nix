@@ -9,46 +9,68 @@
     (k: v: "export ${k}=${lib.escapeShellArg (toString v)}")
     (config.desktop.shellEnv or {})
   );
+  shellEnvNames = lib.concatStringsSep " " (lib.attrNames (config.desktop.shellEnv or {}));
 
   nixosReloadShell = pkgs.writeShellApplication {
     name = "nixos-reload-shell";
     runtimeInputs = [
       pkgs.coreutils
+      pkgs.dbus
       pkgs.libnotify
       pkgs.procps
       pkgs.quickshell
       pkgs.systemd
     ];
     text = ''
-      # Match Nix-wrapped quickshell binaries whose /proc/*/comm is truncated to ".quickshell-wra".
+      # Match Nix-wrapped quickshell binaries whose /proc/*/comm is truncated to ".quickshell-wra",
+      # while explicitly excluding qylock's lock_shell.qml instance.
       qs_pattern='(^|/)(\.)?quickshell(-wrapped)?( |$)'
 
+      qs_pids() {
+        ps -eo pid=,stat=,args= | awk -v pat="$qs_pattern" '
+          $2 !~ /^Z/ {
+            pid = $1
+            $1 = ""
+            $2 = ""
+            line = $0
+            if (line ~ pat && line !~ /qylock\/lock_shell\.qml/ && line !~ /lock_shell\.qml/) {
+              print pid
+            }
+          }
+        '
+      }
+
       qs_running() {
-        ps -eo stat=,args= | awk -v pat="$qs_pattern" '$1 !~ /^Z/ && $0 ~ pat { found=1 } END { exit !found }'
+        [ -n "$(qs_pids)" ]
       }
 
       hypr_ok=1
       hypr_err=""
       if command -v hyprctl >/dev/null 2>&1; then
-        lua_reload='_G.NIXOS_HYPR_RELOADING = true; local ok, err = pcall(function() local mods = { "nixos.vars", "nixos.colors", "nixos.settings", "nixos.animations", "nixos.rules" }; for _, m in ipairs(mods) do package.loaded[m] = nil end; for _, m in ipairs(mods) do require(m) end end); _G.NIXOS_HYPR_RELOADING = false; if not ok then error(err) end'
-        if ! eval_out="$(hyprctl eval "$lua_reload" 2>&1)"; then
+        # Use `hyprctl reload` so Hyprland cleanly resets binds, submaps, rules, and hooks
+        # instead of stacking duplicates via `hyprctl eval` (startup.lua is guarded by a
+        # per-session marker file so autostart apps never double-launch).
+        if ! reload_out="$(hyprctl reload 2>&1)"; then
           hypr_ok=0
-          hypr_err="Hyprland eval failed: ''${eval_out}"
+          hypr_err="Hyprland reload failed: ''${reload_out}"
         fi
       else
         hypr_ok=0
         hypr_err="hyprctl not found in PATH"
       fi
 
-      # Stop existing Quickshell cleanly so bars/overlays never double-spawn.
-      if qs_running; then
-        pkill -TERM -f "$qs_pattern" >/dev/null 2>&1 || true
+      # Stop existing Quickshell cleanly so bars/overlays never double-spawn,
+      # without ever killing an active qylock lockscreen process.
+      mapfile -t old_pids < <(qs_pids)
+      if [ "''${#old_pids[@]}" -gt 0 ]; then
+        kill -TERM "''${old_pids[@]}" >/dev/null 2>&1 || true
         for _ in $(seq 1 30); do
           qs_running || break
           sleep 0.1
         done
-        if qs_running; then
-          pkill -KILL -f "$qs_pattern" >/dev/null 2>&1 || true
+        mapfile -t old_pids < <(qs_pids)
+        if [ "''${#old_pids[@]}" -gt 0 ]; then
+          kill -KILL "''${old_pids[@]}" >/dev/null 2>&1 || true
           for _ in $(seq 1 10); do
             qs_running || break
             sleep 0.1
@@ -56,14 +78,23 @@
         fi
       fi
 
+      # Reap any orphaned warp-cli listen child left behind by a prior shell instance.
+      pkill -u "$(id -u)" -f 'warp-cli --no-ansi --listen status' >/dev/null 2>&1 || true
+
       ${shellEnvExports}
 
+      if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+        dbus-update-activation-environment --systemd ${shellEnvNames} >/dev/null 2>&1 || true
+      fi
+
+      qs_log="''${XDG_RUNTIME_DIR:-/tmp}/nixos-shell.log"
+      : >"$qs_log" 2>/dev/null || qs_log="/dev/null"
       qs_ok=1
       qs_err=""
       if [ -f "''${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml" ]; then
-        nohup quickshell -n >/dev/null 2>&1 &
+        nohup quickshell -n >>"$qs_log" 2>&1 &
       elif [ -n "''${NIXOS_SHELL_PATH:-}" ] && [ -f "$NIXOS_SHELL_PATH/shell.qml" ]; then
-        nohup quickshell -n -p "$NIXOS_SHELL_PATH/shell.qml" >/dev/null 2>&1 &
+        nohup quickshell -n -p "$NIXOS_SHELL_PATH/shell.qml" >>"$qs_log" 2>&1 &
       else
         qs_ok=0
         qs_err="Quickshell shell.qml not found"

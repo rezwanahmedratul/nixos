@@ -15,7 +15,7 @@ in {
     autosuggestion.enable = true;
     syntaxHighlighting = {
       enable = true;
-      highlighters = ["main" "brackets" "pattern" "regexp" "root" "line"];
+      highlighters = ["main" "brackets"];
     };
     historySubstringSearch.enable = true;
 
@@ -32,12 +32,9 @@ in {
       enable = true;
       plugins = [
         "git"
-        "fzf"
         "sudo"
         "history"
         "extract"
-        "colored-man-pages"
-        "command-not-found"
       ];
     };
 
@@ -64,13 +61,17 @@ in {
         unset _nixos_osc
       fi
 
-      bindkey "\eh" backward-word
-      bindkey "\ej" down-line-or-history
-      bindkey "\ek" up-line-or-history
-      bindkey "\el" forward-word
-      bindkey '^[[F' end-of-line
-      bindkey '^[[C' forward-char
-      bindkey '^R' fzf-history-widget
+      # Avoid colliding with tmux Alt+h/j/k/l pane navigation inside tmux sessions.
+      if [[ -z "''${TMUX:-}" ]]; then
+        bindkey "\eh" backward-word
+        bindkey "\ej" down-line-or-history
+        bindkey "\ek" up-line-or-history
+        bindkey "\el" forward-word
+      fi
+
+      zmodload -F zsh/terminfo p:terminfo 2>/dev/null || true
+      [[ -n "''${terminfo[kend]:-}" ]] && bindkey "''${terminfo[kend]}" end-of-line
+      [[ -n "''${terminfo[kcuf1]:-}" ]] && bindkey "''${terminfo[kcuf1]}" forward-char
     '';
 
     shellAliases = {
@@ -79,7 +80,7 @@ in {
       "...." = "cd ../../..";
       c = "clear";
       v = "nvim";
-      sv = "sudo nvim";
+      sv = "sudoedit";
       cat = "bat -pp";
       man = "batman";
       pbcopy = "wl-copy --type text/plain";

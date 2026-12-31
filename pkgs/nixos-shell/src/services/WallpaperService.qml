@@ -23,6 +23,15 @@ QtObject {
   property string statusMessage: ""
   property bool _pendingNext: false
   property string _selectAfterScan: ""
+  property bool _scanStdoutDone: false
+  property bool _scanExited: false
+  property string _scanStdoutBuf: ""
+  property bool _addStdoutDone: false
+  property bool _addStderrDone: false
+  property bool _addExited: false
+  property int _addExitCode: 0
+  property string _addStdoutBuf: ""
+  property string _addStderrBuf: ""
 
   function _normalizeDir(dir) {
     return String(dir || "").replace(/\/+$/, "")
@@ -41,6 +50,9 @@ QtObject {
   function refreshWallpapers() {
     if (scanProc.running) return
     scanning = true
+    _scanStdoutDone = false
+    _scanExited = false
+    _scanStdoutBuf = ""
     scanProc.command = [
       "sh", "-c",
       "primary=\"$1\"; fallback=\"$2\"; wallhaven=\"$3\"; "
@@ -149,6 +161,12 @@ QtObject {
   function addWallpaperInteractive() {
     if (!configuredWallpaperDir || addProc.running) return false
     statusMessage = ""
+    _addStdoutDone = false
+    _addStderrDone = false
+    _addExited = false
+    _addExitCode = 0
+    _addStdoutBuf = ""
+    _addStderrBuf = ""
     addProc.command = [
       "sh", "-c",
       "dest=\"$1\"; zbin=\"$2\"; "
@@ -156,7 +174,6 @@ QtObject {
       + "picked=\"$(\"$zbin\" --file-selection --multiple --separator='\\n' "
       + "--title='Add Wallpapers' "
       + "--file-filter='Images | *.jpg *.jpeg *.png *.webp *.avif' 2>/dev/null)\" || exit 0; "
-      + "last=''; "
       + "printf '%s\\n' \"$picked\" | while IFS= read -r f; do "
       + "  [ -f \"$f\" ] || continue; "
       + "  base=\"$(basename \"$f\")\"; "
@@ -173,6 +190,13 @@ QtObject {
   function addWallpaperFile(srcPath) {
     const clean = String(srcPath || "").trim()
     if (!clean || !configuredWallpaperDir || addProc.running) return false
+    statusMessage = ""
+    _addStdoutDone = false
+    _addStderrDone = false
+    _addExited = false
+    _addExitCode = 0
+    _addStdoutBuf = ""
+    _addStderrBuf = ""
     addProc.command = [
       "sh", "-c",
       "dest=\"$1\"; src=\"$2\"; "
@@ -217,68 +241,109 @@ QtObject {
     }
   }
 
+  function _finalizeScan() {
+    if (!root._scanExited || !root._scanStdoutDone) return
+    const raw = root._scanStdoutBuf
+    root._scanExited = false
+    root._scanStdoutDone = false
+    root._scanStdoutBuf = ""
+    const lines = raw.split("\n")
+    const items = []
+    const seen = {}
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim()
+      if (!line) continue
+      if (line.indexOf("__META__\t") === 0) {
+        const parts = line.split("\t")
+        root.wallpaperDir = parts[1] || ""
+        root.isWritable = parts[2] === "1"
+        root.wallhavenWritable = parts[3] === "1"
+        continue
+      }
+      const tabIdx = line.indexOf("\t")
+      const fileSize = tabIdx >= 0 ? (parseInt(line.slice(0, tabIdx), 10) || 0) : 0
+      const p = tabIdx >= 0 ? line.slice(tabIdx + 1).trim() : line
+      if (!p || seen[p]) continue
+      seen[p] = true
+      const slash = p.lastIndexOf("/")
+      const name = slash >= 0 ? p.slice(slash + 1) : p
+      const fromWallhaven = root._isUnderDir(p, root.wallhavenDir)
+      const deletable = fromWallhaven
+        ? root.wallhavenWritable
+        : (root.isWritable && root._isUnderDir(p, root.configuredWallpaperDir))
+      items.push({
+        path: p,
+        name: name,
+        source: fromWallhaven ? "wallhaven" : "local",
+        deletable: deletable,
+        fileSize: fileSize
+      })
+    }
+    items.sort(function(a, b) {
+      const al = a.name.toLowerCase()
+      const bl = b.name.toLowerCase()
+      if (al < bl) return -1
+      if (al > bl) return 1
+      return a.path < b.path ? -1 : (a.path > b.path ? 1 : 0)
+    })
+    root.wallpapers = items
+    root.scanning = false
+    if (root._selectAfterScan) {
+      const idx = root.indexOfPath(root._selectAfterScan)
+      root._selectAfterScan = ""
+      if (idx >= 0) {
+        root.selectedIndex = idx
+      } else {
+        root.syncSelectionToActive()
+      }
+    } else {
+      root.syncSelectionToActive()
+    }
+    if (root._pendingNext) {
+      root._pendingNext = false
+      if (root.wallpapers.length > 0) root.nextWallpaper()
+    }
+  }
+
+  function _finalizeAdd() {
+    if (!root._addExited || !root._addStdoutDone || !root._addStderrDone) return
+    const code = root._addExitCode
+    const out = root._addStdoutBuf
+    const err = root._addStderrBuf
+    root._addExited = false
+    root._addStdoutDone = false
+    root._addStderrDone = false
+    root._addStdoutBuf = ""
+    root._addStderrBuf = ""
+    if (code !== 0) {
+      const msg = err !== "" ? err.split("\n")[0] : ("Failed to add wallpaper (exit " + code + ")")
+      root.statusMessage = msg
+      NotificationService.pushSynthetic("Wallpaper", msg, "Wallpaper")
+      return
+    }
+    const lines = out.split("\n").map(function(l) { return l.trim() }).filter(Boolean)
+    if (lines.length > 0) {
+      const newest = lines[lines.length - 1]
+      root._selectAfterScan = newest
+      root.statusMessage = "Added " + lines.length + " wallpaper" + (lines.length > 1 ? "s" : "")
+      root.applyWallpaper(newest)
+      root.refreshWallpapers()
+    }
+  }
+
   readonly property Process _scanProc: Process {
     id: scanProc
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const lines = String(text || "").split("\n")
-        const items = []
-        const seen = {}
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i].trim()
-          if (!line) continue
-          if (line.indexOf("__META__\t") === 0) {
-            const parts = line.split("\t")
-            root.wallpaperDir = parts[1] || ""
-            root.isWritable = parts[2] === "1"
-            root.wallhavenWritable = parts[3] === "1"
-            continue
-          }
-          const tabIdx = line.indexOf("\t")
-          const fileSize = tabIdx >= 0 ? (parseInt(line.slice(0, tabIdx), 10) || 0) : 0
-          const p = tabIdx >= 0 ? line.slice(tabIdx + 1).trim() : line
-          if (!p || seen[p]) continue
-          seen[p] = true
-          const slash = p.lastIndexOf("/")
-          const name = slash >= 0 ? p.slice(slash + 1) : p
-          const fromWallhaven = root._isUnderDir(p, root.wallhavenDir)
-          const deletable = fromWallhaven
-            ? root.wallhavenWritable
-            : (root.isWritable && root._isUnderDir(p, root.configuredWallpaperDir))
-          items.push({
-            path: p,
-            name: name,
-            source: fromWallhaven ? "wallhaven" : "local",
-            deletable: deletable,
-            fileSize: fileSize
-          })
-        }
-        items.sort(function(a, b) {
-          const al = a.name.toLowerCase()
-          const bl = b.name.toLowerCase()
-          if (al < bl) return -1
-          if (al > bl) return 1
-          return a.path < b.path ? -1 : (a.path > b.path ? 1 : 0)
-        })
-        root.wallpapers = items
-        if (root._selectAfterScan) {
-          const idx = root.indexOfPath(root._selectAfterScan)
-          root._selectAfterScan = ""
-          if (idx >= 0) {
-            root.selectedIndex = idx
-            return
-          }
-        }
-        root.syncSelectionToActive()
+        root._scanStdoutBuf = String(text || "")
+        root._scanStdoutDone = true
+        root._finalizeScan()
       }
     }
     onExited: {
-      root.scanning = false
-      if (root._pendingNext) {
-        root._pendingNext = false
-        if (root.wallpapers.length > 0) root.nextWallpaper()
-      }
+      root._scanExited = true
+      root._finalizeScan()
     }
   }
 
@@ -287,15 +352,23 @@ QtObject {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const lines = String(text || "").split("\n").map(function(l) { return l.trim() }).filter(Boolean)
-        if (lines.length > 0) {
-          const newest = lines[lines.length - 1]
-          root._selectAfterScan = newest
-          root.statusMessage = "Added " + lines.length + " wallpaper" + (lines.length > 1 ? "s" : "")
-          root.applyWallpaper(newest)
-          root.refreshWallpapers()
-        }
+        root._addStdoutBuf = String(text || "")
+        root._addStdoutDone = true
+        root._finalizeAdd()
       }
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._addStderrBuf = String(text || "").trim()
+        root._addStderrDone = true
+        root._finalizeAdd()
+      }
+    }
+    onExited: function(exitCode) {
+      root._addExitCode = exitCode
+      root._addExited = true
+      root._finalizeAdd()
     }
   }
 

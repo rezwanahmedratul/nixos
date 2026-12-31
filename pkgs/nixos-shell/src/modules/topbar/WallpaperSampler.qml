@@ -10,6 +10,7 @@ Canvas {
   property real sampleWidth: 1920
   property real sampleHeight: 1200
   property real stripHeight: 38
+  property real stripOffsetY: 0
 
   // Normalized horizontal bounds (0..1) of the three TopBar zones.
   property real leftEndFrac: 0.28
@@ -35,6 +36,7 @@ Canvas {
   property real _sampledWidth: 0
   property real _sampledHeight: 0
   property real _sampledStripHeight: 0
+  property real _sampledStripOffsetY: 0
   property var _stripPixels: null
 
   visible: false
@@ -86,6 +88,7 @@ Canvas {
     return sampleWidth !== _sampledWidth
       || sampleHeight !== _sampledHeight
       || stripHeight !== _sampledStripHeight
+      || stripOffsetY !== _sampledStripOffsetY
   }
 
   function updateContrast() {
@@ -135,6 +138,7 @@ Canvas {
   onSampleWidthChanged: if (wallpaperPath && _dimsChanged()) updateContrast()
   onSampleHeightChanged: if (wallpaperPath && _dimsChanged()) updateContrast()
   onStripHeightChanged: if (wallpaperPath && _dimsChanged()) updateContrast()
+  onStripOffsetYChanged: if (wallpaperPath && _dimsChanged()) updateContrast()
   onLeftEndFracChanged: _recomputeZones()
   onCenterStartFracChanged: _recomputeZones()
   onCenterEndFracChanged: _recomputeZones()
@@ -152,7 +156,15 @@ Canvas {
     ctx.clearRect(0, 0, width, height)
 
     const crop = WallpaperMath.cropRectForTopStrip(natW, natH, sampleWidth, sampleHeight, stripHeight)
-    ctx.drawImage(_loadedUrl, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height)
+    const scrW = Math.max(1, sampleWidth || 1920)
+    const scrH = Math.max(1, sampleHeight || 1200)
+    const scrAspect = scrW / scrH
+    const imgAspect = natW / natH
+    const fullSh = imgAspect < scrAspect ? (natW / scrAspect) : natH
+    const maxSy = Math.max(0, natH - crop.sh)
+    const offsetFrac = Math.max(0, Math.min(1, stripOffsetY / scrH))
+    const sy = Math.max(0, Math.min(maxSy, crop.sy + fullSh * offsetFrac))
+    ctx.drawImage(_loadedUrl, crop.sx, sy, crop.sw, crop.sh, 0, 0, width, height)
 
     const finishedUrl = _loadedUrl
     try {
@@ -165,6 +177,7 @@ Canvas {
       _sampledWidth = sampleWidth
       _sampledHeight = sampleHeight
       _sampledStripHeight = stripHeight
+      _sampledStripOffsetY = stripOffsetY
       _pendingSample = false
       _recomputeZones()
     } catch (e) {

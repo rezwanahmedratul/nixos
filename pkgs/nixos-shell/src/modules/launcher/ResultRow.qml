@@ -12,10 +12,10 @@ Rectangle {
   required property int index
   required property int selectedIndex
   required property string launcherMode
-  property int thumbRevision: 0
 
   signal hoveredIndex(int idx)
   signal activated(int idx)
+  signal doubleActivated(int idx)
   signal deleteClipboardRequested(var item)
 
   readonly property bool selected: index === selectedIndex
@@ -24,7 +24,6 @@ Rectangle {
   readonly property bool isApps: launcherMode === "apps"
   readonly property bool isClipboardImage: isClipboard && Boolean(modelData && modelData.isImage)
   readonly property string clipboardThumbUrl: {
-    void rowItem.thumbRevision
     void ClipboardService.revision
     if (!isClipboardImage || !modelData) return ""
     return ClipboardService.thumbUrl(modelData.id)
@@ -45,11 +44,11 @@ Rectangle {
     return selected || hovered
   }
 
-  height: (isClipboardImage && hasReadyThumb) ? 58 : (StyleConfig.launcherDensity === "comfortable" ? 54 : 46)
-  radius: Style.roundingMd
+  height: isClipboardImage ? 54 : (StyleConfig.launcherDensity === "comfortable" ? 52 : 44)
+  radius: Style.radiusMd
   color: selected
     ? Theme.primaryContainer
-    : (hovered ? Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, 0.45) : "transparent")
+    : (hovered ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08) : "transparent")
 
   Behavior on color {
     ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -57,36 +56,25 @@ Rectangle {
 
   RowLayout {
     anchors.fill: parent
-    anchors.leftMargin: 12
-    anchors.rightMargin: 10
-    spacing: Style.spacingMd
+    anchors.leftMargin: Style.space3
+    anchors.rightMargin: Style.space2
+    spacing: Style.space3
 
-    // Leading icon or compact clipboard image thumbnail
-    Rectangle {
+    // Leading icon or clean borderless clipboard thumbnail
+    Item {
       id: thumbFrame
-      Layout.preferredWidth: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 62 : 28
-      Layout.preferredHeight: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 40 : 28
-      radius: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? Style.roundingSm : 8
-      color: (rowItem.isApps && !(rowItem.modelData && rowItem.modelData.kind))
-        ? "transparent"
-        : (rowItem.selected
-          ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
-          : Qt.rgba(Theme.surfaceContainerHighest.r, Theme.surfaceContainerHighest.g, Theme.surfaceContainerHighest.b, 0.55))
-      border.width: (rowItem.isClipboardImage && rowItem.hasReadyThumb) ? 1 : 0
-      border.color: rowItem.selected
-        ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
-        : Theme.outlineVariant
+      Layout.preferredWidth: rowItem.isClipboardImage ? 56 : 26
+      Layout.preferredHeight: rowItem.isClipboardImage ? 36 : 26
 
       Item {
         id: thumbClip
         anchors.fill: parent
-        anchors.margins: thumbFrame.border.width
         visible: rowItem.isClipboardImage && rowItem.clipboardThumbUrl !== "" && thumbImage.status !== Image.Error
 
         Rectangle {
           id: thumbMask
           anchors.fill: parent
-          radius: Math.max(2, thumbFrame.radius - thumbFrame.border.width)
+          radius: Style.roundingXs
           visible: false
           layer.enabled: rowItem.hasReadyThumb
           layer.smooth: true
@@ -98,8 +86,8 @@ Rectangle {
           asynchronous: true
           cache: true
           fillMode: Image.PreserveAspectCrop
-          sourceSize.width: 124
-          sourceSize.height: 80
+          sourceSize.width: 112
+          sourceSize.height: 72
           source: rowItem.isClipboardImage ? rowItem.clipboardThumbUrl : ""
           visible: false
           layer.enabled: rowItem.hasReadyThumb
@@ -143,7 +131,7 @@ Rectangle {
           return "apps"
         }
         color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.primary
-        iconSize: 17
+        iconSize: 18
       }
     }
 
@@ -162,7 +150,7 @@ Rectangle {
         elide: Text.ElideRight
         color: rowItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurface
         font.family: Style.fontFamily
-        font.pixelSize: rowItem.isClipboard ? 12 : 14
+        font.pixelSize: rowItem.isClipboard ? 12 : Style.textBody
         font.weight: rowItem.selected ? Font.DemiBold : Font.Medium
       }
 
@@ -173,10 +161,10 @@ Rectangle {
         textFormat: Text.PlainText
         elide: Text.ElideRight
         color: rowItem.selected
-          ? Qt.rgba(Theme.fgPrimaryContainer.r, Theme.fgPrimaryContainer.g, Theme.fgPrimaryContainer.b, 0.72)
+          ? Theme.applyAlpha(Theme.fgPrimaryContainer, 0.72)
           : Theme.fgSurfaceVariant
         font.family: Style.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: Style.textSm
       }
     }
 
@@ -184,6 +172,7 @@ Rectangle {
     IconButton {
       visible: rowItem.isClipboard && (rowItem.hovered || rowItem.selected)
       iconText: "close"
+      iconPixelSize: 15
       horizontalPadding: 5
       baseColor: "transparent"
       contentColor: rowItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
@@ -212,5 +201,6 @@ Rectangle {
       if (_moved) rowItem.hoveredIndex(rowItem.index)
     }
     onClicked: rowItem.activated(rowItem.index)
+    onDoubleClicked: rowItem.doubleActivated(rowItem.index)
   }
 }

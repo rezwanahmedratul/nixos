@@ -110,7 +110,10 @@
         '        config: "nixos-lock-fingerprint"\n'
         '        user: Quickshell.env("USER") || ""\n\n'
         "        onPamMessage: {\n"
-        '            if (message && message.toLowerCase().indexOf("place your finger on") === -1) {\n'
+        '            var msg = (message || "").toLowerCase();\n'
+        '            if (msg.indexOf("failed to match") !== -1\n'
+        '                || msg.indexOf("try again") !== -1\n'
+        '                || msg.indexOf("swipe") !== -1) {\n'
         "                shim.wakeDisplay();\n"
         "            }\n"
         "        }\n\n"
@@ -218,29 +221,41 @@
         assert old_real_name in text, "SddmShim.qml: realName field not found"
         text = text.replace(old_real_name, new_real_name, 1)
 
-    # 5. Disable the 1400ms fade-in across qylock themes that start at ui: 0
-    # so the lockscreen renders completely on frame 1 when resuming without a flash.
-    themes_root = Path("../themes")
-    if themes_root.is_dir():
-        for main_qml in themes_root.rglob("Main.qml"):
-            t = main_qml.read_text(encoding="utf-8")
-            updated = t.replace("    property real ui: 0", "    property real ui: 1", 1)
+    # 6. Respect declarative bar.clock24h across all qylock themes.
+    # (Done via the shared qylockClockPatch script in installPhase.)
+
+    shim_path.write_text(text, encoding="utf-8")
+  '';
+
+  qylockThemePatch = pkgs.writeText "qylock-theme-optimize.py" ''
+    from pathlib import Path
+    import sys
+
+    themes_root = Path(sys.argv[1])
+    if not themes_root.is_dir():
+        sys.exit(0)
+
+    # Disable the 1400ms fade-in across qylock themes that start at ui: 0
+    # so both lockscreen and SDDM render completely on frame 1 without a flash.
+    for main_qml in themes_root.rglob("Main.qml"):
+        t = main_qml.read_text(encoding="utf-8")
+        updated = t.replace("    property real ui: 0", "    property real ui: 1", 1)
+        updated = updated.replace(
+            "    Component.onCompleted: { fadeAnim.start() }",
+            "    Component.onCompleted: {}",
+            1,
+        )
+        if main_qml.parent.name == "field":
             updated = updated.replace(
-                "    Component.onCompleted: { fadeAnim.start() }",
-                "    Component.onCompleted: {}",
+                "asynchronous: true; opacity: root.ui",
+                "asynchronous: false; opacity: root.ui",
                 1,
             )
-            if main_qml.parent.name == "field":
-                updated = updated.replace(
-                    "asynchronous: true; opacity: root.ui",
-                    "asynchronous: false; opacity: root.ui",
-                    1,
-                )
-            if updated != t:
-                main_qml.write_text(updated, encoding="utf-8")
+        if updated != t:
+            main_qml.write_text(updated, encoding="utf-8")
 
-    # 5b. Render a synchronous poster frame behind sword's 4K BackgroundVideo.qml
-    # so the lockscreen shows the background immediately on frame 1 before FFmpeg decodes.
+    # Render a synchronous poster frame behind sword's 4K BackgroundVideo.qml
+    # so the background shows immediately on frame 1 before FFmpeg decodes.
     sword_bg = themes_root / "sword" / "BackgroundVideo.qml"
     if sword_bg.is_file():
         bg_text = sword_bg.read_text(encoding="utf-8")
@@ -254,13 +269,8 @@
             "        cache: true\n"
             "    }\n\n"
         )
-        if anchor_vo in bg_text and 'poster.jpg' not in bg_text:
+        if anchor_vo in bg_text and "poster.jpg" not in bg_text:
             sword_bg.write_text(bg_text.replace(anchor_vo, poster_qml + anchor_vo, 1), encoding="utf-8")
-
-    # 6. Respect declarative bar.clock24h across all qylock themes.
-    # (Done via the shared qylockClockPatch script in installPhase.)
-
-    shim_path.write_text(text, encoding="utf-8")
   '';
 
   qylockClockPatch = pkgs.writeText "qylock-clock-12h.py" ''
@@ -270,7 +280,7 @@
 
     root = Path(sys.argv[1])
     # In Qt QML, "h:mm" / "hh:mm" / "hh" WITHOUT "AP"/"ap" are still 24-hour!
-    # Convert all 24h Qt.formatTime calls to locale-independent 12-hour math.
+    # Convert all 24h Qt.formatTime calls to locale-independent 12-hour math with AM/PM.
     hhmm_re = re.compile(r'Qt\.formatTime\(([^,]+),\s*["\'](?:HH|hh):mm["\']\)')
     hh_re = re.compile(r'Qt\.formatTime\(([^,]+),\s*["\'](?:HH|hh)["\']\)')
     # clockwork/{tape,orbital,neo-orbital} display curH directly with padStart.
@@ -278,11 +288,20 @@
 
     def repl_hhmm(m):
         expr = m.group(1).strip()
-        return f'(function(d){{return (d.getHours()%12||12)+":"+String(d.getMinutes()).padStart(2,"0")}})({expr})'
+        return (
+            '(function(d){if(d&&typeof d.getHours==="function"){'
+            'var h=d.getHours();'
+            'return (h%12||12)+":"+String(d.getMinutes()).padStart(2,"0")+" "+(h>=12?"PM":"AM");'
+            '}return Qt.formatTime(d,"h:mm AP");})(' + expr + ')'
+        )
 
     def repl_hh(m):
         expr = m.group(1).strip()
-        return f'String(({expr}).getHours()%12||12).padStart(2,"0")'
+        return (
+            '(function(d){if(d&&typeof d.getHours==="function"){'
+            'return String(d.getHours()%12||12).padStart(2,"0");'
+            '}return Qt.formatTime(d,"hh");})(' + expr + ')'
+        )
 
     def repl_curh(m):
         expr = m.group(1)
@@ -321,6 +340,7 @@
           pushd "$out/share/qylock/shim" >/dev/null
           ${pkgs.python3}/bin/python3 ${sddmShimPatch} ${lib.boolToString fpEnabled} ${lib.escapeShellArg userFullName} ${lib.boolToString clock24h} ${lib.boolToString faceAuthEnabled}
           popd >/dev/null
+          ${pkgs.python3}/bin/python3 ${qylockThemePatch} "$out/share/qylock/themes"
         ''
         + lib.optionalString (!clock24h) ''
           find "$out/share/qylock/themes" -name Main.qml -exec chmod +w {} +
@@ -345,8 +365,21 @@
     }).overrideAttrs (old: {
       installPhase =
         (old.installPhase or "")
-        + lib.optionalString (!clock24h) ''
+        + ''
           find "$out/share/sddm/themes" -name Main.qml -exec chmod +w {} +
+          if [ -f "$out/share/sddm/themes/sword/BackgroundVideo.qml" ]; then
+            chmod +w "$out/share/sddm/themes/sword/BackgroundVideo.qml"
+          fi
+          if [ -f "$out/share/sddm/themes/sword/bg.mp4" ]; then
+            chmod +w "$out/share/sddm/themes/sword"
+            ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -loglevel error -y \
+              -i "$out/share/sddm/themes/sword/bg.mp4" \
+              -frames:v 1 -vf "scale='min(1920,iw)':-2" -q:v 2 \
+              "$out/share/sddm/themes/sword/poster.jpg"
+          fi
+          ${pkgs.python3}/bin/python3 ${qylockThemePatch} "$out/share/sddm/themes"
+        ''
+        + lib.optionalString (!clock24h) ''
           ${pkgs.python3}/bin/python3 ${qylockClockPatch} "$out/share/sddm/themes"
         '';
     });
@@ -381,6 +414,7 @@ in {
         enable = true;
         extraPackages = [
           (lib.hiPrio patchedQylockSddmThemes)
+          pkgs.qt6.qtmultimedia
         ];
         wayland = {
           enable = true;

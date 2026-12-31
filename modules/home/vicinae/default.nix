@@ -12,7 +12,7 @@
   enabled = dsCfg.launcher.provider == "vicinae";
   vicinaeTheme = self.lib.state.generatedPath config.xdg.stateHome "vicinae.toml";
 
-  # Mirror LauncherModal width presets from pkgs/nixos-shell/src/modules/launcher/LauncherModal.qml.
+  # Mirror LauncherModal dimensions from pkgs/nixos-shell/src/modules/launcher/LauncherModal.qml.
   launcherWidth =
     {
       compact = 460;
@@ -22,9 +22,9 @@
       dsCfg.launcher.width
     };
   launcherHeight =
-    if dsCfg.launcher.width == "compact"
-    then 380
-    else 440;
+    if dsCfg.launcher.density == "comfortable"
+    then 520
+    else 460;
 in {
   imports = [
     inputs.vicinae.homeManagerModules.default

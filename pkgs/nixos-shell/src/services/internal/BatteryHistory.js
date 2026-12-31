@@ -24,6 +24,50 @@ function shouldWarnLowBattery(percentage, isDischarging, threshold, alreadyNotif
   }
 }
 
+function shouldWarnBatteryTier(percentage, isDischarging, lowThreshold, criticalThreshold, alreadyNotifiedLow, alreadyNotifiedCritical) {
+  var pct = Number(percentage)
+  var lowThr = isFinite(Number(lowThreshold)) ? Number(lowThreshold) : 10
+  var critThr = isFinite(Number(criticalThreshold)) ? Number(criticalThreshold) : 5
+  var prevLow = !!alreadyNotifiedLow
+  var prevCrit = !!alreadyNotifiedCritical
+  if (!isFinite(pct) || pct < 0) {
+    return {
+      level: -1,
+      tier: "none",
+      notify: false,
+      notifiedLowBattery: prevLow,
+      notifiedCriticalBattery: prevCrit
+    }
+  }
+  var lowState = shouldWarnLowBattery(pct, isDischarging, lowThr, prevLow)
+  var critState = shouldWarnLowBattery(pct, isDischarging, critThr, prevCrit)
+  if (critState.notify) {
+    return {
+      level: critState.level,
+      tier: "critical",
+      notify: true,
+      notifiedLowBattery: true,
+      notifiedCriticalBattery: true
+    }
+  }
+  if (lowState.notify) {
+    return {
+      level: lowState.level,
+      tier: "low",
+      notify: true,
+      notifiedLowBattery: true,
+      notifiedCriticalBattery: critState.notifiedLowBattery
+    }
+  }
+  return {
+    level: Math.round(pct),
+    tier: "none",
+    notify: false,
+    notifiedLowBattery: lowState.notifiedLowBattery,
+    notifiedCriticalBattery: critState.notifiedLowBattery
+  }
+}
+
 function isChargeRateSettled(isDischarging, chargeRateFresh) {
   if (isDischarging) return true
   return !!chargeRateFresh

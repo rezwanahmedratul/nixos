@@ -42,6 +42,7 @@ QtObject {
   property int activeBackdrops: 0
   property string lastError: ""
 
+  property bool _stateLoadedOnce: false
   property string _queuedWallpaper: ""
   property string _queuedMode: ""
   property string _queuedScheme: ""
@@ -149,32 +150,58 @@ QtObject {
     ? (automaticTransparency ? autoContentTransparency : clamp01(manualContentTransparency))
     : 0
 
-  // Layered surface palette (ii Layer 0–4 hierarchy)
+  // Adaptive contrast ink constants (used on wallpaper-sampled surfaces & pills)
+  readonly property color inkDark: "#141218"
+  readonly property color inkLight: "#f5f2f7"
+  readonly property color inkDarkMuted: "#3a3642"
+  readonly property color inkLightMuted: "#dcd6e3"
+
+  // Canonical minimal surface & stroke tokens (2 visible layers + hairline/focus)
+  // Light mode uses surfaceContainerLowest (sheet) vs surfaceContainer (group) so they never collide.
+  readonly property color surfaceSheet: glassSurface(surfaceContainerLowest)
+  readonly property color surfaceGroup: glassSurface(
+    isDarkMode ? surfaceContainerLow : surfaceContainer,
+    transparencyEnabled ? Math.min(1.0, 1.0 - backgroundTransparency * 0.5) : 1.0
+  )
+  readonly property color surfaceInteractive: isDarkMode ? surfaceContainerHigh : surfaceContainerHighest
+  readonly property color surfaceInteractiveHover: isDarkMode ? surfaceContainerHighest : surfaceContainerHigh
+  readonly property color surfaceActive: primaryContainer
+  readonly property color strokeHairline: applyAlpha(fgSurface, isDarkMode ? 0.10 : 0.08)
+  readonly property color strokeFocus: primary
+
+  // Layered surface palette (backward-compatible aliases mapped to readable solid/glass blends;
+  // avoids the broken 10%-alpha solveOverlayColor washout when placed over surfaceSheet or in light mode)
   readonly property color layer0Base: mix(surface, primary, extraBackgroundTint ? 0.99 : 1)
   readonly property color layer0: transparentize(layer0Base, backgroundTransparency)
-  readonly property color layer0Hover: transparentize(mix(layer0, fgSurface, 0.9), contentTransparency)
-  readonly property color layer0Active: transparentize(mix(layer0, fgSurface, 0.8), contentTransparency)
-  readonly property color layer0Border: mix(outlineVariant, layer0, 0.4)
+  readonly property color layer0Hover: stateLayer(layer0, fgSurface, 0.08)
+  readonly property color layer0Active: stateLayer(layer0, fgSurface, 0.12)
+  readonly property color layer0Border: applyAlpha(outlineVariant, isDarkMode ? 0.45 : 0.35)
 
   readonly property color layer1Base: surfaceContainerLow
-  readonly property color layer1: solveOverlayColor(layer0Base, layer1Base, 1 - contentTransparency)
-  readonly property color layer1Hover: transparentize(mix(layer1, fgSurfaceVariant, 0.92), contentTransparency)
-  readonly property color layer1Active: transparentize(mix(layer1, fgSurfaceVariant, 0.85), contentTransparency)
+  readonly property color layer1: glassSurface(layer1Base)
+  readonly property color layer1Hover: stateLayer(layer1, fgSurface, 0.08)
+  readonly property color layer1Active: stateLayer(layer1, fgSurface, 0.12)
 
   readonly property color layer2Base: surfaceContainer
-  readonly property color layer2: solveOverlayColor(layer1Base, layer2Base, 1 - contentTransparency)
-  readonly property color layer2Hover: solveOverlayColor(layer1Base, mix(layer2Base, fgSurface, 0.90), 1 - contentTransparency)
-  readonly property color layer2Active: solveOverlayColor(layer1Base, mix(layer2Base, fgSurface, 0.80), 1 - contentTransparency)
+  readonly property color layer2: glassSurface(
+    layer2Base,
+    transparencyEnabled ? Math.min(1.0, 1.0 - backgroundTransparency * 0.5) : 1.0
+  )
+  readonly property color layer2Hover: stateLayer(layer2, fgSurface, 0.08)
+  readonly property color layer2Active: stateLayer(layer2, fgSurface, 0.12)
 
   readonly property color layer3Base: surfaceContainerHigh
-  readonly property color layer3: solveOverlayColor(layer2Base, layer3Base, 1 - contentTransparency)
-  readonly property color layer3Hover: solveOverlayColor(layer2Base, mix(layer3Base, fgSurface, 0.90), 1 - contentTransparency)
-  readonly property color layer3Active: solveOverlayColor(layer2Base, mix(layer3Base, fgSurface, 0.80), 1 - contentTransparency)
+  readonly property color layer3: glassSurface(
+    layer3Base,
+    transparencyEnabled ? Math.min(1.0, 1.0 - backgroundTransparency * 0.35) : 1.0
+  )
+  readonly property color layer3Hover: stateLayer(layer3, fgSurface, 0.08)
+  readonly property color layer3Active: stateLayer(layer3, fgSurface, 0.12)
 
   readonly property color layer4Base: surfaceContainerHighest
-  readonly property color layer4: solveOverlayColor(layer3Base, layer4Base, 1 - contentTransparency)
-  readonly property color layer4Hover: solveOverlayColor(layer3Base, mix(layer4Base, fgSurface, 0.90), 1 - contentTransparency)
-  readonly property color layer4Active: solveOverlayColor(layer3Base, mix(layer4Base, fgSurface, 0.80), 1 - contentTransparency)
+  readonly property color layer4: applyAlpha(layer4Base, 1.0)
+  readonly property color layer4Hover: stateLayer(layer4, fgSurface, 0.08)
+  readonly property color layer4Active: stateLayer(layer4, fgSurface, 0.12)
 
   // Glass surface helpers governed by declarative theme.transparencyEnabled
   readonly property color glassLayer1: glassSurface(layer1Base)
@@ -182,15 +209,12 @@ QtObject {
   readonly property color glassLayer3: glassSurface(layer3Base)
   readonly property color glassBorder: layer0Border
 
-  // Tonal depth helpers (separating shell, elevated card, and tiles over dark/light matugen)
-  readonly property color lucidShellBg: glassSurface(isDarkMode ? surfaceContainerLowest : surfaceContainerLow)
-  readonly property color lucidCardBg: glassSurface(
-    isDarkMode ? surfaceContainerLow : surfaceContainer,
-    transparencyEnabled ? Math.min(1.0, 1.0 - backgroundTransparency * 0.5) : 1.0
-  )
-  readonly property color lucidTileBg: isDarkMode ? surfaceContainerHigh : surfaceContainerHighest
-  readonly property color lucidTileHover: isDarkMode ? surfaceContainerHighest : surfaceContainerHigh
-  readonly property color lucidDivider: applyAlpha(fgSurface, isDarkMode ? 0.12 : 0.10)
+  // Backward-compatible tonal depth aliases (mapped to canonical tokens)
+  readonly property color lucidShellBg: surfaceSheet
+  readonly property color lucidCardBg: surfaceGroup
+  readonly property color lucidTileBg: surfaceInteractive
+  readonly property color lucidTileHover: surfaceInteractiveHover
+  readonly property color lucidDivider: strokeHairline
 
   function glassSurface(baseColor, fallbackOpacity) {
     if (!transparencyEnabled) {
@@ -210,8 +234,7 @@ QtObject {
   readonly property int roundingXl: 23
   readonly property int rounding2xl: 30
   readonly property int roundingFull: 9999
-  readonly property int screenRounding: 23
-  readonly property int windowRounding: 18
+  readonly property int screenRounding: 0
 
   readonly property int motionFastMs: 200
   readonly property int motionDefaultMs: 350
@@ -254,6 +277,21 @@ QtObject {
     return Qt.rgba(c.r, c.g, c.b, clamp01(alpha))
   }
 
+  // Material 3 state layer helper (Porter-Duff source-over; WCAG-safe in dark & light mode)
+  function stateLayer(base, fg, alpha) {
+    const srcA = alpha === undefined ? 0.08 : clamp01(alpha)
+    const b = Qt.color(base)
+    const f = Qt.color(fg)
+    const outA = srcA + b.a * (1 - srcA)
+    if (outA <= 0.0001) return Qt.rgba(0, 0, 0, 0)
+    return Qt.rgba(
+      clamp01((f.r * srcA + b.r * b.a * (1 - srcA)) / outA),
+      clamp01((f.g * srcA + b.g * b.a * (1 - srcA)) / outA),
+      clamp01((f.b * srcA + b.b * b.a * (1 - srcA)) / outA),
+      clamp01(outA)
+    )
+  }
+
   function solveOverlayColor(baseColor, targetColor, overlayOpacity) {
     const a = clamp01(overlayOpacity)
     if (a <= 0.001) return applyAlpha(targetColor, 0)
@@ -286,6 +324,7 @@ QtObject {
     const s = root.scheme
     const wallpaperChanged = wp !== activeWallpaper
 
+    _stateLoadedOnce = true
     mode = m
     pendingWallpaper = wp
     if (wallpaperChanged || !activeWallpaper) {
@@ -323,7 +362,12 @@ QtObject {
     if (!text) return
     try {
       const data = JSON.parse(text)
-      if (data.mode === "dark" || data.mode === "light") mode = data.mode
+      // Trust Runtime Layer mode from state.json on boot too (theme.mode is an
+      // initial seed; mode toggles remain mutable at runtime).
+      if (data.mode === "dark" || data.mode === "light") {
+        mode = data.mode
+      }
+      root._stateLoadedOnce = true
       if (data.wallpaper && !activeWallpaper) {
         pendingWallpaper = String(data.wallpaper)
         wallpaperRequested(pendingWallpaper, true)

@@ -106,8 +106,8 @@ in {
 
     swappiness = lib.mkOption {
       type = lib.types.ints.between 0 200;
-      default = 100;
-      description = "Kernel vm.swappiness tuning (100 recommended for ZRAM-first paging).";
+      default = 150;
+      description = "Kernel vm.swappiness tuning (150 recommended for ZRAM-first paging).";
     };
 
     pageCluster = lib.mkOption {
@@ -188,6 +188,7 @@ in {
       boot.kernel.sysctl = {
         "vm.swappiness" = cfg.swappiness;
         "vm.page-cluster" = cfg.pageCluster;
+        "vm.watermark_boost_factor" = 0;
       };
     })
   ];

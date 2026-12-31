@@ -16,20 +16,40 @@ tab_bar_background {{colors.surface_container_lowest.default.hex}}
 active_border_color {{colors.primary.default.hex}}
 inactive_border_color {{colors.outline_variant.default.hex}}
 
-color0 {{colors.surface_container_low.default.hex}}
-color1 {{colors.error.default.hex}}
-color2 {{colors.tertiary.default.hex}}
-color3 {{colors.secondary.default.hex}}
-color4 {{colors.primary.default.hex}}
-color5 {{colors.on_tertiary_container.default.hex}}
-color6 {{colors.on_primary_container.default.hex}}
+<* if {{is_dark_mode}} *>
+color0 {{colors.surface_container_highest.default.hex}}
+color1 {{colors.error.default.hex | set_lightness: 68}}
+color2 {{colors.ansi_green.default.hex | set_lightness: 68}}
+color3 {{colors.warning.default.hex | set_lightness: 70}}
+color4 {{colors.primary.default.hex | set_lightness: 68}}
+color5 {{colors.ansi_magenta.default.hex | set_lightness: 70}}
+color6 {{colors.ansi_cyan.default.hex | set_lightness: 68}}
 color7 {{colors.on_surface_variant.default.hex}}
 
 color8 {{colors.outline.default.hex}}
-color9 {{colors.error.default.hex}}
-color10 {{colors.tertiary.default.hex}}
-color11 {{colors.secondary.default.hex}}
-color12 {{colors.primary.default.hex}}
-color13 {{colors.on_tertiary_container.default.hex}}
-color14 {{colors.on_primary_container.default.hex}}
+color9 {{colors.error.default.hex | set_lightness: 84}}
+color10 {{colors.ansi_green.default.hex | set_lightness: 82}}
+color11 {{colors.warning.default.hex | set_lightness: 84}}
+color12 {{colors.primary.default.hex | set_lightness: 83}}
+color13 {{colors.ansi_magenta.default.hex | set_lightness: 84}}
+color14 {{colors.ansi_cyan.default.hex | set_lightness: 82}}
 color15 {{colors.on_surface.default.hex}}
+<* else *>
+color0 {{colors.on_surface_variant.default.hex}}
+color1 {{colors.error.default.hex | set_lightness: 42}}
+color2 {{colors.ansi_green.default.hex | set_lightness: 32}}
+color3 {{colors.warning.default.hex | set_lightness: 35}}
+color4 {{colors.primary.default.hex | set_lightness: 38}}
+color5 {{colors.ansi_magenta.default.hex | set_lightness: 38}}
+color6 {{colors.ansi_cyan.default.hex | set_lightness: 32}}
+color7 {{colors.surface_container_highest.default.hex}}
+
+color8 {{colors.outline.default.hex}}
+color9 {{colors.error.default.hex | set_lightness: 52}}
+color10 {{colors.ansi_green.default.hex | set_lightness: 42}}
+color11 {{colors.warning.default.hex | set_lightness: 45}}
+color12 {{colors.primary.default.hex | set_lightness: 50}}
+color13 {{colors.ansi_magenta.default.hex | set_lightness: 50}}
+color14 {{colors.ansi_cyan.default.hex | set_lightness: 43}}
+color15 {{colors.on_surface.default.hex}}
+<* endif *>

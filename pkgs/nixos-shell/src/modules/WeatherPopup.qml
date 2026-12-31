@@ -10,7 +10,7 @@ FlyoutMenu {
 
   popupName: "weather"
   layerNamespace: "nixos-weather"
-  panelWidth: 340
+  panelWidth: 320
   centerAnchor: true
   enableNavKeys: true
   itemCount: WeatherService.forecastDays.length
@@ -19,6 +19,11 @@ FlyoutMenu {
   readonly property int navIndex: weatherMenu.cursorActive ? weatherMenu.selectedIndex : -1
 
   onOpened: {
+    weatherMenu.cursorActive = false
+    weatherMenu.selectedIndex = -1
+  }
+
+  onMenuClosed: {
     weatherMenu.cursorActive = false
     weatherMenu.selectedIndex = -1
   }
@@ -54,63 +59,94 @@ FlyoutMenu {
         ? (WeatherService.condition + (WeatherService.lastUpdated ? " · " + WeatherService.lastUpdated : ""))
         : (WeatherService.lastError || "No data yet"))
 
-    Rectangle {
-      width: 32
-      height: 32
-      radius: 16
-      color: Theme.lucidTileBg
+    IconButton {
+      id: weatherRefreshBtn
+      width: 30
+      height: 30
+      horizontalPadding: 0
+      iconText: "refresh"
+      iconPixelSize: 16
+      baseColor: "transparent"
+      hoverColor: Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      contentColor: WeatherService.loading ? Theme.primary : Theme.fgSurfaceVariant
+      tooltipTitle: WeatherService.loading ? "Updating…" : "Refresh weather (R)"
+      tooltipPlacement: "below"
+      onClicked: WeatherService.refresh()
 
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: "refresh"
-        iconSize: 16
-        color: Theme.fgSurface
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          TooltipService.hideAll()
-          WeatherService.refresh()
-        }
-      }
-
-      TooltipTrigger {
-        allowWhilePopupOpen: true
-        placement: "below"
-        tooltipTitle: "Refresh weather"
+      RotationAnimation on rotation {
+        from: 0
+        to: 360
+        duration: 900
+        loops: Animation.Infinite
+        running: WeatherService.loading && !Style.reduceMotion
+        onRunningChanged: if (!running) weatherRefreshBtn.rotation = 0
       }
     }
   }
 
-  // Hero temp card
-  Rectangle {
+  // Empty / loading / error state with retry
+  Column {
+    visible: !WeatherService.hasData
+    width: parent.width
+    topPadding: Style.space3
+    bottomPadding: Style.space2
+    spacing: Style.space3
+
+    RowLayout {
+      width: parent.width
+      spacing: Style.space2
+
+      MaterialSymbol {
+        text: WeatherService.loading ? "sync" : (WeatherService.lastError !== "" ? "cloud_off" : "partly_cloudy_day")
+        iconSize: 20
+        color: WeatherService.lastError !== "" ? Theme.error : Theme.fgSurfaceVariant
+      }
+
+      Text {
+        Layout.fillWidth: true
+        text: WeatherService.loading
+          ? "Fetching latest forecast…"
+          : (WeatherService.lastError !== "" ? WeatherService.lastError : "Weather data is not available yet.")
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        color: WeatherService.lastError !== "" ? Theme.error : Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+      }
+    }
+
+    IconButton {
+      visible: !WeatherService.loading
+      width: parent.width
+      implicitHeight: 34
+      iconText: "refresh"
+      labelText: "Retry"
+      labelPixelSize: Style.textSm
+      baseColor: Theme.surfaceInteractive
+      hoverColor: Theme.surfaceInteractiveHover
+      contentColor: Theme.fgSurface
+      onClicked: WeatherService.refresh()
+    }
+  }
+
+  // Hero temp directly on L0
+  Item {
     visible: WeatherService.hasData
     width: parent.width
-    implicitHeight: heroRow.implicitHeight + 24
-    radius: 18
-    color: Theme.lucidCardBg
+    implicitHeight: heroRow.implicitHeight + Style.space1 * 2
 
     RowLayout {
       id: heroRow
-      anchors.fill: parent
-      anchors.margins: 12
-      spacing: 14
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space3
 
-      Rectangle {
-        Layout.preferredWidth: 56
-        Layout.preferredHeight: 56
-        radius: 28
-        color: Theme.primaryContainer
-
-        MaterialSymbol {
-          anchors.centerIn: parent
-          text: WeatherService.iconName
-          iconSize: 30
-          fill: 1
-          color: Theme.fgPrimaryContainer
-        }
+      MaterialSymbol {
+        text: WeatherService.iconName
+        iconSize: 40
+        fill: 1
+        color: Theme.primary
       }
 
       Column {
@@ -122,8 +158,9 @@ FlyoutMenu {
           textFormat: Text.PlainText
           color: Theme.fgSurface
           font.family: Style.fontFamily
-          font.pixelSize: 30
+          font.pixelSize: 32
           font.weight: Font.Bold
+          font.features: Style.tabularNums
         }
 
         Text {
@@ -131,17 +168,26 @@ FlyoutMenu {
           textFormat: Text.PlainText
           color: Theme.fgSurfaceVariant
           font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeBody
+          font.pixelSize: Style.textSm
+          font.features: Style.tabularNums
         }
       }
     }
   }
 
-  // 4-day daily forecast compact cards
+  // Hairline 1
+  Rectangle {
+    visible: WeatherService.hasData && WeatherService.forecastDays.length > 0
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // 4-day open forecast strip directly on L0
   RowLayout {
     visible: WeatherService.hasData && WeatherService.forecastDays.length > 0
     width: parent.width
-    spacing: 6
+    spacing: Style.space1
 
     Repeater {
       model: WeatherService.forecastDays
@@ -153,15 +199,20 @@ FlyoutMenu {
         readonly property bool selected: weatherMenu.navIndex === index
 
         Layout.fillWidth: true
-        implicitHeight: 82
-        radius: 16
-        color: selected ? Theme.lucidTileHover : Theme.lucidCardBg
-        border.width: selected ? 1 : 0
-        border.color: Theme.primary
+        implicitHeight: 74
+        radius: Style.radiusMd
+        color: selected || dayMouse.containsMouse
+          ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+          : "transparent"
+        border.width: 0
+
+        Behavior on color {
+          ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+        }
 
         Column {
           anchors.centerIn: parent
-          spacing: 4
+          spacing: Style.space1
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -169,7 +220,7 @@ FlyoutMenu {
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: Style.textXs
             font.weight: Font.DemiBold
           }
 
@@ -183,33 +234,41 @@ FlyoutMenu {
 
           Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 4
+            spacing: Style.space1
 
             Text {
               text: String(dayCard.modelData.highLabel || "--")
               textFormat: Text.PlainText
               color: Theme.fgSurface
-              font.family: Style.monoFamily
-              font.pixelSize: 10
-              font.weight: Font.Bold
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textSm
+              font.weight: Font.DemiBold
+              font.features: Style.tabularNums
             }
 
             Text {
               text: String(dayCard.modelData.lowLabel || "--")
               textFormat: Text.PlainText
               color: Theme.fgSurfaceVariant
-              font.family: Style.monoFamily
-              font.pixelSize: 10
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textSm
+              font.features: Style.tabularNums
             }
           }
         }
 
         MouseArea {
+          id: dayMouse
           anchors.fill: parent
           hoverEnabled: true
           onEntered: {
             weatherMenu.cursorActive = true
             weatherMenu.selectedIndex = dayCard.index
+          }
+          onExited: {
+            if (weatherMenu.selectedIndex === dayCard.index) {
+              weatherMenu.cursorActive = false
+            }
           }
         }
 
@@ -232,13 +291,21 @@ FlyoutMenu {
     }
   }
 
-  // 2x2 metrics grid
+  // Hairline 2
+  Rectangle {
+    visible: WeatherService.hasData
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // Open 2x2 typographic metrics grid directly on L0
   GridLayout {
     visible: WeatherService.hasData
     width: parent.width
     columns: 2
-    columnSpacing: 8
-    rowSpacing: 8
+    columnSpacing: Style.space4
+    rowSpacing: Style.space3
 
     Repeater {
       model: [
@@ -248,78 +315,77 @@ FlyoutMenu {
         { icon: "rainy", label: "Precip", val: WeatherService.precipLabel }
       ]
 
-      delegate: Rectangle {
-        id: metricTile
+      delegate: Row {
+        id: metricItem
         required property var modelData
         Layout.fillWidth: true
-        implicitHeight: 52
-        radius: 16
-        color: Theme.lucidCardBg
+        spacing: Style.space2
 
-        Row {
-          anchors.fill: parent
-          anchors.leftMargin: 12
-          anchors.rightMargin: 12
-          spacing: 10
+        MaterialSymbol {
+          anchors.verticalCenter: parent.verticalCenter
+          text: metricItem.modelData.icon
+          iconSize: 17
+          color: Theme.primary
+        }
 
-          MaterialSymbol {
-            anchors.verticalCenter: parent.verticalCenter
-            text: metricTile.modelData.icon
-            iconSize: 18
-            color: Theme.primary
+        Column {
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 1
+
+          Text {
+            text: metricItem.modelData.label
+            textFormat: Text.PlainText
+            color: Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textXs
           }
 
-          Column {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
-
-            Text {
-              text: metricTile.modelData.label
-              textFormat: Text.PlainText
-              color: Theme.fgSurfaceVariant
-              font.family: Style.fontFamily
-              font.pixelSize: 10
-            }
-
-            Text {
-              text: metricTile.modelData.val
-              textFormat: Text.PlainText
-              color: Theme.fgSurface
-              font.family: Style.fontFamily
-              font.pixelSize: Style.fontSizeBody
-              font.weight: Font.DemiBold
-            }
+          Text {
+            text: metricItem.modelData.val
+            textFormat: Text.PlainText
+            color: Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textBody
+            font.weight: Font.DemiBold
+            font.features: Style.tabularNums
           }
         }
       }
     }
   }
 
-  // Sunrise / Sunset footer
-  Rectangle {
-    visible: WeatherService.hasData && WeatherService.sunriseLabel !== ""
+  // Inline sunrise / sunset footer (guarded for both labels)
+  RowLayout {
+    visible: WeatherService.hasData && WeatherService.sunriseLabel !== "" && WeatherService.sunsetLabel !== ""
     width: parent.width
-    implicitHeight: 38
-    radius: 16
-    color: Theme.lucidCardBg
 
-    RowLayout {
-      anchors.fill: parent
-      anchors.leftMargin: 14
-      anchors.rightMargin: 14
-
-      Row {
-        spacing: 5
-        MaterialSymbol { anchors.verticalCenter: parent.verticalCenter; text: "wb_twilight"; iconSize: 15; color: Theme.primary }
-        Text { anchors.verticalCenter: parent.verticalCenter; text: WeatherService.sunriseLabel; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.fontSizeSm }
+    Row {
+      spacing: Style.space1
+      MaterialSymbol { anchors.verticalCenter: parent.verticalCenter; text: "wb_twilight"; iconSize: 15; color: Theme.primary }
+      Text {
+        anchors.verticalCenter: parent.verticalCenter
+        text: WeatherService.sunriseLabel
+        textFormat: Text.PlainText
+        color: Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
+    }
 
-      Item { Layout.fillWidth: true }
+    Item { Layout.fillWidth: true }
 
-      Row {
-        spacing: 5
-        MaterialSymbol { anchors.verticalCenter: parent.verticalCenter; text: "nights_stay"; iconSize: 15; color: Theme.secondary }
-        Text { anchors.verticalCenter: parent.verticalCenter; text: WeatherService.sunsetLabel; textFormat: Text.PlainText; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.fontSizeSm }
+    Row {
+      spacing: Style.space1
+      MaterialSymbol { anchors.verticalCenter: parent.verticalCenter; text: "nights_stay"; iconSize: 15; color: Theme.secondary }
+      Text {
+        anchors.verticalCenter: parent.verticalCenter
+        text: WeatherService.sunsetLabel
+        textFormat: Text.PlainText
+        color: Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
     }
   }

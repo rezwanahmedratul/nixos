@@ -3,6 +3,8 @@ local palette = {
   mode = "{{mode}}",
   surface = "{{colors.surface.default.hex}}",
   surface_dim = "{{colors.surface_dim.default.hex}}",
+  surface_container_lowest = "{{colors.surface_container_lowest.default.hex}}",
+  surface_container_low = "{{colors.surface_container_low.default.hex}}",
   surface_container = "{{colors.surface_container.default.hex}}",
   surface_container_high = "{{colors.surface_container_high.default.hex}}",
   surface_container_highest = "{{colors.surface_container_highest.default.hex}}",
@@ -15,39 +17,162 @@ local palette = {
   secondary = "{{colors.secondary.default.hex}}",
   on_secondary = "{{colors.on_secondary.default.hex}}",
   secondary_container = "{{colors.secondary_container.default.hex}}",
+  on_secondary_container = "{{colors.on_secondary_container.default.hex}}",
   tertiary = "{{colors.tertiary.default.hex}}",
+  on_tertiary = "{{colors.on_tertiary.default.hex}}",
   tertiary_container = "{{colors.tertiary_container.default.hex}}",
+  on_tertiary_container = "{{colors.on_tertiary_container.default.hex}}",
   outline = "{{colors.outline.default.hex}}",
   outline_variant = "{{colors.outline_variant.default.hex}}",
   error = "{{colors.error.default.hex}}",
+  on_error = "{{colors.on_error.default.hex}}",
+  error_container = "{{colors.error_container.default.hex}}",
+  on_error_container = "{{colors.on_error_container.default.hex}}",
+  success = "{{colors.success.default.hex}}",
+  on_success = "{{colors.on_success.default.hex}}",
+  success_container = "{{colors.success_container.default.hex}}",
+  on_success_container = "{{colors.on_success_container.default.hex}}",
+  warning = "{{colors.warning.default.hex}}",
+  on_warning = "{{colors.on_warning.default.hex}}",
+  warning_container = "{{colors.warning_container.default.hex}}",
+  on_warning_container = "{{colors.on_warning_container.default.hex}}",
+  ansi_green = "{{colors.ansi_green.default.hex}}",
+  ansi_magenta = "{{colors.ansi_magenta.default.hex}}",
+  ansi_cyan = "{{colors.ansi_cyan.default.hex}}",
 }
 
 if vim and vim.api and vim.o then
   vim.o.background = palette.mode == "light" and "light" or "dark"
   local set = vim.api.nvim_set_hl
+
+  -- Core UI
   set(0, "Normal", { fg = palette.on_surface, bg = palette.surface })
-  set(0, "NormalFloat", { fg = palette.on_surface, bg = palette.surface_container })
-  set(0, "FloatBorder", { fg = palette.outline, bg = palette.surface_container })
-  set(0, "CursorLine", { bg = palette.surface_container })
+  set(0, "NormalNC", { fg = palette.on_surface, bg = palette.surface })
+  set(0, "NormalFloat", { fg = palette.on_surface, bg = palette.surface_container_low })
+  set(0, "FloatBorder", { fg = palette.outline_variant, bg = palette.surface_container_low })
+  set(0, "FloatTitle", { fg = palette.primary, bg = palette.surface_container_low, bold = true })
+  set(0, "Cursor", { fg = palette.on_primary, bg = palette.primary })
+  set(0, "TermCursor", { fg = palette.on_primary, bg = palette.primary })
+  set(0, "CursorLine", { bg = palette.surface_container_low })
   set(0, "CursorLineNr", { fg = palette.primary, bold = true })
   set(0, "LineNr", { fg = palette.outline })
-  set(0, "Visual", { bg = palette.secondary_container })
-  set(0, "StatusLine", { fg = palette.on_surface, bg = palette.surface_container_high })
-  set(0, "StatusLineNC", { fg = palette.on_surface_variant, bg = palette.surface_container })
+  set(0, "SignColumn", { fg = palette.outline, bg = palette.surface })
+  set(0, "ColorColumn", { bg = palette.surface_container_low })
+  set(0, "Folded", { fg = palette.on_surface_variant, bg = palette.surface_container })
+  set(0, "Visual", { fg = palette.on_secondary_container, bg = palette.secondary_container })
+  set(0, "MatchParen", { fg = palette.on_primary_container, bg = palette.primary_container, bold = true })
+  set(0, "NonText", { fg = palette.outline_variant })
+  set(0, "EndOfBuffer", { fg = palette.surface_container_lowest })
+  set(0, "StatusLine", { fg = palette.on_surface, bg = palette.surface_container })
+  set(0, "StatusLineNC", { fg = palette.on_surface_variant, bg = palette.surface_container_low })
   set(0, "VertSplit", { fg = palette.outline_variant })
   set(0, "WinSeparator", { fg = palette.outline_variant })
   set(0, "Pmenu", { fg = palette.on_surface, bg = palette.surface_container })
-  set(0, "PmenuSel", { fg = palette.on_primary, bg = palette.primary })
+  set(0, "PmenuSel", { fg = palette.on_primary, bg = palette.primary, bold = true })
+  set(0, "PmenuSbar", { bg = palette.surface_container_high })
+  set(0, "PmenuThumb", { bg = palette.outline })
   set(0, "Search", { fg = palette.on_primary_container, bg = palette.primary_container })
   set(0, "IncSearch", { fg = palette.on_primary, bg = palette.primary })
+  set(0, "CurSearch", { fg = palette.on_primary, bg = palette.primary, bold = true })
+  set(0, "Title", { fg = palette.primary, bold = true })
+
+  -- Diffs
+  set(0, "DiffAdd", { fg = palette.on_success_container, bg = palette.success_container })
+  set(0, "DiffChange", { fg = palette.on_warning_container, bg = palette.warning_container })
+  set(0, "DiffDelete", { fg = palette.on_error_container, bg = palette.error_container })
+  set(0, "DiffText", { fg = palette.on_primary_container, bg = palette.primary_container, bold = true })
+
+  -- Syntax
   set(0, "Comment", { fg = palette.on_surface_variant, italic = true })
-  set(0, "String", { fg = palette.tertiary })
+  set(0, "Constant", { fg = palette.warning })
+  set(0, "String", { fg = palette.ansi_green })
+  set(0, "Number", { fg = palette.warning })
+  set(0, "Boolean", { fg = palette.warning, bold = true })
+  set(0, "Identifier", { fg = palette.on_surface })
   set(0, "Function", { fg = palette.primary })
-  set(0, "Keyword", { fg = palette.secondary, bold = true })
+  set(0, "Statement", { fg = palette.ansi_magenta })
+  set(0, "Keyword", { fg = palette.ansi_magenta, bold = true })
+  set(0, "Operator", { fg = palette.ansi_cyan })
+  set(0, "Type", { fg = palette.ansi_cyan })
+  set(0, "PreProc", { fg = palette.secondary })
+  set(0, "Special", { fg = palette.tertiary })
+  set(0, "Underlined", { fg = palette.primary, underline = true })
+  set(0, "Todo", { fg = palette.on_warning_container, bg = palette.warning_container, bold = true })
+  set(0, "Error", { fg = palette.error })
+
+  -- Diagnostics
   set(0, "DiagnosticError", { fg = palette.error })
-  set(0, "DiagnosticWarn", { fg = palette.secondary })
+  set(0, "DiagnosticWarn", { fg = palette.warning })
   set(0, "DiagnosticInfo", { fg = palette.primary })
-  set(0, "DiagnosticHint", { fg = palette.tertiary })
+  set(0, "DiagnosticHint", { fg = palette.ansi_cyan })
+  set(0, "DiagnosticOk", { fg = palette.success })
+  set(0, "DiagnosticUnderlineError", { undercurl = true, sp = palette.error })
+  set(0, "DiagnosticUnderlineWarn", { undercurl = true, sp = palette.warning })
+  set(0, "DiagnosticUnderlineInfo", { undercurl = true, sp = palette.primary })
+  set(0, "DiagnosticUnderlineHint", { undercurl = true, sp = palette.ansi_cyan })
+
+  -- Treesitter
+  set(0, "@comment", { link = "Comment" })
+  set(0, "@string", { link = "String" })
+  set(0, "@number", { link = "Number" })
+  set(0, "@boolean", { link = "Boolean" })
+  set(0, "@constant", { link = "Constant" })
+  set(0, "@function", { link = "Function" })
+  set(0, "@function.builtin", { fg = palette.ansi_cyan })
+  set(0, "@keyword", { link = "Keyword" })
+  set(0, "@operator", { link = "Operator" })
+  set(0, "@type", { link = "Type" })
+  set(0, "@variable", { fg = palette.on_surface })
+  set(0, "@property", { fg = palette.primary })
+  set(0, "@punctuation.bracket", { fg = palette.on_surface_variant })
+  set(0, "@tag", { fg = palette.ansi_magenta })
+
+  -- GitSigns
+  set(0, "GitSignsAdd", { fg = palette.success })
+  set(0, "GitSignsChange", { fg = palette.warning })
+  set(0, "GitSignsDelete", { fg = palette.error })
+
+  -- Telescope
+  set(0, "TelescopeNormal", { fg = palette.on_surface, bg = palette.surface_container_low })
+  set(0, "TelescopeBorder", { fg = palette.outline_variant, bg = palette.surface_container_low })
+  set(0, "TelescopePromptNormal", { fg = palette.on_surface, bg = palette.surface_container })
+  set(0, "TelescopePromptBorder", { fg = palette.outline_variant, bg = palette.surface_container })
+  set(0, "TelescopePromptTitle", { fg = palette.on_primary, bg = palette.primary, bold = true })
+  set(0, "TelescopeSelection", { fg = palette.on_primary_container, bg = palette.primary_container })
+
+  -- Neo-tree
+  set(0, "NeoTreeNormal", { fg = palette.on_surface, bg = palette.surface_container_lowest })
+  set(0, "NeoTreeNormalNC", { fg = palette.on_surface, bg = palette.surface_container_lowest })
+  set(0, "NeoTreeDirectoryName", { fg = palette.primary })
+  set(0, "NeoTreeDirectoryIcon", { fg = palette.primary })
+  set(0, "NeoTreeGitAdded", { fg = palette.success })
+  set(0, "NeoTreeGitModified", { fg = palette.warning })
+  set(0, "NeoTreeGitDeleted", { fg = palette.error })
+
+  -- Bufferline
+  set(0, "BufferLineFill", { bg = palette.surface_container_lowest })
+  set(0, "BufferLineBackground", { fg = palette.on_surface_variant, bg = palette.surface_container_low })
+  set(0, "BufferLineBufferSelected", { fg = palette.on_surface, bg = palette.surface, bold = true })
+  set(0, "BufferLineIndicatorSelected", { fg = palette.primary, bg = palette.surface })
+
+  -- BlinkCmp
+  set(0, "BlinkCmpMenu", { fg = palette.on_surface, bg = palette.surface_container })
+  set(0, "BlinkCmpMenuBorder", { fg = palette.outline_variant, bg = palette.surface_container })
+  set(0, "BlinkCmpMenuSelection", { fg = palette.on_primary_container, bg = palette.primary_container })
+  set(0, "BlinkCmpDoc", { fg = palette.on_surface, bg = palette.surface_container_low })
+  set(0, "BlinkCmpDocBorder", { fg = palette.outline_variant, bg = palette.surface_container_low })
+
+  -- WhichKey / Trouble / IndentBlankline / Notify
+  set(0, "WhichKeyNormal", { fg = palette.on_surface, bg = palette.surface_container_low })
+  set(0, "WhichKeyBorder", { fg = palette.outline_variant, bg = palette.surface_container_low })
+  set(0, "WhichKeyGroup", { fg = palette.primary })
+  set(0, "TroubleNormal", { fg = palette.on_surface, bg = palette.surface_container_lowest })
+  set(0, "IblIndent", { fg = palette.surface_container_high })
+  set(0, "IblScope", { fg = palette.outline_variant })
+  set(0, "NotifyBackground", { bg = palette.surface_container })
+  set(0, "NotifyERRORBorder", { fg = palette.error })
+  set(0, "NotifyWARNBorder", { fg = palette.warning })
+  set(0, "NotifyINFOBorder", { fg = palette.primary })
 end
 
 return palette

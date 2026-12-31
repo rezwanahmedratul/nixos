@@ -9,17 +9,18 @@ Rectangle {
   property real iconSize: 22
   property real iconFill: 0
   property color iconColor: Theme.fgSurface
-  property color baseColor: Theme.layer2
-  property color hoverColor: Theme.layer2Hover
+  property color baseColor: Theme.surfaceInteractive
+  property color hoverColor: Theme.surfaceInteractiveHover
   property real buttonWidth: 40
   property real buttonHeight: 40
-  property real buttonRadius: Style.roundingFull
+  property real buttonRadius: Style.radiusFull
   property bool enabledAction: true
   property real disabledOpacity: 0.42
 
   signal clicked()
 
-  anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+  implicitWidth: buttonWidth
+  implicitHeight: buttonHeight
   width: buttonWidth
   height: buttonHeight
   radius: buttonRadius
@@ -28,16 +29,18 @@ Rectangle {
   scale: btnMouse.pressed && enabledAction ? 0.94 : 1.0
 
   Behavior on radius {
-    NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveDefaultSpatial }
+    enabled: !Style.reduceMotion
+    NumberAnimation { duration: Style.motionFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveDefaultSpatial }
   }
 
   Behavior on color {
     enabled: Theme.animateColors
-    ColorAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveEffects }
+    ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
   }
 
   Behavior on scale {
-    NumberAnimation { duration: Style.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveFastSpatial }
+    enabled: !Style.reduceMotion
+    NumberAnimation { duration: Style.motionFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Style.curveExpressiveFastSpatial }
   }
 
   MaterialSymbol {

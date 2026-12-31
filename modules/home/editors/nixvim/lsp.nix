@@ -1,8 +1,6 @@
 {pkgs, ...}: {
   programs.nixvim = {
     plugins = {
-      lsp-signature.enable = true;
-
       lsp = {
         enable = true;
         servers = {
@@ -33,10 +31,15 @@
             nix = ["alejandra"];
             lua = ["stylua"];
             javascript = ["prettierd"];
+            typescript = ["prettierd"];
+            json = ["prettierd"];
+            yaml = ["prettierd"];
             css = ["prettierd"];
             html = ["prettierd"];
             markdown = ["prettierd"];
             sh = ["shfmt"];
+            c = ["clang-format"];
+            cpp = ["clang-format"];
           };
           format_on_save.lsp_fallback = true;
         };
@@ -64,10 +67,11 @@
     extraConfigLua = ''
       vim.diagnostic.config({
         virtual_text = { prefix = "●", spacing = 2 },
-        update_in_insert = true,
+        update_in_insert = false,
         severity_sort = true,
         underline = true,
         signs = true,
+        float = { border = "rounded" },
       })
 
       if vim.g.__nixvim_lsp_attached ~= true then
@@ -78,7 +82,9 @@
             local map = function(mode, lhs, rhs, desc)
               vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc })
             end
-            map("n", "K", vim.lsp.buf.hover, "Hover docs")
+            map("n", "K", function()
+              vim.lsp.buf.hover({ border = "rounded" })
+            end, "Hover docs")
             map("n", "gd", vim.lsp.buf.definition, "Goto definition")
             map("n", "gD", vim.lsp.buf.declaration, "Goto declaration")
             map("n", "gi", vim.lsp.buf.implementation, "Goto implementation")

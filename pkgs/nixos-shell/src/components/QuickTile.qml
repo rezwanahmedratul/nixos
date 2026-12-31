@@ -16,11 +16,11 @@ Rectangle {
   signal expandClicked()
 
   implicitHeight: 60
-  radius: Style.roundingLg
+  radius: Style.radiusLg
   opacity: interactive ? 1.0 : 0.45
   color: active
-    ? (mainHover.hovered ? Qt.lighter(Theme.primary, 1.08) : Theme.primary)
-    : (mainHover.hovered ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh)
+    ? (mainHover.hovered ? Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.10) : Theme.primary)
+    : (mainHover.hovered ? Theme.surfaceInteractiveHover : Theme.surfaceInteractive)
   border.width: 0
 
   Behavior on color {

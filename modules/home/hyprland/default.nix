@@ -943,6 +943,7 @@
     shadowEnable = hyprCfg.shadow.enable;
     animationsEnable = hyprCfg.animations.enable;
     touchpadEnable = hyprCfg.touchpad.enable;
+    transparencyEnabled = hostCtx.theme.transparencyEnabled;
     keyboardLayout = hyprCfg.keyboardLayout;
     keyboardVariant = hyprCfg.keyboardVariant;
     terminal = defaultTerminal;
@@ -1051,8 +1052,9 @@ in {
     };
   };
 
-  # Neutralize Home Manager's default `hyprctl reload` onChange hook:
-  # reloading a Lua config re-executes the script and desyncs __lua keybind dispatch.
+  # Neutralize Home Manager's default `hyprctl reload` onChange hook so HM
+  # activation doesn't reload out-of-band; `nixos-reload-shell` runs `hyprctl reload`
+  # together with refreshing NIXOS_SHELL_* env and restarting Quickshell.
   xdg.configFile."hypr/hyprland.lua".onChange = lib.mkForce "";
 
   # Default Satty save path in ~/Pictures/Screenshots

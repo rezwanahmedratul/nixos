@@ -11,8 +11,12 @@ in {
     ./applications.nix
   ];
 
-  # Uncomment after creating secrets/secrets.yaml with `sops secrets/secrets.yaml`:
   sops.defaultSopsFile = ../../secrets/secrets.yaml;
+
+  # Tune btrfs mount options here rather than editing generated hardware.nix.
+  fileSystems."/".options = ["compress=zstd:1" "noatime"];
+  fileSystems."/nix".options = ["compress=zstd:1" "noatime"];
+  fileSystems."/home".options = ["compress=zstd:1" "noatime"];
 
   nixos = {
     host = vars.host;
@@ -37,7 +41,10 @@ in {
       cores = vars.nixCores;
     };
     hardware.smartd.enable = vars.smartdEnable;
-    terminal.default = vars.defaultTerminal;
+    terminal = {
+      default = vars.defaultTerminal;
+      opacity = vars.terminalOpacity;
+    };
     security = {
       fingerprint.enable = vars.fingerprintEnable;
       fprintTui.enable = vars.fprintTuiEnable;

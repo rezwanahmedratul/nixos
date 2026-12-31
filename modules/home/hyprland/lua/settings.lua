@@ -115,8 +115,8 @@ local bell_sound = (hl.get_config and hl.get_config("misc.bell_sound") ~= nil) a
 hl.config({
   general = {
     layout = "dwindle",
-    gaps_in = visual_defaults.gaps_in or 1,
-    gaps_out = visual_defaults.gaps_out or 0,
+    gaps_in = visual_defaults.gaps_in or 4,
+    gaps_out = visual_defaults.gaps_out or 4,
     border_size = visual_defaults.border_size or 0,
     resize_on_border = true,
     extend_border_grab_area = 8,
@@ -160,11 +160,14 @@ hl.config({
     rounding_power = 2.5,
     active_opacity = 1.0,
     inactive_opacity = 1.0,
+    dim_inactive = true,
+    dim_strength = 0.07,
+    dim_special = 0.35,
     blur = {
       enabled = blur_enabled,
       size = 10,
       passes = 3,
-      xray = true,
+      xray = false,
       contrast = 0.89,
       vibrancy = 0.5,
       noise = 0.05,
@@ -174,8 +177,8 @@ hl.config({
     },
     shadow = {
       enabled = shadow_enabled,
-      range = 12,
-      render_power = 3,
+      range = 8,
+      render_power = 4,
       color = colors.shadow_color,
     },
   },

@@ -18,6 +18,8 @@
     GENERATED_DIR="$STATE_DIR/${stateCfg.subdirs.generated}"
     STATE_JSON="$STATE_DIR/${stateCfg.files.stateJson}"
     CURRENT_WALLPAPER="$STATE_DIR/${stateCfg.files.currentWallpaper}"
+    VERSION_STAMP="$STATE_DIR/.theme-engine-version"
+    THEME_SHARE_DIR=${lib.escapeShellArg "${pkgs.nixos-theme}/share/nixos-theme"}
 
     DEFAULT_WP=${lib.escapeShellArg defaultWallpaper}
     DEFAULT_MODE=${lib.escapeShellArg defaultMode}
@@ -34,6 +36,9 @@
 
     needs_generate=0
     if [ ! -e "$CURRENT_WALLPAPER" ]; then
+      needs_generate=1
+    fi
+    if [ ! -f "$VERSION_STAMP" ] || [ "$(${pkgs.coreutils}/bin/cat "$VERSION_STAMP" 2>/dev/null || true)" != "$THEME_SHARE_DIR" ]; then
       needs_generate=1
     fi
     for target in "''${TARGETS[@]}"; do
@@ -53,7 +58,7 @@
         wp="$DEFAULT_WP"
       fi
       mode="''${mode:-$DEFAULT_MODE}"
-      scheme="''${scheme:-$DEFAULT_SCHEME}"
+      scheme="$DEFAULT_SCHEME"
 
       exec ${pkgs.nixos-theme}/bin/nixos-theme "$wp" "$mode" "$scheme"
     fi

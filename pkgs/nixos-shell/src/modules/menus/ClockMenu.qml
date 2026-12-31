@@ -11,11 +11,12 @@ FlyoutMenu {
 
   popupName: "clock"
   layerNamespace: "nixos-clock"
-  panelWidth: 364
+  panelWidth: 380
   centerAnchor: true
   enableNavKeys: true
 
   property string activeTab: "calendar"
+  property bool cursorActive: false
 
   SystemClock {
     id: clockMenuClock
@@ -23,10 +24,18 @@ FlyoutMenu {
   }
 
   onOpened: {
+    root.cursorActive = false
+    root.selectedIndex = -1
     calendarSection.refreshToday()
   }
 
+  onMenuClosed: {
+    root.cursorActive = false
+    root.selectedIndex = -1
+  }
+
   onNavMoveRequested: function(dx, dy) {
+    root.cursorActive = true
     if (root.activeTab !== "calendar") return
     if (dx !== 0) calendarSection.moveMonth(dx)
     if (dy !== 0) calendarSection.moveYear(dy)
@@ -34,7 +43,7 @@ FlyoutMenu {
 
   onNavActivateRequested: {
     if (root.activeTab === "calendar") calendarSection.goToday()
-    else PomodoroService.toggle()
+    else pomodoroSection.handleStartOrToggle()
   }
 
   onNavShortcutRequested: function(key) {
@@ -55,10 +64,10 @@ FlyoutMenu {
     subtitleText: root.activeTab === "timer" ? PomodoroService.formattedTime : Qt.formatDate(clockMenuClock.date, "dddd, MMM d")
   }
 
-  // Compact icon-only segmented tabs aligned with tonal primaryContainer
+  // Minimal segmented tabs directly on L0
   RowLayout {
     width: parent.width
-    spacing: 4
+    spacing: Style.space1
 
     Repeater {
       model: [
@@ -72,18 +81,49 @@ FlyoutMenu {
         readonly property bool selected: root.activeTab === modelData.id
 
         Layout.fillWidth: true
-        implicitHeight: 34
-        radius: Style.roundingMd
+        implicitHeight: 32
+        radius: Style.radiusFull
         color: selected
-          ? Theme.primaryContainer
-          : (tabMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
+          ? Theme.surfaceActive
+          : (tabMouse.containsMouse
+            ? Theme.stateLayer(Theme.applyAlpha(Theme.fgSurface, 0.05), Theme.fgSurface, 0.08)
+            : Theme.applyAlpha(Theme.fgSurface, 0.05))
 
-        MaterialSymbol {
+        Behavior on color {
+          ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+        }
+
+        Row {
           anchors.centerIn: parent
-          text: tabItem.modelData.icon
-          iconSize: 18
-          fill: tabItem.selected ? 1 : 0
-          color: tabItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          spacing: Style.space1 + 2
+
+          MaterialSymbol {
+            anchors.verticalCenter: parent.verticalCenter
+            text: tabItem.modelData.icon
+            iconSize: 16
+            fill: tabItem.selected ? 1 : 0
+            color: tabItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: tabItem.modelData.label
+            textFormat: Text.PlainText
+            color: tabItem.selected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textSm
+            font.weight: tabItem.selected ? Font.DemiBold : Font.Medium
+          }
+
+          // Subtle live indicator dot on Timer tab while Pomodoro runs
+          Rectangle {
+            visible: tabItem.modelData.id === "timer" && PomodoroService.running
+            anchors.verticalCenter: parent.verticalCenter
+            width: 6
+            height: 6
+            radius: 3
+            color: tabItem.selected ? Theme.fgPrimaryContainer : Theme.primary
+          }
         }
 
         MouseArea {
@@ -113,6 +153,7 @@ FlyoutMenu {
   }
 
   PomodoroSection {
+    id: pomodoroSection
     visible: root.activeTab === "timer"
     width: parent.width
   }

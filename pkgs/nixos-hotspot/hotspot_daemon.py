@@ -1092,12 +1092,20 @@ class HotspotController:
             pid_file = self.state_dir / "dnsmasq.pid"
             lease_file.touch(exist_ok=True)
             os.chmod(lease_file, 0o644)
+            if os.geteuid() == 0:
+                try:
+                    nobody = pwd.getpwnam("nobody")
+                    os.chown(lease_file, nobody.pw_uid, nobody.pw_gid)
+                    if (self.state_dir.stat().st_mode & 0o111) == 0:
+                        os.chmod(self.state_dir, 0o755)
+                except (KeyError, OSError):
+                    pass
 
             dm_cmd = [
                 "dnsmasq",
                 "--keep-in-foreground",
                 "--conf-file=/dev/null",
-                "--user=root",
+                "--user=nobody",
                 f"--interface={ap_iface}",
                 "--bind-dynamic",
                 "--except-interface=lo",
@@ -1180,26 +1188,21 @@ class HotspotController:
         if requested_mode is not None and requested_mode not in VALID_MODES:
             return {"ok": False, "error": f"Invalid mode: {requested_mode!r}", "status": self._status_dict()}
 
-        with self.lock:
-            if action == "capabilities":
-                return {"ok": True, "capabilities": probe_capabilities(self.default_max_clients)}
-
-            cfg_override: dict[str, Any] | None = None
-            if "config" in req and req["config"] is not None:
-                try:
-                    cfg_override = validate_config(req["config"])
-                except ValidationError as exc:
-                    return {"ok": False, "error": str(exc), "status": self._status_dict()}
-
-            if action == "status":
-                if self.rt.state == "on":
-                    self._refresh_clients_and_idle_locked()
-                return {"ok": True, "status": self._status_dict(cfg_override)}
-
-            if action == "clients":
-                if self.rt.state == "on":
+        # Keep status/clients responsive while start/apply waits on slow P2P-GO bring-up.
+        if action in ("status", "clients"):
+            acquired = self.lock.acquire(timeout=0.05)
+            try:
+                cfg_override: dict[str, Any] | None = None
+                if "config" in req and req["config"] is not None:
+                    try:
+                        cfg_override = validate_config(req["config"])
+                    except ValidationError as exc:
+                        return {"ok": False, "error": str(exc), "status": self._status_dict()}
+                if acquired and self.rt.state == "on":
                     self._refresh_clients_and_idle_locked()
                 status = self._status_dict(cfg_override)
+                if action == "status":
+                    return {"ok": True, "status": status}
                 return {
                     "ok": True,
                     "clients": list(self.rt.clients),
@@ -1208,6 +1211,20 @@ class HotspotController:
                     "idleSecondsRemaining": self.rt.idle_seconds_remaining,
                     "status": status,
                 }
+            finally:
+                if acquired:
+                    self.lock.release()
+
+        with self.lock:
+            if action == "capabilities":
+                return {"ok": True, "capabilities": probe_capabilities(self.default_max_clients)}
+
+            cfg_override = None
+            if "config" in req and req["config"] is not None:
+                try:
+                    cfg_override = validate_config(req["config"])
+                except ValidationError as exc:
+                    return {"ok": False, "error": str(exc), "status": self._status_dict()}
 
             if action == "set-auto-off":
                 raw_enabled = req.get("autoOffEnabled", req.get("enabled"))
@@ -1353,8 +1370,48 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, _on_signal)
     signal.signal(signal.SIGINT, _on_signal)
 
+    MAX_REQUEST_BYTES = 65536
+
+    def _handle_conn(conn: socket.socket) -> None:
+        with conn:
+            try:
+                uid = _peer_uid(conn)
+                if uid != 0 and uid != allowed_uid:
+                    resp = {"ok": False, "error": f"Unauthorized peer UID {uid}."}
+                else:
+                    conn.settimeout(5.0)
+                    data = b""
+                    oversized = False
+                    while b"\n" not in data:
+                        chunk = conn.recv(4096)
+                        if not chunk:
+                            break
+                        data += chunk
+                        if len(data) > MAX_REQUEST_BYTES and b"\n" not in data:
+                            oversized = True
+                            break
+                    if oversized:
+                        resp = {"ok": False, "error": f"Request payload exceeds {MAX_REQUEST_BYTES} bytes."}
+                    else:
+                        line_bytes = data.split(b"\n", 1)[0]
+                        if len(line_bytes) > MAX_REQUEST_BYTES:
+                            resp = {"ok": False, "error": f"Request payload exceeds {MAX_REQUEST_BYTES} bytes."}
+                        else:
+                            req = json.loads(line_bytes.decode("utf-8"))
+                            if not isinstance(req, dict):
+                                resp = {"ok": False, "error": "Request must be a JSON object."}
+                            else:
+                                resp = controller.handle_request(req)
+            except Exception as exc:
+                resp = {"ok": False, "error": str(exc)}
+            try:
+                conn.sendall((json.dumps(resp) + "\n").encode("utf-8"))
+            except OSError:
+                pass
+
     server, owns_socket = _get_listen_socket(socket_path)
     controller.start_monitor()
+    workers: list[threading.Thread] = []
     try:
         while not stop_event.is_set():
             try:
@@ -1365,32 +1422,13 @@ def main(argv: list[str] | None = None) -> int:
                 if stop_event.is_set():
                     break
                 raise
-            with conn:
-                try:
-                    uid = _peer_uid(conn)
-                    if uid != 0 and uid != allowed_uid:
-                        resp = {"ok": False, "error": f"Unauthorized peer UID {uid}."}
-                    else:
-                        conn.settimeout(5.0)
-                        data = b""
-                        while b"\n" not in data and len(data) < 65536:
-                            chunk = conn.recv(4096)
-                            if not chunk:
-                                break
-                            data += chunk
-                        line = data.split(b"\n", 1)[0].decode("utf-8")
-                        req = json.loads(line)
-                        if not isinstance(req, dict):
-                            resp = {"ok": False, "error": "Request must be a JSON object."}
-                        else:
-                            resp = controller.handle_request(req)
-                except Exception as exc:
-                    resp = {"ok": False, "error": str(exc)}
-                try:
-                    conn.sendall((json.dumps(resp) + "\n").encode("utf-8"))
-                except OSError:
-                    pass
+            t = threading.Thread(target=_handle_conn, args=(conn,), daemon=True)
+            t.start()
+            workers = [w for w in workers if w.is_alive()]
+            workers.append(t)
     finally:
+        for w in workers:
+            w.join(timeout=1.0)
         controller.shutdown()
         server.close()
         if owns_socket:

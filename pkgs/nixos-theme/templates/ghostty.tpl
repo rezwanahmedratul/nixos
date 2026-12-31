@@ -6,19 +6,38 @@ cursor-text = {{colors.on_primary.default.hex}}
 selection-background = {{colors.secondary_container.default.hex}}
 selection-foreground = {{colors.on_secondary_container.default.hex}}
 
-palette = 0={{colors.surface_container_low.default.hex}}
-palette = 1={{colors.error.default.hex}}
-palette = 2={{colors.tertiary.default.hex}}
-palette = 3={{colors.secondary.default.hex}}
-palette = 4={{colors.primary.default.hex}}
-palette = 5={{colors.on_tertiary_container.default.hex}}
-palette = 6={{colors.on_primary_container.default.hex}}
+<* if {{is_dark_mode}} *>
+palette = 0={{colors.surface_container_highest.default.hex}}
+palette = 1={{colors.error.default.hex | set_lightness: 68}}
+palette = 2={{colors.ansi_green.default.hex | set_lightness: 68}}
+palette = 3={{colors.warning.default.hex | set_lightness: 70}}
+palette = 4={{colors.primary.default.hex | set_lightness: 68}}
+palette = 5={{colors.ansi_magenta.default.hex | set_lightness: 70}}
+palette = 6={{colors.ansi_cyan.default.hex | set_lightness: 68}}
 palette = 7={{colors.on_surface_variant.default.hex}}
 palette = 8={{colors.outline.default.hex}}
-palette = 9={{colors.error.default.hex}}
-palette = 10={{colors.tertiary.default.hex}}
-palette = 11={{colors.secondary.default.hex}}
-palette = 12={{colors.primary.default.hex}}
-palette = 13={{colors.on_tertiary_container.default.hex}}
-palette = 14={{colors.on_primary_container.default.hex}}
+palette = 9={{colors.error.default.hex | set_lightness: 84}}
+palette = 10={{colors.ansi_green.default.hex | set_lightness: 82}}
+palette = 11={{colors.warning.default.hex | set_lightness: 84}}
+palette = 12={{colors.primary.default.hex | set_lightness: 83}}
+palette = 13={{colors.ansi_magenta.default.hex | set_lightness: 84}}
+palette = 14={{colors.ansi_cyan.default.hex | set_lightness: 82}}
 palette = 15={{colors.on_surface.default.hex}}
+<* else *>
+palette = 0={{colors.on_surface_variant.default.hex}}
+palette = 1={{colors.error.default.hex | set_lightness: 42}}
+palette = 2={{colors.ansi_green.default.hex | set_lightness: 32}}
+palette = 3={{colors.warning.default.hex | set_lightness: 35}}
+palette = 4={{colors.primary.default.hex | set_lightness: 38}}
+palette = 5={{colors.ansi_magenta.default.hex | set_lightness: 38}}
+palette = 6={{colors.ansi_cyan.default.hex | set_lightness: 32}}
+palette = 7={{colors.surface_container_highest.default.hex}}
+palette = 8={{colors.outline.default.hex}}
+palette = 9={{colors.error.default.hex | set_lightness: 52}}
+palette = 10={{colors.ansi_green.default.hex | set_lightness: 42}}
+palette = 11={{colors.warning.default.hex | set_lightness: 45}}
+palette = 12={{colors.primary.default.hex | set_lightness: 50}}
+palette = 13={{colors.ansi_magenta.default.hex | set_lightness: 50}}
+palette = 14={{colors.ansi_cyan.default.hex | set_lightness: 43}}
+palette = 15={{colors.on_surface.default.hex}}
+<* endif *>

@@ -105,7 +105,6 @@ QtObject {
     _queuedHoverKey = String(hKey || "")
     _queuedTitle = cleanTitle
     _queuedRows = cleanRows
-    hoverKey = _queuedHoverKey
     _pendingShow = true
     _showTimer.restart()
   }

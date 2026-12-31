@@ -7,6 +7,9 @@ import "../../services"
 Rectangle {
   id: root
 
+  // Hidden by default so flyout headers (e.g. ClockMenu) never show duplicate titles.
+  property bool showHeader: false
+
   readonly property var modes: [
     { id: "focus", label: "Focus" },
     { id: "shortBreak", label: "Short" },
@@ -94,26 +97,20 @@ Rectangle {
     }
   }
 
-  implicitHeight: pomoCol.implicitHeight + Style.spacingMd * 2
-  radius: Style.roundingLg
-  color: Theme.surfaceContainerLow
+  implicitHeight: pomoCol.implicitHeight
+  color: "transparent"
   border.width: 0
-
-  Behavior on color {
-    enabled: Theme.animateColors
-    ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-  }
 
   Column {
     id: pomoCol
-    anchors.fill: parent
-    anchors.margins: Style.spacingMd
-    spacing: Style.spacingMd
+    width: parent.width
+    spacing: Style.space3
 
-    // Header row: icon + title + completed sessions badge
+    // Optional header row (hidden when embedded in ClockMenu)
     RowLayout {
+      visible: root.showHeader
       width: parent.width
-      spacing: Style.spacingSm
+      spacing: Style.space2
 
       MaterialSymbol {
         text: "timer"
@@ -128,15 +125,15 @@ Rectangle {
         textFormat: Text.PlainText
         color: Theme.fgSurface
         font.family: Style.fontFamily
-        font.pixelSize: 15
+        font.pixelSize: Style.textTitle
         font.weight: Font.DemiBold
       }
 
       Rectangle {
-        Layout.preferredWidth: badgeRow.implicitWidth + 16
+        Layout.preferredWidth: badgeRow.implicitWidth + 14
         Layout.preferredHeight: 24
-        radius: Style.roundingFull
-        color: PomodoroService.completedSessions > 0 ? Theme.primary : Theme.layer2
+        radius: Style.radiusFull
+        color: PomodoroService.completedSessions > 0 ? Theme.primaryContainer : Theme.surfaceInteractive
 
         Row {
           id: badgeRow
@@ -148,17 +145,18 @@ Rectangle {
             text: "local_fire_department"
             iconSize: 13
             fill: PomodoroService.completedSessions > 0 ? 1 : 0
-            color: PomodoroService.completedSessions > 0 ? Theme.fgPrimary : Theme.fgSurfaceVariant
+            color: PomodoroService.completedSessions > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
           }
 
           Text {
             anchors.verticalCenter: parent.verticalCenter
             text: String(PomodoroService.completedSessions)
             textFormat: Text.PlainText
-            color: PomodoroService.completedSessions > 0 ? Theme.fgPrimary : Theme.fgSurfaceVariant
-            font.family: Style.monoFamily
-            font.pixelSize: Style.fontSizeSm
+            color: PomodoroService.completedSessions > 0 ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textSm
             font.weight: Font.DemiBold
+            font.features: Style.tabularNums
           }
         }
       }
@@ -168,13 +166,13 @@ Rectangle {
     Rectangle {
       width: parent.width
       height: 36
-      radius: Style.roundingFull
-      color: Theme.layer2
+      radius: Style.radiusFull
+      color: Theme.surfaceInteractive
 
       RowLayout {
         anchors.fill: parent
         anchors.margins: 3
-        spacing: 3
+        spacing: 2
 
         Repeater {
           model: root.modes
@@ -186,10 +184,10 @@ Rectangle {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Style.roundingFull
+            radius: Style.radiusFull
             color: selected
               ? Theme.primary
-              : (modeHover.hovered ? Theme.layer3 : "transparent")
+              : (modeHover.hovered ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08) : "transparent")
 
             Behavior on color {
               ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -216,369 +214,397 @@ Rectangle {
       }
     }
 
-    // Countdown display card (with inline Hours / Minutes editor in Custom mode)
-    Rectangle {
+    // Open countdown area (no nested card)
+    Column {
+      id: displayCol
       width: parent.width
-      implicitHeight: displayCol.implicitHeight + Style.spacingLg * 2
-      radius: Style.roundingMd
-      color: Theme.layer2
+      topPadding: Style.space2
+      bottomPadding: Style.space2
+      spacing: Style.space3
 
-      Column {
-        id: displayCol
-        anchors.fill: parent
-        anchors.margins: Style.spacingLg
-        spacing: Style.spacingMd
+      // Editable Hours / Minutes picker when idle in Custom mode
+      RowLayout {
+        visible: root.showCustomEditor
+        width: parent.width
+        spacing: Style.space1
 
-        // Editable Hours / Minutes picker when idle in Custom mode
-        RowLayout {
-          visible: root.showCustomEditor
-          width: parent.width
-          spacing: Style.spacingXs
+        // Hours column
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space1
 
-          // Hours column
-          ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 4
-
-            Text {
-              Layout.fillWidth: true
-              horizontalAlignment: Text.AlignHCenter
-              text: "Hours"
-              textFormat: Text.PlainText
-              color: Theme.fgSurfaceVariant
-              font.family: Style.fontFamily
-              font.pixelSize: 11
-              font.weight: Font.Medium
-            }
-
-            Rectangle {
-              Layout.fillWidth: true
-              Layout.preferredHeight: 46
-              radius: Style.roundingMd
-              color: Theme.surfaceContainerHighest
-              border.width: customHoursInput.activeFocus ? 2 : 1
-              border.color: customHoursInput.activeFocus ? Theme.primary : Theme.layer0Border
-
-              Behavior on border.color {
-                ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-              }
-
-              WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: function(event) {
-                  if (event.angleDelta.y > 0) root.stepHours(1)
-                  else if (event.angleDelta.y < 0) root.stepHours(-1)
-                }
-              }
-
-              RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 4
-                anchors.rightMargin: 4
-                spacing: 0
-
-                Rectangle {
-                  Layout.preferredWidth: 28
-                  Layout.preferredHeight: 34
-                  radius: Style.roundingSm
-                  color: hrMinusHover.hovered ? Theme.layer3 : "transparent"
-
-                  MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "remove"
-                    iconSize: 16
-                    color: root.pendingHours > 0 ? Theme.fgSurface : Theme.fgSurfaceVariant
-                    opacity: root.pendingHours > 0 ? 1.0 : 0.4
-                  }
-
-                  HoverHandler { id: hrMinusHover }
-                  MouseArea {
-                    anchors.fill: parent
-                    enabled: root.pendingHours > 0
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: root.stepHours(-1)
-                  }
-                }
-
-                Item {
-                  Layout.fillWidth: true
-                  Layout.fillHeight: true
-
-                  Text {
-                    anchors.fill: parent
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    visible: customHoursInput.text === ""
-                    text: "00"
-                    textFormat: Text.PlainText
-                    color: Theme.fgSurfaceVariant
-                    opacity: 0.45
-                    font.family: Style.monoFamily
-                    font.pixelSize: 22
-                    font.weight: Font.Bold
-                  }
-
-                  TextInput {
-                    id: customHoursInput
-                    anchors.fill: parent
-                    horizontalAlignment: TextInput.AlignHCenter
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.fgSurface
-                    selectionColor: Theme.primary
-                    selectedTextColor: Theme.fgPrimary
-                    font.family: Style.monoFamily
-                    font.pixelSize: 22
-                    font.weight: Font.Bold
-                    maximumLength: 2
-                    selectByMouse: true
-                    inputMethodHints: Qt.ImhDigitsOnly
-                    validator: RegularExpressionValidator { regularExpression: /[0-9]{0,2}/ }
-                    KeyNavigation.tab: customMinutesInput
-                    KeyNavigation.backtab: customMinutesInput
-                    onActiveFocusChanged: {
-                      if (activeFocus) {
-                        selectAll()
-                      } else {
-                        root.applyCustomDuration(false)
-                      }
-                    }
-                    onAccepted: root.applyCustomDuration(true)
-                  }
-                }
-
-                Rectangle {
-                  Layout.preferredWidth: 28
-                  Layout.preferredHeight: 34
-                  radius: Style.roundingSm
-                  color: hrPlusHover.hovered ? Theme.layer3 : "transparent"
-
-                  MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "add"
-                    iconSize: 16
-                    color: root.pendingHours < 23 ? Theme.fgSurface : Theme.fgSurfaceVariant
-                    opacity: root.pendingHours < 23 ? 1.0 : 0.4
-                  }
-
-                  HoverHandler { id: hrPlusHover }
-                  MouseArea {
-                    anchors.fill: parent
-                    enabled: root.pendingHours < 23
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: root.stepHours(1)
-                  }
-                }
-              }
-            }
-          }
-
-          // Colon separator aligned with the input boxes
           Text {
-            Layout.alignment: Qt.AlignBottom
-            Layout.preferredHeight: 46
-            verticalAlignment: Text.AlignVCenter
-            text: ":"
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            text: "Hours"
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
-            font.family: Style.monoFamily
-            font.pixelSize: 24
-            font.weight: Font.Bold
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textSm
+            font.weight: Font.Medium
           }
-
-          // Minutes column
-          ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 4
-
-            Text {
-              Layout.fillWidth: true
-              horizontalAlignment: Text.AlignHCenter
-              text: "Minutes"
-              textFormat: Text.PlainText
-              color: Theme.fgSurfaceVariant
-              font.family: Style.fontFamily
-              font.pixelSize: 11
-              font.weight: Font.Medium
-            }
-
-            Rectangle {
-              Layout.fillWidth: true
-              Layout.preferredHeight: 46
-              radius: Style.roundingMd
-              color: Theme.surfaceContainerHighest
-              border.width: customMinutesInput.activeFocus ? 2 : 1
-              border.color: customMinutesInput.activeFocus ? Theme.primary : Theme.layer0Border
-
-              Behavior on border.color {
-                ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
-              }
-
-              WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: function(event) {
-                  if (event.angleDelta.y > 0) root.stepMinutes(1)
-                  else if (event.angleDelta.y < 0) root.stepMinutes(-1)
-                }
-              }
-
-              RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 4
-                anchors.rightMargin: 4
-                spacing: 0
-
-                Rectangle {
-                  Layout.preferredWidth: 28
-                  Layout.preferredHeight: 34
-                  radius: Style.roundingSm
-                  color: minMinusHover.hovered ? Theme.layer3 : "transparent"
-
-                  MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "remove"
-                    iconSize: 16
-                    color: (root.pendingHours > 0 || root.pendingMinutes > 0) ? Theme.fgSurface : Theme.fgSurfaceVariant
-                    opacity: (root.pendingHours > 0 || root.pendingMinutes > 0) ? 1.0 : 0.4
-                  }
-
-                  HoverHandler { id: minMinusHover }
-                  MouseArea {
-                    anchors.fill: parent
-                    enabled: root.pendingHours > 0 || root.pendingMinutes > 0
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: root.stepMinutes(-1)
-                  }
-                }
-
-                Item {
-                  Layout.fillWidth: true
-                  Layout.fillHeight: true
-
-                  Text {
-                    anchors.fill: parent
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    visible: customMinutesInput.text === ""
-                    text: "00"
-                    textFormat: Text.PlainText
-                    color: Theme.fgSurfaceVariant
-                    opacity: 0.45
-                    font.family: Style.monoFamily
-                    font.pixelSize: 22
-                    font.weight: Font.Bold
-                  }
-
-                  TextInput {
-                    id: customMinutesInput
-                    anchors.fill: parent
-                    horizontalAlignment: TextInput.AlignHCenter
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.fgSurface
-                    selectionColor: Theme.primary
-                    selectedTextColor: Theme.fgPrimary
-                    font.family: Style.monoFamily
-                    font.pixelSize: 22
-                    font.weight: Font.Bold
-                    maximumLength: 2
-                    selectByMouse: true
-                    inputMethodHints: Qt.ImhDigitsOnly
-                    validator: RegularExpressionValidator { regularExpression: /[0-9]{0,2}/ }
-                    KeyNavigation.tab: customHoursInput
-                    KeyNavigation.backtab: customHoursInput
-                    onActiveFocusChanged: {
-                      if (activeFocus) {
-                        selectAll()
-                      } else {
-                        root.applyCustomDuration(false)
-                      }
-                    }
-                    onAccepted: root.applyCustomDuration(true)
-                  }
-                }
-
-                Rectangle {
-                  Layout.preferredWidth: 28
-                  Layout.preferredHeight: 34
-                  radius: Style.roundingSm
-                  color: minPlusHover.hovered ? Theme.layer3 : "transparent"
-
-                  MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "add"
-                    iconSize: 16
-                    color: (root.pendingHours < 23 || root.pendingMinutes < 59) ? Theme.fgSurface : Theme.fgSurfaceVariant
-                    opacity: (root.pendingHours < 23 || root.pendingMinutes < 59) ? 1.0 : 0.4
-                  }
-
-                  HoverHandler { id: minPlusHover }
-                  MouseArea {
-                    anchors.fill: parent
-                    enabled: root.pendingHours < 23 || root.pendingMinutes < 59
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: root.stepMinutes(1)
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        // Countdown readout (shown for presets, or while Custom timer is running/paused)
-        Text {
-          visible: !root.showCustomEditor
-          width: parent.width
-          horizontalAlignment: Text.AlignHCenter
-          text: PomodoroService.formattedTime
-          textFormat: Text.PlainText
-          color: PomodoroService.running ? Theme.primary : Theme.fgSurface
-          font.family: Style.monoFamily
-          font.pixelSize: PomodoroService.formattedTime.length > 5 ? 36 : 44
-          font.weight: Font.Bold
-
-          Behavior on color {
-            enabled: Theme.animateColors
-            ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
-          }
-        }
-
-        // Progress bar (shown once the timer has started)
-        Rectangle {
-          visible: PomodoroService.running
-            || (PomodoroService.remainingSeconds > 0 && PomodoroService.remainingSeconds < PomodoroService.durationSeconds)
-          width: parent.width
-          height: 8
-          radius: Style.roundingFull
-          color: Theme.surfaceContainerHighest
-          clip: true
 
           Rectangle {
-            width: Math.max(0, Math.min(parent.width, parent.width * PomodoroService.progress))
-            height: parent.height
-            radius: Style.roundingFull
-            color: Theme.primary
+            Layout.fillWidth: true
+            Layout.preferredHeight: 46
+            radius: Style.radiusMd
+            color: Theme.surfaceInteractive
+            border.width: customHoursInput.activeFocus ? 1.5 : 0
+            border.color: Theme.strokeFocus
 
-            Behavior on width {
-              NumberAnimation { duration: Style.motionDefaultMs; easing.type: Easing.OutCubic }
+            WheelHandler {
+              acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+              onWheel: function(event) {
+                if (event.angleDelta.y > 0) root.stepHours(1)
+                else if (event.angleDelta.y < 0) root.stepHours(-1)
+              }
             }
+
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: 4
+              anchors.rightMargin: 4
+              spacing: 0
+
+              Rectangle {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 34
+                radius: Style.radiusSm
+                color: hrMinusHover.hovered ? Theme.surfaceInteractiveHover : "transparent"
+
+                MaterialSymbol {
+                  anchors.centerIn: parent
+                  text: "remove"
+                  iconSize: 16
+                  color: root.pendingHours > 0 ? Theme.fgSurface : Theme.fgSurfaceVariant
+                  opacity: root.pendingHours > 0 ? 1.0 : 0.4
+                }
+
+                HoverHandler { id: hrMinusHover }
+                MouseArea {
+                  anchors.fill: parent
+                  enabled: root.pendingHours > 0
+                  cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                  onClicked: root.stepHours(-1)
+                }
+              }
+
+              Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                Text {
+                  anchors.fill: parent
+                  horizontalAlignment: Text.AlignHCenter
+                  verticalAlignment: Text.AlignVCenter
+                  visible: customHoursInput.text === ""
+                  text: "00"
+                  textFormat: Text.PlainText
+                  color: Theme.fgSurfaceVariant
+                  opacity: 0.45
+                  font.family: Style.monoFamily
+                  font.pixelSize: Style.textHero
+                  font.weight: Font.Bold
+                  font.features: Style.tabularNums
+                }
+
+                TextInput {
+                  id: customHoursInput
+                  anchors.fill: parent
+                  horizontalAlignment: TextInput.AlignHCenter
+                  verticalAlignment: TextInput.AlignVCenter
+                  color: Theme.fgSurface
+                  selectionColor: Theme.primary
+                  selectedTextColor: Theme.fgPrimary
+                  font.family: Style.monoFamily
+                  font.pixelSize: Style.textHero
+                  font.weight: Font.Bold
+                  font.features: Style.tabularNums
+                  maximumLength: 2
+                  selectByMouse: true
+                  inputMethodHints: Qt.ImhDigitsOnly
+                  validator: RegularExpressionValidator { regularExpression: /(?:[01]?[0-9]|2[0-3])/ }
+                  KeyNavigation.tab: customMinutesInput
+                  KeyNavigation.backtab: customMinutesInput
+                  Keys.onEscapePressed: function(event) {
+                    focus = false
+                    event.accepted = true
+                  }
+                  onActiveFocusChanged: {
+                    if (activeFocus) selectAll()
+                    else root.applyCustomDuration(false)
+                  }
+                  onAccepted: root.applyCustomDuration(true)
+                }
+              }
+
+              Rectangle {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 34
+                radius: Style.radiusSm
+                color: hrPlusHover.hovered ? Theme.surfaceInteractiveHover : "transparent"
+
+                MaterialSymbol {
+                  anchors.centerIn: parent
+                  text: "add"
+                  iconSize: 16
+                  color: root.pendingHours < 23 ? Theme.fgSurface : Theme.fgSurfaceVariant
+                  opacity: root.pendingHours < 23 ? 1.0 : 0.4
+                }
+
+                HoverHandler { id: hrPlusHover }
+                MouseArea {
+                  anchors.fill: parent
+                  enabled: root.pendingHours < 23
+                  cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                  onClicked: root.stepHours(1)
+                }
+              }
+            }
+          }
+        }
+
+        Text {
+          Layout.alignment: Qt.AlignBottom
+          Layout.preferredHeight: 46
+          verticalAlignment: Text.AlignVCenter
+          text: ":"
+          textFormat: Text.PlainText
+          color: Theme.fgSurfaceVariant
+          font.family: Style.monoFamily
+          font.pixelSize: 24
+          font.weight: Font.Bold
+        }
+
+        // Minutes column
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space1
+
+          Text {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            text: "Minutes"
+            textFormat: Text.PlainText
+            color: Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textSm
+            font.weight: Font.Medium
+          }
+
+          Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 46
+            radius: Style.radiusMd
+            color: Theme.surfaceInteractive
+            border.width: customMinutesInput.activeFocus ? 1.5 : 0
+            border.color: Theme.strokeFocus
+
+            WheelHandler {
+              acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+              onWheel: function(event) {
+                if (event.angleDelta.y > 0) root.stepMinutes(1)
+                else if (event.angleDelta.y < 0) root.stepMinutes(-1)
+              }
+            }
+
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: 4
+              anchors.rightMargin: 4
+              spacing: 0
+
+              Rectangle {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 34
+                radius: Style.radiusSm
+                color: minMinusHover.hovered ? Theme.surfaceInteractiveHover : "transparent"
+
+                MaterialSymbol {
+                  anchors.centerIn: parent
+                  text: "remove"
+                  iconSize: 16
+                  color: (root.pendingHours > 0 || root.pendingMinutes > 0) ? Theme.fgSurface : Theme.fgSurfaceVariant
+                  opacity: (root.pendingHours > 0 || root.pendingMinutes > 0) ? 1.0 : 0.4
+                }
+
+                HoverHandler { id: minMinusHover }
+                MouseArea {
+                  anchors.fill: parent
+                  enabled: root.pendingHours > 0 || root.pendingMinutes > 0
+                  cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                  onClicked: root.stepMinutes(-1)
+                }
+              }
+
+              Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                Text {
+                  anchors.fill: parent
+                  horizontalAlignment: Text.AlignHCenter
+                  verticalAlignment: Text.AlignVCenter
+                  visible: customMinutesInput.text === ""
+                  text: "00"
+                  textFormat: Text.PlainText
+                  color: Theme.fgSurfaceVariant
+                  opacity: 0.45
+                  font.family: Style.monoFamily
+                  font.pixelSize: Style.textHero
+                  font.weight: Font.Bold
+                  font.features: Style.tabularNums
+                }
+
+                TextInput {
+                  id: customMinutesInput
+                  anchors.fill: parent
+                  horizontalAlignment: TextInput.AlignHCenter
+                  verticalAlignment: TextInput.AlignVCenter
+                  color: Theme.fgSurface
+                  selectionColor: Theme.primary
+                  selectedTextColor: Theme.fgPrimary
+                  font.family: Style.monoFamily
+                  font.pixelSize: Style.textHero
+                  font.weight: Font.Bold
+                  font.features: Style.tabularNums
+                  maximumLength: 2
+                  selectByMouse: true
+                  inputMethodHints: Qt.ImhDigitsOnly
+                  validator: RegularExpressionValidator { regularExpression: /[0-5]?[0-9]/ }
+                  KeyNavigation.tab: customHoursInput
+                  KeyNavigation.backtab: customHoursInput
+                  Keys.onEscapePressed: function(event) {
+                    focus = false
+                    event.accepted = true
+                  }
+                  onActiveFocusChanged: {
+                    if (activeFocus) selectAll()
+                    else root.applyCustomDuration(false)
+                  }
+                  onAccepted: root.applyCustomDuration(true)
+                }
+              }
+
+              Rectangle {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 34
+                radius: Style.radiusSm
+                color: minPlusHover.hovered ? Theme.surfaceInteractiveHover : "transparent"
+
+                MaterialSymbol {
+                  anchors.centerIn: parent
+                  text: "add"
+                  iconSize: 16
+                  color: (root.pendingHours < 23 || root.pendingMinutes < 59) ? Theme.fgSurface : Theme.fgSurfaceVariant
+                  opacity: (root.pendingHours < 23 || root.pendingMinutes < 59) ? 1.0 : 0.4
+                }
+
+                HoverHandler { id: minPlusHover }
+                MouseArea {
+                  anchors.fill: parent
+                  enabled: root.pendingHours < 23 || root.pendingMinutes < 59
+                  cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                  onClicked: root.stepMinutes(1)
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Countdown readout (tabular numerals prevent jitter)
+      Text {
+        visible: !root.showCustomEditor
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        text: PomodoroService.formattedTime
+        textFormat: Text.PlainText
+        color: PomodoroService.running ? Theme.primary : Theme.fgSurface
+        font.family: Style.fontFamily
+        font.pixelSize: PomodoroService.formattedTime.length > 5 ? 36 : 46
+        font.weight: Font.Bold
+        font.features: Style.tabularNums
+
+        Behavior on color {
+          enabled: Theme.animateColors
+          ColorAnimation { duration: Style.colorTransitionMs; easing.type: Easing.InOutCubic }
+        }
+      }
+
+      // Subtle completed sessions line when embedded without header
+      Row {
+        visible: !root.showHeader && PomodoroService.completedSessions > 0 && !root.showCustomEditor
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: Style.space1
+
+        MaterialSymbol {
+          anchors.verticalCenter: parent.verticalCenter
+          text: "local_fire_department"
+          iconSize: 13
+          fill: 1
+          color: Theme.primary
+        }
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          text: PomodoroService.completedSessions + (PomodoroService.completedSessions === 1 ? " session completed" : " sessions completed")
+          textFormat: Text.PlainText
+          color: Theme.fgSurfaceVariant
+          font.family: Style.fontFamily
+          font.pixelSize: Style.textSm
+          font.features: Style.tabularNums
+        }
+      }
+
+      // Progress bar (shown once the timer has started)
+      Rectangle {
+        visible: PomodoroService.running
+          || (PomodoroService.remainingSeconds > 0 && PomodoroService.remainingSeconds < PomodoroService.durationSeconds)
+        width: parent.width
+        height: 6
+        radius: Style.radiusFull
+        color: Theme.applyAlpha(Theme.fgSurface, 0.12)
+        clip: true
+
+        Rectangle {
+          width: Math.max(0, Math.min(parent.width, parent.width * PomodoroService.progress))
+          height: parent.height
+          radius: Style.radiusFull
+          color: Theme.primary
+
+          Behavior on width {
+            enabled: !Style.reduceMotion
+            NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
           }
         }
       }
     }
 
-    // Action buttons
+    Rectangle {
+      width: parent.width
+      height: 1
+      color: Theme.strokeHairline
+    }
+
+    // Action buttons (borderless minimal pills)
     RowLayout {
       width: parent.width
-      spacing: Style.spacingSm
+      spacing: Style.space2
 
       Rectangle {
         readonly property bool canStart: !root.showCustomEditor || root.canApplyCustom
         Layout.fillWidth: true
         Layout.preferredHeight: 40
-        radius: Style.roundingFull
+        radius: Style.radiusFull
         opacity: canStart ? 1.0 : 0.45
         color: PomodoroService.running
-          ? (toggleHover.hovered ? Qt.lighter(Theme.secondaryContainer, 1.08) : Theme.secondaryContainer)
-          : (canStart && toggleHover.hovered ? Qt.lighter(Theme.primary, 1.08) : Theme.primary)
+          ? (toggleHover.hovered
+            ? Theme.stateLayer(Theme.secondaryContainer, Theme.fgSecondaryContainer, 0.10)
+            : Theme.secondaryContainer)
+          : (canStart && toggleHover.hovered
+            ? Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.10)
+            : Theme.primary)
 
         Behavior on color {
           ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -586,7 +612,7 @@ Rectangle {
 
         Row {
           anchors.centerIn: parent
-          spacing: Style.spacingXs
+          spacing: Style.space1
 
           MaterialSymbol {
             anchors.verticalCenter: parent.verticalCenter
@@ -602,7 +628,7 @@ Rectangle {
             textFormat: Text.PlainText
             color: PomodoroService.running ? Theme.fgSecondaryContainer : Theme.fgPrimary
             font.family: Style.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: Style.textBody
             font.weight: Font.DemiBold
           }
         }
@@ -617,12 +643,11 @@ Rectangle {
       }
 
       Rectangle {
-        Layout.preferredWidth: 100
+        Layout.preferredWidth: 96
         Layout.preferredHeight: 40
-        radius: Style.roundingFull
-        color: resetHover.hovered ? Theme.layer3 : Theme.layer2
-        border.width: 1
-        border.color: Theme.layer0Border
+        radius: Style.radiusFull
+        color: resetHover.hovered ? Theme.surfaceInteractiveHover : Theme.surfaceInteractive
+        border.width: 0
 
         Behavior on color {
           ColorAnimation { duration: Style.hoverTransitionMs; easing.type: Easing.OutCubic }
@@ -630,7 +655,7 @@ Rectangle {
 
         Row {
           anchors.centerIn: parent
-          spacing: Style.spacingXs
+          spacing: Style.space1
 
           MaterialSymbol {
             anchors.verticalCenter: parent.verticalCenter
@@ -645,7 +670,7 @@ Rectangle {
             textFormat: Text.PlainText
             color: Theme.fgSurface
             font.family: Style.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: Style.textBody
             font.weight: Font.Medium
           }
         }

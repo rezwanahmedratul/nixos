@@ -23,15 +23,43 @@ Item {
     lidGuardActive: ShellState.lidGuardActive
   })
 
-  readonly property var split: Actions.splitActions(StyleConfig.barClockActions, cluster.actionState)
-  readonly property var idleIds: cluster.split.idle
-  readonly property var activeIds: cluster.split.active
+  readonly property var availableIds: Actions.filterAvailable(StyleConfig.barClockActions, { warpEnabled: WarpService.enabled })
+  readonly property var liveSplit: Actions.splitActions(StyleConfig.barClockActions, cluster.actionState)
+
+  // Keep items in their current row while hovered so toggling stayAwake/lidGuard
+  // never shifts click targets under the pointer; re-sort only on pointer leave.
+  property bool _layoutFrozen: false
+  property var _frozenIdleIds: []
+  property var _frozenActiveIds: []
+
+  function _filterPresent(ids) {
+    const avail = cluster.availableIds
+    const out = []
+    for (let i = 0; i < ids.length; i++) {
+      if (avail.indexOf(ids[i]) >= 0) out.push(ids[i])
+    }
+    return out
+  }
+
+  function _freezeLayout() {
+    const s = cluster.liveSplit
+    cluster._frozenIdleIds = s.idle.slice()
+    cluster._frozenActiveIds = s.active.slice()
+    cluster._layoutFrozen = true
+  }
+
+  readonly property var idleIds: cluster._layoutFrozen
+    ? cluster._filterPresent(cluster._frozenIdleIds)
+    : cluster.liveSplit.idle
+  readonly property var activeIds: cluster._layoutFrozen
+    ? cluster._filterPresent(cluster._frozenActiveIds)
+    : cluster.liveSplit.active
   readonly property bool hasAnyAction: cluster.idleIds.length > 0 || cluster.activeIds.length > 0
   readonly property bool hasIdleActions: cluster.idleIds.length > 0
 
   property bool hoverRevealHeld: false
   readonly property bool revealed: cluster.hasIdleActions && cluster.hoverRevealHeld
-  readonly property real iconPixelSize: Math.min(16, Math.max(13, Style.barHeight - 10))
+  readonly property real iconPixelSize: Style.barIconSize
   readonly property real idleFullWidth: idleRow.implicitWidth
   readonly property real activeFullWidth: activeRow.implicitWidth
   readonly property real idleCurrentWidth: idleClip.width
@@ -42,15 +70,11 @@ Item {
   readonly property bool pointerInside: cluster.clockHovered || cluster.zoneHovered
 
   function syncHoverReveal() {
-    if (!cluster.hasIdleActions) {
+    if (cluster.pointerInside) {
       hideTimer.stop()
-      cluster.hoverRevealHeld = false
-      return
-    }
-    if (cluster.clockHovered || cluster.zoneHovered) {
-      hideTimer.stop()
-      cluster.hoverRevealHeld = true
-    } else {
+      if (!cluster._layoutFrozen) cluster._freezeLayout()
+      cluster.hoverRevealHeld = cluster.hasIdleActions
+    } else if (cluster._layoutFrozen || cluster.hoverRevealHeld) {
       hideTimer.restart()
     }
   }
@@ -72,7 +96,7 @@ Item {
   }
 
   onPointerInsideChanged: cluster.syncHoverReveal()
-  onHasIdleActionsChanged: cluster.syncHoverReveal()
+  onAvailableIdsChanged: if (cluster._layoutFrozen) cluster._freezeLayout()
 
   implicitWidth: cluster.hasAnyAction ? (idleClip.width + activeRow.implicitWidth) : 0
   implicitHeight: Style.barHeight
@@ -83,7 +107,8 @@ Item {
     id: hideTimer
     interval: 180
     onTriggered: {
-      if (!(cluster.clockHovered || cluster.zoneHovered)) {
+      if (!cluster.pointerInside) {
+        cluster._layoutFrozen = false
         cluster.hoverRevealHeld = false
       }
     }
@@ -102,12 +127,12 @@ Item {
 
     Behavior on width {
       enabled: !Style.reduceMotion
-      NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
     }
 
     Behavior on opacity {
       enabled: !Style.reduceMotion
-      NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
     }
 
     Row {
@@ -115,7 +140,7 @@ Item {
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       spacing: 2
-      rightPadding: cluster.activeIds.length > 0 ? 2 : 4
+      rightPadding: cluster.activeIds.length > 0 ? 2 : Style.space1
 
       Repeater {
         model: cluster.idleIds
@@ -125,7 +150,7 @@ Item {
           readonly property var meta: Actions.metaFor(modelData, cluster.actionState)
 
           fgColor: cluster.fgMuted
-          iconColor: cluster.fgMuted
+          iconColor: meta.urgent ? Theme.error : (meta.active ? Theme.primary : cluster.fgMuted)
           iconText: meta.icon
           iconPixelSize: cluster.iconPixelSize
           tooltipScreen: cluster.targetScreen
@@ -143,12 +168,12 @@ Item {
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     spacing: 2
-    rightPadding: cluster.activeIds.length > 0 ? 4 : 0
+    rightPadding: cluster.activeIds.length > 0 ? Style.space1 : 0
     opacity: cluster.pointerInside ? 1.0 : 0.85
 
     Behavior on opacity {
       enabled: !Style.reduceMotion
-      NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic }
+      NumberAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
     }
 
     Repeater {
@@ -159,7 +184,7 @@ Item {
         readonly property var meta: Actions.metaFor(modelData, cluster.actionState)
 
         fgColor: cluster.fgColor
-        iconColor: meta.urgent ? Theme.error : Theme.primary
+        iconColor: meta.urgent ? Theme.error : (meta.active ? Theme.primary : cluster.fgMuted)
         iconText: meta.icon
         iconPixelSize: cluster.iconPixelSize
         tooltipScreen: cluster.targetScreen

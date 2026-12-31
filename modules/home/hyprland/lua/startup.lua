@@ -44,6 +44,12 @@ local function on_hyprland_start()
 ) >/dev/null 2>&1 &
 ]]
   end
+  local cliphist_filter = "sh -c " .. shell_quote(
+    shell_quote(wl_paste)
+      .. " --list-types </dev/null 2>/dev/null | grep -qx 'x-kde-passwordManagerHint' && exit 0; exec "
+      .. shell_quote(cliphist)
+      .. " store"
+  )
   local script = [[
 runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export XDG_RUNTIME_DIR="$runtime"
@@ -71,11 +77,10 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
 fi
 
 touch "$marker"
-]] .. sw_fallback_cmd .. shell_quote(dbus_update) .. [[ --systemd --all >/dev/null 2>&1 || true
+]] .. build_shell_env_exports() .. sw_fallback_cmd .. shell_quote(dbus_update) .. [[ --systemd --all >/dev/null 2>&1 || true
 systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP NIXOS_OZONE_WL ELECTRON_OZONE_PLATFORM_HINT QT_QPA_PLATFORM GDK_BACKEND >/dev/null 2>&1 || true
-]] .. shell_quote(wl_paste) .. [[ --type text --watch ]] .. shell_quote(cliphist) .. [[ store >/dev/null 2>&1 &
-]] .. shell_quote(wl_paste) .. [[ --type image --watch ]] .. shell_quote(cliphist) .. [[ store >/dev/null 2>&1 &
-]] .. build_shell_env_exports() .. [[
+]] .. shell_quote(wl_paste) .. [[ --type text --watch ]] .. cliphist_filter .. [[ >/dev/null 2>&1 &
+]] .. shell_quote(wl_paste) .. [[ --type image --watch ]] .. cliphist_filter .. [[ >/dev/null 2>&1 &
 if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml" ]; then
   ]] .. shell_quote(quickshell) .. [[ -n >/dev/null 2>&1 &
 elif [ -n ]] .. shell_quote(desktop_shell) .. [[ ] && [ -f ]] .. shell_quote(desktop_shell .. "/shell.qml") .. [[ ]; then

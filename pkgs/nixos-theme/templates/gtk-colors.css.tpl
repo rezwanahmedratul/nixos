@@ -5,12 +5,12 @@
 @define-color destructive_color {{colors.error.default.hex}};
 @define-color destructive_bg_color {{colors.error.default.hex}};
 @define-color destructive_fg_color {{colors.on_error.default.hex}};
-@define-color success_color {{colors.tertiary.default.hex}};
-@define-color success_bg_color {{colors.tertiary.default.hex}};
-@define-color success_fg_color {{colors.on_tertiary.default.hex}};
-@define-color warning_color {{colors.secondary.default.hex}};
-@define-color warning_bg_color {{colors.secondary.default.hex}};
-@define-color warning_fg_color {{colors.on_secondary.default.hex}};
+@define-color success_color {{colors.success.default.hex}};
+@define-color success_bg_color {{colors.success.default.hex}};
+@define-color success_fg_color {{colors.on_success.default.hex}};
+@define-color warning_color {{colors.warning.default.hex}};
+@define-color warning_bg_color {{colors.warning.default.hex}};
+@define-color warning_fg_color {{colors.on_warning.default.hex}};
 @define-color error_color {{colors.error.default.hex}};
 @define-color error_bg_color {{colors.error.default.hex}};
 @define-color error_fg_color {{colors.on_error.default.hex}};
@@ -22,7 +22,6 @@
 @define-color headerbar_fg_color {{colors.on_surface.default.hex}};
 @define-color headerbar_border_color {{colors.outline_variant.default.hex}};
 @define-color headerbar_backdrop_color {{colors.surface_container_low.default.hex}};
-@define-color headerbar_shade_color rgba(0, 0, 0, 0.08);
 @define-color card_bg_color {{colors.surface_container_low.default.hex}};
 @define-color card_fg_color {{colors.on_surface.default.hex}};
 @define-color dialog_bg_color {{colors.surface_container_high.default.hex}};
@@ -33,5 +32,11 @@
 @define-color sidebar_fg_color {{colors.on_surface.default.hex}};
 @define-color sidebar_backdrop_color {{colors.surface_dim.default.hex}};
 @define-color sidebar_border_color {{colors.outline_variant.default.hex}};
-@define-color shade_color rgba(0, 0, 0, 0.36);
 @define-color scrollbar_outline_color {{colors.outline_variant.default.hex}};
+<* if {{is_dark_mode}} *>
+@define-color headerbar_shade_color rgba(0, 0, 0, 0.24);
+@define-color shade_color rgba(0, 0, 0, 0.36);
+<* else *>
+@define-color headerbar_shade_color rgba(0, 0, 0, 0.06);
+@define-color shade_color rgba(0, 0, 0, 0.12);
+<* endif *>

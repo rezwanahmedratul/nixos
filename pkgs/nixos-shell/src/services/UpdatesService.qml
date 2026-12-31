@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "internal"
 import "internal/UpdatesLib.js" as UpdatesLib
 
 QtObject {
@@ -23,6 +24,7 @@ QtObject {
 
   property bool checking: false
   property bool hasChecked: false
+  property bool stale: false
   property bool hasUpdates: false
   property int outdatedCount: 0
   property var outdated: []
@@ -31,6 +33,8 @@ QtObject {
   property string lastCheckedIso: ""
   property string lastError: ""
   property int checkCount: 0
+  property bool _cacheLoaded: false
+  readonly property string cacheFilePath: RuntimeState.updatesCacheJsonPath
 
   property string _stdoutBuf: ""
   property string _stderrBuf: ""
@@ -73,16 +77,19 @@ QtObject {
 
     if (code !== 0) {
       root.lastError = UpdatesLib.shortError(err, code)
+      if (root.hasChecked) root.stale = true
       return
     }
 
     const res = UpdatesLib.parseSplitOutput(out, now)
     if (!res.ok) {
       root.lastError = res.error
+      if (root.hasChecked) root.stale = true
       return
     }
 
     root.hasChecked = true
+    root.stale = false
     root.hasUpdates = res.hasUpdates
     root.outdatedCount = res.count
     root.outdated = res.outdated
@@ -90,12 +97,49 @@ QtObject {
     root.lastCheckedMs = res.checkedAt
     root.lastCheckedIso = res.checkedAtIso
     root.lastError = ""
+    root._persistCache()
+  }
+
+  function _persistCache() {
+    RuntimeState.writeAtomic(root.cacheFilePath, JSON.stringify({
+      hasChecked: root.hasChecked,
+      hasUpdates: root.hasUpdates,
+      outdatedCount: root.outdatedCount,
+      outdated: root.outdated,
+      outdatedNames: root.outdatedNames,
+      lastCheckedMs: root.lastCheckedMs,
+      lastCheckedIso: root.lastCheckedIso
+    }) + "\n")
+  }
+
+  function _loadCache(rawText) {
+    if (root.hasChecked) return
+    const raw = String(rawText || "").trim()
+    if (!raw) return
+    try {
+      const parsed = JSON.parse(raw)
+      if (!parsed || typeof parsed !== "object" || !parsed.hasChecked) return
+      root.hasChecked = true
+      root.stale = true
+      root.hasUpdates = !!parsed.hasUpdates
+      root.outdatedCount = Number(parsed.outdatedCount) || 0
+      root.outdated = Array.isArray(parsed.outdated) ? parsed.outdated : []
+      root.outdatedNames = Array.isArray(parsed.outdatedNames) ? parsed.outdatedNames : []
+      root.lastCheckedMs = Number(parsed.lastCheckedMs) || 0
+      root.lastCheckedIso = String(parsed.lastCheckedIso || "")
+    } catch (_e) {
+    }
   }
 
   function check() {
     if (root.checking || checkProc.running) return false
     if (root.repoDir === "") {
       root.lastError = "Repository path unavailable"
+      return false
+    }
+    if (NetworkService.networkManagerAvailable && !root.isOnline) {
+      root.lastError = "Offline"
+      if (root.hasChecked) root.stale = true
       return false
     }
     root.checking = true
@@ -123,6 +167,7 @@ QtObject {
     return {
       checking: root.checking,
       hasChecked: root.hasChecked,
+      stale: root.stale,
       hasUpdates: root.hasUpdates,
       outdatedCount: root.outdatedCount,
       outdated: root.outdated,
@@ -133,6 +178,21 @@ QtObject {
       repoDir: root.repoDir,
       defaultTerminal: root.defaultTerminal,
       checkCount: root.checkCount
+    }
+  }
+
+  readonly property FileView _cacheFile: FileView {
+    path: root.cacheFilePath
+    preload: true
+    printErrors: false
+    onLoaded: {
+      if (!root._cacheLoaded) {
+        root._cacheLoaded = true
+        root._loadCache(text())
+      }
+    }
+    onLoadFailed: {
+      root._cacheLoaded = true
     }
   }
 
