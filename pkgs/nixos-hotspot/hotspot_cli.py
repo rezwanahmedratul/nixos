@@ -99,20 +99,24 @@ def main(argv: list[str] | None = None) -> int:
     try:
         resp = send_daemon_request(socket_path, payload)
     except (FileNotFoundError, ConnectionRefusedError, OSError) as exc:
+        err_msg = f"cannot reach nixos-hotspotd at {socket_path}: {exc}"
         if args.command in ("status", "set-auto-off"):
-            _print_json(build_status(state="off", config=cfg))
+            print(f"nixos-hotspot: warning: {err_msg}", file=sys.stderr)
+            _print_json(build_status(state="off", config=cfg, error=err_msg))
             return 0
         if args.command == "clients":
+            print(f"nixos-hotspot: warning: {err_msg}", file=sys.stderr)
             _print_json(
                 {
                     "clients": [],
                     "clientCount": 0,
                     "maxClients": cfg["maxClients"],
                     "idleSecondsRemaining": None,
+                    "error": err_msg,
                 }
             )
             return 0
-        print(f"nixos-hotspot: cannot reach nixos-hotspotd at {socket_path}: {exc}", file=sys.stderr)
+        print(f"nixos-hotspot: {err_msg}", file=sys.stderr)
         return 1
 
     if args.command == "capabilities":
