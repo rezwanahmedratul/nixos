@@ -71,8 +71,37 @@ QtObject {
     ])
   }
 
+  property bool _procStderrDone: false
+  property bool _procExited: false
+  property int _procExitCode: 0
+  property string _procStderrBuf: ""
+
+  function _finalizeProc() {
+    if (!root._procExited || !root._procStderrDone) return
+    const code = root._procExitCode
+    const err = root._procStderrBuf
+    root._procExited = false
+    root._procStderrDone = false
+    root._procStderrBuf = ""
+    if (err) {
+      root.lastError = err
+    } else if (code !== 0) {
+      root.lastError = "ydotool exited with code " + code
+    } else {
+      root.lastError = ""
+    }
+    if (code !== 0) {
+      NotificationService.pushSynthetic("On-Screen Keyboard", root.lastError, "OSK")
+    }
+  }
+
   function _runYdotool(args) {
     if (proc.running) return false
+    root.lastError = ""
+    root._procStderrDone = false
+    root._procExited = false
+    root._procExitCode = 0
+    root._procStderrBuf = ""
     proc.command = [ydotoolBin].concat(args)
     proc.running = true
     return true
@@ -83,14 +112,15 @@ QtObject {
     stderr: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const err = String(text || "").trim()
-        if (err) root.lastError = err
+        root._procStderrBuf = String(text || "").trim()
+        root._procStderrDone = true
+        root._finalizeProc()
       }
     }
     onExited: function(exitCode) {
-      if (exitCode !== 0 && !root.lastError) {
-        root.lastError = "ydotool exited with code " + exitCode
-      }
+      root._procExitCode = exitCode
+      root._procExited = true
+      root._finalizeProc()
     }
   }
 }

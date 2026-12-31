@@ -58,7 +58,21 @@ QtObject {
   property bool loading: false
   property bool hasSearched: false
   property int _searchGen: 0
+  property int _searchRunGen: -1
+  property int _searchRunPage: 1
+  property bool _searchRunAppend: false
+  property bool _searchRunRandom: false
+  property bool _searchStdoutDone: false
+  property bool _searchExited: false
+  property int _searchExitCode: 0
+  property string _searchStdoutBuf: ""
+  property var _queuedSearch: null
   property string downloadingId: ""
+  property bool _dlStdoutDone: false
+  property bool _dlExited: false
+  property int _dlExitCode: 0
+  property string _dlStdoutBuf: ""
+  property string _dlTargetId: ""
   property string errorMessage: ""
   property string statusMessage: ""
   property bool _pendingRandomApply: false
@@ -300,45 +314,57 @@ QtObject {
     ]
   }
 
+  function _startSearchRequest(req) {
+    _searchRunGen = req.gen
+    _searchRunPage = req.page
+    _searchRunAppend = req.append
+    _searchRunRandom = req.random
+    _searchStdoutDone = false
+    _searchExited = false
+    _searchExitCode = 0
+    _searchStdoutBuf = ""
+    searchProc.command = _buildSearchCommand(req.url)
+    searchProc.running = true
+  }
+
+  function _enqueueOrStartSearch(page, shouldAppend, overrideSorting, isRandom) {
+    const url = _buildSearchUrl(page, overrideSorting)
+    _searchGen += 1
+    const req = {
+      gen: _searchGen,
+      page: page,
+      append: shouldAppend,
+      random: isRandom,
+      url: url
+    }
+    loading = true
+    _pendingRandomApply = isRandom
+    errorMessage = ""
+    statusMessage = isRandom ? "Finding a random wallpaper..." : ""
+    if (searchProc.running) {
+      _queuedSearch = req
+      searchProc.running = false
+      return true
+    }
+    _queuedSearch = null
+    _startSearchRequest(req)
+    return true
+  }
+
   function search(page, append) {
     const targetPage = Math.max(1, Number(page) || 1)
     const shouldAppend = append === true && targetPage > 1
-    if (searchProc.running) {
-      if (shouldAppend) return false
-      searchProc.running = false
-    }
+    if (searchProc.running && shouldAppend) return false
     const q = String(query || "").trim()
     if (!sortingOverridden) {
       sorting = q ? "relevance" : "date_added"
     }
-    loading = true
-    _pendingRandomApply = false
-    errorMessage = ""
-    statusMessage = ""
-    const url = _buildSearchUrl(targetPage, "")
-    _searchGen += 1
-    searchProc.gen = _searchGen
-    searchProc.requestedPage = targetPage
-    searchProc.append = shouldAppend
-    searchProc.command = _buildSearchCommand(url)
-    searchProc.running = true
-    return true
+    return _enqueueOrStartSearch(targetPage, shouldAppend, "", false)
   }
 
   function randomAndApply() {
-    if (searchProc.running || downloadProc.running) return false
-    loading = true
-    _pendingRandomApply = true
-    errorMessage = ""
-    statusMessage = "Finding a random wallpaper..."
-    const url = _buildSearchUrl(1, "random")
-    _searchGen += 1
-    searchProc.gen = _searchGen
-    searchProc.requestedPage = 1
-    searchProc.append = false
-    searchProc.command = _buildSearchCommand(url)
-    searchProc.running = true
-    return true
+    if (downloadProc.running) return false
+    return _enqueueOrStartSearch(1, false, "random", true)
   }
 
   function loadMore() {
@@ -365,6 +391,11 @@ QtObject {
     downloadingId = String(item.id)
     errorMessage = ""
     statusMessage = "Downloading " + item.id + "..."
+    _dlStdoutDone = false
+    _dlExited = false
+    _dlExitCode = 0
+    _dlStdoutBuf = ""
+    _dlTargetId = String(item.id)
     downloadProc.targetId = String(item.id)
     downloadProc.targetPath = targetPath
     downloadProc.command = [
@@ -385,115 +416,159 @@ QtObject {
     return true
   }
 
+  function _finalizeSearch() {
+    if (!root._searchExited || !root._searchStdoutDone) return
+    const runGen = root._searchRunGen
+    const reqPage = root._searchRunPage
+    const reqAppend = root._searchRunAppend
+    const reqRandom = root._searchRunRandom
+    const exitCode = root._searchExitCode
+    const raw = root._searchStdoutBuf
+    root._searchExited = false
+    root._searchStdoutDone = false
+    root._searchStdoutBuf = ""
+
+    if (root._queuedSearch) {
+      const nextReq = root._queuedSearch
+      root._queuedSearch = null
+      root._startSearchRequest(nextReq)
+      return
+    }
+    if (runGen !== root._searchGen) return
+
+    root.loading = false
+    const markerIdx = raw.lastIndexOf("\n__HTTP__")
+    let body = raw
+    let httpCode = 0
+    if (markerIdx >= 0) {
+      body = raw.slice(0, markerIdx)
+      httpCode = parseInt(raw.slice(markerIdx + 9).trim(), 10) || 0
+    }
+    if (httpCode === 429) {
+      root.errorMessage = "Wallhaven rate limit reached (HTTP 429). Wait a moment and try again."
+      root.statusMessage = ""
+      root._pendingRandomApply = false
+      return
+    }
+    if (httpCode === 0) {
+      root.errorMessage = "Could not reach Wallhaven. Check your internet connection."
+      root.statusMessage = ""
+      root._pendingRandomApply = false
+      return
+    }
+    if (httpCode < 200 || httpCode >= 300) {
+      root.errorMessage = "Wallhaven request failed (HTTP " + httpCode + ")."
+      root.statusMessage = ""
+      root._pendingRandomApply = false
+      return
+    }
+    if (exitCode !== 0 && body.trim() === "") {
+      root.errorMessage = "Could not reach Wallhaven. Check your internet connection."
+      root.statusMessage = ""
+      root._pendingRandomApply = false
+      return
+    }
+    let parsed = null
+    try {
+      parsed = JSON.parse(body)
+    } catch (e) {
+      root.errorMessage = "Unexpected response from Wallhaven."
+      root.statusMessage = ""
+      root._pendingRandomApply = false
+      return
+    }
+    const data = Array.isArray(parsed.data) ? parsed.data : []
+    const meta = parsed.meta || {}
+    const mapped = []
+    for (let i = 0; i < data.length; i++) {
+      const entry = data[i]
+      if (!entry || !entry.id || !entry.path) continue
+      const thumbs = entry.thumbs || {}
+      mapped.push({
+        id: String(entry.id),
+        url: String(entry.url || ""),
+        path: String(entry.path),
+        thumb: String(thumbs.small || thumbs.large || thumbs.original || entry.path),
+        resolution: String(entry.resolution || ""),
+        fileType: String(entry.file_type || ""),
+        category: String(entry.category || ""),
+        fileSize: Number(entry.file_size || 0)
+      })
+    }
+    if (reqRandom || root._pendingRandomApply) {
+      root._pendingRandomApply = false
+      if (mapped.length === 0) {
+        root.errorMessage = "No matching wallpapers found on Wallhaven."
+        root.statusMessage = ""
+        return
+      }
+      root.downloadAndApply(mapped[0])
+      return
+    }
+    if (reqAppend) {
+      const seen = {}
+      const merged = root.results.slice()
+      for (let j = 0; j < merged.length; j++) {
+        seen[merged[j].id] = true
+      }
+      const added = []
+      for (let k = 0; k < mapped.length; k++) {
+        const item = mapped[k]
+        if (seen[item.id]) continue
+        seen[item.id] = true
+        merged.push(item)
+        added.push(item)
+      }
+      root.results = merged
+      root.resultsAppended(added)
+    } else {
+      root.results = mapped
+      root.resultsReset()
+    }
+    root.currentPage = Number(meta.current_page || reqPage || 1)
+    root.lastPage = Math.max(1, Number(meta.last_page || 1))
+    root.totalResults = Number(meta.total || root.results.length)
+    root.hasSearched = true
+    root.errorMessage = ""
+    root.statusMessage = root.results.length === 0 ? "No wallpapers matched your filters." : ""
+  }
+
   readonly property Process _searchProc: Process {
     id: searchProc
-    property int gen: 0
-    property int requestedPage: 1
-    property bool append: false
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        if (searchProc.gen !== root._searchGen) return
-        const raw = String(text || "")
-        const markerIdx = raw.lastIndexOf("\n__HTTP__")
-        let body = raw
-        let httpCode = 0
-        if (markerIdx >= 0) {
-          body = raw.slice(0, markerIdx)
-          httpCode = parseInt(raw.slice(markerIdx + 9).trim(), 10) || 0
-        }
-        if (httpCode === 429) {
-          root.errorMessage = "Wallhaven rate limit reached (HTTP 429). Wait a moment and try again."
-          root.statusMessage = ""
-          root._pendingRandomApply = false
-          return
-        }
-        if (httpCode === 0) {
-          root.errorMessage = "Could not reach Wallhaven. Check your internet connection."
-          root.statusMessage = ""
-          root._pendingRandomApply = false
-          return
-        }
-        if (httpCode < 200 || httpCode >= 300) {
-          root.errorMessage = "Wallhaven request failed (HTTP " + httpCode + ")."
-          root.statusMessage = ""
-          root._pendingRandomApply = false
-          return
-        }
-        let parsed = null
-        try {
-          parsed = JSON.parse(body)
-        } catch (e) {
-          root.errorMessage = "Unexpected response from Wallhaven."
-          root.statusMessage = ""
-          root._pendingRandomApply = false
-          return
-        }
-        const data = Array.isArray(parsed.data) ? parsed.data : []
-        const meta = parsed.meta || {}
-        const mapped = []
-        for (let i = 0; i < data.length; i++) {
-          const entry = data[i]
-          if (!entry || !entry.id || !entry.path) continue
-          const thumbs = entry.thumbs || {}
-          mapped.push({
-            id: String(entry.id),
-            url: String(entry.url || ""),
-            path: String(entry.path),
-            thumb: String(thumbs.small || thumbs.large || thumbs.original || entry.path),
-            resolution: String(entry.resolution || ""),
-            fileType: String(entry.file_type || ""),
-            category: String(entry.category || ""),
-            fileSize: Number(entry.file_size || 0)
-          })
-        }
-        if (root._pendingRandomApply) {
-          root._pendingRandomApply = false
-          if (mapped.length === 0) {
-            root.errorMessage = "No matching wallpapers found on Wallhaven."
-            root.statusMessage = ""
-            return
-          }
-          root.downloadAndApply(mapped[0])
-          return
-        }
-        if (searchProc.append) {
-          const seen = {}
-          const merged = root.results.slice()
-          for (let j = 0; j < merged.length; j++) {
-            seen[merged[j].id] = true
-          }
-          const added = []
-          for (let k = 0; k < mapped.length; k++) {
-            const item = mapped[k]
-            if (seen[item.id]) continue
-            seen[item.id] = true
-            merged.push(item)
-            added.push(item)
-          }
-          root.results = merged
-          root.resultsAppended(added)
-        } else {
-          root.results = mapped
-          root.resultsReset()
-        }
-        root.currentPage = Number(meta.current_page || searchProc.requestedPage || 1)
-        root.lastPage = Math.max(1, Number(meta.last_page || 1))
-        root.totalResults = Number(meta.total || root.results.length)
-        root.hasSearched = true
-        root.errorMessage = ""
-        root.statusMessage = root.results.length === 0 ? "No wallpapers matched your filters." : ""
+        root._searchStdoutBuf = String(text || "")
+        root._searchStdoutDone = true
+        root._finalizeSearch()
       }
     }
     onExited: function(exitCode) {
-      if (searchProc.gen !== root._searchGen) return
-      root.loading = false
-      if (exitCode !== 0 && root.errorMessage === "") {
-        root.errorMessage = "Could not reach Wallhaven. Check your internet connection."
-        root.statusMessage = ""
-        root._pendingRandomApply = false
-      }
+      root._searchExitCode = exitCode
+      root._searchExited = true
+      root._finalizeSearch()
     }
+  }
+
+  function _finalizeDownload() {
+    if (!root._dlExited || !root._dlStdoutDone) return
+    const exitCode = root._dlExitCode
+    const saved = root._dlStdoutBuf
+    const targetId = root._dlTargetId
+    root._dlExited = false
+    root._dlStdoutDone = false
+    root._dlStdoutBuf = ""
+    root._dlTargetId = ""
+    if (exitCode === 0 && saved) {
+      root.statusMessage = "Applied " + targetId
+      root.errorMessage = ""
+      WallpaperService.applyWallpaper(saved)
+      WallpaperService.refreshWallpapers()
+    } else if (exitCode !== 0 && root.downloadingId !== "") {
+      root.errorMessage = "Failed to download " + (targetId || "wallpaper") + "."
+      root.statusMessage = ""
+    }
+    root.downloadingId = ""
   }
 
   readonly property Process _downloadProc: Process {
@@ -503,22 +578,15 @@ QtObject {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const saved = String(text || "").trim()
-        if (saved) {
-          root.statusMessage = "Applied " + downloadProc.targetId
-          root.errorMessage = ""
-          WallpaperService.applyWallpaper(saved)
-          WallpaperService.refreshWallpapers()
-        }
+        root._dlStdoutBuf = String(text || "").trim()
+        root._dlStdoutDone = true
+        root._finalizeDownload()
       }
     }
     onExited: function(exitCode) {
-      const failedId = downloadProc.targetId
-      if (exitCode !== 0 && root.downloadingId !== "") {
-        root.errorMessage = "Failed to download " + (failedId || "wallpaper") + "."
-        root.statusMessage = ""
-      }
-      root.downloadingId = ""
+      root._dlExitCode = exitCode
+      root._dlExited = true
+      root._finalizeDownload()
     }
   }
 }

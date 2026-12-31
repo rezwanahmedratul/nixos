@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 QtObject {
   id: root
@@ -185,15 +186,23 @@ QtObject {
     }
   }
 
-  function _checkLightweightStatus() {
+  function _checkRecordingStatus() {
     if (!_recProc.running) {
       _recProc.command = ["sh", "-c", "if command -v nixos-record >/dev/null 2>&1; then nixos-record --status >/dev/null 2>&1 && echo 1 || echo 0; else pgrep -f '(^|/)(gpu-screen-recorder|wf-recorder)( |$)' >/dev/null 2>&1 && echo 1 || echo 0; fi"]
       _recProc.running = true
     }
+  }
+
+  function _refreshKbStatus() {
     if (hyprlandAvailable && !_kbProc.running) {
       _kbProc.command = ["sh", "-c", "hyprctl devices -j 2>/dev/null | jq -r '.keyboards[] | select(.main == true) | \"\\(.capsLock // false)|\\(.active_keymap // \"\")\"' | head -n 1"]
       _kbProc.running = true
     }
+  }
+
+  function _checkLightweightStatus() {
+    _checkRecordingStatus()
+    _refreshKbStatus()
   }
 
   readonly property Timer _statsTimer: Timer {
@@ -204,10 +213,26 @@ QtObject {
   }
 
   readonly property Timer _lightTimer: Timer {
-    interval: 2500
+    interval: 5000
     repeat: true
     running: true
-    onTriggered: root._checkLightweightStatus()
+    onTriggered: root._checkRecordingStatus()
+  }
+
+  readonly property Timer _kbEventDebounce: Timer {
+    interval: 120
+    repeat: false
+    onTriggered: root._refreshKbStatus()
+  }
+
+  readonly property Connections _hyprKbConn: Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (!event || !event.name) return
+      if (event.name === "activelayout") {
+        root._kbEventDebounce.restart()
+      }
+    }
   }
 
   readonly property Process _statsProc: Process {

@@ -17,7 +17,9 @@ QtObject {
   readonly property bool isDischarging: !!device && device.state === UPowerDeviceState.Discharging
 
   readonly property int lowBatteryThreshold: 10
+  readonly property int criticalBatteryThreshold: 5
   property bool _notifiedLowBattery: false
+  property bool _notifiedCriticalBattery: false
 
   // False from AC plug-in until the battery has had time to report a fresh
   // charge rate (avoids flickering 0W / bogus estimates on plug-in).
@@ -96,19 +98,32 @@ QtObject {
 
   function checkLowBattery() {
     if (!hasBattery) return
-    const st = BatteryHistory.shouldWarnLowBattery(
+    const st = BatteryHistory.shouldWarnBatteryTier(
       root.percentage,
       root.isDischarging,
       root.lowBatteryThreshold,
-      root._notifiedLowBattery
+      root.criticalBatteryThreshold,
+      root._notifiedLowBattery,
+      root._notifiedCriticalBattery
     )
     root._notifiedLowBattery = st.notifiedLowBattery
+    root._notifiedCriticalBattery = st.notifiedCriticalBattery
     if (st.notify) {
-      NotificationService.pushSynthetic(
-        "Low Battery",
-        st.level + "% remaining — plug in your charger soon.",
-        "Power"
-      )
+      if (st.tier === "critical") {
+        NotificationService.pushSynthetic(
+          "Critical Battery",
+          st.level + "% remaining — plug in immediately to avoid shutdown.",
+          "Power",
+          2
+        )
+      } else {
+        NotificationService.pushSynthetic(
+          "Low Battery",
+          st.level + "% remaining — plug in your charger soon.",
+          "Power",
+          1
+        )
+      }
     }
   }
 

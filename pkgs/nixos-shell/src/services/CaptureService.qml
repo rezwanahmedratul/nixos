@@ -42,6 +42,25 @@ QtObject {
   property bool _freezeDone: false
   property bool _windowsDone: false
   property bool _freezeFailed: false
+  property int _freezeGen: 0
+  property int _activeFreezeGen: -1
+  property bool _winStdoutDone: false
+  property bool _winExited: false
+  property string _winStdoutBuf: ""
+  property bool _shotStderrDone: false
+  property bool _shotExited: false
+  property int _shotExitCode: 0
+  property string _shotStderrBuf: ""
+  property bool _ocrStdoutDone: false
+  property bool _ocrStderrDone: false
+  property bool _ocrExited: false
+  property int _ocrExitCode: 0
+  property string _ocrStdoutBuf: ""
+  property string _ocrStderrBuf: ""
+  property bool _qrStderrDone: false
+  property bool _qrExited: false
+  property int _qrExitCode: 0
+  property string _qrStderrBuf: ""
   property string _shotFilename: ""
   property bool _shotMarkup: false
 
@@ -137,6 +156,8 @@ QtObject {
     root.outputY = focused ? Number(focused.y || 0) : 0
     root.outputScale = 1.0
     root._busyFreeze = true
+    root._freezeGen += 1
+    root._activeFreezeGen = root._freezeGen
     root.freezePath = root.runtimeDir + "/freeze-" + Date.now() + ".png"
 
     _settleBeforeFreeze.restart()
@@ -152,9 +173,13 @@ QtObject {
   }
 
   function cancel() {
+    root._freezeGen += 1
+    root._activeFreezeGen = -1
     _settleBeforeFreeze.stop()
     _countdownTimer.stop()
     _captureSettleTimer.stop()
+    if (_freezeProc.running) _freezeProc.running = false
+    if (_windowsProc.running) _windowsProc.running = false
     root.countdownActive = false
     root.countdownRemaining = 0
     root._pendingAction = null
@@ -163,14 +188,21 @@ QtObject {
     root._freezeDone = false
     root._windowsDone = false
     root._freezeFailed = false
+    root._winStdoutDone = false
+    root._winExited = false
+    root._winStdoutBuf = ""
     root.open = false
     root._clearFreezeFile()
   }
 
   function _startFreeze() {
+    if (root._activeFreezeGen !== root._freezeGen) return
     root._freezeDone = false
     root._windowsDone = false
     root._freezeFailed = false
+    root._winStdoutDone = false
+    root._winExited = false
+    root._winStdoutBuf = ""
     const outArg = root.outputName !== "" ? ("-o " + _shellQuote(root.outputName) + " ") : ""
     _freezeProc.command = [
       "sh", "-c",
@@ -182,6 +214,7 @@ QtObject {
   }
 
   function _maybeFinishFreeze() {
+    if (root._activeFreezeGen !== root._freezeGen) return
     if (!root._freezeDone || !root._windowsDone) return
     root._busyFreeze = false
     if (root._freezeFailed) {
@@ -363,6 +396,10 @@ QtObject {
       } else if (act.outputName !== "") {
         qrCmd.push("--output", act.outputName)
       }
+      root._qrStderrDone = false
+      root._qrExited = false
+      root._qrExitCode = 0
+      root._qrStderrBuf = ""
       _qrProc.command = qrCmd
       _qrProc.running = true
       return
@@ -373,9 +410,17 @@ QtObject {
         NotificationService.pushSynthetic("OCR busy", "Wait for the previous OCR scan to finish.", "Capture")
         return
       }
+      root._ocrStdoutDone = false
+      root._ocrStderrDone = false
+      root._ocrExited = false
+      root._ocrExitCode = 0
+      root._ocrStdoutBuf = ""
+      root._ocrStderrBuf = ""
       _ocrProc.command = [
         "sh", "-c",
-        "txt=\"$(grim " + targetArg + " - | tesseract - - 2>/dev/null | sed -e 's/[[:space:]]*$//')\"; "
+        "set -o pipefail; "
+        + "command -v tesseract >/dev/null 2>&1 || { echo 'tesseract not installed' >&2; exit 127; }; "
+        + "txt=\"$(grim " + targetArg + " - | tesseract - - | sed -e 's/[[:space:]]*$//')\" || exit $?; "
         + "if [ -n \"$txt\" ]; then printf '%s' \"$txt\" | wl-copy; printf '%s' \"$txt\"; fi"
       ]
       _ocrProc.running = true
@@ -390,6 +435,10 @@ QtObject {
     const filename = root.shotsDir + "/screenshot_" + root._stamp() + ".png"
     root._shotFilename = filename
     root._shotMarkup = !!act.markup
+    root._shotStderrDone = false
+    root._shotExited = false
+    root._shotExitCode = 0
+    root._shotStderrBuf = ""
     _shotProc.command = [
       "sh", "-c",
       "mkdir -p " + _shellQuote(root.shotsDir)
@@ -423,8 +472,80 @@ QtObject {
     }
   }
 
+  function _finalizeWindows() {
+    if (!root._winExited || !root._winStdoutDone) return
+    const raw = root._winStdoutBuf
+    root._winExited = false
+    root._winStdoutDone = false
+    root._winStdoutBuf = ""
+    if (root._activeFreezeGen !== root._freezeGen) return
+    root._parseWindows(raw)
+    root._windowsDone = true
+    root._maybeFinishFreeze()
+  }
+
+  function _finalizeShot() {
+    if (!root._shotExited || !root._shotStderrDone) return
+    const exitCode = root._shotExitCode
+    const err = root._shotStderrBuf
+    const filename = root._shotFilename
+    const openSatty = root._shotMarkup
+    root._shotExited = false
+    root._shotStderrDone = false
+    root._shotStderrBuf = ""
+    root._shotFilename = ""
+    root._shotMarkup = false
+    if (exitCode !== 0) {
+      NotificationService.pushSynthetic("Capture failed", err !== "" ? err : "Could not save screenshot.", "Capture")
+      return
+    }
+    if (openSatty && filename !== "") {
+      Quickshell.execDetached(["satty", "-f", filename])
+    }
+    NotificationService.pushSynthetic(
+      openSatty ? "Opening in Satty" : "Screenshot saved",
+      "Copied to clipboard · " + filename.split("/").pop(),
+      "Capture"
+    )
+  }
+
+  function _finalizeOcr() {
+    if (!root._ocrExited || !root._ocrStdoutDone || !root._ocrStderrDone) return
+    const exitCode = root._ocrExitCode
+    const txt = root._ocrStdoutBuf
+    const err = root._ocrStderrBuf
+    root._ocrExited = false
+    root._ocrStdoutDone = false
+    root._ocrStderrDone = false
+    root._ocrStdoutBuf = ""
+    root._ocrStderrBuf = ""
+    if (exitCode !== 0) {
+      NotificationService.pushSynthetic("OCR failed", err !== "" ? err.split("\n")[0] : ("OCR exited with code " + exitCode), "Capture")
+      return
+    }
+    if (txt !== "") {
+      const preview = txt.length > 80 ? (txt.slice(0, 77) + "...") : txt
+      NotificationService.pushSynthetic("Text copied", preview, "Capture")
+    } else {
+      NotificationService.pushSynthetic("OCR", "No text detected in selected region.", "Capture")
+    }
+  }
+
+  function _finalizeQr() {
+    if (!root._qrExited || !root._qrStderrDone) return
+    const exitCode = root._qrExitCode
+    const err = root._qrStderrBuf
+    root._qrExited = false
+    root._qrStderrDone = false
+    root._qrStderrBuf = ""
+    if (exitCode !== 0) {
+      NotificationService.pushSynthetic("QR scan failed", err !== "" ? err.split("\n")[0] : ("QR scan exited with code " + exitCode), "Capture")
+    }
+  }
+
   readonly property Process _freezeProc: Process {
     onExited: function(exitCode) {
+      if (root._activeFreezeGen !== root._freezeGen) return
       root._freezeFailed = exitCode !== 0
       root._freezeDone = true
       root._maybeFinishFreeze()
@@ -434,38 +555,32 @@ QtObject {
   readonly property Process _windowsProc: Process {
     command: ["sh", "-c", "printf '{\"monitors\":%s,\"clients\":%s}' \"$(hyprctl -j monitors 2>/dev/null || echo '[]')\" \"$(hyprctl -j clients 2>/dev/null || echo '[]')\""]
     stdout: StdioCollector {
-      id: windowsOut
       waitForEnd: true
+      onStreamFinished: {
+        root._winStdoutBuf = String(text || "")
+        root._winStdoutDone = true
+        root._finalizeWindows()
+      }
     }
     onExited: function() {
-      root._parseWindows(windowsOut.text)
-      root._windowsDone = true
-      root._maybeFinishFreeze()
+      root._winExited = true
+      root._finalizeWindows()
     }
   }
 
   readonly property Process _shotProc: Process {
     stderr: StdioCollector {
-      id: shotErr
+      waitForEnd: true
+      onStreamFinished: {
+        root._shotStderrBuf = String(text || "").trim()
+        root._shotStderrDone = true
+        root._finalizeShot()
+      }
     }
     onExited: function(exitCode) {
-      const filename = root._shotFilename
-      const openSatty = root._shotMarkup
-      root._shotFilename = ""
-      root._shotMarkup = false
-      if (exitCode !== 0) {
-        const err = String(shotErr.text || "").trim()
-        NotificationService.pushSynthetic("Capture failed", err !== "" ? err : "Could not save screenshot.", "Capture")
-        return
-      }
-      if (openSatty && filename !== "") {
-        Quickshell.execDetached(["satty", "-f", filename])
-      }
-      NotificationService.pushSynthetic(
-        openSatty ? "Opening in Satty" : "Screenshot saved",
-        "Copied to clipboard · " + filename.split("/").pop(),
-        "Capture"
-      )
+      root._shotExitCode = exitCode
+      root._shotExited = true
+      root._finalizeShot()
     }
   }
 
@@ -473,18 +588,41 @@ QtObject {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const txt = String(text || "").trim()
-        if (txt !== "") {
-          const preview = txt.length > 80 ? (txt.slice(0, 77) + "...") : txt
-          NotificationService.pushSynthetic("Text copied", preview, "Capture")
-        } else {
-          NotificationService.pushSynthetic("OCR", "No text detected in selected region.", "Capture")
-        }
+        root._ocrStdoutBuf = String(text || "").trim()
+        root._ocrStdoutDone = true
+        root._finalizeOcr()
       }
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._ocrStderrBuf = String(text || "").trim()
+        root._ocrStderrDone = true
+        root._finalizeOcr()
+      }
+    }
+    onExited: function(exitCode) {
+      root._ocrExitCode = exitCode
+      root._ocrExited = true
+      root._finalizeOcr()
     }
   }
 
-  readonly property Process _qrProc: Process {}
+  readonly property Process _qrProc: Process {
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._qrStderrBuf = String(text || "").trim()
+        root._qrStderrDone = true
+        root._finalizeQr()
+      }
+    }
+    onExited: function(exitCode) {
+      root._qrExitCode = exitCode
+      root._qrExited = true
+      root._finalizeQr()
+    }
+  }
 
   readonly property Process _micsProc: Process {
     command: ["nixos-record", "--list-mics"]

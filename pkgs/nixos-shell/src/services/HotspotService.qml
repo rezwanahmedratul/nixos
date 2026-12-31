@@ -41,6 +41,47 @@ QtObject {
   property bool _actionInFlight: false
   property string _pendingAction: ""
 
+  property bool _cfgStdoutDone: false
+  property bool _cfgStderrDone: false
+  property bool _cfgExited: false
+  property int _cfgExitCode: 0
+  property string _cfgStdoutBuf: ""
+  property string _cfgStderrBuf: ""
+
+  property bool _applyStdoutDone: false
+  property bool _applyStderrDone: false
+  property bool _applyExited: false
+  property int _applyExitCode: 0
+  property string _applyStdoutBuf: ""
+  property string _applyStderrBuf: ""
+
+  property bool _capsStdoutDone: false
+  property bool _capsStderrDone: false
+  property bool _capsExited: false
+  property int _capsExitCode: 0
+  property string _capsStdoutBuf: ""
+
+  property bool _statusStdoutDone: false
+  property bool _statusStderrDone: false
+  property bool _statusExited: false
+  property int _statusExitCode: 0
+  property string _statusStdoutBuf: ""
+  property string _statusStderrBuf: ""
+
+  property bool _actionStdoutDone: false
+  property bool _actionStderrDone: false
+  property bool _actionExited: false
+  property int _actionExitCode: 0
+  property string _actionStdoutBuf: ""
+  property string _actionStderrBuf: ""
+
+  property bool _autoOffStdoutDone: false
+  property bool _autoOffStderrDone: false
+  property bool _autoOffExited: false
+  property int _autoOffExitCode: 0
+  property string _autoOffStdoutBuf: ""
+  property string _autoOffStderrBuf: ""
+
   // Editable config state (loaded only while HotspotMenu is open; password cleared on close)
   property string configSsid: ""
   property string configSecurity: "wpa2-psk"
@@ -148,6 +189,11 @@ QtObject {
 
   function refreshCapabilities() {
     if (_capsProc.running) return false
+    root._capsStdoutDone = false
+    root._capsStderrDone = false
+    root._capsExited = false
+    root._capsExitCode = 0
+    root._capsStdoutBuf = ""
     _capsProc.command = [
       "sh", "-c",
       "command -v \"$1\" >/dev/null 2>&1 || exit 127; exec \"$1\" capabilities",
@@ -159,6 +205,12 @@ QtObject {
 
   function refresh() {
     if (!root.available || _statusProc.running) return false
+    root._statusStdoutDone = false
+    root._statusStderrDone = false
+    root._statusExited = false
+    root._statusExitCode = 0
+    root._statusStdoutBuf = ""
+    root._statusStderrBuf = ""
     _statusProc.command = [root.hotspotBin, "status"]
     _statusProc.running = true
     return true
@@ -170,11 +222,18 @@ QtObject {
     root._actionInFlight = true
     root._pendingAction = action
     root.error = ""
+    root._actionStdoutDone = false
+    root._actionStderrDone = false
+    root._actionExited = false
+    root._actionExitCode = 0
+    root._actionStdoutBuf = ""
+    root._actionStderrBuf = ""
     if (action === "start" || (action === "toggle" && !root.active)) {
       root.state = "starting"
     } else {
       root.state = "stopping"
     }
+    _actionTimeoutTimer.restart()
     _actionProc.command = [root.hotspotBin, action]
     _actionProc.running = true
     return true
@@ -187,6 +246,12 @@ QtObject {
   function setAutoOff(enabled) {
     if (!root.available || _autoOffProc.running) return false
     const flag = enabled ? "on" : "off"
+    root._autoOffStdoutDone = false
+    root._autoOffStderrDone = false
+    root._autoOffExited = false
+    root._autoOffExitCode = 0
+    root._autoOffStdoutBuf = ""
+    root._autoOffStderrBuf = ""
     _autoOffProc.command = [root.hotspotBin, "set-auto-off", flag]
     _autoOffProc.running = true
     return true
@@ -197,6 +262,12 @@ QtObject {
     root._configCancelled = false
     root.configLoading = true
     root.configError = ""
+    root._cfgStdoutDone = false
+    root._cfgStderrDone = false
+    root._cfgExited = false
+    root._cfgExitCode = 0
+    root._cfgStdoutBuf = ""
+    root._cfgStderrBuf = ""
     _configProc.command = [root.hotspotBin, "get-config"]
     _configProc.running = true
     return true
@@ -237,6 +308,12 @@ QtObject {
     root.configApplying = true
     root._pendingConfig = checked.config
     root._applyPayload = JSON.stringify(checked.config) + "\n"
+    root._applyStdoutDone = false
+    root._applyStderrDone = false
+    root._applyExited = false
+    root._applyExitCode = 0
+    root._applyStdoutBuf = ""
+    root._applyStderrBuf = ""
     _applyProc.command = [root.hotspotBin, "apply"]
     _applyProc.running = true
     return true
@@ -276,7 +353,8 @@ QtObject {
       "sh", "-c",
       "umask 077; bin=\"$1\"; out=\"$2\"; "
       + "command -v \"$bin\" >/dev/null 2>&1 || exit 127; "
-      + "IFS= read -r payload || exit 1; "
+      + "payload=$(cat; printf x); payload=${payload%x}; payload=${payload%$'\\n'}; "
+      + "[ -n \"$payload\" ] || exit 1; "
       + "printf '%s' \"$payload\" | \"$bin\" -t PNG -l M -s 8 -m 2 -o \"$out\"",
       "nixos-hotspot-qr", root.qrencodeBin, outPath
     ]
@@ -304,12 +382,35 @@ QtObject {
     const str = String(value !== undefined ? value : root.configPassword)
     if (!str) return false
     if (_copyProc.running) _copyProc.running = false
-    root._copyPayload = str + "\n"
-    _copyProc.command = ["sh", "-c", "IFS= read -r v; printf '%s' \"$v\" | wl-copy", "nixos-hotspot-copy"]
+    root._copyPayload = str
+    _copyProc.command = ["wl-copy"]
     _copyProc.running = true
     root.copiedField = "pw"
     _copiedResetTimer.restart()
     return true
+  }
+
+  readonly property Timer _actionTimeoutTimer: Timer {
+    id: actionTimeoutTimer
+    interval: 30000
+    repeat: false
+    onTriggered: {
+      if (!root._actionInFlight) return
+      const action = root._pendingAction || "toggle"
+      if (root._actionProc.running) root._actionProc.running = false
+      root._actionInFlight = false
+      root._pendingAction = ""
+      root._actionExited = false
+      root._actionStdoutDone = false
+      root._actionStderrDone = false
+      root._actionStdoutBuf = ""
+      root._actionStderrBuf = ""
+      const msg = "Timed out trying to " + action + " hotspot"
+      root.state = "error"
+      root.error = msg
+      root._notifyError(msg)
+      root.refresh()
+    }
   }
 
   readonly property bool _shouldPoll: root.available
@@ -336,66 +437,203 @@ QtObject {
     }
   }
 
-  readonly property Process _configProc: Process {
-    stdout: StdioCollector { id: cfgOut }
-    stderr: StdioCollector { id: cfgErr }
-    onExited: function(exitCode) {
-      root.configLoading = false
-      if (root._configCancelled || !ShellState.hotspotMenuOpen) {
-        root._configCancelled = false
+  function _finalizeConfig() {
+    if (!root._cfgExited || !root._cfgStdoutDone || !root._cfgStderrDone) return
+    const exitCode = root._cfgExitCode
+    const out = root._cfgStdoutBuf
+    const err = root._cfgStderrBuf
+    root._cfgExited = false
+    root._cfgStdoutDone = false
+    root._cfgStderrDone = false
+    root._cfgStdoutBuf = ""
+    root._cfgStderrBuf = ""
+    root.configLoading = false
+    if (root._configCancelled || !ShellState.hotspotMenuOpen) {
+      root._configCancelled = false
+      root.configPassword = ""
+      return
+    }
+    const parsed = exitCode === 0 ? HotspotHelpers.normalizeConfig(out) : null
+    if (!parsed) {
+      root.configError = err !== "" ? err : "Failed to load hotspot configuration."
+      return
+    }
+    root.configSsid = parsed.ssid
+    root.configSecurity = parsed.security
+    root.configPassword = parsed.password
+    root.configBand = parsed.band
+    root.configMaxClients = parsed.maxClients
+    root.configLoaded = true
+  }
+
+  function _finalizeApply() {
+    if (!root._applyExited || !root._applyStdoutDone || !root._applyStderrDone) return
+    const exitCode = root._applyExitCode
+    const out = root._applyStdoutBuf
+    const err = root._applyStderrBuf
+    const pending = root._pendingConfig
+    root._applyExited = false
+    root._applyStdoutDone = false
+    root._applyStderrDone = false
+    root._applyStdoutBuf = ""
+    root._applyStderrBuf = ""
+    root._pendingConfig = null
+    root.configApplying = false
+    const parsed = root._applyStatus(out)
+    if (exitCode === 0 && pending) {
+      root.configSsid = pending.ssid
+      root.configSecurity = pending.security
+      root.configBand = pending.band
+      root.configMaxClients = pending.maxClients
+      if (ShellState.hotspotMenuOpen) {
+        root.configPassword = pending.password
+      } else {
         root.configPassword = ""
-        return
       }
-      const out = String(cfgOut.text || "").trim()
-      const err = String(cfgErr.text || "").trim()
-      const parsed = exitCode === 0 ? HotspotHelpers.normalizeConfig(out) : null
-      if (!parsed) {
-        root.configError = err !== "" ? err : "Failed to load hotspot configuration."
-        return
-      }
-      root.configSsid = parsed.ssid
-      root.configSecurity = parsed.security
-      root.configPassword = parsed.password
-      root.configBand = parsed.band
-      root.configMaxClients = parsed.maxClients
       root.configLoaded = true
+      root.configError = ""
+      root.configApplied()
+    } else {
+      root.configError = err !== ""
+        ? err
+        : ((parsed && root.error !== "") ? root.error : "Failed to apply hotspot settings.")
+    }
+    root.refresh()
+  }
+
+  function _finalizeCaps() {
+    if (!root._capsExited || !root._capsStdoutDone || !root._capsStderrDone) return
+    const exitCode = root._capsExitCode
+    const out = root._capsStdoutBuf
+    root._capsExited = false
+    root._capsStdoutDone = false
+    root._capsStderrDone = false
+    root._capsStdoutBuf = ""
+    root.probed = true
+    if (exitCode === 0 && root._applyCapabilities(out)) {
+      root.refresh()
+      return
+    }
+    root.available = false
+    root.supported = false
+    root.capabilities = null
+  }
+
+  function _finalizeStatus() {
+    if (!root._statusExited || !root._statusStdoutDone || !root._statusStderrDone) return
+    const exitCode = root._statusExitCode
+    const out = root._statusStdoutBuf
+    const err = root._statusStderrBuf
+    root._statusExited = false
+    root._statusStdoutDone = false
+    root._statusStderrDone = false
+    root._statusStdoutBuf = ""
+    root._statusStderrBuf = ""
+    if (root._applyStatus(out)) {
+      return
+    }
+    if (exitCode !== 0 && err !== "") {
+      root.state = "error"
+      root.error = err
+    }
+  }
+
+  function _finalizeAction() {
+    if (!root._actionExited || !root._actionStdoutDone || !root._actionStderrDone) return
+    _actionTimeoutTimer.stop()
+    const exitCode = root._actionExitCode
+    const out = root._actionStdoutBuf
+    const err = root._actionStderrBuf
+    const action = root._pendingAction
+    root._actionExited = false
+    root._actionStdoutDone = false
+    root._actionStderrDone = false
+    root._actionStdoutBuf = ""
+    root._actionStderrBuf = ""
+    root._actionInFlight = false
+    root._pendingAction = ""
+    const parsed = root._applyStatus(out)
+    if (exitCode !== 0) {
+      const msg = (parsed && root.error !== "")
+        ? root.error
+        : (err !== "" ? err : ("Failed to " + (action || "toggle") + " hotspot"))
+      root.state = "error"
+      root.error = msg
+      root._notifyError(msg)
+    }
+    root.refresh()
+  }
+
+  function _finalizeAutoOff() {
+    if (!root._autoOffExited || !root._autoOffStdoutDone || !root._autoOffStderrDone) return
+    const exitCode = root._autoOffExitCode
+    const out = root._autoOffStdoutBuf
+    const err = root._autoOffStderrBuf
+    root._autoOffExited = false
+    root._autoOffStdoutDone = false
+    root._autoOffStderrDone = false
+    root._autoOffStdoutBuf = ""
+    root._autoOffStderrBuf = ""
+    const parsed = root._applyStatus(out)
+    if (exitCode !== 0) {
+      const msg = (parsed && root.error !== "")
+        ? root.error
+        : (err !== "" ? err : "Failed to update auto-off setting")
+      root._notifyError(msg)
+    }
+    root.refresh()
+  }
+
+  readonly property Process _configProc: Process {
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._cfgStdoutBuf = String(text || "").trim()
+        root._cfgStdoutDone = true
+        root._finalizeConfig()
+      }
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._cfgStderrBuf = String(text || "").trim()
+        root._cfgStderrDone = true
+        root._finalizeConfig()
+      }
+    }
+    onExited: function(exitCode) {
+      root._cfgExitCode = exitCode
+      root._cfgExited = true
+      root._finalizeConfig()
     }
   }
 
   readonly property Process _applyProc: Process {
     stdinEnabled: true
-    stdout: StdioCollector { id: applyOut }
-    stderr: StdioCollector { id: applyErr }
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._applyStdoutBuf = String(text || "").trim()
+        root._applyStdoutDone = true
+        root._finalizeApply()
+      }
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._applyStderrBuf = String(text || "").trim()
+        root._applyStderrDone = true
+        root._finalizeApply()
+      }
+    }
     onStarted: {
       write(root._applyPayload)
       root._applyPayload = ""
     }
     onExited: function(exitCode) {
-      root.configApplying = false
-      const pending = root._pendingConfig
-      root._pendingConfig = null
-      const out = String(applyOut.text || "").trim()
-      const err = String(applyErr.text || "").trim()
-      const parsed = root._applyStatus(out)
-      if (exitCode === 0 && pending) {
-        root.configSsid = pending.ssid
-        root.configSecurity = pending.security
-        root.configBand = pending.band
-        root.configMaxClients = pending.maxClients
-        if (ShellState.hotspotMenuOpen) {
-          root.configPassword = pending.password
-        } else {
-          root.configPassword = ""
-        }
-        root.configLoaded = true
-        root.configError = ""
-        root.configApplied()
-      } else {
-        root.configError = err !== ""
-          ? err
-          : ((parsed && root.error !== "") ? root.error : "Failed to apply hotspot settings.")
-      }
-      root.refresh()
+      root._applyExitCode = exitCode
+      root._applyExited = true
+      root._finalizeApply()
     }
   }
 
@@ -435,75 +673,101 @@ QtObject {
   }
 
   readonly property Process _capsProc: Process {
-    stdout: StdioCollector { id: capsOut }
-    stderr: StdioCollector { id: capsErr }
-    onExited: function(exitCode) {
-      root.probed = true
-      const out = String(capsOut.text || "").trim()
-      if (exitCode === 0 && root._applyCapabilities(out)) {
-        root.refresh()
-        return
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._capsStdoutBuf = String(text || "").trim()
+        root._capsStdoutDone = true
+        root._finalizeCaps()
       }
-      root.available = false
-      root.supported = false
-      root.capabilities = null
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._capsStderrDone = true
+        root._finalizeCaps()
+      }
+    }
+    onExited: function(exitCode) {
+      root._capsExitCode = exitCode
+      root._capsExited = true
+      root._finalizeCaps()
     }
   }
 
   readonly property Process _statusProc: Process {
-    stdout: StdioCollector { id: statusOut }
-    stderr: StdioCollector { id: statusErr }
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._statusStdoutBuf = String(text || "").trim()
+        root._statusStdoutDone = true
+        root._finalizeStatus()
+      }
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._statusStderrBuf = String(text || "").trim()
+        root._statusStderrDone = true
+        root._finalizeStatus()
+      }
+    }
     onExited: function(exitCode) {
-      const out = String(statusOut.text || "").trim()
-      const err = String(statusErr.text || "").trim()
-      if (root._applyStatus(out)) {
-        return
-      }
-      if (exitCode !== 0 && err !== "") {
-        root.state = "error"
-        root.error = err
-      }
+      root._statusExitCode = exitCode
+      root._statusExited = true
+      root._finalizeStatus()
     }
   }
 
   readonly property Process _actionProc: Process {
-    stdout: StdioCollector { id: actionOut }
-    stderr: StdioCollector { id: actionErr }
-    onExited: function(exitCode) {
-      root._actionInFlight = false
-      const action = root._pendingAction
-      root._pendingAction = ""
-      const out = String(actionOut.text || "").trim()
-      const err = String(actionErr.text || "").trim()
-      const parsed = root._applyStatus(out)
-      if (exitCode !== 0) {
-        const msg = (parsed && root.error !== "")
-          ? root.error
-          : (err !== "" ? err : ("Failed to " + (action || "toggle") + " hotspot"))
-        root.state = "error"
-        root.error = msg
-        root._notifyError(msg)
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._actionStdoutBuf = String(text || "").trim()
+        root._actionStdoutDone = true
+        root._finalizeAction()
       }
-      root.refresh()
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._actionStderrBuf = String(text || "").trim()
+        root._actionStderrDone = true
+        root._finalizeAction()
+      }
+    }
+    onExited: function(exitCode) {
+      root._actionExitCode = exitCode
+      root._actionExited = true
+      root._finalizeAction()
     }
   }
 
   readonly property Process _autoOffProc: Process {
-    stdout: StdioCollector { id: autoOffOut }
-    stderr: StdioCollector { id: autoOffErr }
-    onExited: function(exitCode) {
-      const out = String(autoOffOut.text || "").trim()
-      const err = String(autoOffErr.text || "").trim()
-      const parsed = root._applyStatus(out)
-      if (exitCode !== 0) {
-        const msg = (parsed && root.error !== "")
-          ? root.error
-          : (err !== "" ? err : "Failed to update auto-off setting")
-        root._notifyError(msg)
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._autoOffStdoutBuf = String(text || "").trim()
+        root._autoOffStdoutDone = true
+        root._finalizeAutoOff()
       }
-      root.refresh()
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root._autoOffStderrBuf = String(text || "").trim()
+        root._autoOffStderrDone = true
+        root._finalizeAutoOff()
+      }
+    }
+    onExited: function(exitCode) {
+      root._autoOffExitCode = exitCode
+      root._autoOffExited = true
+      root._finalizeAutoOff()
     }
   }
+
+  Component.onDestruction: root.clearQr()
 
   readonly property IpcHandler _ipc: IpcHandler {
     target: "hotspot"

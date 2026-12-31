@@ -85,6 +85,25 @@ QtObject {
   property string portalIface: ""
   property int _detailsGen: 0
   property int _detailsReq: -1
+  property int _hoverNetReq: -1
+  property int _pwGen: 0
+  property int _pwTargetGen: -1
+  property bool _pwStdoutDone: false
+  property bool _pwExited: false
+  property int _pwExitCode: 0
+  property string _pwStdoutBuf: ""
+  property bool _entStderrDone: false
+  property bool _entExited: false
+  property int _entExitCode: 0
+  property string _entStderrBuf: ""
+  property bool _dnsStderrDone: false
+  property bool _dnsExited: false
+  property int _dnsExitCode: 0
+  property string _dnsStderrBuf: ""
+  property bool _speedStdoutDone: false
+  property bool _speedExited: false
+  property int _speedExitCode: 0
+  property string _speedStdoutBuf: ""
 
   readonly property string connectionKind: {
     if (ethernetConnected) return "ethernet"
@@ -403,6 +422,7 @@ QtObject {
 
   function refreshHoverNetworkDetails() {
     if (_hoverNetProc.running) return
+    _hoverNetReq = _detailsGen
     _hoverNetProc.command = [
       "sh", "-c",
       "portal_iface=$(nmcli -t -f DEVICE,TYPE,STATE,IP4-CONNECTIVITY,IP6-CONNECTIVITY device status 2>/dev/null "
@@ -438,6 +458,7 @@ QtObject {
   }
 
   function _updateHoverTelemetry(raw) {
+    if (_hoverNetReq !== _detailsGen) return
     const next = NetHelpers.parseKeyValue(raw)
     if (connectivityChecksEnabled && connectionKind !== "disconnected" && !nativeFull) {
       portalIface = next.portal_iface || ""
@@ -507,7 +528,13 @@ QtObject {
 
   function fetchActiveWifiPassword() {
     if (_pwProc.running || !networkIface) return false
+    _pwGen += 1
+    _pwTargetGen = _pwGen
     _pwCancelled = false
+    _pwStdoutDone = false
+    _pwExited = false
+    _pwExitCode = 0
+    _pwStdoutBuf = ""
     passwordFetchError = ""
     passwordFetching = true
     _pwProc.command = [
@@ -524,10 +551,14 @@ QtObject {
   }
 
   function clearActiveWifiPassword() {
+    _pwGen += 1
     if (_pwProc.running) {
       _pwCancelled = true
       _pwProc.running = false
     }
+    _pwStdoutDone = false
+    _pwExited = false
+    _pwStdoutBuf = ""
     activeWifiPassword = ""
     passwordFetchError = ""
     passwordFetching = false
@@ -566,7 +597,8 @@ QtObject {
       "sh", "-c",
       "umask 077; bin=\"$1\"; out=\"$2\"; "
       + "command -v \"$bin\" >/dev/null 2>&1 || exit 127; "
-      + "IFS= read -r payload || exit 1; "
+      + "payload=$(cat; printf x); payload=${payload%x}; payload=${payload%$'\\n'}; "
+      + "[ -n \"$payload\" ] || exit 1; "
       + "printf '%s' \"$payload\" | \"$bin\" -t PNG -l M -s 8 -m 2 -o \"$out\"",
       "nixos-qr", root.qrencodeBin, outPath
     ]
@@ -675,6 +707,10 @@ QtObject {
     dnsError = ""
     pendingDnsProvider = target
     _dnsTargetProvider = target
+    _dnsStderrDone = false
+    _dnsExited = false
+    _dnsExitCode = 0
+    _dnsStderrBuf = ""
     _dnsApplyProc.command = [
       "sh", "-c",
       "uuid=\"$1\"; iface=\"$2\"; ig=\"$3\"; d4=\"$4\"; d6=\"$5\"; "
@@ -713,6 +749,10 @@ QtObject {
     speedTestState = "download"
     _speedTargetGen = _speedGen
     _speedPhase = "download"
+    _speedStdoutDone = false
+    _speedExited = false
+    _speedExitCode = 0
+    _speedStdoutBuf = ""
     _speedProc.command = [
       "sh", "-c",
       "bin=\"$1\"; command -v \"$bin\" >/dev/null 2>&1 || exit 127; "
@@ -735,6 +775,7 @@ QtObject {
   function copyText(value, fieldName) {
     const str = String(value || "")
     if (!str) return false
+    if (_copyProc.running) _copyProc.running = false
     _copyProc.command = ["sh", "-c", "printf '%s' \"$1\" | wl-copy", "nixos-copy", str]
     _copyProc.running = true
     if (fieldName) {
@@ -937,6 +978,8 @@ QtObject {
     repeat: false
     onTriggered: {
       if (!root.networkActionKind) return
+      if (root._enterpriseProc.running) root._enterpriseProc.running = false
+      if (root._forgetProc.running) root._forgetProc.running = false
       const msg = root.networkActionKind === "connect"
         ? "Timed out connecting"
         : (root.networkActionKind === "disconnect" ? "Timed out disconnecting" : "Timed out forgetting")
@@ -980,32 +1023,47 @@ QtObject {
     }
   }
 
+  function _finalizeEnterprise() {
+    if (!root._entExited || !root._entStderrDone) return
+    const exitCode = root._entExitCode
+    const err = root._entStderrBuf
+    root._entExited = false
+    root._entStderrDone = false
+    root._entStderrBuf = ""
+    if (root.networkActionKind !== "connect") return
+    if (exitCode === 0) {
+      root._clearNetworkAction()
+      return
+    }
+    root._failDelaySsid = root.networkActionSsid
+    if (err.indexOf("Secrets were required") >= 0) {
+      root._failDelayReason = root._failReasons.NoSecrets
+      root._failDelayMsg = ""
+    } else {
+      root._failDelayReason = root._failReasons.WifiAuthTimeout
+      root._failDelayMsg = "Authentication failed"
+    }
+    root._failDelayTimer.restart()
+  }
+
   readonly property Process _enterpriseProc: Process {
     stdinEnabled: true
     stderr: StdioCollector {
-      id: entStderr
       waitForEnd: true
+      onStreamFinished: {
+        root._entStderrBuf = String(text || "")
+        root._entStderrDone = true
+        root._finalizeEnterprise()
+      }
     }
     onStarted: {
       write(root._enterpriseSecret + "\n")
       root._enterpriseSecret = ""
     }
     onExited: function(exitCode) {
-      if (root.networkActionKind !== "connect") return
-      if (exitCode === 0) {
-        root._clearNetworkAction()
-        return
-      }
-      const err = String(entStderr.text || "")
-      root._failDelaySsid = root.networkActionSsid
-      if (err.indexOf("Secrets were required") >= 0) {
-        root._failDelayReason = root._failReasons.NoSecrets
-        root._failDelayMsg = ""
-      } else {
-        root._failDelayReason = root._failReasons.WifiAuthTimeout
-        root._failDelayMsg = "Authentication failed"
-      }
-      root._failDelayTimer.restart()
+      root._entExitCode = exitCode
+      root._entExited = true
+      root._finalizeEnterprise()
     }
   }
 
@@ -1069,33 +1127,49 @@ QtObject {
     }
   }
 
+  function _finalizePw() {
+    if (!root._pwExited || !root._pwStdoutDone) return
+    const exitCode = root._pwExitCode
+    const raw = root._pwStdoutBuf
+    const gen = root._pwTargetGen
+    root._pwExited = false
+    root._pwStdoutDone = false
+    root._pwStdoutBuf = ""
+    root.passwordFetching = false
+    if (root._pwCancelled || gen !== root._pwGen) {
+      root._pwCancelled = false
+      root._qrPendingAfterPw = false
+      return
+    }
+    root.activeWifiPassword = raw.replace(/\r?\n$/, "")
+    if (exitCode !== 0 || !root.activeWifiPassword) {
+      root.passwordFetchError = "No stored password"
+      if (root._qrPendingAfterPw) {
+        root._qrPendingAfterPw = false
+        root.qrGenerating = false
+        root.qrError = "No stored password"
+      }
+    } else if (root._qrPendingAfterPw) {
+      root._qrPendingAfterPw = false
+      const ssid = root.connectedWifi ? (root.connectedWifi.name || "") : ""
+      const payload = NetHelpers.formatWifiQrPayload(ssid, root.activeWifiPassword, root._qrSecurityType(), false)
+      root._runQrEncode(payload)
+    }
+  }
+
   readonly property Process _pwProc: Process {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        if (!root._pwCancelled) root.activeWifiPassword = String(text || "").trim()
+        root._pwStdoutBuf = String(text || "")
+        root._pwStdoutDone = true
+        root._finalizePw()
       }
     }
     onExited: function(exitCode) {
-      root.passwordFetching = false
-      if (root._pwCancelled) {
-        root._pwCancelled = false
-        root._qrPendingAfterPw = false
-        return
-      }
-      if (exitCode !== 0 || !root.activeWifiPassword) {
-        root.passwordFetchError = "No stored password"
-        if (root._qrPendingAfterPw) {
-          root._qrPendingAfterPw = false
-          root.qrGenerating = false
-          root.qrError = "No stored password"
-        }
-      } else if (root._qrPendingAfterPw) {
-        root._qrPendingAfterPw = false
-        const ssid = root.connectedWifi ? (root.connectedWifi.name || "") : ""
-        const payload = NetHelpers.formatWifiQrPayload(ssid, root.activeWifiPassword, root._qrSecurityType(), false)
-        root._runQrEncode(payload)
-      }
+      root._pwExitCode = exitCode
+      root._pwExited = true
+      root._finalizePw()
     }
   }
 
@@ -1142,56 +1216,90 @@ QtObject {
     }
   }
 
+  function _finalizeDnsApply() {
+    if (!root._dnsExited || !root._dnsStderrDone) return
+    const exitCode = root._dnsExitCode
+    const errText = root._dnsStderrBuf
+    const applied = root._dnsTargetProvider
+    root._dnsExited = false
+    root._dnsStderrDone = false
+    root._dnsStderrBuf = ""
+    root.pendingDnsProvider = ""
+    root._dnsTargetProvider = ""
+    if (exitCode === 0) {
+      root.dnsProvider = applied
+      root.dnsError = ""
+    } else {
+      root.dnsError = errText !== "" ? errText.split("\n")[0] : "Failed to update DNS"
+    }
+    root.refreshDnsProvider()
+    root.refreshNetworkDetails()
+  }
+
+  function _finalizeSpeed() {
+    if (!root._speedExited || !root._speedStdoutDone) return
+    const exitCode = root._speedExitCode
+    const raw = root._speedStdoutBuf
+    root._speedExited = false
+    root._speedStdoutDone = false
+    root._speedStdoutBuf = ""
+    if (root._speedTargetGen !== root._speedGen) return
+    const bps = parseFloat(raw)
+    if (exitCode !== 0 || !isFinite(bps) || bps <= 0) {
+      root.speedTestState = "error"
+      root.speedTestError = exitCode === 127 ? "curl unavailable" : "Speed test failed"
+      return
+    }
+    if (root._speedPhase === "download") {
+      root.speedTestDown = NetHelpers.formatSpeedMbps(bps)
+      root.speedTestState = "upload"
+      root._speedPhase = "upload"
+      root._speedStdoutDone = false
+      root._speedExited = false
+      root._speedExitCode = 0
+      root._speedStdoutBuf = ""
+      _speedProc.command = [
+        "sh", "-c",
+        "bin=\"$1\"; head -c 5000000 /dev/zero | \"$bin\" -sS -o /dev/null --max-time 12 --data-binary @- -w '%{speed_upload}' 'https://speed.cloudflare.com/__up'",
+        "nixos-speed-up", root.curlBin
+      ]
+      _speedProc.running = true
+    } else {
+      root.speedTestUp = NetHelpers.formatSpeedMbps(bps)
+      root.speedTestState = "done"
+      root.speedTestError = ""
+    }
+  }
+
   readonly property Process _dnsApplyProc: Process {
     stderr: StdioCollector {
-      id: dnsStderr
       waitForEnd: true
+      onStreamFinished: {
+        root._dnsStderrBuf = String(text || "").trim()
+        root._dnsStderrDone = true
+        root._finalizeDnsApply()
+      }
     }
     onExited: function(exitCode) {
-      const errText = String(dnsStderr.text || "").trim()
-      const applied = root._dnsTargetProvider
-      root.pendingDnsProvider = ""
-      root._dnsTargetProvider = ""
-      if (exitCode === 0) {
-        root.dnsProvider = applied
-        root.dnsError = ""
-      } else {
-        root.dnsError = errText !== "" ? errText.split("\n")[0] : "Failed to update DNS"
-      }
-      root.refreshDnsProvider()
-      root.refreshNetworkDetails()
+      root._dnsExitCode = exitCode
+      root._dnsExited = true
+      root._finalizeDnsApply()
     }
   }
 
   readonly property Process _speedProc: Process {
     stdout: StdioCollector {
-      id: speedStdout
       waitForEnd: true
+      onStreamFinished: {
+        root._speedStdoutBuf = String(text || "").trim()
+        root._speedStdoutDone = true
+        root._finalizeSpeed()
+      }
     }
     onExited: function(exitCode) {
-      if (root._speedTargetGen !== root._speedGen) return
-      const raw = String(speedStdout.text || "").trim()
-      const bps = parseFloat(raw)
-      if (exitCode !== 0 || !isFinite(bps) || bps <= 0) {
-        root.speedTestState = "error"
-        root.speedTestError = exitCode === 127 ? "curl unavailable" : "Speed test failed"
-        return
-      }
-      if (root._speedPhase === "download") {
-        root.speedTestDown = NetHelpers.formatSpeedMbps(bps)
-        root.speedTestState = "upload"
-        root._speedPhase = "upload"
-        command = [
-          "sh", "-c",
-          "bin=\"$1\"; head -c 5000000 /dev/zero | \"$bin\" -sS -o /dev/null --max-time 12 --data-binary @- -w '%{speed_upload}' 'https://speed.cloudflare.com/__up'",
-          "nixos-speed-up", root.curlBin
-        ]
-        running = true
-      } else {
-        root.speedTestUp = NetHelpers.formatSpeedMbps(bps)
-        root.speedTestState = "done"
-        root.speedTestError = ""
-      }
+      root._speedExitCode = exitCode
+      root._speedExited = true
+      root._finalizeSpeed()
     }
   }
 
@@ -1382,9 +1490,14 @@ QtObject {
     networkFailureReason = ""
     _actionTimeoutTimer.restart()
     _enterpriseSecret = String(password)
+    _entStderrDone = false
+    _entExited = false
+    _entExitCode = 0
+    _entStderrBuf = ""
     _enterpriseProc.command = [
       "bash", "-c",
-      "u=$(uuidgen); IFS= read -r pw; "
+      "u=$(uuidgen); pw=$(cat; printf x); pw=${pw%x}; pw=${pw%$'\\n'}; "
+      + "case \"$pw\" in *$'\\n'*|*$'\r'*) echo 'Invalid password control character' >&2; exit 1 ;; esac; "
       + "pw_esc=${pw//\\\\/\\\\\\\\}; pw_esc=${pw_esc//\\\"/\\\\\\\"}; "
       + "nmcli connection add type wifi con-name \"$1\" ssid \"$1\" connection.uuid \"$u\" "
       + "wifi-sec.key-mgmt wpa-eap 802-1x.eap peap 802-1x.phase2-auth mschapv2 "
@@ -1397,4 +1510,6 @@ QtObject {
     _enterpriseProc.running = true
     return true
   }
+
+  Component.onDestruction: clearActiveWifiQr()
 }

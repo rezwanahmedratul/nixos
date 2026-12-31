@@ -1,6 +1,8 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import "internal"
 import "AppSearch.js" as AppSearch
 import "EmojiData.js" as EmojiData
 
@@ -10,6 +12,10 @@ QtObject {
   readonly property bool ready: true
   property string lastCopiedEmoji: ""
   property int _appRevision: 0
+  property var _iconCache: ({})
+  property var _frecency: ({})
+  property bool _frecencyLoaded: false
+  readonly property string frecencyFilePath: RuntimeState.launcherFrecencyJsonPath
 
   readonly property var powerActions: [
     {
@@ -50,13 +56,51 @@ QtObject {
   ]
 
   function resolveIcon(iconName) {
+    void _appRevision
     const val = String(iconName || "").trim()
-    if (!val) return Quickshell.iconPath("application-x-executable", true)
-    if (val.indexOf("file://") === 0 || val.indexOf("image://") === 0) return val
-    if (val.charAt(0) === "/") return "file://" + val
-    const themed = Quickshell.iconPath(val, true)
-    if (themed.length > 0) return themed
-    return Quickshell.iconPath("application-x-executable", true)
+    if (Object.prototype.hasOwnProperty.call(_iconCache, val)) {
+      return _iconCache[val]
+    }
+    let resolved = ""
+    if (!val) {
+      resolved = Quickshell.iconPath("application-x-executable", true)
+    } else if (val.indexOf("file://") === 0 || val.indexOf("image://") === 0) {
+      resolved = val
+    } else if (val.charAt(0) === "/") {
+      resolved = "file://" + val
+    } else {
+      const themed = Quickshell.iconPath(val, true)
+      resolved = themed.length > 0 ? themed : Quickshell.iconPath("application-x-executable", true)
+    }
+    _iconCache[val] = resolved
+    return resolved
+  }
+
+  function _recordLaunch(appId) {
+    const key = String(appId || "").trim()
+    if (!key) return
+    const next = Object.assign({}, _frecency)
+    const prev = next[key] && typeof next[key] === "object" ? next[key] : { count: 0, lastUsedMs: 0 }
+    next[key] = {
+      count: (Number(prev.count) || 0) + 1,
+      lastUsedMs: Date.now()
+    }
+    _frecency = next
+    if (_frecencyLoaded) {
+      RuntimeState.writeAtomic(frecencyFilePath, JSON.stringify(_frecency) + "\n")
+    }
+  }
+
+  function _loadFrecency(rawText) {
+    const raw = String(rawText || "").trim()
+    if (!raw) return
+    try {
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        _frecency = parsed
+      }
+    } catch (_e) {
+    }
   }
 
   function searchApps(query) {
@@ -64,7 +108,7 @@ QtObject {
     const values = (DesktopEntries.applications && DesktopEntries.applications.values)
       ? DesktopEntries.applications.values
       : []
-    const rows = AppSearch.sortedEntries(values, query)
+    const rows = AppSearch.sortedEntries(values, query, _frecency, Date.now())
     for (let i = 0; i < rows.length; i++) {
       rows[i].iconSource = resolveIcon(rows[i].icon)
     }
@@ -74,12 +118,13 @@ QtObject {
   function launchApp(row) {
     if (!row) return false
     const entry = row.entry || row
+    const id = String((entry && entry.id) || row.id || row.name || "").trim()
+    if (id) _recordLaunch(id)
     ShellState.closePopup("launcher")
     if (entry && typeof entry.execute === "function") {
       entry.execute()
       return true
     }
-    const id = String((entry && entry.id) || row.id || "").trim()
     if (id) {
       const desktopId = id.slice(-8) === ".desktop" ? id : (id + ".desktop")
       Quickshell.execDetached(["gtk-launch", desktopId])
@@ -255,7 +300,17 @@ QtObject {
     if (trimmed.charAt(0) === ">") {
       const q = trimmed.slice(1).trim().toLowerCase()
       const extra = [
-        { kind: "open-wallpaper", id: "wallpaper", name: "Wallpaper Picker", subtitle: "Browse and apply wallpapers", icon: "wallpaper", keywords: "wallpaper bg theme" },
+        { kind: "open-wallpaper", id: "wallpaper", name: "Wallpaper Picker", subtitle: "Browse and apply wallpapers", icon: "wallpaper", keywords: "wallpaper wp bg theme" },
+        { kind: "open-wallhaven", id: "wallhaven", name: "Wallhaven Browser", subtitle: "Search and download online wallpapers", icon: "image_search", keywords: "wallhaven wallpaper browse online" },
+        { kind: "open-keybinds", id: "keybinds", name: "Keybinds Cheat Sheet", subtitle: "View Hyprland and shell shortcuts", icon: "keyboard", keywords: "keybinds shortcuts hotkeys help" },
+        { kind: "open-overview", id: "overview", name: "Window Overview", subtitle: "Show workspace and window overview", icon: "grid_view", keywords: "overview workspaces windows expose" },
+        { kind: "reload-shell", id: "reload", name: "Reload Shell", subtitle: "Restart Quickshell configuration", icon: "refresh", keywords: "reload restart quickshell shell" },
+        { kind: "toggle-dnd", id: "dnd", name: "Toggle Do Not Disturb", subtitle: ShellState.dndEnabled ? "Currently enabled" : "Silence notification popups", icon: ShellState.dndEnabled ? "notifications_off" : "notifications", keywords: "dnd do not disturb mute notifications" },
+        { kind: "toggle-awake", id: "awake", name: "Toggle Stay Awake", subtitle: ShellState.stayAwake ? "Currently keeping system awake" : "Prevent idle lock and sleep", icon: "coffee", keywords: "awake caffeine idle inhibit sleep" },
+        { kind: "toggle-lid", id: "lid", name: "Toggle Lid Guard", subtitle: ShellState.lidGuardActive ? "Currently inhibiting lid close" : "Keep running when lid closes", icon: "laptop", keywords: "lid guard clamshell inhibit suspend" },
+        { kind: "capture-ocr", id: "ocr", name: "OCR Text Capture", subtitle: "Extract text from screen region", icon: "document_scanner", keywords: "ocr text copy scan capture" },
+        { kind: "capture-record", id: "record", name: SystemStatsService.recording ? "Stop Recording" : "Screen Record", subtitle: SystemStatsService.recording ? "Stop active screen recording" : "Record screen region or output", icon: "screen_record", keywords: "record video screencast capture" },
+        { kind: "capture-screenshot", id: "screenshot", name: "Screenshot", subtitle: "Capture screen region to clipboard", icon: "screenshot_region", keywords: "screenshot capture snap region" },
         { kind: "theme-toggle", id: "toggle-mode", name: "Toggle Dark / Light Mode", subtitle: "Flip theme polarity live", icon: "contrast", keywords: "theme dark light mode" },
         { kind: "open-theme", id: "theme-menu", name: "Switch Theme Mode", subtitle: "Type >theme to choose dark or light polarity live", icon: "palette", keywords: "theme dark light polarity mode" }
       ]
@@ -351,6 +406,56 @@ QtObject {
       ShellState.openPopup("wallpaper")
       return true
     }
+    if (item.kind === "open-wallhaven") {
+      ShellState.closePopup("launcher")
+      ShellState.openPopup("wallhaven")
+      return true
+    }
+    if (item.kind === "open-keybinds") {
+      ShellState.closePopup("launcher")
+      ShellState.openPopup("keybinds")
+      return true
+    }
+    if (item.kind === "open-overview") {
+      ShellState.closePopup("launcher")
+      ShellState.openPopup("overview")
+      return true
+    }
+    if (item.kind === "reload-shell") {
+      ShellState.closeTransientPopups("")
+      Quickshell.execDetached(["nixos-reload-shell"])
+      return true
+    }
+    if (item.kind === "toggle-dnd") {
+      ShellState.dndEnabled = !ShellState.dndEnabled
+      ShellState.closePopup("launcher")
+      return true
+    }
+    if (item.kind === "toggle-awake") {
+      ShellState.toggleStayAwake()
+      ShellState.closePopup("launcher")
+      return true
+    }
+    if (item.kind === "toggle-lid") {
+      ShellState.toggleLidGuard()
+      ShellState.closePopup("launcher")
+      return true
+    }
+    if (item.kind === "capture-ocr") {
+      ShellState.closePopup("launcher")
+      CaptureService.begin("text", "region")
+      return true
+    }
+    if (item.kind === "capture-record") {
+      ShellState.closePopup("launcher")
+      CaptureService.toggleRecord()
+      return true
+    }
+    if (item.kind === "capture-screenshot") {
+      ShellState.closePopup("launcher")
+      CaptureService.begin("shot", "region")
+      return true
+    }
     if (item.kind === "theme-toggle") {
       Theme.toggleMode()
       ShellState.closePopup("launcher")
@@ -404,9 +509,25 @@ QtObject {
     return true
   }
 
+  readonly property FileView _frecencyFile: FileView {
+    path: root.frecencyFilePath
+    preload: true
+    printErrors: false
+    onLoaded: {
+      if (!root._frecencyLoaded) {
+        root._frecencyLoaded = true
+        root._loadFrecency(text())
+      }
+    }
+    onLoadFailed: {
+      root._frecencyLoaded = true
+    }
+  }
+
   readonly property Connections _appsConn: Connections {
     target: DesktopEntries.applications
     function onValuesChanged() {
+      root._iconCache = ({})
       root._appRevision += 1
     }
   }

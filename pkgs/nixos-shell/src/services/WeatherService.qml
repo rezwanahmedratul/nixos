@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
+import "internal"
 import "internal/WeatherMath.js" as WeatherMath
 
 QtObject {
@@ -13,6 +14,7 @@ QtObject {
 
   property bool loading: false
   property bool hasData: false
+  property bool stale: false
   property string lastError: ""
   property string cityLabel: ""
   property string condition: ""
@@ -31,7 +33,12 @@ QtObject {
   property var forecastDays: []
 
   property int _retryCount: 0
-  property bool _fetchSucceeded: false
+  property bool _fetchStdoutDone: false
+  property bool _fetchExited: false
+  property int _fetchExitCode: 0
+  property string _fetchStdoutBuf: ""
+  property bool _cacheLoaded: false
+  readonly property string cacheFilePath: RuntimeState.weatherCacheJsonPath
   readonly property bool isOnline: Networking.connectivity === NetworkConnectivity.Full
 
   onIsOnlineChanged: {
@@ -46,9 +53,9 @@ QtObject {
     return WeatherMath.iconForWttrCode(code)
   }
 
-  function _applyData(d) {
+  function _applyData(d, fromCache, cachedUpdatedLabel) {
     if (!d || !d.current_condition || !d.current_condition.length) {
-      lastError = "Unexpected weather response"
+      if (!fromCache) lastError = "Unexpected weather response"
       return false
     }
     const cur = d.current_condition[0]
@@ -82,22 +89,82 @@ QtObject {
     sunriseLabel = astro ? String(astro.sunrise || "") : ""
     sunsetLabel = astro ? String(astro.sunset || "") : ""
     forecastDays = WeatherMath.parseWttrForecast(d.weather, useF, WeatherMath.MAX_FORECAST_DAYS)
-    lastUpdated = Qt.formatDateTime(new Date(), "HH:mm")
+    lastUpdated = (fromCache && cachedUpdatedLabel) ? String(cachedUpdatedLabel) : Qt.formatDateTime(new Date(), "HH:mm")
     hasData = true
-    lastError = ""
-    _retryCount = 0
+    stale = !!fromCache
+    if (!fromCache) {
+      lastError = ""
+      _retryCount = 0
+    }
     return true
+  }
+
+  function _persistCache(rawJson) {
+    RuntimeState.writeAtomic(cacheFilePath, JSON.stringify({
+      city: String(SettingsService.weatherCity || "").trim(),
+      lastUpdated: lastUpdated,
+      savedAt: Date.now(),
+      data: rawJson
+    }) + "\n")
+  }
+
+  function _loadCache(rawText) {
+    if (hasData) return
+    const raw = String(rawText || "").trim()
+    if (!raw) return
+    try {
+      const parsed = JSON.parse(raw)
+      if (!parsed || typeof parsed !== "object" || !parsed.data) return
+      const wantCity = String(SettingsService.weatherCity || "").trim()
+      if (wantCity && String(parsed.city || "").trim() !== wantCity) return
+      _applyData(parsed.data, true, parsed.lastUpdated || "")
+    } catch (_e) {
+    }
   }
 
   function _startFetch() {
     if (fetchProc.running) return false
     loading = true
-    _fetchSucceeded = false
+    _fetchStdoutDone = false
+    _fetchExited = false
+    _fetchExitCode = 0
+    _fetchStdoutBuf = ""
     const city = String(SettingsService.weatherCity || "").trim()
     const url = "https://wttr.in/" + (city ? encodeURIComponent(city) : "") + "?format=j1"
     fetchProc.command = [curlBin, "-fsSL", "--max-time", "8", url]
     fetchProc.running = true
     return true
+  }
+
+  function _finalizeFetch() {
+    if (!root._fetchExited || !root._fetchStdoutDone) return
+    const code = root._fetchExitCode
+    const raw = root._fetchStdoutBuf
+    root._fetchExited = false
+    root._fetchStdoutDone = false
+    root._fetchStdoutBuf = ""
+    root.loading = false
+
+    let succeeded = false
+    if (code === 0 && raw !== "") {
+      try {
+        const parsed = JSON.parse(raw)
+        succeeded = root._applyData(parsed, false, "")
+        if (succeeded) root._persistCache(parsed)
+      } catch (_e) {
+        root.lastError = "Weather parse error"
+        succeeded = false
+      }
+    }
+
+    if (!succeeded) {
+      if (root.hasData) {
+        root.stale = true
+      } else if (code !== 0) {
+        root.lastError = "Offline"
+      }
+      root._scheduleRetry()
+    }
   }
 
   function _scheduleRetry() {
@@ -137,7 +204,28 @@ QtObject {
     interval: Math.max(5, SettingsService.weatherIntervalMin) * 60 * 1000
     running: SettingsService.barShowWeather
     repeat: true
-    onTriggered: root.refresh()
+    onTriggered: {
+      if (!root.isOnline) {
+        if (root.hasData) root.stale = true
+        return
+      }
+      root.refresh()
+    }
+  }
+
+  readonly property FileView _cacheFile: FileView {
+    path: root.cacheFilePath
+    preload: true
+    printErrors: false
+    onLoaded: {
+      if (!root._cacheLoaded) {
+        root._cacheLoaded = true
+        root._loadCache(text())
+      }
+    }
+    onLoadFailed: {
+      root._cacheLoaded = true
+    }
   }
 
   readonly property Process _fetchProc: Process {
@@ -145,24 +233,15 @@ QtObject {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const raw = String(text || "").trim()
-        if (!raw) return
-        try {
-          root._fetchSucceeded = root._applyData(JSON.parse(raw))
-        } catch (e) {
-          root.lastError = "Weather parse error"
-          root._fetchSucceeded = false
-        }
+        root._fetchStdoutBuf = String(text || "").trim()
+        root._fetchStdoutDone = true
+        root._finalizeFetch()
       }
     }
     onExited: function(exitCode) {
-      root.loading = false
-      if (exitCode !== 0 || !root._fetchSucceeded) {
-        if (exitCode !== 0 && !root.hasData) {
-          root.lastError = "Offline"
-        }
-        root._scheduleRetry()
-      }
+      root._fetchExitCode = exitCode
+      root._fetchExited = true
+      root._finalizeFetch()
     }
   }
 
@@ -171,6 +250,7 @@ QtObject {
     function status(): string {
       return JSON.stringify({
         hasData: root.hasData,
+        stale: root.stale,
         loading: root.loading,
         city: root.cityLabel,
         temp: root.tempLabel,

@@ -48,6 +48,46 @@ assert.equal(st.notifiedLowBattery, false)
 st = bh.shouldWarnLowBattery(-1, true, 10, false)
 assert.equal(st.notify, false)
 
+// Two-tier low (10%) + critical (5%) battery warning
+let tier = bh.shouldWarnBatteryTier(12, true, 10, 5, false, false)
+assert.equal(tier.notify, false)
+assert.equal(tier.tier, "none")
+
+tier = bh.shouldWarnBatteryTier(10, true, 10, 5, false, false)
+assert.equal(tier.notify, true)
+assert.equal(tier.tier, "low")
+assert.equal(tier.notifiedLowBattery, true)
+assert.equal(tier.notifiedCriticalBattery, false)
+
+// Drop to 7% while already warned low -> silent
+tier = bh.shouldWarnBatteryTier(7, true, 10, 5, tier.notifiedLowBattery, tier.notifiedCriticalBattery)
+assert.equal(tier.notify, false)
+assert.equal(tier.tier, "none")
+
+// Drop to 5% -> critical alert fires
+tier = bh.shouldWarnBatteryTier(5, true, 10, 5, tier.notifiedLowBattery, tier.notifiedCriticalBattery)
+assert.equal(tier.notify, true)
+assert.equal(tier.tier, "critical")
+assert.equal(tier.notifiedLowBattery, true)
+assert.equal(tier.notifiedCriticalBattery, true)
+
+// Stay at 4% -> no repeat
+tier = bh.shouldWarnBatteryTier(4, true, 10, 5, tier.notifiedLowBattery, tier.notifiedCriticalBattery)
+assert.equal(tier.notify, false)
+assert.equal(tier.tier, "none")
+
+// Recover to 8% charging -> resets critical latch, keeps low latch
+tier = bh.shouldWarnBatteryTier(8, false, 10, 5, tier.notifiedLowBattery, tier.notifiedCriticalBattery)
+assert.equal(tier.notify, false)
+assert.equal(tier.notifiedLowBattery, true)
+assert.equal(tier.notifiedCriticalBattery, false)
+
+// Recover above 10% -> resets both latches
+tier = bh.shouldWarnBatteryTier(12, false, 10, 5, tier.notifiedLowBattery, tier.notifiedCriticalBattery)
+assert.equal(tier.notify, false)
+assert.equal(tier.notifiedLowBattery, false)
+assert.equal(tier.notifiedCriticalBattery, false)
+
 // chargeRateFresh settle guard
 assert.equal(bh.isChargeRateSettled(true, false), true)
 assert.equal(bh.isChargeRateSettled(false, false), false)

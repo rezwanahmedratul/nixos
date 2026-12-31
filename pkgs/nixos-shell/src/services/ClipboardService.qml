@@ -12,6 +12,8 @@ QtObject {
   readonly property string thumbDir: _cacheHome + "/nixos/cliphist-thumbs"
 
   property var items: []
+  property int totalCount: 0
+  property bool hasMore: false
   property bool loading: false
   property string error: ""
   property var thumbs: ({})
@@ -32,7 +34,18 @@ QtObject {
   property var _thumbFailedIds: ({})
   property var _deleteQueue: []
   property var _pendingList: []
+  property int _pendingTotalCount: 0
   property string _listStderr: ""
+  property bool _listStdoutDone: false
+  property bool _listStderrDone: false
+  property bool _listExited: false
+  property int _listExitCode: 0
+  property bool _pruneStdoutDone: false
+  property bool _pruneExited: false
+  property bool _textDecodeStdoutDone: false
+  property bool _textDecodeStderrDone: false
+  property bool _textDecodeExited: false
+  property int _textDecodeExitCode: 0
   property bool _prunePending: false
   property var _pruneArgs: []
 
@@ -243,6 +256,11 @@ QtObject {
     error = ""
     _listStderr = ""
     _pendingList = []
+    _pendingTotalCount = 0
+    _listStdoutDone = false
+    _listStderrDone = false
+    _listExited = false
+    _listExitCode = 0
     clipListProc.running = true
   }
 
@@ -301,6 +319,10 @@ QtObject {
     _activeDecodeJobId = String(item.id || "")
     _activeDecodeStdout = ""
     _activeDecodeStderr = ""
+    _textDecodeStdoutDone = false
+    _textDecodeStderrDone = false
+    _textDecodeExited = false
+    _textDecodeExitCode = 0
     _clipTextDecodeProc.command = [
       "sh",
       "-c",
@@ -324,14 +346,28 @@ QtObject {
     if (activeDecodedId === id) {
       clearActiveDecode()
     }
+    const valid = Object.assign({}, _validIds)
+    delete valid[id]
+    _validIds = valid
+    const nextQueue = []
+    for (let i = 0; i < _decodeQueue.length; i++) {
+      if (_decodeQueue[i].id !== id) nextQueue.push(_decodeQueue[i])
+    }
+    _decodeQueue = nextQueue
+    const nextFailed = Object.assign({}, _thumbFailedIds)
+    delete nextFailed[id]
+    _thumbFailedIds = nextFailed
+    if (thumbs[id]) _setThumb(id, "")
+    const thumbPath = item.thumbFile ? (thumbDir + "/" + item.thumbFile) : ""
     ShellState.closePopup("launcher")
-    Quickshell.execDetached([
+    _enqueueDeleteCommand([
       "sh",
       "-c",
-      "if command -v cliphist >/dev/null 2>&1; then printf '%s\\n' \"$1\" | cliphist delete >/dev/null 2>&1 || true; fi; printf '%s' \"$2\" | wl-copy",
+      "if [ -n \"$3\" ]; then rm -f -- \"$3\" \"$3.tmp\"; fi; if command -v cliphist >/dev/null 2>&1; then printf '%s\\n' \"$1\" | cliphist delete >/dev/null 2>&1 || true; fi; printf '%s' \"$2\" | wl-copy",
       "--",
       String(item.rawLine),
-      String(newText)
+      String(newText),
+      thumbPath
     ])
     return true
   }
@@ -395,6 +431,89 @@ QtObject {
     ])
   }
 
+  function _finalizeList() {
+    if (!root._listExited || !root._listStdoutDone || !root._listStderrDone) return
+    const exitCode = root._listExitCode
+    const list = root._pendingList
+    const total = root._pendingTotalCount
+    const err = root._listStderr
+    root._listExited = false
+    root._listStdoutDone = false
+    root._listStderrDone = false
+    root._pendingList = []
+    root._pendingTotalCount = 0
+    root._listStderr = ""
+    root.loading = false
+    if (exitCode !== 0) {
+      if (list.length === 0) {
+        root.items = []
+        root.totalCount = 0
+        root.hasMore = false
+        root.thumbs = ({})
+        root._validIds = ({})
+        root._decodeQueue = []
+        root.revision += 1
+      }
+      root.error = err || "Clipboard history unavailable"
+      return
+    }
+    root.error = ""
+    root.items = list
+    root.totalCount = total
+    root.hasMore = total > list.length
+    root._pruneThumbs(root.items)
+  }
+
+  function _finalizePrune() {
+    if (!root._pruneExited || !root._pruneStdoutDone) return
+    root._pruneExited = false
+    root._pruneStdoutDone = false
+    if (root._prunePending) {
+      const nextArgs = root._pruneArgs
+      root._prunePending = false
+      clipPruneProc._cachedMap = ({})
+      clipPruneProc.command = [
+        "sh",
+        "-c",
+        "dir=\"$1\"; active_tmp=\"$2\"; shift 2; mkdir -p \"$dir\" || exit 0; for p in \"$dir\"/* \"$dir\"/.[!.]*; do [ -e \"$p\" ] || continue; b=\"$(basename \"$p\")\"; if [ -n \"$active_tmp\" ] && [ \"$b\" = \"$active_tmp\" ]; then continue; fi; keep=0; for want in \"$@\"; do if [ \"$b\" = \"$want\" ]; then keep=1; break; fi; done; if [ \"$keep\" -eq 0 ]; then rm -f -- \"$p\"; elif [ -s \"$p\" ]; then printf 'CACHED:%s\\n' \"$b\"; fi; done",
+        "--"
+      ].concat(nextArgs)
+      clipPruneProc.running = true
+      return
+    }
+    root._enqueueMissingThumbnails(clipPruneProc._cachedMap)
+    clipPruneProc._cachedMap = ({})
+  }
+
+  function _finalizeTextDecode() {
+    if (!root._textDecodeExited || !root._textDecodeStdoutDone || !root._textDecodeStderrDone) return
+    const exitCode = root._textDecodeExitCode
+    const doneId = root._activeDecodeJobId
+    const stdoutText = root._activeDecodeStdout
+    const stderrText = root._activeDecodeStderr
+    root._textDecodeExited = false
+    root._textDecodeStdoutDone = false
+    root._textDecodeStderrDone = false
+    root._activeDecodeJobId = ""
+    root._activeDecodeStdout = ""
+    root._activeDecodeStderr = ""
+
+    if (root._pendingDecodeItem) {
+      root._startNextTextDecode()
+      return
+    }
+    if (root.activeDecodedId === doneId) {
+      root.activeDecoding = false
+      if (exitCode === 0) {
+        root.activeDecodedText = stdoutText
+        root.activeDecodeError = ""
+      } else {
+        root.activeDecodedText = ""
+        root.activeDecodeError = stderrText || "Could not decode clipboard entry"
+      }
+    }
+  }
+
   readonly property Process _clipListProc: Process {
     id: clipListProc
     command: ["sh", "-c", "command -v cliphist >/dev/null 2>&1 || exit 127; cliphist list"]
@@ -403,37 +522,33 @@ QtObject {
       onStreamFinished: {
         const lines = String(text || "").split(/\r?\n/)
         const out = []
+        let total = 0
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i]
           if (!line) continue
-          out.push(root._parseEntry(line, i))
-          if (out.length >= 150) break
+          total += 1
+          if (out.length < 150) {
+            out.push(root._parseEntry(line, i))
+          }
         }
         root._pendingList = out
+        root._pendingTotalCount = total
+        root._listStdoutDone = true
+        root._finalizeList()
       }
     }
     stderr: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
         root._listStderr = String(text || "").trim()
+        root._listStderrDone = true
+        root._finalizeList()
       }
     }
     onExited: function(exitCode) {
-      root.loading = false
-      if (exitCode !== 0) {
-        if (root._pendingList.length === 0) {
-          root.items = []
-          root.thumbs = ({})
-          root._validIds = ({})
-          root._decodeQueue = []
-          root.revision += 1
-        }
-        root.error = root._listStderr || "Clipboard history unavailable"
-        return
-      }
-      root.error = ""
-      root.items = root._pendingList
-      root._pruneThumbs(root.items)
+      root._listExitCode = exitCode
+      root._listExited = true
+      root._finalizeList()
     }
   }
 
@@ -453,23 +568,13 @@ QtObject {
           }
         }
         clipPruneProc._cachedMap = found
+        root._pruneStdoutDone = true
+        root._finalizePrune()
       }
     }
     onExited: {
-      if (root._prunePending) {
-        const nextArgs = root._pruneArgs
-        root._prunePending = false
-        clipPruneProc.command = [
-          "sh",
-          "-c",
-          "dir=\"$1\"; active_tmp=\"$2\"; shift 2; mkdir -p \"$dir\" || exit 0; for p in \"$dir\"/* \"$dir\"/.[!.]*; do [ -e \"$p\" ] || continue; b=\"$(basename \"$p\")\"; if [ -n \"$active_tmp\" ] && [ \"$b\" = \"$active_tmp\" ]; then continue; fi; keep=0; for want in \"$@\"; do if [ \"$b\" = \"$want\" ]; then keep=1; break; fi; done; if [ \"$keep\" -eq 0 ]; then rm -f -- \"$p\"; elif [ -s \"$p\" ]; then printf 'CACHED:%s\\n' \"$b\"; fi; done",
-          "--"
-        ].concat(nextArgs)
-        clipPruneProc.running = true
-        return
-      }
-      root._enqueueMissingThumbnails(clipPruneProc._cachedMap)
-      clipPruneProc._cachedMap = ({})
+      root._pruneExited = true
+      root._finalizePrune()
     }
   }
 
@@ -499,36 +604,22 @@ QtObject {
       waitForEnd: true
       onStreamFinished: {
         root._activeDecodeStdout = String(text || "")
+        root._textDecodeStdoutDone = true
+        root._finalizeTextDecode()
       }
     }
     stderr: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
         root._activeDecodeStderr = String(text || "").trim()
+        root._textDecodeStderrDone = true
+        root._finalizeTextDecode()
       }
     }
     onExited: function(exitCode) {
-      const doneId = root._activeDecodeJobId
-      const stdoutText = root._activeDecodeStdout
-      const stderrText = root._activeDecodeStderr
-      root._activeDecodeJobId = ""
-      root._activeDecodeStdout = ""
-      root._activeDecodeStderr = ""
-
-      if (root._pendingDecodeItem) {
-        root._startNextTextDecode()
-        return
-      }
-      if (root.activeDecodedId === doneId) {
-        root.activeDecoding = false
-        if (exitCode === 0) {
-          root.activeDecodedText = stdoutText
-          root.activeDecodeError = ""
-        } else {
-          root.activeDecodedText = ""
-          root.activeDecodeError = stderrText || "Could not decode clipboard entry"
-        }
-      }
+      root._textDecodeExitCode = exitCode
+      root._textDecodeExited = true
+      root._finalizeTextDecode()
     }
   }
 
@@ -568,6 +659,8 @@ QtObject {
       }
       return JSON.stringify({
         count: root.items.length,
+        totalCount: root.totalCount,
+        hasMore: root.hasMore,
         imageCount: imageCount,
         loading: root.loading,
         error: root.error,

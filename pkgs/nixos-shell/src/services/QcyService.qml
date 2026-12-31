@@ -44,6 +44,9 @@ QtObject {
   property string lastError: ""
   property int _restartAttempts: 0
   readonly property int _maxRestartAttempts: 5
+  property bool _daemonStderrDone: false
+  property bool _daemonExited: false
+  property string _daemonStderrBuf: ""
 
   readonly property bool sceneHasLevels: ancScene === "noisy" || ancScene === "commuting" || ancScene === "indoor"
 
@@ -91,6 +94,9 @@ QtObject {
       if (!daemonProc.running) {
         _restartAttempts = 0
         restartTimer.stop()
+        _daemonStderrDone = false
+        _daemonExited = false
+        _daemonStderrBuf = ""
         statusText = "Connecting…"
         daemonProc.running = true
         return true
@@ -212,14 +218,44 @@ QtObject {
       _restartAttempts = 0
       statusText = "Connecting…"
       lastError = ""
-      if (!daemonProc.running) daemonProc.running = true
+      if (!daemonProc.running) {
+        _daemonStderrDone = false
+        _daemonExited = false
+        _daemonStderrBuf = ""
+        daemonProc.running = true
+      }
     }
   }
 
   Component.onCompleted: {
     if (deviceConnected && !daemonProc.running) {
+      _daemonStderrDone = false
+      _daemonExited = false
+      _daemonStderrBuf = ""
       statusText = "Connecting…"
       daemonProc.running = true
+    }
+  }
+
+  function _finalizeDaemonExit() {
+    if (!root._daemonExited || !root._daemonStderrDone) return
+    const err = root._daemonStderrBuf
+    root._daemonExited = false
+    root._daemonStderrDone = false
+    root._daemonStderrBuf = ""
+    if (err) root.lastError = err
+    root.daemonConnected = false
+    if (!root.deviceConnected) return
+    if (root._restartAttempts < root._maxRestartAttempts) {
+      root._restartAttempts += 1
+      restartTimer.interval = Math.min(30000, 1000 * Math.pow(2, root._restartAttempts - 1))
+      root.statusText = "Reconnecting…"
+      restartTimer.restart()
+    } else {
+      root.statusText = "Disconnected"
+      if (!root.lastError) {
+        root.lastError = "qcy-daemon stopped after " + root._maxRestartAttempts + " restarts"
+      }
     }
   }
 
@@ -229,6 +265,9 @@ QtObject {
     repeat: false
     onTriggered: {
       if (root.deviceConnected && !daemonProc.running) {
+        root._daemonStderrDone = false
+        root._daemonExited = false
+        root._daemonStderrBuf = ""
         root.statusText = "Reconnecting…"
         daemonProc.running = true
       }
@@ -245,24 +284,14 @@ QtObject {
     stderr: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        const err = String(text || "").trim()
-        if (err) root.lastError = err
+        root._daemonStderrBuf = String(text || "").trim()
+        root._daemonStderrDone = true
+        root._finalizeDaemonExit()
       }
     }
     onExited: function() {
-      root.daemonConnected = false
-      if (!root.deviceConnected) return
-      if (root._restartAttempts < root._maxRestartAttempts) {
-        root._restartAttempts += 1
-        restartTimer.interval = Math.min(30000, 1000 * Math.pow(2, root._restartAttempts - 1))
-        root.statusText = "Reconnecting…"
-        restartTimer.restart()
-      } else {
-        root.statusText = "Disconnected"
-        if (!root.lastError) {
-          root.lastError = "qcy-daemon stopped after " + root._maxRestartAttempts + " restarts"
-        }
-      }
+      root._daemonExited = true
+      root._finalizeDaemonExit()
     }
   }
 

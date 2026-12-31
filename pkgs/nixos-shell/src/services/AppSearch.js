@@ -43,6 +43,37 @@ function entryAcronym(entry) {
   return result
 }
 
+function subsequenceScore(text, needle) {
+  if (!needle) return 0
+  if (!text) return -1
+  var ti = 0
+  var ni = 0
+  var score = 0
+  var consecutive = 0
+  var firstMatch = -1
+
+  while (ti < text.length && ni < needle.length) {
+    if (text.charAt(ti) === needle.charAt(ni)) {
+      if (firstMatch < 0) firstMatch = ti
+      var ch = ti > 0 ? text.charAt(ti - 1) : " "
+      var isBoundary = (ti === 0 || ch === " " || ch === "-" || ch === "_" || ch === "." || ch === "/")
+      consecutive += 1
+      score += 10
+      if (isBoundary) score += 25
+      if (consecutive > 1) score += Math.min(40, consecutive * 8)
+      ni += 1
+    } else {
+      consecutive = 0
+    }
+    ti += 1
+  }
+
+  if (ni < needle.length) return -1
+  score -= Math.min(200, firstMatch * 2)
+  score -= Math.min(100, text.length - needle.length)
+  return score
+}
+
 function termMatches(entry, term) {
   if (!term) return true
   const name = entryName(entry).toLowerCase()
@@ -51,7 +82,24 @@ function termMatches(entry, term) {
   if (name.indexOf(term) >= 0) return true
   if (id.indexOf(term) >= 0) return true
   if (haystack.indexOf(term) >= 0) return true
-  return term.length <= 5 && entryAcronym(entry).indexOf(term) >= 0
+  if (term.length <= 5 && entryAcronym(entry).indexOf(term) >= 0) return true
+  return subsequenceScore(name, term) >= 0 || subsequenceScore(id, term) >= 0
+}
+
+function frecencyBonus(entry, frecencyMap, nowMs) {
+  if (!frecencyMap || !entry) return 0
+  const key = String(entry.id || entryName(entry) || "").trim()
+  if (!key) return 0
+  const rec = frecencyMap[key]
+  if (!rec || typeof rec !== "object") return 0
+  const count = Number(rec.count) || 0
+  const lastMs = Number(rec.lastUsedMs) || 0
+  if (count <= 0) return 0
+  const now = isFinite(Number(nowMs)) && Number(nowMs) > 0 ? Number(nowMs) : Date.now()
+  const ageHours = Math.max(0, (now - lastMs) / 3600000)
+  // Decay factor halves roughly every 7 days while rewarding repeat usage.
+  const decay = Math.pow(0.5, ageHours / 168)
+  return Math.round(Math.min(1500, Math.log(count + 1) * 450 * (0.35 + 0.65 * decay)))
 }
 
 function fuzzyScore(entry, query) {
@@ -80,10 +128,15 @@ function fuzzyScore(entry, query) {
   if (acronymIndex === 0) return 5000 - acronym.length
   if (acronymIndex > 0) return 4600 - acronymIndex * 10 - acronym.length
 
-  return 4000 - name.length
+  const nameSub = subsequenceScore(name, q)
+  if (nameSub >= 0) return 3500 + nameSub
+  const idSub = subsequenceScore(id, q)
+  if (idSub >= 0) return 3000 + idSub
+
+  return 2500 - name.length
 }
 
-function sortedEntries(values, query) {
+function sortedEntries(values, query, frecencyMap, nowMs) {
   const q = String(query || "").trim()
   const rows = []
   const list = values || []
@@ -93,21 +146,23 @@ function sortedEntries(values, query) {
     if (!entry || entry.noDisplay) continue
     const name = entryName(entry)
     if (!name) continue
-    const score = fuzzyScore(entry, q)
-    if (score < 0) continue
+    const baseScore = fuzzyScore(entry, q)
+    if (baseScore < 0) continue
+    const bonus = frecencyBonus(entry, frecencyMap, nowMs)
     rows.push({
       entry: entry,
       name: name,
       subtitle: entrySubtext(entry),
       id: String(entry.id || ""),
       icon: String(entry.icon || ""),
-      score: score,
+      score: baseScore + bonus,
+      frecency: bonus,
       sortKey: name.toLowerCase()
     })
   }
 
   rows.sort(function(a, b) {
-    if (q && a.score !== b.score) return b.score - a.score
+    if (a.score !== b.score) return b.score - a.score
     if (a.sortKey < b.sortKey) return -1
     if (a.sortKey > b.sortKey) return 1
     return 0
