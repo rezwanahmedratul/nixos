@@ -4,6 +4,22 @@ hl.workspace_rule({
   gaps_out = 75,
 })
 
+-- Smart gaps / single-window polish: maximize real estate when only 1 tiled window is visible.
+hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
+hl.workspace_rule({ workspace = "f[1]", gaps_out = 0, gaps_in = 0 })
+hl.window_rule({
+  name = "no-gaps-wtv1",
+  match = { float = false, workspace = "w[tv1]" },
+  border_size = 0,
+  rounding = 0,
+})
+hl.window_rule({
+  name = "no-gaps-f1",
+  match = { float = false, workspace = "f[1]" },
+  border_size = 0,
+  rounding = 0,
+})
+
 -- Window rules (opaque 1.0 default; translucent terminals only)
 hl.window_rule({
   name = "suppress-maximize",
@@ -39,7 +55,7 @@ hl.window_rule({
 
 hl.window_rule({
   name = "firefox-browser-tag",
-  match = { class = "([fF]irefox|zen|librewolf)" },
+  match = { class = "^(.*[fF]irefox.*|zen(-beta|-alpha|-browser)?|librewolf)$" },
   tag = "+firefox-based-browser",
 })
 
@@ -81,7 +97,7 @@ hl.window_rule({
 
 hl.window_rule({
   name = "browser-sharing-indicator",
-  match = { title = ".*is sharing.*" },
+  match = { title = "^.+ is sharing (your screen|a window|a tab)\\.?$" },
   workspace = "special silent",
 })
 
@@ -101,6 +117,14 @@ hl.window_rule({
 })
 
 hl.window_rule({
+  name = "polkit-agent",
+  match = { class = "^(hyprpolkitagent)$" },
+  float = true,
+  center = true,
+  stay_focused = true,
+})
+
+hl.window_rule({
   name = "xdg-portal-gtk",
   match = { class = "^(xdg-desktop-portal-gtk)$" },
   float = true,
@@ -110,7 +134,7 @@ hl.window_rule({
 
 hl.window_rule({
   name = "file-dialogs",
-  match = { initial_title = "^(Open.*|Save.*|Choose.*|All Files)$" },
+  match = { initial_title = "^((Open|Save|Choose|Select)( (File|Files|Folder|Directory|Image|Document|As|Location))?|File Upload|All Files)$" },
   float = true,
   center = true,
   size = "70% 65%",
@@ -262,24 +286,38 @@ hl.window_rule({
   pin = true,
   keep_aspect_ratio = true,
   border_size = 0,
-  size = "600 338",
+  size = "36% 34%",
   move = "monitor_w-window_w-24 monitor_h*0.06",
   opacity = "1.0 1.0",
 })
 
 -- Google Meet PiP uses the meeting title instead of "Picture-in-Picture".
+-- Require float = true so regular tiled Meet browser tabs are never shrunk/pinned.
 hl.window_rule({
   name = "google-meet-pip",
   match = {
     tag = "chromium-based-browser",
     title = "^Meet - .+",
+    float = true,
   },
   float = true,
   pin = true,
   keep_aspect_ratio = true,
   border_size = 0,
-  size = "600 338",
+  size = "36% 34%",
   move = "monitor_w-window_w-40 monitor_h-window_h-40",
+  opacity = "1.0 1.0",
+})
+
+hl.window_rule({
+  name = "webcam-overlay",
+  match = { title = "^WebcamOverlay$" },
+  float = true,
+  pin = true,
+  keep_aspect_ratio = true,
+  border_size = 0,
+  rounding = 16,
+  move = "monitor_w-window_w-24 monitor_h-window_h-24",
   opacity = "1.0 1.0",
 })
 
@@ -288,7 +326,7 @@ hl.window_rule({
   match = { class = "^((org\\.localsend\\.)?localsend(_app)?)$" },
   float = true,
   center = true,
-  size = "1100 700",
+  size = "65% 70%",
 })
 
 hl.window_rule({
@@ -311,7 +349,7 @@ hl.window_rule({
   match = { class = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|com\\.saivert\\.pwvucontrol)$" },
   float = true,
   center = true,
-  size = "875 600",
+  size = "55% 60%",
 })
 
 hl.window_rule({
@@ -326,7 +364,7 @@ hl.window_rule({
   match = { class = "^([Ss]team)$", title = "^([Ss]team)$" },
   float = true,
   center = true,
-  size = "1100 700",
+  size = "70% 70%",
   opacity = "1.0 1.0",
   idle_inhibit = "fullscreen",
 })
@@ -340,7 +378,7 @@ hl.window_rule({
 
 hl.window_rule({
   name = "steam-games",
-  match = { class = "^(steam_app\\d+|gamescope)$" },
+  match = { class = "^(steam_app_\\d+|gamescope)$" },
   fullscreen = true,
   no_blur = true,
   idle_inhibit = "fullscreen",
@@ -419,7 +457,7 @@ hl.window_rule({
   match = { class = "^(nixos-captive-portal|chrome-ping[.]omacom[.]io__.*)$" },
   float = true,
   center = true,
-  size = "960 720",
+  size = "60% 72%",
 })
 
 -- Layer rules (Desktop Shell surfaces & slurp region selection)
@@ -448,6 +486,10 @@ local nixos_blur_layers = {
   "nixos-clock",
   "nixos-todo",
   "nixos-weather",
+  "nixos-hotspot",
+  "nixos-updates",
+  "nixos-reload-popup",
+  "nixos-tooltip",
   "nixos-osk",
   "nixos-toasts",
   "nixos-osd",

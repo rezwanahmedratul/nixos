@@ -8,6 +8,8 @@ if not ok_ws or type(workspaces) ~= "table" then
     move_window = function(slot)
       return hl.dsp.window.move({ workspace = slot })
     end,
+    move_to_monitor = function() end,
+    move_window_to_monitor = function() end,
   }
 end
 local ok_dm, display_mode = pcall(require, "nixos.display-mode")
@@ -86,20 +88,25 @@ exec_bind(mod .. " + CTRL + G", shell_ipc("lidGuard", "toggle"), "Lid Guard Togg
 -- SUPER + K is Vi focus up; bind cheatsheet to SUPER + CTRL + K to avoid collision.
 exec_bind(mod .. " + CTRL + K", shell_ipc("keybinds", "toggle"), "Keybindings Cheatsheet")
 
--- Power / Session actions
+-- Power / Session actions (route destructive actions through confirmation screen)
 exec_bind(mod .. " + ALT + 0", "nixos-reload-shell", "Reload Desktop Shell & Hyprland")
-exec_bind(mod .. " + ALT + P", "systemctl poweroff", "Power Off")
-exec_bind(mod .. " + ALT + R", "systemctl reboot", "Reboot")
+exec_bind(mod .. " + ALT + P", shell_ipc("session", "toggle"), "Session / Power Screen (Power Off)")
+exec_bind(mod .. " + ALT + R", shell_ipc("session", "toggle"), "Session / Power Screen (Reboot)")
 -- Not locked: a locked session hides the menu until unlock, and the key
 -- doubles as the fingerprint reader on Macs and some laptops, so a press
 -- to wake the lock and unlock with a finger left the menu open behind it.
 exec_bind("XF86PowerOff", shell_ipc("session", "toggle"), "Session / Power Screen")
 
--- Screen zoom (cursor.zoom_factor)
+-- Screen zoom (cursor.zoom_factor, clamped to 1x..4x)
 hl.bind(mod .. " + CTRL + Z", function()
   local zoom = (hl.get_config and hl.get_config("cursor.zoom_factor")) or 1
-  hl.config({ cursor = { zoom_factor = zoom + 1 } })
+  hl.config({ cursor = { zoom_factor = math.min(zoom + 1, 4) } })
 end, { description = "Zoom In" })
+
+hl.bind(mod .. " + CTRL + SHIFT + Z", function()
+  local zoom = (hl.get_config and hl.get_config("cursor.zoom_factor")) or 1
+  hl.config({ cursor = { zoom_factor = math.max(zoom - 1, 1) } })
+end, { description = "Zoom Out" })
 
 hl.bind(mod .. " + CTRL + ALT + Z", function()
   hl.config({ cursor = { zoom_factor = 1 } })
@@ -188,12 +195,20 @@ hl.bind(mod .. " + BACKSLASH", cycle_workspace_layout, { description = "Cycle Wo
 -- Window management & layout (dwindle + groups)
 hl.bind(mod .. " + X", hl.dsp.window.close(), { description = "Close Active Window" })
 hl.bind(mod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), { description = "Fullscreen" })
+hl.bind(mod .. " + Z", hl.dsp.window.fullscreen({ mode = "maximized" }), { description = "Maximize (Keep Bar)" })
 hl.bind(mod .. " + CTRL + F", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle Floating" })
+hl.bind(mod .. " + CTRL + P", hl.dsp.window.pin({ action = "toggle" }), { description = "Pin Window" })
+hl.bind(mod .. " + CTRL + C", hl.dsp.window.center(), { description = "Center Window" })
+hl.bind(mod .. " + U", hl.dsp.exec_raw("focusurgentorlast"), { description = "Focus Urgent or Last Window" })
 hl.bind(mod .. " + ALT + F", hl.dsp.exec_raw("workspaceopt allfloat"), { description = "Float All Windows" })
 hl.bind(mod .. " + P", hl.dsp.window.pseudo({ action = "toggle" }), { description = "Pseudo Tile" })
 hl.bind(mod .. " + SHIFT + I", hl.dsp.layout("togglesplit"), { description = "Toggle Split" })
 hl.bind(mod .. " + ALT + G", hl.dsp.group.toggle(), { description = "Toggle Window Group" })
-hl.bind(mod .. " + SHIFT + C", hl.dsp.exit(), { description = "Exit Hyprland" })
+hl.bind(mod .. " + BRACKETRIGHT", hl.dsp.group.next(), { description = "Next Group Tab" })
+hl.bind(mod .. " + BRACKETLEFT", hl.dsp.group.prev(), { description = "Previous Group Tab" })
+hl.bind(mod .. " + ALT + BRACKETRIGHT", hl.dsp.group.move_window({ direction = "right" }), { description = "Move Into Group Right" })
+hl.bind(mod .. " + ALT + BRACKETLEFT", hl.dsp.group.move_window({ direction = "left" }), { description = "Move Into Group Left" })
+exec_bind(mod .. " + SHIFT + C", shell_ipc("session", "toggle"), "Session / Power Screen (Exit)")
 
 -- Focus, move, and swap (Vi H/J/K/L + Arrow keys)
 local dirs = {
@@ -220,6 +235,35 @@ hl.bind(mod .. " + EQUAL", hl.dsp.window.resize({ x = 60, y = 0, relative = true
 hl.bind(mod .. " + SHIFT + MINUS", hl.dsp.window.resize({ x = 0, y = -60, relative = true }), { description = "Shrink Height", repeating = true })
 hl.bind(mod .. " + SHIFT + EQUAL", hl.dsp.window.resize({ x = 0, y = 60, relative = true }), { description = "Grow Height", repeating = true })
 
+-- Interactive resize submap (SUPER + R, HJKL/Arrows ±40px, Shift fine ±10px, Esc/Return to exit)
+if hl.define_submap then
+  hl.bind(mod .. " + R", hl.dsp.submap("resize"), { description = "Resize Submap" })
+  hl.define_submap("resize", function()
+    for _, d in ipairs(dirs) do
+      local dx = d.dir == "left" and -40 or (d.dir == "right" and 40 or 0)
+      local dy = d.dir == "up" and -40 or (d.dir == "down" and 40 or 0)
+      local fx = d.dir == "left" and -10 or (d.dir == "right" and 10 or 0)
+      local fy = d.dir == "up" and -10 or (d.dir == "down" and 10 or 0)
+      hl.bind(d.key, hl.dsp.window.resize({ x = dx, y = dy, relative = true }), { description = "Resize " .. d.dir, repeating = true })
+      hl.bind(d.arrow, hl.dsp.window.resize({ x = dx, y = dy, relative = true }), { description = "Resize " .. d.dir, repeating = true })
+      hl.bind("SHIFT + " .. d.key, hl.dsp.window.resize({ x = fx, y = fy, relative = true }), { description = "Resize Fine " .. d.dir, repeating = true })
+      hl.bind("SHIFT + " .. d.arrow, hl.dsp.window.resize({ x = fx, y = fy, relative = true }), { description = "Resize Fine " .. d.dir, repeating = true })
+    end
+    hl.bind("ESCAPE", hl.dsp.submap("reset"), { description = "Exit Resize Submap" })
+    hl.bind("RETURN", hl.dsp.submap("reset"), { description = "Exit Resize Submap" })
+  end)
+end
+
+-- Move active workspace or window across monitors
+hl.bind(mod .. " + CTRL + ALT + H", workspaces.move_to_monitor("l"), { description = "Move Workspace to Monitor Left" })
+hl.bind(mod .. " + CTRL + ALT + LEFT", workspaces.move_to_monitor("l"), { description = "Move Workspace to Monitor Left" })
+hl.bind(mod .. " + CTRL + ALT + L", workspaces.move_to_monitor("r"), { description = "Move Workspace to Monitor Right" })
+hl.bind(mod .. " + CTRL + ALT + RIGHT", workspaces.move_to_monitor("r"), { description = "Move Workspace to Monitor Right" })
+hl.bind(mod .. " + CTRL + SHIFT + H", workspaces.move_window_to_monitor("l"), { description = "Move Window to Monitor Left" })
+hl.bind(mod .. " + CTRL + SHIFT + LEFT", workspaces.move_window_to_monitor("l"), { description = "Move Window to Monitor Left" })
+hl.bind(mod .. " + CTRL + SHIFT + L", workspaces.move_window_to_monitor("r"), { description = "Move Window to Monitor Right" })
+hl.bind(mod .. " + CTRL + SHIFT + RIGHT", workspaces.move_window_to_monitor("r"), { description = "Move Window to Monitor Right" })
+
 -- Per-monitor workspaces (slots 1..10 inside focused monitor's EDID block)
 for i = 1, 10 do
   local key = tostring(i % 10)
@@ -231,9 +275,11 @@ end
 hl.bind("XF86Display", display_mode.toggle, { description = "Toggle Mirror / Extend Display" })
 hl.bind(mod .. " + SHIFT + P", display_mode.toggle, { description = "Toggle Mirror / Extend Display" })
 
--- Special workspace
+-- Special workspace & named scratchpad
 hl.bind(mod .. " + SPACE", hl.dsp.workspace.toggle_special(), { description = "Toggle Special Workspace" })
 hl.bind(mod .. " + SHIFT + SPACE", hl.dsp.window.move({ workspace = "special" }), { description = "Move to Special Workspace" })
+hl.bind(mod .. " + GRAVE", hl.dsp.workspace.toggle_special("scratchpad"), { description = "Toggle Scratchpad" })
+hl.bind(mod .. " + SHIFT + GRAVE", hl.dsp.window.move({ workspace = "special:scratchpad" }), { description = "Move to Scratchpad" })
 
 -- Workspace relative navigation & mouse wheel
 hl.bind(mod .. " + CTRL + LEFT", hl.dsp.focus({ workspace = "e-1" }), { description = "Previous Workspace" })
@@ -265,12 +311,12 @@ exec_bind("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%
 exec_bind("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Down", { locked = true, repeating = true })
 exec_bind("ALT + XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 1%+ && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Up Precise", { locked = true, repeating = true })
 exec_bind("ALT + XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%- && " .. shell_ipc("osd", "showVolume") .. " >/dev/null 2>&1 || true", "Volume Down Precise", { locked = true, repeating = true })
-exec_bind("XF86MonBrightnessUp", brightness_display_bin .. " +1% >/dev/null 2>&1 || true", "Brightness Up", { locked = true, repeating = true })
-exec_bind("XF86MonBrightnessDown", brightness_display_bin .. " 1%- >/dev/null 2>&1 || true", "Brightness Down", { locked = true, repeating = true })
+exec_bind("XF86MonBrightnessUp", brightness_display_bin .. " +5% >/dev/null 2>&1 || true", "Brightness Up", { locked = true, repeating = true })
+exec_bind("XF86MonBrightnessDown", brightness_display_bin .. " 5%- >/dev/null 2>&1 || true", "Brightness Down", { locked = true, repeating = true })
 exec_bind("ALT + XF86MonBrightnessUp", brightness_display_bin .. " +1% >/dev/null 2>&1 || true", "Brightness Up Precise", { locked = true, repeating = true })
 exec_bind("ALT + XF86MonBrightnessDown", brightness_display_bin .. " 1%- >/dev/null 2>&1 || true", "Brightness Down Precise", { locked = true, repeating = true })
-exec_bind("SHIFT + XF86MonBrightnessUp", brightness_display_bin .. " 100% >/dev/null 2>&1 || true", "Brightness Maximum", { locked = true, repeating = true })
-exec_bind("SHIFT + XF86MonBrightnessDown", brightness_display_bin .. " 1% >/dev/null 2>&1 || true", "Brightness Minimum", { locked = true, repeating = true })
+exec_bind("SHIFT + XF86MonBrightnessUp", brightness_display_bin .. " 100% >/dev/null 2>&1 || true", "Brightness Maximum", { locked = true })
+exec_bind("SHIFT + XF86MonBrightnessDown", brightness_display_bin .. " 1% >/dev/null 2>&1 || true", "Brightness Minimum", { locked = true })
 
 exec_bind("XF86KbdBrightnessUp", kbd_backlight_bin .. " up", "Keyboard Brightness Up", { locked = true, repeating = true })
 exec_bind("XF86KbdBrightnessDown", kbd_backlight_bin .. " down", "Keyboard Brightness Down", { locked = true, repeating = true })

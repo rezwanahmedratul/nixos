@@ -255,7 +255,7 @@ function M.reset_if_disconnected(gone)
   return true
 end
 
-if hl and hl.on then
+if hl and hl.on and not _G.NIXOS_HYPR_RELOADING then
   hl.on("monitor.removed", function(monitor)
     local name = monitor and monitor.name
     if not name then

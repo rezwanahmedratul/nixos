@@ -7,6 +7,7 @@
       pkgs.gawk
       pkgs.gnugrep
       pkgs.gnused
+      pkgs.gpu-screen-recorder
       pkgs.jq
       pkgs.libnotify
       pkgs.procps
@@ -25,6 +26,7 @@
 
       state_file="$runtime_dir/nixos-record.file"
       rec_pid_file="$runtime_dir/nixos-record.pid"
+      webcam_pid_file="$runtime_dir/nixos-record-webcam.pid"
       pa_modules_file="$runtime_dir/nixos-record.pa-modules"
       starting_file="$runtime_dir/nixos-record.starting"
       cancel_file="$runtime_dir/nixos-record.cancel"
@@ -163,7 +165,17 @@
       }
 
       cleanup_webcam() {
-        pkill -f "WebcamOverlay" >/dev/null 2>&1 || true
+        local pid="" cmd=""
+        if [[ -f $webcam_pid_file ]]; then
+          pid=$(<"$webcam_pid_file")
+          rm -f "$webcam_pid_file"
+          if [[ $pid =~ ^[0-9]+$ && -r /proc/$pid/cmdline ]]; then
+            cmd="$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null || true)"
+            if [[ $cmd == *"WebcamOverlay"* ]]; then
+              kill "$pid" >/dev/null 2>&1 || true
+            fi
+          fi
+        fi
       }
 
       wf_audio_cleanup() {
@@ -408,6 +420,7 @@
           -vf "crop=iw/2:ih,scale=''${target_width}:-1" \
           -window_title "WebcamOverlay" \
           -noborder -loglevel quiet 9>&- >/dev/null 2>&1 &
+        printf '%s\n' "$!" >"$webcam_pid_file"
       }
 
       rec_pid=""
@@ -486,7 +499,13 @@
           video_codec=(-c:v libx264 -preset veryfast -crf 20)
         fi
 
-        local args=(-y -ss 0.1 -i "$latest" "''${video_codec[@]}" -movflags +faststart)
+        # Only seek past warmup frames when re-encoding; input seeking before -i
+        # with -c:v copy snaps to the next keyframe and drops up to a full GOP.
+        local args=(-y -i "$latest")
+        if [[ ''${video_codec[1]} != "copy" ]]; then
+          args+=(-ss 0.1)
+        fi
+        args+=("''${video_codec[@]}" -movflags +faststart)
         if ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$latest" 2>/dev/null | grep -q audio; then
           # Hard-mute the first 400ms to drop the PipeWire capture-open pop, then
           # apply a 50ms fade-in before loudnorm. loudnorm outputs 192 kHz internally,
@@ -581,8 +600,13 @@
 
         local out_dir="''${NIXOS_SCREENRECORD_DIR:-''${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings}"
         mkdir -p "$out_dir" || return 1
-        local out_file
-        out_file="$out_dir/recording-$(date +'%Y-%m-%d_%H-%M-%S').mp4"
+        local base_name out_file suffix=2
+        base_name="recording-$(date +'%Y-%m-%d_%H-%M-%S')"
+        out_file="$out_dir/''${base_name}.mp4"
+        while [[ -e $out_file ]]; do
+          out_file="$out_dir/''${base_name}-''${suffix}.mp4"
+          suffix=$((suffix + 1))
+        done
 
         local target="portal"
         local capture_args=()
