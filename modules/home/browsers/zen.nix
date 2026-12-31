@@ -5,7 +5,12 @@
   ...
 }: let
   zenColors = self.lib.state.generatedPath config.xdg.stateHome "zen-colors.css";
-  importCss = ''
+  # zen-colors.css exposes --nixos-* tokens on :root and scopes chrome-only
+  # variables under @-moz-document url-prefix("chrome://"), url-prefix("about:").
+  chromeCss = ''
+    @import url("file://${zenColors}");
+  '';
+  contentCss = ''
     @import url("file://${zenColors}");
   '';
 in {
@@ -19,9 +24,12 @@ in {
       isDefault = true;
       settings = {
         "toolkit.legacyUserProfileCustomizations.stylesheets" = true;
+        "gfx.webrender.all" = true;
+        "general.smoothScroll" = true;
+        "widget.use-xdg-desktop-portal.file-picker" = 1;
       };
-      userChrome = importCss;
-      userContent = importCss;
+      userChrome = chromeCss;
+      userContent = contentCss;
     };
   };
 }

@@ -50,12 +50,12 @@
       defaultOptions = [
         "--margin=1"
         "--layout=reverse"
-        "--border=none"
+        "--border=rounded"
         "--info=hidden"
         "--header=''"
         "--prompt='/ '"
         "-i"
-        "--preview='bat --style=numbers --color=always --line-range :500 {}'"
+        "--preview='if [ -d {} ]; then eza --tree --level=2 --color=always {}; else bat --style=numbers --color=always --line-range :500 {}; fi'"
         "--preview-window=right:60%:wrap"
       ];
     };
@@ -72,6 +72,7 @@
       enable = true;
       nix-direnv.enable = true;
       enableZshIntegration = true;
+      config.global.hide_env_diff = true;
     };
   };
 
@@ -103,7 +104,7 @@
 
     shellAliases = {
       ls = "eza";
-      ll = "eza -lh --no-user --long";
+      ll = "eza -lh --no-user";
       la = "eza -lah";
       lt = "eza --tree --level=2";
       tree = "eza --tree";

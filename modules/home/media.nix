@@ -1,6 +1,20 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: let
+  uiFont = config.desktop.host.desktopShell.font;
+in {
   programs.mpv = {
     enable = true;
+    config = {
+      vo = "gpu-next";
+      hwdec = "auto-safe";
+      keep-open = "yes";
+      save-position-on-quit = true;
+      osd-font = uiFont;
+      sub-font = uiFont;
+    };
     bindings = {
       # ########## Playback ##########
       "SPACE" = "cycle pause";
@@ -20,8 +34,8 @@
       "Shift+DOWN" = "add volume -1";
 
       # ########## Volume ##########
-      "+" = "seek 5";
-      "-" = "seek -5";
+      "+" = "add volume 2";
+      "-" = "add volume -2";
       "9" = "add volume -2";
       "0" = "add volume 2";
 
@@ -41,8 +55,8 @@
       # ########## Subtitles ##########
       "v" = "cycle sub";
       "V" = "cycle sub down";
-      "j" = "cycle sub-delay";
-      "J" = "cycle sub-delay -1";
+      "j" = "add sub-delay 0.1";
+      "J" = "add sub-delay -0.1";
       "z" = "add sub-scale 0.1";
       "Z" = "add sub-scale -0.1";
 
@@ -51,8 +65,8 @@
       "A" = "cycle audio down";
 
       # ########## Screenshots ##########
-      "p" = "screenshot";
-      "P" = "screenshot video";
+      "Ctrl+s" = "screenshot";
+      "Ctrl+S" = "screenshot video";
     };
   };
 

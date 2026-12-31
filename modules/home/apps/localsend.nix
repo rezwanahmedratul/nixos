@@ -9,6 +9,7 @@
   localsendShare = pkgs.writeShellApplication {
     name = "nixos-localsend-share";
     runtimeInputs = [
+      pkgs.bash
       pkgs.coreutils
       pkgs.gnugrep
       pkgs.libnotify
@@ -20,6 +21,16 @@
     text = ''
       # Share clipboard contents, selected file(s), or a folder via LocalSend.
       set -uo pipefail
+
+      declare -a temp_files=()
+      handed_off=0
+
+      cleanup_temp_files() {
+        if (( handed_off == 0 && ''${#temp_files[@]} > 0 )); then
+          rm -f -- "''${temp_files[@]}"
+        fi
+      }
+      trap cleanup_temp_files EXIT
 
       notify_error() {
         notify-send -u critical -a "LocalSend" -i localsend "LocalSend Share" "$1" >/dev/null 2>&1 || true
@@ -80,9 +91,24 @@
 
       decode_uri_path() {
         local uri="$1"
-        uri="''${uri#file://}"
         uri="''${uri//$'\r'/}"
-        printf '%b' "''${uri//%/\\x}"
+        if [[ "$uri" == file://localhost/* ]]; then
+          uri="''${uri#file://localhost}"
+        elif [[ "$uri" == file://* ]]; then
+          uri="''${uri#file://}"
+        fi
+
+        local out=""
+        local rest="$uri"
+        local prefix hex byte
+        while [[ "$rest" =~ ^([^%]*)%([0-9A-Fa-f]{2})(.*)$ ]]; do
+          prefix="''${BASH_REMATCH[1]}"
+          hex="''${BASH_REMATCH[2]}"
+          rest="''${BASH_REMATCH[3]}"
+          printf -v byte '%b' "\\x$hex"
+          out+="''${prefix}''${byte}"
+        done
+        printf '%s' "''${out}''${rest}"
       }
 
       case "$mode" in
@@ -100,6 +126,7 @@
             tmp_file="$(mktemp --tmpdir="''${XDG_RUNTIME_DIR:-/tmp}" nixos-localsend-XXXXXX.png)"
             if wl-paste --type image/png >"$tmp_file" 2>/dev/null && [[ -s "$tmp_file" ]]; then
               files+=("$tmp_file")
+              temp_files+=("$tmp_file")
             else
               rm -f "$tmp_file"
             fi
@@ -109,6 +136,7 @@
             tmp_file="$(mktemp --tmpdir="''${XDG_RUNTIME_DIR:-/tmp}" nixos-localsend-XXXXXX.txt)"
             if wl-paste --no-newline >"$tmp_file" 2>/dev/null && [[ -s "$tmp_file" ]]; then
               files+=("$tmp_file")
+              temp_files+=("$tmp_file")
             else
               rm -f "$tmp_file"
               notify_error "Clipboard is empty."
@@ -156,9 +184,33 @@
 
       (( ''${#files[@]} > 0 )) || exit 0
 
-      if ! systemd-run --user --quiet --collect -- localsend_app --headless send "''${files[@]}"; then
-        notify_error "Failed to launch LocalSend."
-        exit 1
+      localsend_bin="$(command -v localsend_app)"
+      if (( ''${#temp_files[@]} > 0 )); then
+        # shellcheck disable=SC2016
+        if ! systemd-run --user --quiet --collect -- bash -c '
+          set -euo pipefail
+          n_tmp="$1"
+          shift
+          tmps=()
+          for ((i = 0; i < n_tmp; i++)); do
+            tmps+=("$1")
+            shift
+          done
+          cleanup() {
+            rm -f -- "''${tmps[@]}"
+          }
+          trap cleanup EXIT
+          "$@"
+        ' _ "''${#temp_files[@]}" "''${temp_files[@]}" "$localsend_bin" --headless send "''${files[@]}"; then
+          notify_error "Failed to launch LocalSend."
+          exit 1
+        fi
+        handed_off=1
+      else
+        if ! systemd-run --user --quiet --collect -- "$localsend_bin" --headless send "''${files[@]}"; then
+          notify_error "Failed to launch LocalSend."
+          exit 1
+        fi
       fi
     '';
   };

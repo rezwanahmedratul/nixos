@@ -18,6 +18,9 @@ in {
       confirm-close-surface = false;
       window-padding-x = 8;
       window-padding-y = 8;
+      scrollback-limit = 10000000;
+      window-decoration = false;
+      cursor-style-blink = false;
       resize-overlay = "never";
       gtk-single-instance = true;
     };
