@@ -9,6 +9,7 @@ in {
     #   intel | amd | nvidia | nvidia-laptop | amd-nvidia-hybrid | vm
     ../../profiles/intel
     ./hardware.nix
+    ./applications.nix
   ];
 
   # Uncomment after creating secrets/secrets.yaml with `sops secrets/secrets.yaml`:
@@ -81,23 +82,6 @@ in {
       rounding = vars.hyprRounding;
     };
 
-    apps = {
-      antigravity.enable = vars.antigravityEnable;
-      vscode.enable = vars.vscodeEnable;
-      libreoffice.enable = vars.libreofficeEnable;
-      telegram.enable = vars.telegramEnable;
-      localsend.enable = vars.localsendEnable;
-      obsStudio.enable = vars.obsStudioEnable;
-      abDownloadManager.enable = vars.abDownloadManagerEnable;
-      altersend.enable = vars.altersendEnable;
-      t3code.enable = vars.t3codeEnable;
-      ai = {
-        claudeCode.enable = vars.claudeCodeEnable;
-        openCode.enable = vars.openCodeEnable;
-        geminiCli.enable = vars.geminiCliEnable;
-      };
-    };
-
     services = {
       openssh.enable = vars.opensshEnable;
       cloudflareWarp.enable = vars.cloudflareWarpEnable;
@@ -114,10 +98,6 @@ in {
       nfs.enable = vars.nfsEnable;
       syncthing.enable = vars.syncthingEnable;
       thunar.enable = vars.thunarEnable;
-      flatpak = {
-        enable = vars.flatpakEnable;
-        packages = vars.flatpakPackages;
-      };
     };
   };
 }

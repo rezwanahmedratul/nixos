@@ -17,7 +17,6 @@
   theme = nixos.theme or {};
   term = nixos.terminal or {};
   apps = nixos.apps or {};
-  ai = apps.ai or {};
   git = nixos.git or {};
   weather = nixos.weather or {};
 in {
@@ -121,21 +120,13 @@ in {
       then nixos.bar
       else {};
 
+    toolchains = {
+      enable = (nixos.toolchains or {}).enable or false;
+    };
+
     apps = {
-      libreoffice.enable = (apps.libreoffice or {}).enable or false;
-      telegram.enable = (apps.telegram or {}).enable or false;
       localsend.enable = (apps.localsend or {}).enable or false;
-      obsStudio.enable = (apps.obsStudio or {}).enable or false;
-      abDownloadManager.enable = (apps.abDownloadManager or {}).enable or false;
-      altersend.enable = (apps.altersend or {}).enable or false;
-      t3code.enable = (apps.t3code or {}).enable or false;
       vscode.enable = (apps.vscode or {}).enable or false;
-      antigravity.enable = (apps.antigravity or {}).enable or false;
-      ai = {
-        claudeCode.enable = (ai.claudeCode or {}).enable or false;
-        openCode.enable = (ai.openCode or {}).enable or false;
-        geminiCli.enable = (ai.geminiCli or {}).enable or false;
-      };
     };
   };
 

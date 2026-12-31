@@ -119,32 +119,14 @@
       };
     };
 
+    toolchains = {
+      enable = lib.mkEnableOption "development toolchains (C/C++, Rust, Python, Qt6)";
+    };
+
     apps = {
-      libreoffice.enable = lib.mkEnableOption "LibreOffice office suite";
-
-      telegram.enable = lib.mkEnableOption "Telegram Desktop";
-
       localsend.enable = lib.mkEnableOption "LocalSend local network file sharing";
 
-      obsStudio.enable = lib.mkEnableOption "OBS Studio";
-
-      abDownloadManager.enable = lib.mkEnableOption "AB Download Manager via custom-packages";
-
-      altersend.enable = lib.mkEnableOption "AlterSend cross-platform file transfer app via custom-packages";
-
-      t3code.enable = lib.mkEnableOption "T3 Code desktop app and bundled CLI via custom-packages";
-
       vscode.enable = lib.mkEnableOption "Visual Studio Code (keeps own editor theme)";
-
-      antigravity.enable = lib.mkEnableOption "Google Antigravity IDE via antigravity-nix (keeps own editor theme)";
-
-      ai = {
-        claudeCode.enable = lib.mkEnableOption "Claude Code CLI via llm-agents";
-
-        openCode.enable = lib.mkEnableOption "OpenCode CLI via llm-agents";
-
-        geminiCli.enable = lib.mkEnableOption "Gemini CLI via llm-agents";
-      };
     };
 
     terminal = {

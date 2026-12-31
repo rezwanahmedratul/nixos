@@ -54,7 +54,6 @@
     "git"
     "gh"
     "mpv"
-    "okular"
     "nautilus"
     "qimgv"
     "file-roller"
@@ -66,15 +65,6 @@
     "nixos-capture-qr"
     "nixos-record"
     "gpu-screen-recorder"
-    "android-tools"
-    "typst"
-    "gcc"
-    "clang"
-    "cmake"
-    "pkg-config"
-    "rustc"
-    "cargo"
-    "python3"
   ];
 
   forbiddenPkgs = [
@@ -136,16 +126,12 @@
     assert lib.assertMsg (!vmCfg.nixos.services.thunar.enable) "thunar must default to false";
     assert lib.assertMsg (!vmCfg.nixos.services.flatpak.enable) "flatpak must default to false";
     assert lib.assertMsg (!vmCfg.nixos.services.steam.enable) "steam must default to false";
-    assert lib.assertMsg (!vmCfg.nixos.apps.libreoffice.enable) "libreoffice must default to false";
-    assert lib.assertMsg (!vmCfg.nixos.apps.telegram.enable) "telegram must default to false";
+    assert lib.assertMsg (!vmCfg.nixos.toolchains.enable) "toolchains must default to false";
     assert lib.assertMsg (!vmCfg.nixos.apps.localsend.enable) "localsend must default to false";
-    assert lib.assertMsg (!vmCfg.nixos.apps.obsStudio.enable) "obsStudio must default to false";
-    assert lib.assertMsg (!vmCfg.nixos.apps.t3code.enable) "t3code must default to false";
     assert lib.assertMsg (!vmCfg.nixos.apps.vscode.enable) "vscode must default to false";
-    assert lib.assertMsg (!vmCfg.nixos.apps.antigravity.enable) "antigravity must default to false";
-    assert lib.assertMsg (!vmCfg.nixos.apps.ai.claudeCode.enable) "claudeCode must default to false";
-    assert lib.assertMsg (!vmCfg.nixos.apps.ai.openCode.enable) "openCode must default to false";
-    assert lib.assertMsg (!vmCfg.nixos.apps.ai.geminiCli.enable) "geminiCli must default to false";
+    assert lib.assertMsg (!(hasPkgPrefix "android-tools")) "android-tools must not be installed in baseline";
+    assert lib.assertMsg (!(hasPkgPrefix "krdc")) "krdc must not be installed in baseline";
+    assert lib.assertMsg (!(hasPkgPrefix "pangolin-cli")) "pangolin-cli must not be installed in baseline";
     # Issue #16: Hyprland Lua core
     assert lib.assertMsg vmCfg.programs.hyprland.enable "programs.hyprland.enable must be true";
     assert lib.assertMsg (!vmCfg.programs.hyprland.withUWSM) "programs.hyprland.withUWSM must be false";
