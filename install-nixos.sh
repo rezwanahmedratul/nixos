@@ -60,7 +60,7 @@ nix_quote() {
   local s="$1"
   s="${s//\\/\\\\}"
   s="${s//\"/\\\"}"
-  s="${s//\$\{/$\\{}"
+  s="${s//\$\{/\\$\{}"
   printf '"%s"' "$s"
 }
 
@@ -72,8 +72,23 @@ nix_opt_quote() {
   fi
 }
 
+SWAPFILE_INSTALL_CREATED=false
+SWAPFILE_INSTALL_ACTIVE=false
+
+cleanup_swapfile() {
+  if [ "$SWAPFILE_INSTALL_ACTIVE" = true ]; then
+    sudo swapoff /swapfile_install 2>/dev/null || true
+    SWAPFILE_INSTALL_ACTIVE=false
+  fi
+  if [ "$SWAPFILE_INSTALL_CREATED" = true ]; then
+    sudo rm -f /swapfile_install 2>/dev/null || true
+    SWAPFILE_INSTALL_CREATED=false
+  fi
+}
+trap cleanup_swapfile EXIT
+
 ensure_build_memory() {
-  local total_swap total_mem
+  local total_swap total_mem root_fstype
   total_swap=$(free -m 2>/dev/null | awk '/^Swap:/ {print $2}' || echo 0)
   total_mem=$(free -m 2>/dev/null | awk '/^Mem:/ {print $2}' || echo 0)
   total_swap=${total_swap:-0}
@@ -81,19 +96,23 @@ ensure_build_memory() {
 
   if [ "$total_swap" -eq 0 ] && [ "$total_mem" -lt 16000 ]; then
     echo -e "${YELLOW}Low memory ($((total_mem / 1024))GB RAM, 0 swap) detected; configuring temporary swap...${NC}"
+    root_fstype="$(stat -f -c %T / 2>/dev/null || true)"
     local swap_created=false
-    if command -v btrfs >/dev/null 2>&1; then
+    if [ "$root_fstype" = "btrfs" ] && command -v btrfs >/dev/null 2>&1; then
       if sudo btrfs filesystem mkswapfile --size 8G /swapfile_install 2>/dev/null; then
+        SWAPFILE_INSTALL_CREATED=true
         if sudo swapon /swapfile_install 2>/dev/null; then
+          SWAPFILE_INSTALL_ACTIVE=true
           swap_created=true
         fi
       fi
-    fi
-    if [ "$swap_created" = false ]; then
+    elif [ "$root_fstype" != "btrfs" ]; then
       if (sudo fallocate -l 4G /swapfile_install 2>/dev/null || sudo dd if=/dev/zero of=/swapfile_install bs=1M count=4096 2>/dev/null); then
+        SWAPFILE_INSTALL_CREATED=true
         sudo chmod 600 /swapfile_install 2>/dev/null || true
         sudo mkswap /swapfile_install >/dev/null 2>&1 || true
         if sudo swapon /swapfile_install 2>/dev/null; then
+          SWAPFILE_INSTALL_ACTIVE=true
           swap_created=true
         fi
       fi
@@ -101,6 +120,7 @@ ensure_build_memory() {
     if [ "$swap_created" = true ]; then
       echo -e "${GREEN}Temporary swap activated successfully.${NC}"
     else
+      cleanup_swapfile
       echo -e "${YELLOW}Could not create swapfile; continuing with restricted build concurrency.${NC}"
     fi
   fi

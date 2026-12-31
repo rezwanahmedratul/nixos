@@ -36,6 +36,14 @@
   wallhavenApiKeyEnable = false;
   idleEnable = true;
 
+  # Swap & hibernation (ZRAM priority 100 + CoW-disabled btrfs swapfile priority 10).
+  hibernationEnable = false;
+  hibernationSizeGB = 20;
+  hibernationSwapfilePath = "/swap/swapfile";
+  hibernationResumeDevice = "";
+  hibernationResumeOffset = null;
+  hibernationRamGB = 16;
+
   # Login Screen (SDDM) & Lockscreen (qylock)
   loginEnable = true;
   loginTheme = "material-you-dark"; # any directory under qylock's themes/
@@ -113,7 +121,7 @@
 
     controlCenter = {
       layout = "two-columns"; # "classic" | "column" | "two-columns" | "wide"
-      cardBehindBlocks = true;
+      cardBehindBlocks = false;
       styles = {
         sliders = "thin"; # "bold" | "plain" | "thin" | "wavy"
         bigTiles = "pill"; # "pill" | "shapes" | "compact" | "outline"
@@ -154,6 +162,7 @@
   hyprRounding = 12;
 
   # ── Services ────────────────────────────────────────────────────────────────
+  hotspotEnable = false;
   opensshEnable = false;
   cloudflareWarpEnable = true;
   dockerEnable = false;

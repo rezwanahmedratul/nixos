@@ -72,7 +72,9 @@ in {
         );
         extraInputRules = lib.mkIf config.networking.nftables.enable (
           lib.concatMapStringsSep "\n" (
-            port: ''tcp dport ${toString port} ct state new limit rate ${toString nftPerMinute}/minute burst ${toString sshRl.hitCount} packets accept comment "rate-limited SSH"''
+            port: ''
+              tcp dport ${toString port} ct state new meter ssh_rl4_${toString port} { ip saddr timeout ${toString (sshRl.seconds * 2)}s limit rate ${toString nftPerMinute}/minute burst ${toString sshRl.hitCount} packets } accept comment "rate-limited SSH (IPv4)"
+              tcp dport ${toString port} ct state new meter ssh_rl6_${toString port} { ip6 saddr timeout ${toString (sshRl.seconds * 2)}s limit rate ${toString nftPerMinute}/minute burst ${toString sshRl.hitCount} packets } accept comment "rate-limited SSH (IPv6)"''
           )
           sshPorts
         );
@@ -94,6 +96,13 @@ in {
     services.openssh = lib.mkIf sshCfg.enable {
       enable = true;
       openFirewall = !sshRl.enable;
+      settings = {
+        PermitRootLogin = lib.mkDefault "no";
+        # Keep PasswordAuthentication enabled by default so hosts without
+        # pre-seeded SSH keys are not locked out; set false per host for key-only auth.
+        PasswordAuthentication = lib.mkDefault true;
+        KbdInteractiveAuthentication = lib.mkDefault false;
+      };
     };
   };
 }

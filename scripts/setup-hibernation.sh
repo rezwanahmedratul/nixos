@@ -305,6 +305,18 @@ check_readiness() {
     else
       echo "[warn] Swapfile size may be too small for kernel image_size ($image_size bytes)"
     fi
+    if [[ -r /proc/meminfo ]]; then
+      local mem_total_kb mem_total_bytes
+      mem_total_kb=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo)
+      if [[ $mem_total_kb =~ ^[0-9]+$ ]]; then
+        mem_total_bytes=$((mem_total_kb * 1024))
+        if ((swap_bytes >= mem_total_bytes)); then
+          echo "[ok] Swapfile size ($((swap_bytes / 1024 / 1024)) MiB) covers full RAM ($((mem_total_bytes / 1024 / 1024)) MiB)"
+        else
+          echo "[warn] Swapfile size ($((swap_bytes / 1024 / 1024)) MiB) is smaller than MemTotal ($((mem_total_bytes / 1024 / 1024)) MiB); hibernation may fail under heavy RAM pressure"
+        fi
+      fi
+    fi
   fi
 
   if [[ -r /sys/power/mem_sleep ]]; then
@@ -345,6 +357,9 @@ cat <<EOF
   hibernationResumeDevice = "${RESUME_DEVICE}";
   hibernationResumeOffset = ${RESUME_OFFSET};
 EOF
+if [[ $SUBVOL != "swap" ]]; then
+  echo "  hibernationSubvolume = \"${SUBVOL}\";"
+fi
 echo
 echo "Then rebuild and reboot once so systemd-boot/initrd picks up resume= and resume_offset=:"
 echo "  nixcli rebuild-boot && systemctl reboot"

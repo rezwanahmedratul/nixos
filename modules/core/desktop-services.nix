@@ -32,6 +32,8 @@
           [[ -d "$uid_dir" ]] || continue
           uid=$(basename "$uid_dir")
           [[ "$uid" =~ ^[0-9]+$ ]] || continue
+          # Skip non-graphical system UIDs (e.g. sddm greeter).
+          (( uid >= 1000 )) || continue
           if [[ -S "$uid_dir/bus" ]]; then
             systemd-run --quiet --no-block --collect --on-active=5 --timer-property=AccuracySec=1s \
               --uid="$uid" \
@@ -149,7 +151,7 @@ in {
       services.flatpak = {
         enable = true;
         packages = cfg.flatpak.packages;
-        update.onActivation = true;
+        update.onActivation = false;
       };
     })
 

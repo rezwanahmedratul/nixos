@@ -52,22 +52,21 @@
 
       case "$action" in
         pre)
+          [[ "$sleep_action" == "hibernate" ]] || exit 0
           if [[ -L "$restore_marker" ]]; then
             exit 1
           elif [[ ! -f "$restore_marker" ]]; then
             grep -Eq '"mode"[[:space:]]*:[[:space:]]*"Integrated"' /etc/supergfxd.conf 2>/dev/null || exit 0
             install -m 0600 -o root -g root -T /dev/null "$restore_marker"
           fi
-          if [[ "$sleep_action" == "hibernate" ]]; then
-            switch_mode Vfio
-          fi
+          switch_mode Vfio
           ;;
         post)
           [[ -f "$restore_marker" && ! -L "$restore_marker" ]] || exit 0
+          trap 'rm -f -- "$restore_marker"' EXIT
           sleep 4
           switch_mode Vfio
           switch_mode Integrated
-          rm -f -- "$restore_marker"
           ;;
       esac
     '';
@@ -104,7 +103,7 @@ in {
     open = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Whether to use the open-source NVIDIA kernel module.";
+      description = "Whether to use the open-source NVIDIA kernel module (Turing/RTX 20xx and newer; set false for pre-Turing GPUs).";
     };
 
     packageBranch = lib.mkOption {

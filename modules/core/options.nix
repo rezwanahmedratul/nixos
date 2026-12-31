@@ -189,7 +189,7 @@
 
         cardBehindBlocks = lib.mkOption {
           type = lib.types.bool;
-          default = true;
+          default = false;
           description = "Wrap each Control Centre block in an elevated tonal card.";
         };
 

@@ -172,50 +172,25 @@ in {
     console = lib.mkMerge [
       {keyMap = config.nixos.locale.keyMap;}
       (lib.mkIf config.nixos.boot.consoleTheme.enable {
-        colors = let
-          consoleColorsTpl = pkgs.writeText "nixos-console-colors.json.tpl" ''
-            [
-              "{{colors.surface.default.hex_stripped}}",
-              "{{colors.error.default.hex_stripped}}",
-              "{{colors.tertiary.default.hex_stripped}}",
-              "{{colors.secondary.default.hex_stripped}}",
-              "{{colors.primary.default.hex_stripped}}",
-              "{{colors.on_tertiary_container.default.hex_stripped}}",
-              "{{colors.on_primary_container.default.hex_stripped}}",
-              "{{colors.on_surface_variant.default.hex_stripped}}",
-              "{{colors.outline.default.hex_stripped}}",
-              "{{colors.error.default.hex_stripped}}",
-              "{{colors.tertiary.default.hex_stripped}}",
-              "{{colors.secondary.default.hex_stripped}}",
-              "{{colors.primary.default.hex_stripped}}",
-              "{{colors.on_tertiary_container.default.hex_stripped}}",
-              "{{colors.on_primary_container.default.hex_stripped}}",
-              "{{colors.on_surface.default.hex_stripped}}"
-            ]
-          '';
-          matugenCfg = pkgs.writeText "nixos-console-matugen.toml" ''
-            [config]
-
-            [templates.console_colors]
-            input_path = "${consoleColorsTpl}"
-            output_path = "/console-colors.json"
-          '';
-          consoleColorsJson =
-            pkgs.runCommand "nixos-console-colors.json" {
-              nativeBuildInputs = [pkgs.matugen];
-            } ''
-              mkdir -p stage
-              matugen image ${lib.escapeShellArg "${config.nixos.theme.wallpaper}"} \
-                -m ${lib.escapeShellArg config.nixos.theme.mode} \
-                -t ${lib.escapeShellArg "scheme-${config.nixos.theme.scheme}"} \
-                --source-color-index 0 \
-                --config ${matugenCfg} \
-                --prefix stage \
-                --quiet
-              cp stage/console-colors.json "$out"
-            '';
-        in
-          builtins.fromJSON (builtins.readFile consoleColorsJson);
+        # Static fallback palette avoids IFD (matugen runs at runtime via nixos-console-theme).
+        colors = [
+          "111318"
+          "ffb4ab"
+          "d6bee4"
+          "bec6dc"
+          "aac7ff"
+          "f2daff"
+          "d8e2ff"
+          "c4c6d0"
+          "8e9099"
+          "ffb4ab"
+          "d6bee4"
+          "bec6dc"
+          "aac7ff"
+          "f2daff"
+          "d8e2ff"
+          "e2e2e9"
+        ];
       })
     ];
 
@@ -252,22 +227,64 @@ in {
           script = ''
             set -euo pipefail
             vtrgb="/var/lib/nixos-console/vtrgb"
-            if [ ! -f "$vtrgb" ] || [ -L "$vtrgb" ]; then
-              exit 0
-            fi
-            if ${pkgs.gawk}/bin/awk -F',' '
-              NF != 16 { bad = 1 }
-              {
-                for (i = 1; i <= NF; i++) {
-                  if ($i !~ /^[0-9]+$/ || $i + 0 < 0 || $i + 0 > 255) bad = 1
-                }
-              }
-              END { exit (NR == 3 && !bad ? 0 : 1) }
-            ' "$vtrgb"; then
-              ${pkgs.kbd}/bin/setvtrgb "$vtrgb"
-            else
-              echo "nixos-console-theme: ignoring invalid $vtrgb (keeping declarative console.colors)" >&2
-            fi
+            # Open once with O_NOFOLLOW|O_NONBLOCK into a root-owned temp file to
+            # eliminate symlink-swap TOCTOU and FIFO-open hangs before calling setvtrgb.
+            ${pkgs.python3}/bin/python3 - "$vtrgb" "${pkgs.kbd}/bin/setvtrgb" <<'PY'
+            import errno
+            import os
+            import re
+            import stat
+            import subprocess
+            import sys
+            import tempfile
+
+            vtrgb_path, setvtrgb_bin = sys.argv[1], sys.argv[2]
+            flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            try:
+                fd = os.open(vtrgb_path, flags)
+            except OSError as exc:
+                if exc.errno in (errno.ENOENT, errno.ELOOP):
+                    sys.exit(0)
+                print(f"nixos-console-theme: failed to open {vtrgb_path}: {exc}", file=sys.stderr)
+                sys.exit(0)
+
+            try:
+                st = os.fstat(fd)
+                if not stat.S_ISREG(st.st_mode) or st.st_size > 4096:
+                    print(f"nixos-console-theme: ignoring non-regular or oversized {vtrgb_path}", file=sys.stderr)
+                    sys.exit(0)
+                raw = os.read(fd, 4097)
+            finally:
+                os.close(fd)
+
+            if len(raw) > 4096:
+                print(f"nixos-console-theme: ignoring oversized {vtrgb_path}", file=sys.stderr)
+                sys.exit(0)
+
+            lines = raw.decode("ascii", errors="replace").splitlines()
+            valid = len(lines) == 3
+            if valid:
+                for line in lines:
+                    parts = line.split(",")
+                    if len(parts) != 16 or not all(re.fullmatch(r"[0-9]+", p) and 0 <= int(p) <= 255 for p in parts):
+                        valid = False
+                        break
+
+            if not valid:
+                print(f"nixos-console-theme: ignoring invalid {vtrgb_path} (keeping declarative console.colors)", file=sys.stderr)
+                sys.exit(0)
+
+            fd_tmp, tmp_path = tempfile.mkstemp(prefix="nixos-vtrgb-", dir="/run")
+            try:
+                with os.fdopen(fd_tmp, "w", encoding="ascii") as tmp:
+                    tmp.write("\n".join(lines) + "\n")
+                subprocess.run([setvtrgb_bin, tmp_path], check=True)
+            finally:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+            PY
           '';
         };
       })
