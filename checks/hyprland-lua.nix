@@ -375,8 +375,8 @@
       then "true"
       else "false"
     }, "physical shadow.enabled mismatch")
-      assert(state.config.decoration.shadow.range == 12, "shadow.range must be 12")
-      assert(state.config.decoration.shadow.render_power == 3, "shadow.render_power must be 3")
+      assert(state.config.decoration.shadow.range == 8, "shadow.range must be 8")
+      assert(state.config.decoration.shadow.render_power == 4, "shadow.render_power must be 4")
       assert(state.config.input.sensitivity == 0.0, "input.sensitivity must be 0.0")
       assert(state.config.input.scroll_factor == 1.0, "input.scroll_factor must be 1.0")
       assert(state.config.input.touchpad and state.config.input.touchpad.natural_scroll == true, "touchpad.natural_scroll must be true")
@@ -964,7 +964,8 @@
       end
     end
     assert(has_special_ws_rule, "Missing workspace_rule for s[true] gaps_out = 75")
-    assert(has_wtv1_ws_rule and has_f1_ws_rule, "Missing smart-gaps workspace rules for w[tv1] and f[1]")
+    assert(not has_wtv1_ws_rule, "w[tv1] smart-gaps workspace rule must be removed so single tiled windows keep declarative gaps and rounding")
+    assert(has_f1_ws_rule, "Missing edge-to-edge workspace rule for f[1]")
 
     local has_idle_inhibit = false
     local has_no_screen_share = false
@@ -978,7 +979,8 @@
     assert(has_idle_inhibit, "Missing idle_inhibit = 'fullscreen' window rule")
     assert(has_no_screen_share, "Missing no_screen_share window rule")
 
-    assert(rule_by_name["no-gaps-wtv1"] and rule_by_name["no-gaps-wtv1"].border_size == 0 and rule_by_name["no-gaps-wtv1"].rounding == 0, "Missing no-gaps-wtv1 window rule")
+    assert(not rule_by_name["no-gaps-wtv1"], "no-gaps-wtv1 window rule must be removed so single tiled windows keep declarative rounding")
+    assert(not rule_by_name["terminals-opacity"], "terminals-opacity window rule must be removed to avoid double-multiplying terminal opacity")
     assert(rule_by_name["no-gaps-f1"] and rule_by_name["no-gaps-f1"].border_size == 0 and rule_by_name["no-gaps-f1"].rounding == 0, "Missing no-gaps-f1 window rule")
     assert(rule_by_name["jetbrains"] and rule_by_name["jetbrains"].no_follow_mouse == true, "Missing jetbrains no_follow_mouse window rule")
     assert(rule_by_name["browser-sharing-indicator"] and rule_by_name["browser-sharing-indicator"].workspace == "special silent", "Missing browser sharing special silent rule")
@@ -1096,12 +1098,16 @@
       end
     end
     assert(has_selection_no_anim, "Missing selection no_anim layer rule")
-    assert(has_shell_blur, "Missing Desktop Shell blur + ignore_alpha layer rule")
-    assert(has_cc_blur, "Missing nixos-control-center blur + ignore_alpha layer rule")
-    assert(has_toasts_blur, "Missing nixos-toasts blur + ignore_alpha layer rule")
-    assert(has_osd_blur, "Missing nixos-osd blur + ignore_alpha layer rule")
-    for ns, ok in pairs(required_shell_namespaces) do
-      assert(ok, "Missing explicit blur + ignore_alpha layer rule for namespace: " .. ns)
+    if NIXOS_HYPR.transparencyEnabled then
+      assert(has_shell_blur, "Missing Desktop Shell blur + ignore_alpha layer rule")
+      assert(has_cc_blur, "Missing nixos-control-center blur + ignore_alpha layer rule")
+      assert(has_toasts_blur, "Missing nixos-toasts blur + ignore_alpha layer rule")
+      assert(has_osd_blur, "Missing nixos-osd blur + ignore_alpha layer rule")
+      for ns, ok in pairs(required_shell_namespaces) do
+        assert(ok, "Missing explicit blur + ignore_alpha layer rule for namespace: " .. ns)
+      end
+    else
+      assert(not has_shell_blur, "Desktop Shell blur layer rules must be skipped when transparencyEnabled is false")
     end
   '';
 in
@@ -1169,12 +1175,13 @@ in
     assert re.compile(rules["webcam-overlay"][1]).search("WebcamOverlay")
     PYEOF
 
-    # 2c. Verify nixos-reload-shell protects qylock, reloads all Lua modules, and logs stderr
+    # 2c. Verify nixos-reload-shell protects qylock, uses clean `hyprctl reload` (no duplicate binds), and logs stderr
     reload_bin=${lib.escapeShellArg "${vmReloadShell}/bin/nixos-reload-shell"}
     grep -q 'lock_shell\.qml' "$reload_bin"
-    for mod in nixos.vars nixos.colors nixos.settings nixos.monitor-workspaces nixos.display-mode nixos.animations nixos.rules nixos.keybinds; do
-      grep -q "$mod" "$reload_bin"
-    done
+    grep -q 'hyprctl reload' "$reload_bin"
+    ! grep -q 'hyprctl eval' "$reload_bin"
+    grep -q 'dbus-update-activation-environment --systemd' "$reload_bin"
+    grep -q 'warp-cli --no-ansi --listen status' "$reload_bin"
     grep -q 'nixos-shell.log' "$reload_bin"
 
     # 3. Stub load test when generated/hyprland-colors.lua is PRESENT (via nixos-theme)

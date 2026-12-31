@@ -25,7 +25,7 @@ local fallback = {
     "rgba(ddbce0ff)",
   },
   inactive_border = "rgba(44474eff)",
-  shadow_color = "rgba(000000ee)",
+  shadow_color = "rgba(00000044)",
 }
 
 local ok, loaded = pcall(dofile, colors_path)

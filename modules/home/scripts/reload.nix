@@ -9,11 +9,13 @@
     (k: v: "export ${k}=${lib.escapeShellArg (toString v)}")
     (config.desktop.shellEnv or {})
   );
+  shellEnvNames = lib.concatStringsSep " " (lib.attrNames (config.desktop.shellEnv or {}));
 
   nixosReloadShell = pkgs.writeShellApplication {
     name = "nixos-reload-shell";
     runtimeInputs = [
       pkgs.coreutils
+      pkgs.dbus
       pkgs.libnotify
       pkgs.procps
       pkgs.quickshell
@@ -45,10 +47,12 @@
       hypr_ok=1
       hypr_err=""
       if command -v hyprctl >/dev/null 2>&1; then
-        lua_reload='_G.NIXOS_HYPR_RELOADING = true; local ok, err = pcall(function() local mods = { "nixos.vars", "nixos.colors", "nixos.settings", "nixos.monitor-workspaces", "nixos.display-mode", "nixos.animations", "nixos.rules", "nixos.keybinds" }; for _, m in ipairs(mods) do package.loaded[m] = nil end; for _, m in ipairs(mods) do require(m) end end); _G.NIXOS_HYPR_RELOADING = false; if not ok then error(err) end'
-        if ! eval_out="$(hyprctl eval "$lua_reload" 2>&1)"; then
+        # Use `hyprctl reload` so Hyprland cleanly resets binds, submaps, rules, and hooks
+        # instead of stacking duplicates via `hyprctl eval` (startup.lua is guarded by a
+        # per-session marker file so autostart apps never double-launch).
+        if ! reload_out="$(hyprctl reload 2>&1)"; then
           hypr_ok=0
-          hypr_err="Hyprland eval failed: ''${eval_out}"
+          hypr_err="Hyprland reload failed: ''${reload_out}"
         fi
       else
         hypr_ok=0
@@ -74,7 +78,14 @@
         fi
       fi
 
+      # Reap any orphaned warp-cli listen child left behind by a prior shell instance.
+      pkill -u "$(id -u)" -f 'warp-cli --no-ansi --listen status' >/dev/null 2>&1 || true
+
       ${shellEnvExports}
+
+      if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+        dbus-update-activation-environment --systemd ${shellEnvNames} >/dev/null 2>&1 || true
+      fi
 
       qs_log="''${XDG_RUNTIME_DIR:-/tmp}/nixos-shell.log"
       : >"$qs_log" 2>/dev/null || qs_log="/dev/null"

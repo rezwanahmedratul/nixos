@@ -1,18 +1,14 @@
+local cfg = NIXOS_HYPR or {}
+
 -- Workspace rules (special workspace inset replacing deprecated dwindle.special_scale_factor)
 hl.workspace_rule({
   workspace = "s[true]",
   gaps_out = 75,
 })
 
--- Smart gaps / single-window polish: maximize real estate when only 1 tiled window is visible.
-hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
+-- Keep maximized/fullscreen (f[1]) windows edge-to-edge while single tiled
+-- windows keep declarative gaps and rounding from hosts/<host>/variables.nix.
 hl.workspace_rule({ workspace = "f[1]", gaps_out = 0, gaps_in = 0 })
-hl.window_rule({
-  name = "no-gaps-wtv1",
-  match = { float = false, workspace = "w[tv1]" },
-  border_size = 0,
-  rounding = 0,
-})
 hl.window_rule({
   name = "no-gaps-f1",
   match = { float = false, workspace = "f[1]" },
@@ -63,12 +59,6 @@ hl.window_rule({
   name = "terminal-tag",
   match = { class = "^(Alacritty|kitty|com\\.mitchellh\\.ghostty|foot)$" },
   tag = "+terminal",
-})
-
-hl.window_rule({
-  name = "terminals-opacity",
-  match = { class = "^(Alacritty|kitty|com\\.mitchellh\\.ghostty|foot)$" },
-  opacity = "0.92 0.85",
 })
 
 -- Per-terminal touchpad scroll tuning (matching Omarchy defaults).
@@ -502,11 +492,13 @@ local nixos_blur_layers = {
   "notifications",
 }
 
-for _, ns in ipairs(nixos_blur_layers) do
-  hl.layer_rule({
-    name = ns .. "-blur",
-    match = { namespace = "^(" .. ns .. ")$" },
-    blur = true,
-    ignore_alpha = 0.2,
-  })
+if cfg.transparencyEnabled then
+  for _, ns in ipairs(nixos_blur_layers) do
+    hl.layer_rule({
+      name = ns .. "-blur",
+      match = { namespace = "^(" .. ns .. ")$" },
+      blur = true,
+      ignore_alpha = 0.2,
+    })
+  end
 end
