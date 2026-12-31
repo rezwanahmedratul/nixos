@@ -1,8 +1,10 @@
 {
+  config,
   lib,
   pkgs,
   ...
-}: {
+}:
+lib.mkIf config.desktop.host.toolchains.enable {
   home.packages = with pkgs; [
     cargo
     clang

@@ -28,21 +28,10 @@
         flatpak.enable = true;
         steam.enable = true;
       };
+      nixos.toolchains.enable = true;
       nixos.apps = {
-        libreoffice.enable = true;
-        telegram.enable = true;
         localsend.enable = true;
-        obsStudio.enable = true;
-        abDownloadManager.enable = true;
-        altersend.enable = true;
-        t3code.enable = true;
         vscode.enable = true;
-        antigravity.enable = true;
-        ai = {
-          claudeCode.enable = true;
-          openCode.enable = true;
-          geminiCli.enable = true;
-        };
       };
     }
   ];
@@ -97,16 +86,7 @@ in {
     assert lib.assertMsg (lib.hasInfix "steam-unwrapped" steamBuildCmd && !(lib.hasInfix unpatchedSteamUnwrappedOut steamBuildCmd)) "steam must link patched steam-unwrapped with GPU desktop flags stripped";
     assert lib.assertMsg hmOptUser.programs.vscode.enable "vscode must be enabled in HM";
     assert lib.assertMsg (!(lib.hasInfix "matugen" vscodeSettingsJson) && !(lib.hasInfix "nixos" vscodeSettingsJson)) "vscode must keep its own theme";
-    assert lib.assertMsg (hasPkgPrefixIn "libreoffice" optAllPkgNames) "libreoffice must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "telegram-desktop" optAllPkgNames) "telegram-desktop must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "obs-studio" optAllPkgNames) "obs-studio must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "ab-download-manager" optAllPkgNames) "ab-download-manager must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "altersend" optAllPkgNames) "altersend must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "t3code" optAllPkgNames) "t3code must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "google-antigravity" optAllPkgNames) "google-antigravity must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "claude-code" optAllPkgNames) "llm-agents claude-code must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "opencode" optAllPkgNames) "llm-agents opencode must be installed";
-    assert lib.assertMsg (hasPkgPrefixIn "gemini-cli" optAllPkgNames) "llm-agents gemini-cli must be installed";
+    assert lib.assertMsg (hasPkgPrefixIn "gcc" hmPkgNames && hasPkgPrefixIn "rustc" hmPkgNames && hasPkgPrefixIn "cargo" hmPkgNames) "toolchains must be installed when nixos.toolchains.enable = true";
     assert lib.assertMsg (optCfg.virtualisation.docker.enable && !optCfg.virtualisation.podman.enable && !optCfg.services.tailscale.enable) "docker must be enabled and podman and tailscale must stay disabled";
     assert lib.assertMsg (lib.all (p: !(hasPkgPrefixIn p optAllPkgNames)) excludedPrefixes) "excluded packages must remain absent in opt-in config";
     assert lib.assertMsg (lib.all (p: !(hasPkgPrefixIn p vmAllPkgNames)) excludedPrefixes) "excluded packages must remain absent in vm config";

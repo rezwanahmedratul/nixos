@@ -163,22 +163,6 @@
   hyprBorderSize = 0;
   hyprRounding = 12;
 
-  # ── Applications ────────────────────────────────────────────────────────────
-  antigravityEnable = true;
-  vscodeEnable = true;
-  libreofficeEnable = true;
-  telegramEnable = true;
-  localsendEnable = true;
-  obsStudioEnable = false;
-  abDownloadManagerEnable = true;
-  altersendEnable = true;
-  t3codeEnable = true;
-
-  # AI CLIs (via llm-agents)
-  claudeCodeEnable = false;
-  openCodeEnable = false;
-  geminiCliEnable = false;
-
   # ── Services ────────────────────────────────────────────────────────────────
   hotspotEnable = true;
   opensshEnable = false;
@@ -197,10 +181,4 @@
   nfsEnable = false;
   syncthingEnable = false;
   thunarEnable = false;
-
-  # ── Flatpak ─────────────────────────────────────────────────────────────────
-  flatpakEnable = true;
-  flatpakPackages = [
-    "com.rustdesk.RustDesk"
-  ];
 }
