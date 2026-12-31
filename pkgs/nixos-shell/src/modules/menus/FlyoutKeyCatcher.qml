@@ -75,6 +75,8 @@ Item {
     })
 
     if (result.action === "close") {
+      // Let focused TextInput / TextEdit handle Escape first to cancel inline edits.
+      if (editingText) return
       if (root.handleCloseKey) {
         root.closeRequested()
         event.accepted = true
@@ -105,6 +107,7 @@ Item {
       event.accepted = true
     } else if (result.action === "shortcut") {
       root.shortcutRequested(result.key, result.raw, result.modifiers)
+      event.accepted = true
     }
   }
 }

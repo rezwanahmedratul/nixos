@@ -3,7 +3,7 @@ import QtQuick
 import "../../components"
 import "../../services"
 
-Rectangle {
+Item {
   id: header
 
   property string iconName: ""
@@ -11,43 +11,57 @@ Rectangle {
   property string titleText: ""
   property string subtitleText: ""
   property bool showControlCenterButton: true
+  property bool showBackButton: false
+  property string backTooltip: "Back"
   default property alias actionsData: actionsRow.data
 
+  signal backClicked()
+
   width: parent ? parent.width : 300
-  implicitHeight: Math.max(54, titleCol.implicitHeight + 20)
-  radius: 18
-  color: Theme.lucidCardBg
+  implicitHeight: Math.max(44, titleCol.implicitHeight + Style.space2) + Style.space3 + 1
 
   Item {
-    anchors.fill: parent
-    anchors.leftMargin: 12
-    anchors.rightMargin: 10
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    height: parent.implicitHeight - Style.space3 - 1
 
-    Rectangle {
-      id: iconBadge
-      visible: header.iconName !== ""
+    IconButton {
+      id: backBtn
+      visible: header.showBackButton
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      width: 34
-      height: 34
-      radius: 17
-      color: header.iconActive ? Theme.primaryContainer : Theme.lucidTileBg
+      width: 30
+      height: 30
+      horizontalPadding: 0
+      iconText: "arrow_back"
+      iconPixelSize: 18
+      baseColor: "transparent"
+      hoverColor: Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      contentColor: Theme.fgSurfaceVariant
+      tooltipTitle: header.backTooltip
+      tooltipPlacement: "below"
+      onClicked: header.backClicked()
+    }
 
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: header.iconName
-        iconSize: 18
-        fill: 1
-        color: header.iconActive ? Theme.fgPrimaryContainer : Theme.fgSurface
-      }
+    MaterialSymbol {
+      id: headerIcon
+      visible: header.iconName !== ""
+      anchors.left: backBtn.visible ? backBtn.right : parent.left
+      anchors.leftMargin: backBtn.visible ? Style.space1 : 2
+      anchors.verticalCenter: parent.verticalCenter
+      text: header.iconName
+      iconSize: 20
+      fill: header.iconActive ? 1 : 0
+      color: header.iconActive ? Theme.primary : Theme.fgSurfaceVariant
     }
 
     Column {
       id: titleCol
-      anchors.left: iconBadge.visible ? iconBadge.right : parent.left
-      anchors.leftMargin: iconBadge.visible ? 10 : 2
+      anchors.left: headerIcon.visible ? headerIcon.right : (backBtn.visible ? backBtn.right : parent.left)
+      anchors.leftMargin: headerIcon.visible ? Style.space2 + 2 : (backBtn.visible ? Style.space1 : 0)
       anchors.right: rightRow.left
-      anchors.rightMargin: 8
+      anchors.rightMargin: Style.space2
       anchors.verticalCenter: parent.verticalCenter
       spacing: 1
 
@@ -58,8 +72,9 @@ Rectangle {
         elide: Text.ElideRight
         color: Theme.fgSurface
         font.family: Style.fontFamily
-        font.pixelSize: 15
-        font.weight: Font.Bold
+        font.pixelSize: Style.textTitle
+        font.weight: Font.DemiBold
+        font.features: Style.tabularNums
       }
 
       Text {
@@ -70,7 +85,8 @@ Rectangle {
         elide: Text.ElideRight
         color: Theme.fgSurfaceVariant
         font.family: Style.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
     }
 
@@ -78,12 +94,12 @@ Rectangle {
       id: rightRow
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 6
+      spacing: Style.space1
 
       Row {
         id: actionsRow
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+        spacing: Style.space1
       }
 
       IconButton {
@@ -95,12 +111,21 @@ Rectangle {
         iconText: "tune"
         iconPixelSize: 16
         baseColor: "transparent"
-        hoverColor: Theme.lucidTileHover
+        hoverColor: Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
         contentColor: Theme.fgSurfaceVariant
         tooltipTitle: "Control Center"
         tooltipPlacement: "below"
         onClicked: ShellState.openPopup("controlCenter")
       }
     }
+  }
+
+  // Single 1px hairline divider directly under header on L0
+  Rectangle {
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 1
+    color: Theme.strokeHairline
   }
 }

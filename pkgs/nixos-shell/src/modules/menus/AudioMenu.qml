@@ -11,7 +11,7 @@ FlyoutMenu {
 
   popupName: "audio"
   layerNamespace: "nixos-audio"
-  panelWidth: 364
+  panelWidth: 380
   enableNavKeys: true
   itemCount: root.navItems.length
 
@@ -46,6 +46,11 @@ FlyoutMenu {
     root.selectedIndex = -1
     AudioService.refreshSourceAvailability()
     AudioService.refreshSnapshots()
+  }
+
+  onMenuClosed: {
+    root.cursorActive = false
+    root.selectedIndex = -1
   }
 
   onNavMoveRequested: function(dx, dy) {
@@ -118,153 +123,152 @@ FlyoutMenu {
       : "Unavailable"
   }
 
-  // Sliders card matching Control Center slider style
-  Rectangle {
+  // Sliders directly on L0
+  Column {
     width: parent.width
-    implicitHeight: slidersCol.implicitHeight + 24
-    radius: 18
-    color: Theme.lucidCardBg
+    spacing: Style.space3
 
+    // Master output slider (0–150% with notches at 50%, 100%, 150%)
+    Rectangle {
+      id: outputSliderFrame
+      readonly property bool isFocused: root.focusedKey === "output-slider"
+      onIsFocusedChanged: if (isFocused) root.ensureItemVisible(outputSliderFrame)
+      width: parent.width
+      implicitHeight: outputSlider.implicitHeight + 6
+      radius: Style.radiusMd
+      color: "transparent"
+      border.width: 0
+
+      ExpressiveSlider {
+        id: outputSlider
+        anchors.centerIn: parent
+        width: parent.width - 6
+        look: StyleConfig.ccStyleSliders
+        icon: AudioService.audioIcon()
+        iconClickable: true
+        enabled: AudioService.hasAudio
+        muted: AudioService.muted
+        from: 0
+        to: 150
+        step: 5
+        ticks: [50, 100, 150]
+        value: AudioService.muted ? 0 : Math.min(150, AudioService.volumePercent)
+        onIconClicked: AudioService.toggleMute()
+        onMoved: function(val) { AudioService.setVolume(val / 100.0) }
+      }
+
+      HoverHandler {
+        onHoveredChanged: if (hovered) root.focusKey("output-slider")
+      }
+    }
+
+    PresetChipStrip {
+      width: parent.width
+      presets: [10, 25, 50, 75, 100]
+      enabled: AudioService.hasAudio
+      activeEnabled: AudioService.hasAudio && !AudioService.muted
+      activeValue: AudioService.volumePercent
+      onPresetSelected: function(v) { AudioService.setVolume(v / 100.0) }
+    }
+
+    // Master input slider + live PwNodePeakMonitor level meter
     Column {
-      id: slidersCol
-      anchors.fill: parent
-      anchors.margins: 12
-      spacing: 12
+      visible: AudioService.hasMic
+      width: parent.width
+      spacing: Style.space1
 
-      // Master output slider (0–150% with notches at 50%, 100%, 150%)
       Rectangle {
-        id: outputSliderFrame
-        readonly property bool isFocused: root.focusedKey === "output-slider"
-        onIsFocusedChanged: if (isFocused) root.ensureItemVisible(outputSliderFrame)
+        id: inputSliderFrame
+        readonly property bool isFocused: root.focusedKey === "input-slider"
+        onIsFocusedChanged: if (isFocused) root.ensureItemVisible(inputSliderFrame)
         width: parent.width
-        implicitHeight: outputSlider.implicitHeight + 6
-        radius: 16
+        implicitHeight: inputSlider.implicitHeight + 6
+        radius: Style.radiusMd
         color: "transparent"
-        border.width: isFocused ? 1.5 : 0
-        border.color: Theme.primary
+        border.width: 0
 
         ExpressiveSlider {
-          id: outputSlider
+          id: inputSlider
           anchors.centerIn: parent
           width: parent.width - 6
           look: StyleConfig.ccStyleSliders
-          icon: AudioService.audioIcon()
+          icon: AudioService.micIcon()
           iconClickable: true
-          muted: AudioService.muted || !AudioService.hasAudio
+          enabled: AudioService.hasMic
+          muted: AudioService.micMuted
           from: 0
-          to: 150
+          to: 100
           step: 5
-          ticks: [50, 100, 150]
-          value: AudioService.muted ? 0 : Math.min(150, AudioService.volumePercent)
-          onIconClicked: AudioService.toggleMute()
-          onMoved: function(val) { AudioService.setVolume(val / 100.0) }
+          value: AudioService.micMuted ? 0 : Math.min(100, AudioService.micVolumePercent)
+          onIconClicked: AudioService.toggleMicMute()
+          onMoved: function(val) { AudioService.setMicVolume(val / 100.0) }
         }
 
         HoverHandler {
-          onHoveredChanged: if (hovered) root.focusKey("output-slider")
+          onHoveredChanged: if (hovered) root.focusKey("input-slider")
         }
       }
 
-      PresetChipStrip {
-        width: parent.width
-        presets: [10, 15, 25, 50, 75]
-        activeEnabled: AudioService.hasAudio && !AudioService.muted
-        activeValue: AudioService.volumePercent
-        onPresetSelected: function(v) { AudioService.setVolume(v / 100.0) }
-      }
+      // Live microphone peak level meter (typed nodes only, while mic is already in use)
+      Rectangle {
+        id: micPeakTrack
+        visible: root.peakMonitorActive
+        x: 6
+        width: parent.width - 12
+        height: 3
+        radius: Style.radiusFull
+        color: Theme.applyAlpha(Theme.fgSurface, 0.14)
+        clip: true
 
-      // Master input slider + live PwNodePeakMonitor level meter
-      Column {
-        visible: AudioService.hasMic
-        width: parent.width
-        spacing: 4
+        readonly property real peakLevel: Math.max(0.0, Math.min(1.0, inputPeakMonitor.peak))
 
         Rectangle {
-          id: inputSliderFrame
-          readonly property bool isFocused: root.focusedKey === "input-slider"
-          onIsFocusedChanged: if (isFocused) root.ensureItemVisible(inputSliderFrame)
-          width: parent.width
-          implicitHeight: inputSlider.implicitHeight + 6
-          radius: 16
-          color: "transparent"
-          border.width: isFocused ? 1.5 : 0
-          border.color: Theme.primary
+          height: parent.height
+          width: parent.width * micPeakTrack.peakLevel
+          radius: Style.radiusFull
+          color: AudioService.micMuted
+            ? Theme.outline
+            : (micPeakTrack.peakLevel > 0.85 ? Theme.error : Theme.primary)
 
-          ExpressiveSlider {
-            id: inputSlider
-            anchors.centerIn: parent
-            width: parent.width - 6
-            look: StyleConfig.ccStyleSliders
-            icon: AudioService.micIcon()
-            iconClickable: true
-            muted: AudioService.micMuted
-            from: 0
-            to: 100
-            step: 5
-            value: AudioService.micMuted ? 0 : Math.min(100, AudioService.micVolumePercent)
-            onIconClicked: AudioService.toggleMicMute()
-            onMoved: function(val) { AudioService.setMicVolume(val / 100.0) }
-          }
-
-          HoverHandler {
-            onHoveredChanged: if (hovered) root.focusKey("input-slider")
-          }
-        }
-
-        // Live microphone peak level meter (typed nodes only, while mic is already in use)
-        Rectangle {
-          id: micPeakTrack
-          visible: root.peakMonitorActive
-          x: 6
-          width: parent.width - 12
-          height: 3
-          radius: 1.5
-          color: Theme.applyAlpha(Theme.fgSurface, 0.14)
-          clip: true
-
-          readonly property real peakLevel: Math.max(0.0, Math.min(1.0, inputPeakMonitor.peak))
-
-          Rectangle {
-            height: parent.height
-            width: parent.width * micPeakTrack.peakLevel
-            radius: 1.5
-            color: AudioService.micMuted
-              ? Theme.outline
-              : (micPeakTrack.peakLevel > 0.85 ? Theme.error : Theme.primary)
-
-            Behavior on width {
-              NumberAnimation { duration: Style.duration(70) }
-            }
+          Behavior on width {
+            NumberAnimation { duration: Style.duration(70) }
           }
         }
       }
     }
   }
 
-  // Output sink selector (header always visible even when only 1 device exists)
+  // Hairline before output devices
+  Rectangle {
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // Output sink selector
   Column {
     width: parent.width
-    spacing: 5
+    spacing: Style.space1
 
     Text {
-      leftPadding: 4
+      leftPadding: Style.space1
       text: "OUTPUT"
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily
-      font.pixelSize: 10
+      font.pixelSize: Style.textXs
       font.weight: Font.Bold
       font.letterSpacing: 0.8
     }
 
     Text {
       visible: AudioService.displaySinks.length === 0
-      leftPadding: 4
+      leftPadding: Style.space1
       text: "No output devices"
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily
-      font.pixelSize: Style.fontSizeSm
+      font.pixelSize: Style.textSm
     }
 
     Repeater {
@@ -286,30 +290,37 @@ FlyoutMenu {
     }
   }
 
-  // Input source selector (header always visible even when only 1 device exists)
+  // Hairline before input devices
+  Rectangle {
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // Input source selector
   Column {
     width: parent.width
-    spacing: 5
+    spacing: Style.space1
 
     Text {
-      leftPadding: 4
+      leftPadding: Style.space1
       text: "INPUT"
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily
-      font.pixelSize: 10
+      font.pixelSize: Style.textXs
       font.weight: Font.Bold
       font.letterSpacing: 0.8
     }
 
     Text {
       visible: AudioService.displaySources.length === 0
-      leftPadding: 4
+      leftPadding: Style.space1
       text: "No input devices"
       textFormat: Text.PlainText
       color: Theme.fgSurfaceVariant
       font.family: Style.fontFamily
-      font.pixelSize: Style.fontSizeSm
+      font.pixelSize: Style.textSm
     }
 
     Repeater {
@@ -331,37 +342,36 @@ FlyoutMenu {
     }
   }
 
-  // Per-app mixer (primitive snapshots, 150% amp, notches, MPRIS labels)
+  // Hairline before per-app mixer
   Rectangle {
     visible: AudioService.displayStreams.length > 0
     width: parent.width
-    implicitHeight: mixerWrap.implicitHeight + 20
-    radius: 18
-    color: Theme.lucidCardBg
+    height: 1
+    color: Theme.strokeHairline
+  }
 
-    Column {
-      id: mixerWrap
-      anchors.fill: parent
-      anchors.margins: 10
-      spacing: 6
+  // Per-app mixer directly on L0 (Wave 2C flattens VolumeMixerSection)
+  Column {
+    visible: AudioService.displayStreams.length > 0
+    width: parent.width
+    spacing: Style.space2
 
-      Text {
-        leftPadding: 4
-        text: "APPS"
-        textFormat: Text.PlainText
-        color: Theme.fgSurfaceVariant
-        font.family: Style.fontFamily
-        font.pixelSize: 10
-        font.weight: Font.Bold
-        font.letterSpacing: 0.8
-      }
+    Text {
+      leftPadding: Style.space1
+      text: "APPS"
+      textFormat: Text.PlainText
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: Style.textXs
+      font.weight: Font.Bold
+      font.letterSpacing: 0.8
+    }
 
-      VolumeMixerSection {
-        width: parent.width
-        focusedStreamKey: root.focusedKey
-        onStreamHovered: function(key) { root.focusKey(key) }
-        onStreamFocusVisibleRequested: function(item) { root.ensureItemVisible(item) }
-      }
+    VolumeMixerSection {
+      width: parent.width
+      focusedStreamKey: root.focusedKey
+      onStreamHovered: function(key) { root.focusKey(key) }
+      onStreamFocusVisibleRequested: function(item) { root.ensureItemVisible(item) }
     }
   }
 }

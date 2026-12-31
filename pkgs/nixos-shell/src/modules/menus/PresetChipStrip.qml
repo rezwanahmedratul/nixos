@@ -26,27 +26,35 @@ RowLayout {
       readonly property bool isActive: strip.activeEnabled && strip.activeValue === modelData
 
       Layout.fillWidth: true
-      Layout.preferredHeight: 30
-      radius: 15
+      Layout.preferredHeight: 28
+      radius: Style.radiusFull
       color: isActive
-        ? Theme.primaryContainer
-        : (presetMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
+        ? Theme.surfaceActive
+        : (presetMouse.containsMouse
+          ? Theme.stateLayer(Theme.applyAlpha(Theme.fgSurface, 0.05), Theme.fgSurface, 0.08)
+          : Theme.applyAlpha(Theme.fgSurface, 0.05))
+
+      Behavior on color {
+        ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+      }
 
       Text {
         anchors.centerIn: parent
         text: presetChip.modelData + strip.suffix
         textFormat: Text.PlainText
-        color: presetChip.isActive ? Theme.fgPrimaryContainer : Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
-        font.weight: presetChip.isActive ? Font.Bold : Font.Medium
+        color: presetChip.isActive ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.weight: presetChip.isActive ? Font.DemiBold : Font.Medium
+        font.features: Style.tabularNums
       }
 
       MouseArea {
         id: presetMouse
         anchors.fill: parent
+        enabled: strip.enabled
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: strip.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: strip.presetSelected(presetChip.modelData)
       }
     }

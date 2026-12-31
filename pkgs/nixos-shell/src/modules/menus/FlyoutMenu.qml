@@ -26,22 +26,50 @@ PanelWindow {
   screen: HyprlandService.focusedOutput
   readonly property bool isOpen: ShellState.activePopup === win.popupName
   readonly property int gap: Style.barPopupGap
-  readonly property color cardBg: Theme.lucidShellBg
+  readonly property color cardBg: Theme.surfaceSheet
+  readonly property int exitDuration: Style.motionFast
 
   readonly property real clampedX: {
-    const minX = Math.max(4, Style.barSideMargin)
-    const maxX = Math.max(minX, win.width - win.panelWidth - Math.max(4, Style.barSideMargin))
+    const edge = Math.max(Style.space1, Style.barSideMargin)
+    const maxX = Math.max(edge, win.width - win.panelWidth - edge)
     if (ShellState.popupAnchorX >= 0) {
-      return Math.max(minX, Math.min(maxX, Math.round(ShellState.popupAnchorX - win.panelWidth / 2)))
+      return Math.max(edge, Math.min(maxX, Math.round(ShellState.popupAnchorX - win.panelWidth / 2)))
     }
     if (win.centerAnchor) {
-      return Math.max(minX, Math.min(maxX, Math.round((win.width - win.panelWidth) / 2)))
+      return Math.max(edge, Math.min(maxX, Math.round((win.width - win.panelWidth) / 2)))
     }
-    return Math.max(minX, win.width - win.panelWidth - 12)
+    return Math.max(edge, win.width - win.panelWidth - edge)
   }
 
   signal opened()
   signal menuClosed()
+
+  function _startEnter() {
+    exitAnim.stop()
+    if (Style.motionFast > 0) {
+      scope.opacity = 0
+      flyoutSlide.y = -6
+      enterAnim.restart()
+    } else {
+      scope.opacity = 1
+      flyoutSlide.y = 0
+    }
+    opened()
+    flyoutJelly.kick(0.025)
+    Qt.callLater(function() { keyCatcher.forceActiveFocus() })
+  }
+
+  function _startExit() {
+    enterAnim.stop()
+    flyoutJelly.rest()
+    menuClosed()
+    if (Style.motionFast > 0) {
+      exitAnim.restart()
+    } else {
+      scope.opacity = 0
+      flyoutSlide.y = -4
+    }
+  }
 
   function ensureItemVisible(item) {
     if (!item || !bodyFlick) return
@@ -50,7 +78,7 @@ PanelWindow {
       bodyFlick.contentY = 0
       return
     }
-    const margin = 8
+    const margin = Style.space2
     const pt = item.mapToItem(bodyFlick.contentItem || bodyFlick, 0, 0)
     const top = pt.y
     const bottom = top + (item.height || 0)
@@ -62,22 +90,12 @@ PanelWindow {
   }
 
   onIsOpenChanged: {
-    if (isOpen) {
-      opened()
-      flyoutJelly.kick(0.03)
-      Qt.callLater(function() { keyCatcher.forceActiveFocus() })
-    } else {
-      flyoutJelly.rest()
-      menuClosed()
-    }
+    if (isOpen) _startEnter()
+    else _startExit()
   }
 
   Component.onCompleted: {
-    if (isOpen) {
-      opened()
-      flyoutJelly.kick(0.03)
-      Qt.callLater(function() { keyCatcher.forceActiveFocus() })
-    }
+    if (isOpen) _startEnter()
   }
 
   Component.onDestruction: {
@@ -96,7 +114,7 @@ PanelWindow {
   WlrLayershell.namespace: win.layerNamespace
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: win.isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-  visible: win.isOpen
+  visible: win.isOpen || exitAnim.running
 
   MouseArea {
     anchors.fill: parent
@@ -111,9 +129,23 @@ PanelWindow {
     y: Style.barHeight + Style.barTopMargin + win.gap
     width: win.panelWidth
     height: Math.min(
-      Math.max(120, win.height - (Style.barHeight + Style.barTopMargin + win.gap + 16)),
-      bodyFlick.contentHeight + 28
+      Math.max(120, win.height - (Style.barHeight + Style.barTopMargin + win.gap + Style.space4)),
+      bodyFlick.contentHeight + Style.space4 * 2
     )
+    opacity: 0
+    transform: Translate { id: flyoutSlide; y: -6 }
+
+    ParallelAnimation {
+      id: enterAnim
+      NumberAnimation { target: scope; property: "opacity"; to: 1.0; duration: Style.motionFast; easing.type: Easing.OutCubic }
+      NumberAnimation { target: flyoutSlide; property: "y"; to: 0; duration: Style.motionFast; easing.type: Easing.OutCubic }
+    }
+
+    ParallelAnimation {
+      id: exitAnim
+      NumberAnimation { target: scope; property: "opacity"; to: 0.0; duration: Style.motionFast; easing.type: Easing.InCubic }
+      NumberAnimation { target: flyoutSlide; property: "y"; to: -4; duration: Style.motionFast; easing.type: Easing.InCubic }
+    }
 
     FlyoutKeyCatcher {
       id: keyCatcher
@@ -130,9 +162,10 @@ PanelWindow {
       Rectangle {
         id: flyoutCard
         anchors.fill: parent
-        radius: Style.surfaceRadiusXl
+        radius: Style.radiusSheet
         color: win.cardBg
-        border.width: 0
+        border.width: 1
+        border.color: Theme.strokeHairline
         clip: true
         transform: Jelly {
           id: flyoutJelly
@@ -150,16 +183,34 @@ PanelWindow {
         Flickable {
           id: bodyFlick
           anchors.fill: parent
-          anchors.margins: 14
+          anchors.margins: Style.space4
           contentWidth: width
           contentHeight: bodyCol.implicitHeight
           boundsBehavior: Flickable.StopAtBounds
           clip: true
+          interactive: contentHeight > height
 
           Column {
             id: bodyCol
             width: bodyFlick.width
-            spacing: 10
+            spacing: Style.space3
+          }
+        }
+
+        // Subtle auto-hiding vertical scrollbar when flyout exceeds viewport height
+        Rectangle {
+          readonly property bool needed: bodyFlick.contentHeight > bodyFlick.height + 2
+          visible: needed
+          anchors.right: parent.right
+          anchors.rightMargin: 4
+          width: 3
+          radius: Style.radiusFull
+          y: Style.space4 + Math.max(0, bodyFlick.visibleArea.yPosition * bodyFlick.height)
+          height: Math.max(24, bodyFlick.visibleArea.heightRatio * bodyFlick.height)
+          color: Theme.applyAlpha(Theme.fgSurfaceVariant, bodyFlick.moving ? 0.55 : 0.25)
+
+          Behavior on color {
+            ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
           }
         }
       }

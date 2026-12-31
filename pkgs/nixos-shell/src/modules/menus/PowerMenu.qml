@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 import "../../components"
 import "../../services"
 import "../../services/internal/BatteryHistory.js" as BatteryHistory
@@ -12,17 +11,28 @@ FlyoutMenu {
 
   popupName: "power"
   layerNamespace: "nixos-power"
-  panelWidth: 336
+  panelWidth: 320
   enableNavKeys: true
   itemCount: 6
 
   property bool cursorActive: false
+  property string pendingAction: ""
   readonly property int navIndex: root.cursorActive ? root.selectedIndex : -1
 
-  function runPower(cmd) {
+  function runPowerAction(actionId) {
+    root.pendingAction = ""
+    confirmTimer.stop()
     ShellState.closePopup("power")
-    powerProc.command = ["sh", "-c", cmd]
-    powerProc.running = true
+    LauncherService.executePowerAction({ id: actionId })
+  }
+
+  function requestDestructiveAction(actionId) {
+    if (root.pendingAction === actionId) {
+      root.runPowerAction(actionId)
+      return
+    }
+    root.pendingAction = actionId
+    confirmTimer.restart()
   }
 
   function activateItem(idx) {
@@ -34,17 +44,16 @@ FlyoutMenu {
         ShellState.toggleLidGuard()
         break
       case 2:
-        ShellState.closePopup("power")
-        LauncherService.executePowerAction({ id: "lock" })
+        root.runPowerAction("lock")
         break
       case 3:
-        root.runPower("systemctl suspend")
+        root.runPowerAction("suspend")
         break
       case 4:
-        root.runPower("systemctl reboot")
+        root.requestDestructiveAction("reboot")
         break
       case 5:
-        root.runPower("systemctl poweroff")
+        root.requestDestructiveAction("poweroff")
         break
     }
   }
@@ -52,8 +61,17 @@ FlyoutMenu {
   onOpened: {
     root.cursorActive = false
     root.selectedIndex = -1
+    root.pendingAction = ""
+    confirmTimer.stop()
     BatteryService.refreshUsageChart()
     BatteryService.refreshSleepStats()
+  }
+
+  onMenuClosed: {
+    root.cursorActive = false
+    root.selectedIndex = -1
+    root.pendingAction = ""
+    confirmTimer.stop()
   }
 
   onNavMoveRequested: function(dx, dy) {
@@ -82,7 +100,12 @@ FlyoutMenu {
     }
   }
 
-  Process { id: powerProc }
+  Timer {
+    id: confirmTimer
+    interval: 4000
+    repeat: false
+    onTriggered: root.pendingAction = ""
+  }
 
   FlyoutHeader {
     iconName: BatteryService.iconGlyph()
@@ -93,236 +116,176 @@ FlyoutMenu {
       : "Plugged in"
   }
 
-  // Charge progress bar + telemetry chips + S0ix readout
-  Rectangle {
+  // Open charge bar + inline telemetry directly on L0
+  Column {
     visible: BatteryService.hasBattery
     width: parent.width
-    implicitHeight: batCardCol.implicitHeight + 24
-    radius: 18
-    color: Theme.lucidCardBg
+    spacing: Style.space2
 
-    Column {
-      id: batCardCol
-      anchors.fill: parent
-      anchors.margins: 12
-      spacing: 10
+    Rectangle {
+      width: parent.width
+      height: 10
+      radius: Style.radiusFull
+      color: Theme.applyAlpha(Theme.fgSurface, 0.12)
 
       Rectangle {
-        width: parent.width
-        height: 12
-        radius: 6
-        color: Theme.applyAlpha(Theme.fgSurface, 0.14)
+        visible: BatteryService.percentage > 0
+        width: Math.min(parent.width, Math.max(4, parent.width * (BatteryService.percentage / 100.0)))
+        height: parent.height
+        radius: Style.radiusFull
+        color: (!BatteryService.isCharging && BatteryService.percentage <= 20)
+          ? Theme.error
+          : Theme.primary
 
-        Rectangle {
-          width: Math.max(8, Math.min(parent.width, parent.width * (BatteryService.percentage / 100.0)))
-          height: parent.height
-          radius: 6
-          color: (!BatteryService.isCharging && BatteryService.percentage <= 20)
-            ? Theme.error
-            : Theme.primary
-
-          Behavior on width {
-            NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic }
-          }
+        Behavior on width {
+          NumberAnimation { duration: Style.motionDefault; easing.type: Easing.OutCubic }
         }
       }
+    }
 
-      RowLayout {
-        visible: BatteryService.timeRemainingLabel !== ""
-          || BatteryService.energyRateLabel !== ""
-          || BatteryService.healthPercent >= 0
-        width: parent.width
-        spacing: 6
+    Text {
+      visible: BatteryService.timeRemainingLabel !== ""
+        || BatteryService.energyRateLabel !== ""
+        || BatteryService.healthPercent >= 0
+      width: parent.width
+      text: {
+        const parts = []
+        if (BatteryService.timeRemainingLabel !== "") parts.push(BatteryService.timeRemainingLabel)
+        if (BatteryService.energyRateLabel !== "") parts.push(BatteryService.energyRateLabel)
+        if (BatteryService.healthPercent >= 0) parts.push("Health " + BatteryService.healthPercent + "%")
+        return parts.join(" · ")
+      }
+      textFormat: Text.PlainText
+      elide: Text.ElideRight
+      color: Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: Style.textSm
+      font.features: Style.tabularNums
+    }
 
-        Rectangle {
-          visible: BatteryService.timeRemainingLabel !== ""
-          Layout.fillWidth: true
-          Layout.preferredHeight: 26
-          radius: 13
-          color: Theme.lucidTileBg
+    // S0ix deep-sleep telemetry readout (only tinted when low)
+    RowLayout {
+      visible: BatteryService.lastSleep !== null
+      width: parent.width
+      spacing: Style.space2
 
-          Text {
-            anchors.centerIn: parent
-            text: BatteryService.timeRemainingLabel
-            textFormat: Text.PlainText
-            color: Theme.fgSurface
-            font.family: Style.monoFamily
-            font.pixelSize: 10
-            font.weight: Font.Medium
-          }
-        }
-
-        Rectangle {
-          visible: BatteryService.energyRateLabel !== ""
-          Layout.fillWidth: true
-          Layout.preferredHeight: 26
-          radius: 13
-          color: Theme.lucidTileBg
-
-          Text {
-            anchors.centerIn: parent
-            text: BatteryService.energyRateLabel
-            textFormat: Text.PlainText
-            color: Theme.fgSurface
-            font.family: Style.monoFamily
-            font.pixelSize: 10
-            font.weight: Font.Medium
-          }
-        }
-
-        Rectangle {
-          visible: BatteryService.healthPercent >= 0
-          Layout.fillWidth: true
-          Layout.preferredHeight: 26
-          radius: 13
-          color: Theme.lucidTileBg
-
-          Text {
-            anchors.centerIn: parent
-            text: "Health " + BatteryService.healthPercent + "%"
-            textFormat: Text.PlainText
-            color: Theme.fgSurface
-            font.family: Style.monoFamily
-            font.pixelSize: 10
-            font.weight: Font.Medium
-          }
-        }
+      MaterialSymbol {
+        text: "bedtime"
+        iconSize: 14
+        color: BatteryService.s0ixLow ? Theme.error : Theme.primary
       }
 
-      // T14 S0ix deep-sleep telemetry readout (hidden cleanly when absent)
-      Rectangle {
-        visible: BatteryService.lastSleep !== null
-        width: parent.width
-        implicitHeight: sleepRow.implicitHeight + 12
-        radius: 12
-        color: BatteryService.s0ixLow ? Theme.errorContainer : Theme.lucidTileBg
-
-        RowLayout {
-          id: sleepRow
-          anchors.fill: parent
-          anchors.leftMargin: 10
-          anchors.rightMargin: 10
-          spacing: 6
-
-          MaterialSymbol {
-            text: "bedtime"
-            iconSize: 14
-            color: BatteryService.s0ixLow ? Theme.error : Theme.primary
-          }
-
-          Text {
-            Layout.fillWidth: true
-            text: BatteryService.sleepSummary
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: BatteryService.s0ixLow ? Theme.fgErrorContainer : Theme.fgSurfaceVariant
-            font.family: Style.monoFamily
-            font.pixelSize: 10
-            font.weight: Font.Medium
-          }
-        }
+      Text {
+        Layout.fillWidth: true
+        text: BatteryService.sleepSummary
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        color: BatteryService.s0ixLow ? Theme.error : Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textXs
+        font.features: Style.tabularNums
       }
     }
   }
 
-  // 24-hour battery usage history bar chart with hourly hover tooltips
+  // Hairline above 24h chart
   Rectangle {
     visible: BatteryService.hasBattery
     width: parent.width
-    implicitHeight: chartCol.implicitHeight + 20
-    radius: 18
-    color: Theme.lucidCardBg
+    height: 1
+    color: Theme.strokeHairline
+  }
 
-    Column {
-      id: chartCol
-      anchors.fill: parent
-      anchors.margins: 12
-      spacing: 8
+  // Open 24-hour battery usage bar chart directly on L0
+  Column {
+    visible: BatteryService.hasBattery
+    width: parent.width
+    spacing: Style.space2
 
-      RowLayout {
-        width: parent.width
+    RowLayout {
+      width: parent.width
 
-        Text {
-          text: "Last 24h"
-          textFormat: Text.PlainText
-          color: Theme.fgSurface
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
-          font.weight: Font.DemiBold
-        }
-
-        Item { Layout.fillWidth: true }
-
-        Text {
-          visible: BatteryService.usageChart.hasData
-          text: BatteryHistory.formatDurationShort(BatteryService.usageChart.screen)
-            + (BatteryService.usageChart.used > 0 ? (" · −" + Math.round(BatteryService.usageChart.used) + "%") : "")
-          textFormat: Text.PlainText
-          color: Theme.fgSurfaceVariant
-          font.family: Style.monoFamily
-          font.pixelSize: 10
-        }
+      Text {
+        text: "Last 24h"
+        textFormat: Text.PlainText
+        color: Theme.fgSurface
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.weight: Font.DemiBold
       }
 
-      Row {
-        id: barsRow
-        width: parent.width
-        height: 48
-        spacing: 2
+      Item { Layout.fillWidth: true }
 
-        readonly property real barWidth: Math.max(4, Math.floor((width - spacing * 23) / 24))
+      Text {
+        visible: BatteryService.usageChart.hasData
+        text: BatteryHistory.formatDurationShort(BatteryService.usageChart.screen)
+          + (BatteryService.usageChart.used > 0 ? (" · −" + Math.round(BatteryService.usageChart.used) + "%") : "")
+        textFormat: Text.PlainText
+        color: Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textXs
+        font.features: Style.tabularNums
+      }
+    }
 
-        Repeater {
-          model: BatteryService.usageChart.columns
+    Row {
+      id: barsRow
+      width: parent.width
+      height: 44
+      spacing: 2
 
-          delegate: Item {
-            id: barCell
-            required property var modelData
-            required property int index
+      readonly property real barWidth: Math.max(4, Math.floor((width - spacing * 23) / 24))
 
-            readonly property bool hasLevel: modelData.level >= 0
-            readonly property bool measured: !!modelData.measured
-            readonly property bool plugged: !!modelData.mostlyPlugged
-            readonly property real barFrac: hasLevel ? Math.max(0.06, modelData.level / 100.0) : 0.08
+      Repeater {
+        model: BatteryService.usageChart.columns
 
-            width: barsRow.barWidth
-            height: barsRow.height
+        delegate: Item {
+          id: barCell
+          required property var modelData
+          required property int index
 
-            Rectangle {
-              anchors.bottom: parent.bottom
-              width: parent.width
-              height: Math.max(3, Math.round(parent.height * barCell.barFrac))
-              radius: 2
-              color: !barCell.hasLevel
-                ? Theme.applyAlpha(Theme.fgSurface, 0.12)
-                : (barCell.plugged ? Theme.primary : Theme.secondary)
-              opacity: barCell.measured ? (barMouse.containsMouse ? 1.0 : 0.85) : 0.32
-            }
+          readonly property bool hasLevel: modelData.level >= 0
+          readonly property bool measured: !!modelData.measured
+          readonly property bool plugged: !!modelData.mostlyPlugged
+          readonly property real barFrac: hasLevel ? Math.max(0.06, modelData.level / 100.0) : 0.08
 
-            MouseArea {
-              id: barMouse
-              anchors.fill: parent
-              hoverEnabled: true
-            }
+          width: barsRow.barWidth
+          height: barsRow.height
 
-            TooltipTrigger {
-              allowWhilePopupOpen: true
-              placement: "above"
-              tooltipTitle: BatteryHistory.formatHourRange(barCell.modelData.start)
-                + (barCell.hasLevel
-                  ? (" · " + (barCell.measured ? "" : "~") + Math.round(barCell.modelData.level) + "%")
-                  : " · No data")
-              tooltipRows: {
-                const rows = []
-                rows.push({ label: "Power", value: barCell.plugged ? "Plugged in" : "On battery" })
-                if (barCell.modelData.screen > 0) {
-                  rows.push({ label: "Screen on", value: BatteryHistory.formatDurationShort(barCell.modelData.screen) })
-                }
-                if (barCell.modelData.used > 0) {
-                  rows.push({ label: "Used", value: barCell.modelData.used.toFixed(1) + "%" })
-                }
-                return rows
+          Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: Math.max(3, Math.round(parent.height * barCell.barFrac))
+            radius: 2
+            color: !barCell.hasLevel
+              ? Theme.applyAlpha(Theme.fgSurface, 0.12)
+              : (barCell.plugged ? Theme.primary : Theme.secondary)
+            opacity: barCell.measured ? (barMouse.containsMouse ? 1.0 : 0.85) : 0.32
+          }
+
+          MouseArea {
+            id: barMouse
+            anchors.fill: parent
+            hoverEnabled: true
+          }
+
+          TooltipTrigger {
+            allowWhilePopupOpen: true
+            placement: "above"
+            tooltipTitle: BatteryHistory.formatHourRange(barCell.modelData.start)
+              + (barCell.hasLevel
+                ? (" · " + (barCell.measured ? "" : "~") + Math.round(barCell.modelData.level) + "%")
+                : " · No data")
+            tooltipRows: {
+              const rows = []
+              rows.push({ label: "Power", value: barCell.plugged ? "Plugged in" : "On battery" })
+              if (barCell.modelData.screen > 0) {
+                rows.push({ label: "Screen on", value: BatteryHistory.formatDurationShort(barCell.modelData.screen) })
               }
+              if (barCell.modelData.used > 0) {
+                rows.push({ label: "Used", value: barCell.modelData.used.toFixed(1) + "%" })
+              }
+              return rows
             }
           }
         }
@@ -330,30 +293,36 @@ FlyoutMenu {
     }
   }
 
-  // Power profile switcher
+  // Hairline above profile & toggles
+  Rectangle {
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // Power profile switcher (flattened directly on L0 by Wave 2C)
   PowerProfileSection {
     width: parent.width
   }
 
-  // Stay Awake & Lid Guard quick toggles
+  // Stay Awake & Lid Guard quick ghost/tonal chips
   RowLayout {
     width: parent.width
-    spacing: 6
+    spacing: Style.space2
 
     Rectangle {
       readonly property bool selected: root.navIndex === 0
       Layout.fillWidth: true
-      implicitHeight: 38
-      radius: 14
+      implicitHeight: 34
+      radius: Style.radiusMd
       color: ShellState.stayAwake
-        ? Theme.primaryContainer
-        : (awakeMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
-      border.width: selected ? 1 : 0
-      border.color: Theme.primary
+        ? Theme.surfaceActive
+        : (awakeMouse.containsMouse ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08) : Theme.applyAlpha(Theme.fgSurface, 0.05))
+      border.width: 0
 
       Row {
         anchors.centerIn: parent
-        spacing: 6
+        spacing: Style.space1 + 2
 
         MaterialSymbol {
           anchors.verticalCenter: parent.verticalCenter
@@ -369,8 +338,8 @@ FlyoutMenu {
           textFormat: Text.PlainText
           color: ShellState.stayAwake ? Theme.fgPrimaryContainer : Theme.fgSurface
           font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
-          font.weight: Font.DemiBold
+          font.pixelSize: Style.textSm
+          font.weight: Font.Medium
         }
       }
 
@@ -382,22 +351,27 @@ FlyoutMenu {
         onEntered: { root.cursorActive = true; root.selectedIndex = 0 }
         onClicked: ShellState.toggleStayAwake()
       }
+
+      TooltipTrigger {
+        allowWhilePopupOpen: true
+        placement: "above"
+        tooltipTitle: "Toggle Stay Awake (A)"
+      }
     }
 
     Rectangle {
       readonly property bool selected: root.navIndex === 1
       Layout.fillWidth: true
-      implicitHeight: 38
-      radius: 14
+      implicitHeight: 34
+      radius: Style.radiusMd
       color: ShellState.lidGuardActive
-        ? Theme.primaryContainer
-        : (lidMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidCardBg)
-      border.width: selected ? 1 : 0
-      border.color: Theme.primary
+        ? Theme.surfaceActive
+        : (lidMouse.containsMouse ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08) : Theme.applyAlpha(Theme.fgSurface, 0.05))
+      border.width: 0
 
       Row {
         anchors.centerIn: parent
-        spacing: 6
+        spacing: Style.space1 + 2
 
         MaterialSymbol {
           anchors.verticalCenter: parent.verticalCenter
@@ -413,8 +387,8 @@ FlyoutMenu {
           textFormat: Text.PlainText
           color: ShellState.lidGuardActive ? Theme.fgPrimaryContainer : Theme.fgSurface
           font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
-          font.weight: Font.DemiBold
+          font.pixelSize: Style.textSm
+          font.weight: Font.Medium
         }
       }
 
@@ -426,31 +400,119 @@ FlyoutMenu {
         onEntered: { root.cursorActive = true; root.selectedIndex = 1 }
         onClicked: ShellState.toggleLidGuard()
       }
+
+      TooltipTrigger {
+        allowWhilePopupOpen: true
+        placement: "above"
+        tooltipTitle: "Toggle Lid Guard (G)"
+      }
     }
   }
 
-  // 4-tile system stats strip
+  // Hairline above system stats strip
+  Rectangle {
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // Borderless 4-column typographic system stats strip
   GridLayout {
     width: parent.width
     columns: 4
-    columnSpacing: 6
-    rowSpacing: 6
+    columnSpacing: Style.space1
+    rowSpacing: 0
 
     Repeater {
       model: [
-        { icon: "memory", val: SystemStatsService.cpuPercent + "%" },
-        { icon: "database", val: SystemStatsService.ramUsedLabel },
-        { icon: "thermostat", val: SystemStatsService.tempLabel },
-        { icon: "schedule", val: SystemStatsService.uptimeLabel }
+        { icon: "memory", label: "CPU", val: SystemStatsService.cpuPercent + "%" },
+        { icon: "database", label: "RAM", val: SystemStatsService.ramUsedLabel },
+        { icon: "thermostat", label: "Temp", val: SystemStatsService.tempLabel },
+        { icon: "schedule", label: "Up", val: SystemStatsService.uptimeLabel }
+      ]
+
+      delegate: Item {
+        id: statItem
+        required property var modelData
+        Layout.fillWidth: true
+        implicitHeight: statCol.implicitHeight + Style.space1
+
+        Column {
+          id: statCol
+          anchors.centerIn: parent
+          spacing: 2
+
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: statItem.modelData.label
+            textFormat: Text.PlainText
+            color: Theme.fgSurfaceVariant
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textXs
+          }
+
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: statItem.modelData.val
+            textFormat: Text.PlainText
+            color: Theme.fgSurface
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textSm
+            font.weight: Font.DemiBold
+            font.features: Style.tabularNums
+          }
+        }
+
+        TooltipTrigger {
+          allowWhilePopupOpen: true
+          placement: "above"
+          tooltipTitle: statItem.modelData.label + ": " + statItem.modelData.val
+        }
+      }
+    }
+  }
+
+  // Hairline above power actions
+  Rectangle {
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // Power actions row (2-tap inline confirm for Reboot / Shut down)
+  RowLayout {
+    width: parent.width
+    spacing: Style.space1
+
+    Repeater {
+      model: [
+        { idx: 2, id: "lock", icon: "lock", label: "Lock", destructive: false },
+        { idx: 3, id: "suspend", icon: "bedtime", label: "Sleep", destructive: false },
+        { idx: 4, id: "reboot", icon: "restart_alt", label: "Reboot", destructive: true },
+        { idx: 5, id: "poweroff", icon: "power_settings_new", label: "Off", destructive: true }
       ]
 
       delegate: Rectangle {
-        id: statTile
+        id: pwrBtn
         required property var modelData
+        readonly property bool selected: root.navIndex === modelData.idx
+        readonly property bool armed: modelData.destructive && root.pendingAction === modelData.id
+
         Layout.fillWidth: true
-        implicitHeight: 52
-        radius: 16
-        color: Theme.lucidCardBg
+        implicitHeight: 50
+        radius: Style.radiusMd
+        color: armed
+          ? Theme.errorContainer
+          : (pwrMouse.containsMouse || selected
+            ? (modelData.destructive
+              ? Theme.stateLayer("transparent", Theme.error, 0.14)
+              : Theme.stateLayer("transparent", Theme.fgSurface, 0.08))
+            : "transparent")
+        border.width: 0
+
+        Behavior on color {
+          ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+        }
 
         Column {
           anchors.centerIn: parent
@@ -458,77 +520,44 @@ FlyoutMenu {
 
           MaterialSymbol {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: statTile.modelData.icon
-            iconSize: 16
-            color: Theme.primary
+            text: pwrBtn.armed ? "warning" : pwrBtn.modelData.icon
+            iconSize: 18
+            fill: pwrBtn.armed ? 1 : 0
+            color: pwrBtn.armed
+              ? Theme.fgErrorContainer
+              : (pwrBtn.modelData.destructive ? Theme.error : Theme.fgSurface)
           }
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: statTile.modelData.val
+            text: pwrBtn.armed ? "Confirm" : pwrBtn.modelData.label
             textFormat: Text.PlainText
-            color: Theme.fgSurface
-            font.family: Style.monoFamily
-            font.pixelSize: 10
-            font.weight: Font.Medium
+            color: pwrBtn.armed
+              ? Theme.fgErrorContainer
+              : (pwrBtn.modelData.destructive ? Theme.error : Theme.fgSurfaceVariant)
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textXs
+            font.weight: pwrBtn.armed ? Font.Bold : Font.Medium
           }
         }
+
+        MouseArea {
+          id: pwrMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onEntered: { root.cursorActive = true; root.selectedIndex = pwrBtn.modelData.idx }
+          onClicked: root.activateItem(pwrBtn.modelData.idx)
+        }
+
+        TooltipTrigger {
+          allowWhilePopupOpen: true
+          placement: "above"
+          tooltipTitle: pwrBtn.armed
+            ? ("Click again to " + pwrBtn.modelData.label.toLowerCase())
+            : (pwrBtn.modelData.destructive ? (pwrBtn.modelData.label + " (click twice to confirm)") : pwrBtn.modelData.label)
+        }
       }
-    }
-  }
-
-  // Tonal power action row
-  RowLayout {
-    width: parent.width
-    spacing: 6
-
-    IconButton {
-      Layout.fillWidth: true
-      iconText: "lock"
-      baseColor: root.navIndex === 2 ? Theme.lucidTileHover : Theme.lucidCardBg
-      hoverColor: Theme.lucidTileHover
-      border.width: root.navIndex === 2 ? 1 : 0
-      border.color: Theme.primary
-      tooltipTitle: "Lock"
-      tooltipPlacement: "above"
-      onClicked: root.activateItem(2)
-    }
-
-    IconButton {
-      Layout.fillWidth: true
-      iconText: "bedtime"
-      baseColor: root.navIndex === 3 ? Theme.lucidTileHover : Theme.lucidCardBg
-      hoverColor: Theme.lucidTileHover
-      border.width: root.navIndex === 3 ? 1 : 0
-      border.color: Theme.primary
-      tooltipTitle: "Suspend"
-      tooltipPlacement: "above"
-      onClicked: root.activateItem(3)
-    }
-
-    IconButton {
-      Layout.fillWidth: true
-      iconText: "restart_alt"
-      baseColor: root.navIndex === 4 ? Theme.lucidTileHover : Theme.lucidCardBg
-      hoverColor: Theme.lucidTileHover
-      border.width: root.navIndex === 4 ? 1 : 0
-      border.color: Theme.primary
-      tooltipTitle: "Reboot"
-      tooltipPlacement: "above"
-      onClicked: root.activateItem(4)
-    }
-
-    IconButton {
-      Layout.fillWidth: true
-      iconText: "power_settings_new"
-      baseColor: root.navIndex === 5 ? Theme.errorContainer : Theme.lucidCardBg
-      hoverColor: Theme.errorContainer
-      contentColor: Theme.error
-      border.width: root.navIndex === 5 ? 1 : 0
-      border.color: Theme.error
-      tooltipTitle: "Shut down"
-      tooltipPlacement: "above"
-      onClicked: root.activateItem(5)
     }
   }
 }

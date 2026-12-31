@@ -8,9 +8,23 @@ FlyoutMenu {
 
   popupName: "brightness"
   layerNamespace: "nixos-brightness"
-  panelWidth: 336
+  panelWidth: 320
+  enableNavKeys: true
 
-  readonly property var presets: [5, 10, 15, 25, 50]
+  readonly property var presets: [5, 10, 25, 50, 75, 100]
+
+  onNavMoveRequested: function(dx) {
+    if (!BrightnessService.available || dx === 0) return
+    BrightnessService.setPercent(Math.max(1, Math.min(100, BrightnessService.percent + dx * 5)), false)
+  }
+
+  onNavShortcutRequested: function(key) {
+    if (!BrightnessService.available) return
+    const idx = parseInt(key, 10)
+    if (idx >= 1 && idx <= root.presets.length) {
+      BrightnessService.setPercent(root.presets[idx - 1], false)
+    }
+  }
 
   FlyoutHeader {
     iconName: BrightnessService.iconGlyph()
@@ -21,38 +35,49 @@ FlyoutMenu {
       : "Unavailable"
   }
 
-  // Slider + quick preset chips card matching AudioMenu style
-  Rectangle {
+  Column {
+    visible: BrightnessService.available
     width: parent.width
-    implicitHeight: controlsCol.implicitHeight + 24
-    radius: 18
-    color: Theme.lucidCardBg
+    spacing: Style.space3
 
-    Column {
-      id: controlsCol
-      anchors.fill: parent
-      anchors.margins: 12
-      spacing: 12
-
-      ExpressiveSlider {
-        width: parent.width
-        look: StyleConfig.ccStyleSliders
-        icon: BrightnessService.iconGlyph()
-        iconClickable: false
-        muted: !BrightnessService.available
-        from: 1
-        to: 100
-        value: Math.max(1, Math.min(100, BrightnessService.percent))
-        onMoved: function(val) { BrightnessService.setPercent(val, false) }
-      }
-
-      PresetChipStrip {
-        width: parent.width
-        presets: root.presets
-        activeEnabled: BrightnessService.available
-        activeValue: BrightnessService.percent
-        onPresetSelected: function(v) { BrightnessService.setPercent(v, false) }
+    ExpressiveSlider {
+      width: parent.width
+      look: StyleConfig.ccStyleSliders
+      icon: BrightnessService.iconGlyph()
+      iconClickable: false
+      enabled: BrightnessService.available
+      muted: false
+      from: 1
+      to: 100
+      step: 5
+      value: Math.max(1, Math.min(100, BrightnessService.percent))
+      onMoved: function(val) {
+        if (BrightnessService.available) BrightnessService.setPercent(val, false)
       }
     }
+
+    PresetChipStrip {
+      width: parent.width
+      presets: root.presets
+      enabled: BrightnessService.available
+      activeEnabled: BrightnessService.available
+      activeValue: BrightnessService.percent
+      onPresetSelected: function(v) {
+        if (BrightnessService.available) BrightnessService.setPercent(v, false)
+      }
+    }
+  }
+
+  Text {
+    visible: !BrightnessService.available
+    width: parent.width
+    horizontalAlignment: Text.AlignHCenter
+    topPadding: Style.space2
+    bottomPadding: Style.space2
+    text: "No controllable backlight detected"
+    textFormat: Text.PlainText
+    color: Theme.fgSurfaceVariant
+    font.family: Style.fontFamily
+    font.pixelSize: Style.textSm
   }
 }

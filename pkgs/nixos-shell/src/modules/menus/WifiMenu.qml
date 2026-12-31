@@ -7,23 +7,20 @@ import "../../services"
 FlyoutMenu {
   id: root
 
-  component WifiTelemetryCard: Rectangle {
+  component WifiTelemetryCard: Column {
     visible: (NetworkService.wifiConnected || NetworkService.ethernetConnected)
       && (NetworkService.networkIface !== "" || NetworkService.ipAddress !== "")
-    width: parent ? parent.width : 340
-    implicitHeight: telemetryGrid.implicitHeight + 18
-    radius: Style.roundingMd
-    color: Theme.surfaceContainerLow
+    width: parent ? parent.width : 348
+    spacing: Style.space2
 
     GridLayout {
       id: telemetryGrid
-      anchors.fill: parent
-      anchors.margins: 10
+      width: parent.width
       columns: 4
-      columnSpacing: 10
-      rowSpacing: 5
+      columnSpacing: Style.space2 + 2
+      rowSpacing: Style.space1
 
-      Text { text: "Band"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Band"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
@@ -34,84 +31,92 @@ FlyoutMenu {
         }
         textFormat: Text.PlainText
         color: Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
-      Text { text: "Speed"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Speed"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
         text: NetworkService.linkSpeed || "--"
         textFormat: Text.PlainText
         color: Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
 
-      Text { text: "Ping"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Ping"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
         text: NetworkService.formatPingLatency(NetworkService.internetPingLatency, NetworkService.hasInternetPing)
         textFormat: Text.PlainText
         color: NetworkService.hasInternetPing && NetworkService.internetPingPacketLoss > 0 ? Theme.error : Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
-      Text { text: "Loss"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Loss"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
         text: NetworkService.formatPacketLoss(NetworkService.internetPingPacketLoss, NetworkService.hasInternetPing)
         textFormat: Text.PlainText
         color: NetworkService.hasInternetPing && NetworkService.internetPingPacketLoss > 0 ? Theme.error : Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
 
-      Text { text: "Down"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Down"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
         text: NetworkService.hasTransferStats ? NetworkService.formatRate(NetworkService.downloadRate) : "--"
         textFormat: Text.PlainText
         color: Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
-      Text { text: "Up"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Up"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
         text: NetworkService.hasTransferStats ? NetworkService.formatRate(NetworkService.uploadRate) : "--"
         textFormat: Text.PlainText
         color: Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
 
-      Text { text: "Total RX"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Total RX"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
         text: NetworkService.hasTransferStats ? NetworkService.formatBytes(NetworkService.rxBytes) : "--"
         textFormat: Text.PlainText
         color: Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
-      Text { text: "Total TX"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Total TX"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Text {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
         text: NetworkService.hasTransferStats ? NetworkService.formatBytes(NetworkService.txBytes) : "--"
         textFormat: Text.PlainText
         color: Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: 11
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.features: Style.tabularNums
       }
 
-      Text { text: "IP"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "IP"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Item {
         Layout.fillWidth: true
         implicitHeight: ipTxt.implicitHeight
@@ -123,7 +128,7 @@ FlyoutMenu {
           textFormat: Text.PlainText
           color: NetworkService.copiedField === "ip" ? Theme.primary : Theme.fgSurface
           font.family: Style.monoFamily
-          font.pixelSize: 11
+          font.pixelSize: Style.textSm
         }
         MouseArea {
           anchors.fill: parent
@@ -132,7 +137,7 @@ FlyoutMenu {
           onClicked: NetworkService.copyText(NetworkService.ipAddress, "ip")
         }
       }
-      Text { text: "Gateway"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: 11 }
+      Text { text: "Gateway"; color: Theme.fgSurfaceVariant; font.family: Style.fontFamily; font.pixelSize: Style.textSm }
       Item {
         Layout.fillWidth: true
         implicitHeight: gwTxt.implicitHeight
@@ -144,7 +149,7 @@ FlyoutMenu {
           textFormat: Text.PlainText
           color: NetworkService.copiedField === "gw" ? Theme.primary : Theme.fgSurface
           font.family: Style.monoFamily
-          font.pixelSize: 11
+          font.pixelSize: Style.textSm
         }
         MouseArea {
           anchors.fill: parent
@@ -153,6 +158,12 @@ FlyoutMenu {
           onClicked: NetworkService.copyText(NetworkService.gateway, "gw")
         }
       }
+    }
+
+    Rectangle {
+      width: parent.width
+      height: 1
+      color: Theme.strokeHairline
     }
   }
 
@@ -200,7 +211,7 @@ FlyoutMenu {
         radius: height / 2
         color: !controls.bandPinned
           ? Theme.primary
-          : (autoMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
+          : (autoMouse.containsMouse ? Theme.surfaceInteractiveHover : Theme.surfaceInteractive)
 
         Text {
           id: autoLabel
@@ -246,7 +257,7 @@ FlyoutMenu {
           radius: Style.roundingMd
           color: isActive
             ? Theme.primary
-            : (bandMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainerLow)
+            : (bandMouse.containsMouse ? Theme.surfaceInteractiveHover : Theme.surfaceInteractive)
 
           Text {
             anchors.centerIn: parent
@@ -319,8 +330,8 @@ FlyoutMenu {
       visible: promptCol.enterprise
       width: parent.width
       height: 32
-      radius: Style.roundingMd
-      color: Theme.surfaceContainerHigh
+      radius: Style.radiusMd
+      color: Theme.surfaceInteractive
       border.width: promptCol.errorText !== "" ? 1 : 0
       border.color: Theme.error
 
@@ -355,8 +366,8 @@ FlyoutMenu {
       Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: 32
-        radius: Style.roundingMd
-        color: Theme.surfaceContainerHigh
+        radius: Style.radiusMd
+        color: Theme.surfaceInteractive
         border.width: promptCol.errorText !== "" ? 1 : 0
         border.color: Theme.error
 
@@ -410,7 +421,7 @@ FlyoutMenu {
 
   popupName: "wifi"
   layerNamespace: "nixos-wifi"
-  panelWidth: 368
+  panelWidth: 380
   enableNavKeys: true
   itemCount: root.displayedRows.length
 
@@ -470,14 +481,6 @@ FlyoutMenu {
   }
 
   onDisplayedRowsChanged: Qt.callLater(root.reconcileCursor)
-
-  onIsOpenChanged: {
-    if (!isOpen) return
-    if (NetworkService.hasCaptivePortal) {
-      root.focusSection = "portal"
-      root.cursorActive = true
-    }
-  }
 
   Connections {
     target: NetworkService
@@ -871,101 +874,77 @@ FlyoutMenu {
     onTriggered: NetworkService.refreshWifiBand()
   }
 
-  // Hero header card with inline password reveal, QR share, scan, toggle, and Control Center button
+  // Hero header with uniform ghost IconButtons + toggle
   FlyoutHeader {
     iconName: NetworkService.networkIcon()
     iconActive: NetworkService.wifiConnected || NetworkService.ethernetConnected
     titleText: NetworkService.networkName
     subtitleText: root.heroSubtitle
 
-    Rectangle {
+    IconButton {
       visible: NetworkService.wifiConnected && NetworkService.connectedWifiSecured
-      width: 32
-      height: 32
-      radius: 16
-      color: root.passwordCardOpen ? Theme.primaryContainer : Theme.lucidTileBg
-
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: root.passwordCardOpen ? "key_off" : "key"
-        iconSize: 16
-        color: root.passwordCardOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          TooltipService.hideAll()
-          root.togglePasswordCard()
-        }
-      }
-
-      TooltipTrigger {
-        allowWhilePopupOpen: true
-        placement: "below"
-        tooltipTitle: root.passwordCardOpen ? "Hide password" : "Show password"
-      }
+      width: 30
+      height: 30
+      horizontalPadding: 0
+      active: root.passwordCardOpen
+      iconText: root.passwordCardOpen ? "key_off" : "key"
+      iconPixelSize: 16
+      baseColor: root.passwordCardOpen ? Theme.surfaceActive : "transparent"
+      hoverColor: root.passwordCardOpen
+        ? Theme.stateLayer(Theme.surfaceActive, Theme.fgPrimaryContainer, 0.12)
+        : Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      contentColor: root.passwordCardOpen ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+      tooltipTitle: root.passwordCardOpen ? "Hide password" : "Show password"
+      tooltipPlacement: "below"
+      onClicked: root.togglePasswordCard()
     }
 
-    Rectangle {
+    IconButton {
       visible: NetworkService.canShareWifiQr
-      width: 32
-      height: 32
-      radius: 16
-      color: root.qrCardOpen ? Theme.primaryContainer : Theme.lucidTileBg
-
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: "qr_code_2"
-        iconSize: 16
-        color: root.qrCardOpen ? Theme.fgPrimaryContainer : Theme.fgSurface
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          TooltipService.hideAll()
-          root.toggleQrCard()
-        }
-      }
-
-      TooltipTrigger {
-        allowWhilePopupOpen: true
-        placement: "below"
-        tooltipTitle: root.qrCardOpen ? "Hide QR code" : "Share Wi-Fi QR"
-      }
+      width: 30
+      height: 30
+      horizontalPadding: 0
+      active: root.qrCardOpen
+      iconText: "qr_code_2"
+      iconPixelSize: 16
+      baseColor: root.qrCardOpen ? Theme.surfaceActive : "transparent"
+      hoverColor: root.qrCardOpen
+        ? Theme.stateLayer(Theme.surfaceActive, Theme.fgPrimaryContainer, 0.12)
+        : Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      contentColor: root.qrCardOpen ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+      tooltipTitle: root.qrCardOpen ? "Hide QR code" : "Share Wi-Fi QR"
+      tooltipPlacement: "below"
+      onClicked: root.toggleQrCard()
     }
 
-    Rectangle {
+    IconButton {
+      id: wifiScanBtn
       visible: NetworkService.wifiEnabled && NetworkService.wifiAvailable
-      width: 32
-      height: 32
-      radius: 16
-      color: NetworkService.wifiScanning ? Theme.primaryContainer : Theme.lucidTileBg
-
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: "refresh"
-        iconSize: 16
-        color: NetworkService.wifiScanning ? Theme.fgPrimaryContainer : Theme.fgSurface
+      width: 30
+      height: 30
+      horizontalPadding: 0
+      active: NetworkService.wifiScanning
+      iconText: "refresh"
+      iconPixelSize: 16
+      baseColor: NetworkService.wifiScanning ? Theme.surfaceActive : "transparent"
+      hoverColor: NetworkService.wifiScanning
+        ? Theme.stateLayer(Theme.surfaceActive, Theme.fgPrimaryContainer, 0.12)
+        : Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      contentColor: NetworkService.wifiScanning ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+      tooltipTitle: NetworkService.wifiScanning ? "Stop scanning (R)" : "Scan networks (R)"
+      tooltipPlacement: "below"
+      onClicked: {
+        NetworkService.toggleManualScan()
+        root.refreshAll()
       }
 
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          TooltipService.hideAll()
-          NetworkService.toggleManualScan()
-          root.refreshAll()
-        }
-      }
-
-      TooltipTrigger {
-        allowWhilePopupOpen: true
-        placement: "below"
-        tooltipTitle: NetworkService.wifiScanning ? "Stop scanning" : "Scan networks"
+      RotationAnimation on rotation {
+        from: 0
+        to: 360
+        duration: 900
+        loops: Animation.Infinite
+        running: NetworkService.wifiScanning && !Style.reduceMotion
+        onRunningChanged: if (!running) wifiScanBtn.rotation = 0
       }
     }
 
@@ -976,95 +955,86 @@ FlyoutMenu {
     }
   }
 
-  // Active Wi-Fi password reveal card
-  Rectangle {
+  // Active Wi-Fi password reveal row directly on L0
+  RowLayout {
+    id: pwCardRow
     visible: root.passwordCardOpen
     width: parent.width
-    implicitHeight: pwCardRow.implicitHeight + 16
-    radius: 16
-    color: Theme.lucidCardBg
+    spacing: Style.space2
 
-    RowLayout {
-      id: pwCardRow
-      anchors.fill: parent
-      anchors.leftMargin: 12
-      anchors.rightMargin: 8
-      anchors.topMargin: 8
-      anchors.bottomMargin: 8
-      spacing: 6
+    MaterialSymbol {
+      text: "key"
+      iconSize: 15
+      color: Theme.fgSurfaceVariant
+    }
 
-      Text {
-        Layout.fillWidth: true
-        text: NetworkService.passwordFetching
-          ? "Reading password…"
-          : (NetworkService.passwordFetchError !== ""
-              ? NetworkService.passwordFetchError
-              : (NetworkService.activeWifiPassword || "—"))
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        color: NetworkService.passwordFetchError !== "" ? Theme.error : Theme.fgSurface
-        font.family: Style.monoFamily
-        font.pixelSize: Style.fontSizeSm
-      }
+    Text {
+      Layout.fillWidth: true
+      text: NetworkService.passwordFetching
+        ? "Reading password…"
+        : (NetworkService.passwordFetchError !== ""
+            ? NetworkService.passwordFetchError
+            : (NetworkService.activeWifiPassword || "—"))
+      textFormat: Text.PlainText
+      elide: Text.ElideRight
+      color: NetworkService.passwordFetchError !== "" ? Theme.error : Theme.fgSurface
+      font.family: Style.monoFamily
+      font.pixelSize: Style.textSm
+    }
 
-      IconButton {
-        visible: NetworkService.activeWifiPassword !== ""
-        iconText: NetworkService.copiedField === "pw" ? "check" : "content_copy"
-        iconPixelSize: 14
-        active: NetworkService.copiedField === "pw"
-        tooltipTitle: NetworkService.copiedField === "pw" ? "Copied" : "Copy password"
-        tooltipPlacement: "above"
-        onClicked: NetworkService.copyText(NetworkService.activeWifiPassword, "pw")
-      }
+    IconButton {
+      visible: NetworkService.activeWifiPassword !== ""
+      iconText: NetworkService.copiedField === "pw" ? "check" : "content_copy"
+      iconPixelSize: 14
+      active: NetworkService.copiedField === "pw"
+      tooltipTitle: NetworkService.copiedField === "pw" ? "Copied" : "Copy password"
+      tooltipPlacement: "above"
+      onClicked: NetworkService.copyText(NetworkService.activeWifiPassword, "pw")
     }
   }
 
-  // Active Wi-Fi QR share card
-  Rectangle {
+  // Active Wi-Fi QR share directly on L0 with high-contrast white quiet-zone
+  Column {
+    id: qrCol
     visible: root.qrCardOpen
     width: parent.width
-    implicitHeight: qrCol.implicitHeight + 24
-    radius: 16
-    color: Theme.lucidCardBg
+    spacing: Style.space2
 
-    Column {
-      id: qrCol
-      anchors.centerIn: parent
-      width: parent.width - 24
-      spacing: 8
+    Rectangle {
+      visible: NetworkService.qrImagePath !== ""
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: 176
+      height: 176
+      radius: Style.radiusMd
+      color: "#ffffff"
+      border.width: 1
+      border.color: Theme.strokeHairline
 
-      Rectangle {
-        visible: NetworkService.qrImagePath !== ""
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: 176
-        height: 176
-        radius: 14
-        color: "#ffffff"
-
-        Image {
-          anchors.fill: parent
-          anchors.margins: 10
-          source: NetworkService.qrImagePath !== "" ? ("file://" + NetworkService.qrImagePath) : ""
-          fillMode: Image.PreserveAspectFit
-          cache: false
-          smooth: false
-        }
+      Image {
+        anchors.fill: parent
+        anchors.margins: Style.space2 + 2
+        source: NetworkService.qrImagePath !== "" ? ("file://" + NetworkService.qrImagePath) : ""
+        fillMode: Image.PreserveAspectFit
+        cache: false
+        smooth: false
       }
+    }
 
-      Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: NetworkService.qrGenerating
-          ? "Generating QR code…"
-          : (NetworkService.qrError !== ""
-              ? NetworkService.qrError
-              : ("Scan to join " + NetworkService.networkName))
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        color: NetworkService.qrError !== "" ? Theme.error : Theme.fgSurfaceVariant
-        font.family: Style.fontFamily
-        font.pixelSize: Style.fontSizeSm
-        font.weight: Font.Medium
-      }
+    Text {
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: parent.width
+      horizontalAlignment: Text.AlignHCenter
+      text: NetworkService.qrGenerating
+        ? "Generating QR code…"
+        : (NetworkService.qrError !== ""
+            ? NetworkService.qrError
+            : ("Scan to join " + NetworkService.networkName))
+      textFormat: Text.PlainText
+      elide: Text.ElideRight
+      color: NetworkService.qrError !== "" ? Theme.error : Theme.fgSurfaceVariant
+      font.family: Style.fontFamily
+      font.pixelSize: Style.textSm
+      font.weight: Font.Medium
     }
   }
 
@@ -1075,8 +1045,7 @@ FlyoutMenu {
     implicitHeight: portalRow.implicitHeight + 16
     radius: 16
     color: Theme.errorContainer
-    border.width: (root.cursorActive && root.focusSection === "portal") ? 2 : 0
-    border.color: Theme.error
+    border.width: 0
 
     RowLayout {
       id: portalRow
@@ -1154,15 +1123,15 @@ FlyoutMenu {
   Rectangle {
     visible: NetworkService.connectivity === "limited"
     width: parent.width
-    implicitHeight: limitedRow.implicitHeight + 12
-    radius: 12
-    color: Theme.surfaceContainerLow
+    implicitHeight: limitedRow.implicitHeight + Style.space2 * 2
+    radius: Style.radiusMd
+    color: Theme.surfaceGroup
 
     RowLayout {
       id: limitedRow
       anchors.fill: parent
-      anchors.margins: 8
-      spacing: 8
+      anchors.margins: Style.space2
+      spacing: Style.space2
 
       MaterialSymbol {
         text: "signal_wifi_bad"
@@ -1176,7 +1145,7 @@ FlyoutMenu {
         textFormat: Text.PlainText
         color: Theme.fgSurfaceVariant
         font.family: Style.fontFamily
-        font.pixelSize: Style.fontSizeSm
+        font.pixelSize: Style.textSm
         font.weight: Font.Medium
       }
     }
@@ -1188,11 +1157,26 @@ FlyoutMenu {
     visible: !NetworkService.wifiAvailable && !NetworkService.ethernetConnected
     width: parent.width
     horizontalAlignment: Text.AlignHCenter
+    topPadding: Style.space2
+    bottomPadding: Style.space2
     text: "No network adapters available"
     textFormat: Text.PlainText
     color: Theme.fgSurfaceVariant
     font.family: Style.fontFamily
-    font.pixelSize: Style.fontSizeSm
+    font.pixelSize: Style.textSm
+  }
+
+  Text {
+    visible: NetworkService.wifiAvailable && NetworkService.wifiEnabled && root.displayedRows.length === 0
+    width: parent.width
+    horizontalAlignment: Text.AlignHCenter
+    topPadding: Style.space3
+    bottomPadding: Style.space3
+    text: NetworkService.wifiScanning ? "Scanning for networks…" : "No networks found"
+    textFormat: Text.PlainText
+    color: Theme.fgSurfaceVariant
+    font.family: Style.fontFamily
+    font.pixelSize: Style.textSm
   }
 
   // Scrollable Wi-Fi network list reconciled strictly by primitive rowKey strings
@@ -1217,9 +1201,13 @@ FlyoutMenu {
       function refreshRows() {
         const rows = root.displayedRows
         const byKey = root.rowsByKey
+        const seen = {}
         for (let i = wifiListModel.count - 1; i >= 0; i--) {
-          if (!byKey[wifiListModel.get(i).rowKey]) {
+          const existingKey = wifiListModel.get(i).rowKey
+          if (!byKey[existingKey] || seen[existingKey]) {
             wifiListModel.remove(i)
+          } else {
+            seen[existingKey] = true
           }
         }
         for (let index = 0; index < rows.length; index++) {
@@ -1233,6 +1221,9 @@ FlyoutMenu {
           } else if (existing !== index) {
             wifiListModel.move(existing, index, 1)
           }
+        }
+        while (wifiListModel.count > rows.length) {
+          wifiListModel.remove(wifiListModel.count - 1)
         }
       }
 
@@ -1294,17 +1285,19 @@ FlyoutMenu {
 
         Rectangle {
           width: parent.width
-          height: wifiRowCol.statusSubtext !== "" ? 48 : 42
-          radius: 16
+          height: wifiRowCol.statusSubtext !== "" ? 46 : 40
+          radius: Style.radiusMd
           color: wifiRowCol.isConnected
-            ? Theme.primaryContainer
+            ? Theme.surfaceActive
             : ((wifiRowMouse.containsMouse || (wifiRowCol.rowSelected && wifiRowCol.focusedAction === "main"))
-              ? Theme.lucidTileHover
-              : Theme.lucidCardBg)
-          border.width: (wifiRowCol.rowSelected && wifiRowCol.focusedAction === "main")
-            ? 2
-            : (wifiRowCol.isFailed ? 1 : 0)
-          border.color: wifiRowCol.isFailed ? Theme.error : Theme.primary
+              ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+              : "transparent")
+          border.width: wifiRowCol.isFailed ? 1 : 0
+          border.color: Theme.error
+
+          Behavior on color {
+            ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+          }
 
           RowLayout {
             anchors.fill: parent
@@ -1388,7 +1381,7 @@ FlyoutMenu {
           MouseArea {
             id: wifiRowMouse
             anchors.fill: parent
-            anchors.rightMargin: (wifiRowCol.isKnown || wifiRowCol.isConnected) ? 36 : 0
+            anchors.rightMargin: (wifiRowCol.isKnown || wifiRowCol.isConnected) ? 42 : 0
             hoverEnabled: true
             enabled: !NetworkService.networkBusy
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -1424,29 +1417,34 @@ FlyoutMenu {
     }
   }
 
-  // Collapsed Advanced section (DNS provider switcher + Speed test)
-  // Always collapsed when the popup opens so the default view stays uncluttered.
+  // Hairline above Advanced section
+  Rectangle {
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // Collapsed Advanced section directly on L0 (DNS provider switcher + Speed test)
   Column {
     id: advancedSection
     width: parent.width
-    spacing: 8
+    spacing: Style.space2
 
     Rectangle {
       id: advancedToggle
       width: parent.width
-      height: 36
-      radius: 14
+      height: 32
+      radius: Style.radiusMd
       color: (advancedMouse.containsMouse || (root.cursorActive && root.focusSection === "advanced"))
-        ? Theme.lucidTileHover
-        : Theme.surfaceContainerLow
-      border.width: (root.cursorActive && root.focusSection === "advanced") ? 2 : 0
-      border.color: Theme.primary
+        ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+        : "transparent"
+      border.width: 0
 
       RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 10
-        spacing: 8
+        anchors.leftMargin: Style.space1
+        anchors.rightMargin: Style.space1
+        spacing: Style.space2
 
         MaterialSymbol {
           text: "settings_ethernet"
@@ -1460,7 +1458,7 @@ FlyoutMenu {
           textFormat: Text.PlainText
           color: Theme.fgSurface
           font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
+          font.pixelSize: Style.textSm
           font.weight: Font.DemiBold
         }
 
@@ -1484,32 +1482,22 @@ FlyoutMenu {
       }
     }
 
-    Rectangle {
+    Column {
+      id: advancedBody
       visible: root.advancedExpanded
       width: parent.width
-      implicitHeight: advancedBody.implicitHeight + 20
-      radius: 16
-      color: Theme.surfaceContainerLow
+      spacing: Style.space3
 
-      Column {
-        id: advancedBody
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 10
-        spacing: 10
+      WifiBandControls {
+        id: bandControls
+      }
 
-        WifiBandControls {
-          id: bandControls
-        }
-
-        Rectangle {
-          visible: bandControls.visible
-          width: parent.width
-          height: 1
-          color: Theme.outlineVariant
-          opacity: 0.4
-        }
+      Rectangle {
+        visible: bandControls.visible
+        width: parent.width
+        height: 1
+        color: Theme.strokeHairline
+      }
 
         // DNS provider switcher
         Column {
@@ -1565,9 +1553,8 @@ FlyoutMenu {
                 radius: 10
                 color: isActive
                   ? Theme.primary
-                  : (dnsPillMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainer)
-                border.width: hasCursor ? 2 : 0
-                border.color: Theme.primary
+                  : (dnsPillMouse.containsMouse ? Theme.surfaceInteractiveHover : Theme.surfaceInteractive)
+                border.width: 0
 
                 Text {
                   anchors.centerIn: parent
@@ -1605,8 +1592,8 @@ FlyoutMenu {
             Rectangle {
               Layout.fillWidth: true
               Layout.preferredHeight: 30
-              radius: Style.roundingMd
-              color: Theme.surfaceContainerHigh
+              radius: Style.radiusMd
+              color: Theme.surfaceInteractive
 
               TextInput {
                 id: customDnsInputField
@@ -1666,7 +1653,7 @@ FlyoutMenu {
         RowLayout {
           id: speedRow
           width: parent.width
-          spacing: 8
+          spacing: Style.space2
 
           Column {
             Layout.fillWidth: true
@@ -1677,7 +1664,7 @@ FlyoutMenu {
               textFormat: Text.PlainText
               color: Theme.fgSurfaceVariant
               font.family: Style.fontFamily
-              font.pixelSize: 10
+              font.pixelSize: Style.textXs
               font.weight: Font.Bold
               font.letterSpacing: 0.8
             }
@@ -1694,24 +1681,22 @@ FlyoutMenu {
               textFormat: Text.PlainText
               elide: Text.ElideRight
               color: NetworkService.speedTestState === "error" ? Theme.error : Theme.fgSurface
-              font.family: NetworkService.speedTestState === "done" || NetworkService.speedTestState === "upload"
-                ? Style.monoFamily
-                : Style.fontFamily
-              font.pixelSize: 11
+              font.family: Style.fontFamily
+              font.pixelSize: Style.textSm
+              font.features: Style.tabularNums
             }
           }
 
           Rectangle {
             implicitWidth: speedBtnTxt.implicitWidth + 18
             implicitHeight: 28
-            radius: 14
+            radius: Style.radiusFull
             color: NetworkService.speedTestRunning
               ? Theme.errorContainer
               : ((speedBtnMouse.containsMouse || (root.cursorActive && root.focusSection === "speed"))
                 ? Theme.primary
-                : Theme.surfaceContainerHigh)
-            border.width: (root.cursorActive && root.focusSection === "speed") ? 2 : 0
-            border.color: Theme.primary
+                : Theme.surfaceInteractive)
+            border.width: 0
 
             Text {
               id: speedBtnTxt
@@ -1724,7 +1709,7 @@ FlyoutMenu {
                   ? Theme.fgPrimary
                   : Theme.fgSurface)
               font.family: Style.fontFamily
-              font.pixelSize: 11
+              font.pixelSize: Style.textSm
               font.weight: Font.DemiBold
             }
 
@@ -1744,7 +1729,6 @@ FlyoutMenu {
             }
           }
         }
-      }
     }
   }
 }

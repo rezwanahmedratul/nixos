@@ -19,6 +19,26 @@ FlyoutMenu {
   property bool cursorActive: false
   property string focusedKey: ""
   property int actionIndex: 0
+  property string pendingForgetAddress: ""
+
+  function requestForgetDevice(addr) {
+    if (!addr) return
+    if (root.pendingForgetAddress === addr) {
+      root.pendingForgetAddress = ""
+      forgetConfirmTimer.stop()
+      BluetoothService.forgetDevice(addr)
+      return
+    }
+    root.pendingForgetAddress = addr
+    forgetConfirmTimer.restart()
+  }
+
+  Timer {
+    id: forgetConfirmTimer
+    interval: 4000
+    repeat: false
+    onTriggered: root.pendingForgetAddress = ""
+  }
 
   readonly property var discoveredRows: BtLogic.discoveryRows(
     BluetoothService.availableDevices,
@@ -121,7 +141,7 @@ FlyoutMenu {
       return
     }
     if (act === "forget") {
-      BluetoothService.forgetDevice(addr)
+      root.requestForgetDevice(addr)
       return
     }
     if (act === "pair") {
@@ -144,6 +164,8 @@ FlyoutMenu {
     root.actionIndex = 0
     root.focusedKey = ""
     root.selectedIndex = -1
+    root.pendingForgetAddress = ""
+    forgetConfirmTimer.stop()
     if (!QcyService.deviceConnected || QcyService.daemonConnected) {
       BluetoothService.registerDiscoveryOwner(root._discoveryOwnerId)
     }
@@ -158,6 +180,8 @@ FlyoutMenu {
     root.actionIndex = 0
     root.focusedKey = ""
     root.selectedIndex = -1
+    root.pendingForgetAddress = ""
+    forgetConfirmTimer.stop()
   }
 
   Component.onDestruction: {
@@ -208,7 +232,7 @@ FlyoutMenu {
     const entry = root.rowEntryByKey(root.focusedKey)
     if (!entry || !entry.dev || entry.dev.isGroup) return
     if (entry.section === "connected" || entry.section === "known") {
-      BluetoothService.forgetDevice(entry.dev.address)
+      root.requestForgetDevice(entry.dev.address)
     }
   }
 
@@ -233,34 +257,22 @@ FlyoutMenu {
     titleText: "Bluetooth"
     subtitleText: root.headerSubtitle
 
-    Rectangle {
+    IconButton {
       visible: BluetoothService.available && BluetoothService.enabled
-      width: 32
-      height: 32
-      radius: 16
-      color: BluetoothService.discovering ? Theme.primaryContainer : Theme.lucidTileBg
-
-      MaterialSymbol {
-        anchors.centerIn: parent
-        text: "bluetooth_searching"
-        iconSize: 16
-        color: BluetoothService.discovering ? Theme.fgPrimaryContainer : Theme.fgSurface
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          TooltipService.hideAll()
-          BluetoothService.toggleDiscoveringManual()
-        }
-      }
-
-      TooltipTrigger {
-        allowWhilePopupOpen: true
-        placement: "below"
-        tooltipTitle: BluetoothService.discovering ? "Stop searching" : "Search for devices"
-      }
+      width: 30
+      height: 30
+      horizontalPadding: 0
+      active: BluetoothService.discovering
+      iconText: "bluetooth_searching"
+      iconPixelSize: 16
+      baseColor: BluetoothService.discovering ? Theme.surfaceActive : "transparent"
+      hoverColor: BluetoothService.discovering
+        ? Theme.stateLayer(Theme.surfaceActive, Theme.fgPrimaryContainer, 0.12)
+        : Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+      contentColor: BluetoothService.discovering ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
+      tooltipTitle: BluetoothService.discovering ? "Stop searching (R)" : "Search for devices (R)"
+      tooltipPlacement: "below"
+      onClicked: BluetoothService.toggleDiscoveringManual()
     }
 
     ToggleSwitch {
@@ -317,87 +329,78 @@ FlyoutMenu {
     font.pixelSize: Style.fontSizeSm
   }
 
-  // Auto-connect toggle for trusted paired devices
-  Rectangle {
+  // Auto-connect row directly on L0
+  RowLayout {
     visible: BluetoothService.available
     width: parent.width
-    height: 44
-    radius: 16
-    color: Theme.lucidCardBg
+    spacing: Style.space2 + 2
 
-    RowLayout {
-      anchors.fill: parent
-      anchors.leftMargin: 10
-      anchors.rightMargin: 10
-      spacing: 8
+    MaterialSymbol {
+      text: "autorenew"
+      iconSize: 18
+      color: BluetoothService.autoConnect ? Theme.primary : Theme.fgSurfaceVariant
+    }
 
-      Rectangle {
-        Layout.preferredWidth: 28
-        Layout.preferredHeight: 28
-        radius: 14
-        color: BluetoothService.autoConnect ? Theme.primaryContainer : Theme.lucidTileBg
+    Column {
+      Layout.fillWidth: true
+      spacing: 1
 
-        MaterialSymbol {
-          anchors.centerIn: parent
-          text: "autorenew"
-          iconSize: 16
-          color: BluetoothService.autoConnect ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant
-        }
+      Text {
+        width: parent.width
+        text: "Auto-connect"
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        color: Theme.fgSurface
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textSm
+        font.weight: Font.Medium
       }
 
-      Column {
-        Layout.fillWidth: true
-        spacing: 1
-
-        Text {
-          width: parent.width
-          text: "Auto-connect"
-          textFormat: Text.PlainText
-          elide: Text.ElideRight
-          color: Theme.fgSurface
-          font.family: Style.fontFamily
-          font.pixelSize: Style.fontSizeSm
-          font.weight: Font.Medium
-        }
-
-        Text {
-          width: parent.width
-          text: BluetoothService.autoConnect ? "Connect trusted devices automatically" : "Manual connection only"
-          textFormat: Text.PlainText
-          elide: Text.ElideRight
-          color: Theme.fgSurfaceVariant
-          font.family: Style.fontFamily
-          font.pixelSize: 10
-        }
+      Text {
+        width: parent.width
+        text: BluetoothService.autoConnect ? "Connect trusted devices automatically" : "Manual connection only"
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        color: Theme.fgSurfaceVariant
+        font.family: Style.fontFamily
+        font.pixelSize: Style.textXs
       }
+    }
 
-      ToggleSwitch {
-        checked: BluetoothService.autoConnect
-        onToggled: BluetoothService.toggleAutoConnect()
-      }
+    ToggleSwitch {
+      checked: BluetoothService.autoConnect
+      onToggled: BluetoothService.toggleAutoConnect()
     }
   }
 
-  // QCY Earbuds controls (shown when a QCY device is connected)
+  // Hairline below auto-connect
+  Rectangle {
+    visible: BluetoothService.available
+    width: parent.width
+    height: 1
+    color: Theme.strokeHairline
+  }
+
+  // QCY Earbuds controls (single subtle tonal section)
   Rectangle {
     visible: QcyService.deviceConnected
     width: parent.width
-    radius: 16
-    color: Theme.lucidCardBg
-    implicitHeight: qcyCol.implicitHeight + 20
+    radius: Style.radiusMd
+    color: Theme.surfaceGroup
+    implicitHeight: qcyCol.implicitHeight + Style.space3 * 2
 
     Column {
       id: qcyCol
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.top: parent.top
-      anchors.margins: 10
-      spacing: 8
+      anchors.margins: Style.space3
+      spacing: Style.space2
 
       // Header + battery + sync button
       RowLayout {
         width: parent.width
-        spacing: 8
+        spacing: Style.space2
 
         MaterialSymbol {
           text: "headphones"
@@ -416,24 +419,28 @@ FlyoutMenu {
             elide: Text.ElideRight
             color: Theme.fgSurface
             font.family: Style.fontFamily
-            font.pixelSize: Style.fontSizeSm
+            font.pixelSize: Style.textSm
             font.weight: Font.DemiBold
           }
 
           Text {
-            visible: QcyService.leftBattery >= 0 || QcyService.busy || QcyService.lastError !== ""
+            visible: QcyService.leftBattery >= 0 || QcyService.rightBattery >= 0 || QcyService.busy || QcyService.lastError !== ""
             width: parent.width
             elide: Text.ElideRight
-            text: QcyService.lastError !== ""
-              ? QcyService.lastError
-              : (QcyService.busy && QcyService.statusText !== ""
-                ? QcyService.statusText
-                : ("L " + QcyService.leftBattery + "% · R " + QcyService.rightBattery + "%"
-                  + (QcyService.caseBattery > 0 ? (" · Case " + QcyService.caseBattery + "%") : "")))
+            text: {
+              if (QcyService.lastError !== "") return QcyService.lastError
+              if (QcyService.busy && QcyService.statusText !== "") return QcyService.statusText
+              const parts = []
+              if (QcyService.leftBattery >= 0) parts.push("L " + QcyService.leftBattery + "%")
+              if (QcyService.rightBattery >= 0) parts.push("R " + QcyService.rightBattery + "%")
+              if (QcyService.caseBattery > 0) parts.push("Case " + QcyService.caseBattery + "%")
+              return parts.join(" · ")
+            }
             textFormat: Text.PlainText
             color: QcyService.lastError !== "" ? Theme.error : Theme.fgSurfaceVariant
-            font.family: Style.monoFamily
-            font.pixelSize: 10
+            font.family: Style.fontFamily
+            font.pixelSize: Style.textXs
+            font.features: Style.tabularNums
           }
         }
 
@@ -473,7 +480,9 @@ FlyoutMenu {
             radius: 15
             color: isActive
               ? Theme.primaryContainer
-              : (modeMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
+              : (modeMouse.containsMouse
+                ? Theme.stateLayer(Theme.applyAlpha(Theme.fgSurface, 0.06), Theme.fgSurface, 0.08)
+                : Theme.applyAlpha(Theme.fgSurface, 0.06))
 
             Row {
               anchors.centerIn: parent
@@ -544,7 +553,9 @@ FlyoutMenu {
               radius: 13
               color: isActive
                 ? Theme.primary
-                : (sceneMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
+                : (sceneMouse.containsMouse
+                  ? Theme.stateLayer(Theme.applyAlpha(Theme.fgSurface, 0.06), Theme.fgSurface, 0.08)
+                  : Theme.applyAlpha(Theme.fgSurface, 0.06))
 
               Text {
                 id: sceneLabel
@@ -600,7 +611,9 @@ FlyoutMenu {
               radius: 13
               color: isActive
                 ? Theme.primaryContainer
-                : (lvlMouse.containsMouse ? Theme.lucidTileHover : Theme.lucidTileBg)
+                : (lvlMouse.containsMouse
+                  ? Theme.stateLayer(Theme.applyAlpha(Theme.fgSurface, 0.06), Theme.fgSurface, 0.08)
+                  : Theme.applyAlpha(Theme.fgSurface, 0.06))
 
               Text {
                 anchors.centerIn: parent
@@ -812,33 +825,34 @@ FlyoutMenu {
 
           Text {
             visible: delegateRoot.sectionTitle !== ""
-            topPadding: delegateRoot.index > 0 ? 6 : 0
-            leftPadding: 4
+            topPadding: delegateRoot.index > 0 ? Style.space2 : 0
+            leftPadding: Style.space1
             text: delegateRoot.sectionTitle
             textFormat: Text.PlainText
             color: Theme.fgSurfaceVariant
             font.family: Style.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: Style.textXs
             font.weight: Font.Bold
             font.letterSpacing: 0.8
           }
 
           Rectangle {
             id: btRow
+            readonly property bool confirmForget: delegateRoot.isRemembered && root.pendingForgetAddress === delegateRoot.devAddress
             width: parent.width
-            height: delegateRoot.statusText !== "" ? 50 : 44
-            radius: 16
+            height: delegateRoot.statusText !== "" ? 48 : 42
+            radius: Style.radiusMd
             color: delegateRoot.isConnected
-              ? Theme.primaryContainer
+              ? Theme.surfaceActive
               : ((btMouse.containsMouse || (delegateRoot.rowSelected && delegateRoot.focusedAction === "main"))
-                ? Theme.lucidTileHover
-                : Theme.lucidCardBg)
-            border.width: (delegateRoot.rowSelected && delegateRoot.focusedAction === "main")
-              ? 2
-              : (delegateRoot.errorText !== "" ? 1 : 0)
-            border.color: delegateRoot.errorText !== ""
-              ? Theme.error
-              : Theme.primary
+                ? Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
+                : "transparent")
+            border.width: (delegateRoot.errorText !== "" || confirmForget) ? 1 : 0
+            border.color: Theme.error
+
+            Behavior on color {
+              ColorAnimation { duration: Style.motionFast; easing.type: Easing.OutCubic }
+            }
 
             MouseArea {
               id: btMouse
@@ -854,7 +868,7 @@ FlyoutMenu {
                 if (mouse.button === Qt.RightButton) {
                   if (delegateRoot.isGroup) return
                   if (delegateRoot.isConnected) BluetoothService.disconnectDevice(delegateRoot.devAddress)
-                  else if (delegateRoot.isRemembered) BluetoothService.forgetDevice(delegateRoot.devAddress)
+                  else if (delegateRoot.isRemembered) root.requestForgetDevice(delegateRoot.devAddress)
                   return
                 }
                 if (delegateRoot.pendingKind !== "" && !delegateRoot.isGroup) return
@@ -866,34 +880,26 @@ FlyoutMenu {
               enabledTooltip: delegateRoot.rowTooltip !== "" && btMouse.containsMouse
               allowWhilePopupOpen: true
               placement: "above"
-              tooltipTitle: delegateRoot.rowTooltip
+              tooltipTitle: btRow.confirmForget
+                ? "Click delete or right-click again to forget"
+                : delegateRoot.rowTooltip
             }
 
             RowLayout {
               anchors.fill: parent
-              anchors.leftMargin: 10
-              anchors.rightMargin: 8
-              spacing: 8
+              anchors.leftMargin: Style.space2 + 2
+              anchors.rightMargin: Style.space2
+              spacing: Style.space2 + 2
 
-              Rectangle {
-                Layout.preferredWidth: 30
-                Layout.preferredHeight: 30
-                radius: 15
+              MaterialSymbol {
+                text: delegateRoot.isGroup
+                  ? (delegateRoot.dev.expanded ? "expand_more" : "chevron_right")
+                  : BluetoothService.deviceIcon(delegateRoot.dev)
                 color: delegateRoot.isConnected
-                  ? Theme.primary
-                  : (delegateRoot.errorText !== "" ? Theme.errorContainer : Theme.lucidTileBg)
-
-                MaterialSymbol {
-                  anchors.centerIn: parent
-                  text: delegateRoot.isGroup
-                    ? (delegateRoot.dev.expanded ? "expand_more" : "chevron_right")
-                    : BluetoothService.deviceIcon(delegateRoot.dev)
-                  color: delegateRoot.isConnected
-                    ? Theme.fgPrimary
-                    : (delegateRoot.errorText !== "" ? Theme.error : Theme.fgSurface)
-                  iconSize: 16
-                  fill: delegateRoot.isConnected ? 1 : 0
-                }
+                  ? Theme.fgPrimaryContainer
+                  : (delegateRoot.errorText !== "" ? Theme.error : Theme.fgSurfaceVariant)
+                iconSize: 18
+                fill: delegateRoot.isConnected ? 1 : 0
               }
 
               Column {
@@ -911,7 +917,7 @@ FlyoutMenu {
                   elide: Text.ElideRight
                   color: delegateRoot.isConnected ? Theme.fgPrimaryContainer : Theme.fgSurface
                   font.family: Style.fontFamily
-                  font.pixelSize: Style.fontSizeBody
+                  font.pixelSize: Style.textBody
                   font.weight: delegateRoot.isConnected ? Font.DemiBold : Font.Medium
                 }
 
@@ -927,28 +933,30 @@ FlyoutMenu {
                   font.family: (delegateRoot.dev && delegateRoot.dev.showAddress && delegateRoot.errorText === "" && delegateRoot.pendingText === "")
                     ? Style.monoFamily
                     : Style.fontFamily
-                  font.pixelSize: 10
+                  font.pixelSize: Style.textXs
+                  font.features: Style.tabularNums
                   opacity: delegateRoot.errorText !== "" ? 1.0 : 0.85
                 }
               }
 
-              // Explicit Pair button for unpaired available devices (auto-trusts after pairing)
+              // Explicit Pair button for unpaired available devices (P0 contrast fix: Theme.primary when active)
               IconButton {
                 id: pairBtn
                 visible: delegateRoot.isDiscovered
                 enabled: delegateRoot.pendingKind === ""
                 opacity: enabled ? 1.0 : 0.65
                 implicitHeight: 26
-                horizontalPadding: 10
+                horizontalPadding: Style.space2 + 2
                 labelText: delegateRoot.pendingKind === "pairing" ? "Pairing…" : "Pair"
-                labelPixelSize: 11
+                labelPixelSize: Style.textSm
                 active: delegateRoot.pendingKind === "pairing"
                   || (delegateRoot.rowSelected && delegateRoot.focusedAction === "pair")
-                baseColor: Theme.lucidTileBg
-                hoverColor: Theme.primaryContainer
+                baseColor: active ? Theme.primary : Theme.surfaceInteractive
+                hoverColor: active
+                  ? Theme.stateLayer(Theme.primary, Theme.fgPrimary, 0.12)
+                  : Theme.surfaceActive
                 contentColor: active ? Theme.fgPrimary : Theme.fgSurface
-                border.width: (delegateRoot.rowSelected && delegateRoot.focusedAction === "pair") ? 1 : 0
-                border.color: Theme.primary
+                border.width: 0
                 tooltipTitle: "Pair and trust device"
                 tooltipPlacement: "above"
                 onClicked: {
@@ -967,16 +975,15 @@ FlyoutMenu {
                 iconText: delegateRoot.isTrusted ? "verified_user" : "shield"
                 iconPixelSize: 15
                 baseColor: (delegateRoot.rowSelected && delegateRoot.focusedAction === "trust")
-                  ? Theme.lucidTileHover
+                  ? Theme.stateLayer("transparent", Theme.fgSurface, 0.10)
                   : "transparent"
                 hoverColor: delegateRoot.isConnected
                   ? Theme.applyAlpha(Theme.fgPrimaryContainer, 0.14)
-                  : Theme.lucidTileHover
+                  : Theme.stateLayer("transparent", Theme.fgSurface, 0.08)
                 contentColor: delegateRoot.isTrusted
                   ? (delegateRoot.isConnected ? Theme.fgPrimaryContainer : Theme.primary)
                   : (delegateRoot.isConnected ? Theme.applyAlpha(Theme.fgPrimaryContainer, 0.72) : Theme.fgSurfaceVariant)
-                border.width: (delegateRoot.rowSelected && delegateRoot.focusedAction === "trust") ? 1 : 0
-                border.color: Theme.primary
+                border.width: 0
                 tooltipTitle: delegateRoot.isTrusted ? "Untrust device" : "Trust device"
                 tooltipPlacement: "above"
                 onClicked: {
@@ -985,31 +992,32 @@ FlyoutMenu {
                 }
               }
 
-              // Unpair / Forget button on paired & connected devices
+              // 2-click inline confirmed Forget button on paired & connected devices
               IconButton {
                 id: forgetBtn
                 visible: delegateRoot.isRemembered
                 enabled: delegateRoot.pendingKind !== "forgetting"
                 opacity: enabled ? 1.0 : 0.65
-                Layout.preferredWidth: 28
+                Layout.preferredWidth: btRow.confirmForget ? -1 : 28
                 Layout.preferredHeight: 28
-                horizontalPadding: 0
-                iconText: "delete"
+                horizontalPadding: btRow.confirmForget ? Style.space2 : 0
+                iconText: btRow.confirmForget ? "warning" : "delete"
+                labelText: btRow.confirmForget ? "Forget?" : ""
+                labelPixelSize: Style.textXs
                 iconPixelSize: 15
-                baseColor: (delegateRoot.rowSelected && delegateRoot.focusedAction === "forget")
+                baseColor: (btRow.confirmForget || (delegateRoot.rowSelected && delegateRoot.focusedAction === "forget"))
                   ? Theme.errorContainer
                   : "transparent"
                 hoverColor: Theme.errorContainer
-                contentColor: (delegateRoot.rowSelected && delegateRoot.focusedAction === "forget")
+                contentColor: (btRow.confirmForget || (delegateRoot.rowSelected && delegateRoot.focusedAction === "forget"))
                   ? Theme.fgErrorContainer
                   : (delegateRoot.isConnected ? Theme.fgPrimaryContainer : Theme.fgSurfaceVariant)
-                border.width: (delegateRoot.rowSelected && delegateRoot.focusedAction === "forget") ? 1 : 0
-                border.color: Theme.error
-                tooltipTitle: "Unpair / Forget device"
+                border.width: 0
+                tooltipTitle: btRow.confirmForget ? "Click again to forget device" : "Unpair / Forget device"
                 tooltipPlacement: "above"
                 onClicked: {
                   root.selectRow(delegateRoot.deviceKey, "forget")
-                  BluetoothService.forgetDevice(delegateRoot.devAddress)
+                  root.requestForgetDevice(delegateRoot.devAddress)
                 }
               }
             }
