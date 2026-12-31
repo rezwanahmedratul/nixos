@@ -324,7 +324,7 @@ notify_hyprland() {
     read -r p_hex t_hex ov_hex sh_hex < <(
       jq -r '[.colors.primary, .colors.tertiary, .colors.outlineVariant, .colors.shadow] | map(ltrimstr("#")) | @tsv' "$GENERATED_DIR/colors.json"
     )
-    hyprctl eval "hl.config({ general = { col = { active_border = { colors = { 'rgba(${p_hex}ff)', 'rgba(${t_hex}ff)' }, angle = 45 }, inactive_border = 'rgba(${ov_hex}ff)' } }, decoration = { shadow = { color = 'rgba(${sh_hex}ee)' } } })" >/dev/null 2>&1 || true
+    hyprctl eval "hl.config({ general = { col = { active_border = { colors = { 'rgba(${p_hex}ff)', 'rgba(${t_hex}ff)' }, angle = 45 }, inactive_border = 'rgba(${ov_hex}ff)' } }, decoration = { shadow = { color = 'rgba(${sh_hex}44)' } } })" >/dev/null 2>&1 || true
   fi
 }
 
@@ -367,6 +367,26 @@ notify_gtk() {
     dconf write /org/gnome/desktop/interface/color-scheme "'$gtk_scheme'" >/dev/null 2>&1 || true
     dconf write /org/gnome/desktop/interface/gtk-theme "'$gtk_theme'" >/dev/null 2>&1 || true
     dconf write /org/gnome/desktop/interface/icon-theme "'$icon_theme'" >/dev/null 2>&1 || true
+  fi
+
+  local qt6ct_conf="${XDG_CONFIG_HOME:-$HOME/.config}/qt6ct/qt6ct.conf"
+  if [ -f "$qt6ct_conf" ] && [ ! -L "$qt6ct_conf" ] && [ -w "$qt6ct_conf" ]; then
+    local qt6ct_tmp line
+    if qt6ct_tmp="$(mktemp "$(dirname -- "$qt6ct_conf")/.qt6ct.conf.XXXXXX" 2>/dev/null)"; then
+      if (
+        while IFS= read -r line || [ -n "$line" ]; do
+          case "$line" in
+            icon_theme=*) printf 'icon_theme=%s\n' "$icon_theme" ;;
+            *) printf '%s\n' "$line" ;;
+          esac
+        done < "$qt6ct_conf" > "$qt6ct_tmp"
+      ) 2>/dev/null; then
+        chmod --reference="$qt6ct_conf" "$qt6ct_tmp" 2>/dev/null || chmod 0644 "$qt6ct_tmp" 2>/dev/null || true
+        mv -Tf "$qt6ct_tmp" "$qt6ct_conf" 2>/dev/null || rm -f "$qt6ct_tmp"
+      else
+        rm -f "$qt6ct_tmp"
+      fi
+    fi
   fi
 }
 

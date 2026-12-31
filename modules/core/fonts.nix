@@ -30,7 +30,7 @@
       cache32Bit = lib.mkDefault config.nixos.services.steam.enable;
       defaultFonts = {
         sansSerif =
-          lib.optional (config.nixos.desktopShell.font == "Google Sans Flex") "Google Sans Flex"
+          [config.nixos.desktopShell.font]
           ++ [
             "Red Hat Text"
             "Noto Sans"

@@ -58,7 +58,7 @@
         wp="$DEFAULT_WP"
       fi
       mode="''${mode:-$DEFAULT_MODE}"
-      scheme="''${scheme:-$DEFAULT_SCHEME}"
+      scheme="$DEFAULT_SCHEME"
 
       exec ${pkgs.nixos-theme}/bin/nixos-theme "$wp" "$mode" "$scheme"
     fi

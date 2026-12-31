@@ -14,5 +14,5 @@ return {
     "rgba({{colors.tertiary.default.hex_stripped}}ff)",
   },
   inactive_border = "rgba({{colors.outline_variant.default.hex_stripped}}ff)",
-  shadow_color = "rgba({{colors.shadow.default.hex_stripped}}ee)",
+  shadow_color = "rgba({{colors.shadow.default.hex_stripped}}44)",
 }

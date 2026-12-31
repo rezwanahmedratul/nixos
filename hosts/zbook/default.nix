@@ -41,7 +41,10 @@ in {
       cores = vars.nixCores;
     };
     hardware.smartd.enable = vars.smartdEnable;
-    terminal.default = vars.defaultTerminal;
+    terminal = {
+      default = vars.defaultTerminal;
+      opacity = vars.terminalOpacity;
+    };
     security = {
       fingerprint.enable = vars.fingerprintEnable;
       fprintTui.enable = vars.fprintTuiEnable;

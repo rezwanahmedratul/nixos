@@ -17,7 +17,7 @@ in {
         live_config_reload = true;
       };
       window = {
-        opacity = 0.92;
+        opacity = termCfg.opacity;
         dynamic_padding = true;
         padding = {
           x = 8;

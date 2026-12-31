@@ -105,6 +105,7 @@ in {
 
     terminal = {
       default = term.default or "alacritty";
+      opacity = term.opacity or 0.92;
       alacritty.enable = (term.alacritty or {}).enable or true;
       kitty.enable = (term.kitty or {}).enable or false;
       ghostty.enable = (term.ghostty or {}).enable or false;
@@ -162,6 +163,10 @@ in {
     NIXOS_QRENCODE_BIN = "${pkgs.qrencode}/bin/qrencode";
     NIXOS_ZENITY_BIN = "${pkgs.zenity}/bin/zenity";
     NIXOS_YDOTOOL_BIN = "${pkgs.ydotool}/bin/ydotool";
+    NIXOS_POWERPROFILESCTL_BIN =
+      if hostCtx.power.backend == "ppd"
+      then "${pkgs.power-profiles-daemon}/bin/powerprofilesctl"
+      else "";
     NIXOS_SHELL_STYLE_JSON = builtins.toJSON {
       font = dsCfg.font or "Google Sans Flex";
       reduceMotion = dsCfg.reduceMotion or false;
@@ -204,14 +209,14 @@ in {
       barClock24h = barCfg.clock24h or false;
       barShowLauncher = barShowCfg.launcher or true;
       barShowWorkspaces = barShowCfg.workspaces or true;
-      barShowClockActions = barShowCfg.clockActions or false;
+      barShowClockActions = barShowCfg.clockActions or true;
       barShowClock = barShowCfg.clock or true;
       barShowUpdates = barShowCfg.updates or true;
       barShowWeather = barShowCfg.weather or true;
       barShowIndicators = barShowCfg.indicators or true;
       barShowTray = barShowCfg.tray or true;
       barShowNotifications = barShowCfg.notifications or true;
-      barShowTodo = barShowCfg.todo or true;
+      barShowTodo = barShowCfg.todo or false;
       barShowWifi = barShowCfg.wifi or true;
       barShowBluetooth = barShowCfg.bluetooth or true;
       barShowBrightness = barShowCfg.brightness or true;

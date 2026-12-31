@@ -74,7 +74,7 @@ in {
       launcher_window = {
         opacity = 1.0;
         material = "none";
-        rounding = 20;
+        rounding = hyprCfg.rounding;
         dim_background = false;
         clock = {
           enabled = false;

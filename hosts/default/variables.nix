@@ -22,6 +22,7 @@
 
   # Default terminal: "alacritty" | "kitty" | "ghostty"
   defaultTerminal = "alacritty";
+  terminalOpacity = 0.92; # 0.0 (transparent) – 1.0 (opaque)
 
   # Security & idle
   fingerprintEnable = true;

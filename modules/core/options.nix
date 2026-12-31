@@ -140,6 +140,12 @@
         description = "Default terminal emulator for this Host.";
       };
 
+      opacity = lib.mkOption {
+        type = lib.types.numbers.between 0.0 1.0;
+        default = 0.92;
+        description = "Background opacity for terminal emulators (0.0 transparent to 1.0 opaque).";
+      };
+
       alacritty.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
@@ -303,7 +309,7 @@
         progress = lib.mkOption {
           type = lib.types.bool;
           default = false;
-          description = "Render progress bars on notifications providing hints.value.";
+          description = "Render progress bars on notifications providing hints.value and auto-dismiss countdown bars on timed toasts.";
         };
 
         inlineReply = lib.mkOption {
