@@ -160,6 +160,8 @@
   telegramEnable = true;
   localsendEnable = true;
   obsStudioEnable = false;
+  abDownloadManagerEnable = false;
+  altersendEnable = false;
   t3codeEnable = false;
 
   # AI CLIs (via llm-agents)

@@ -170,6 +170,8 @@
   telegramEnable = true;
   localsendEnable = true;
   obsStudioEnable = false;
+  abDownloadManagerEnable = true;
+  altersendEnable = true;
   t3codeEnable = true;
 
   # AI CLIs (via llm-agents)
@@ -182,7 +184,7 @@
   opensshEnable = false;
   cloudflareWarpEnable = true;
   dockerEnable = false;
-  kdeconnectEnable = false;
+  kdeconnectEnable = true;
   modemManagerEnable = false;
   crashWatchEnable = false;
   avahiEnable = true;
@@ -200,6 +202,5 @@
   flatpakEnable = true;
   flatpakPackages = [
     "com.rustdesk.RustDesk"
-    "com.abdownloadmanager.abdownloadmanager"
   ];
 }

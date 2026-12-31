@@ -33,6 +33,8 @@
         telegram.enable = true;
         localsend.enable = true;
         obsStudio.enable = true;
+        abDownloadManager.enable = true;
+        altersend.enable = true;
         t3code.enable = true;
         vscode.enable = true;
         antigravity.enable = true;
@@ -98,6 +100,8 @@ in {
     assert lib.assertMsg (hasPkgPrefixIn "libreoffice" optAllPkgNames) "libreoffice must be installed";
     assert lib.assertMsg (hasPkgPrefixIn "telegram-desktop" optAllPkgNames) "telegram-desktop must be installed";
     assert lib.assertMsg (hasPkgPrefixIn "obs-studio" optAllPkgNames) "obs-studio must be installed";
+    assert lib.assertMsg (hasPkgPrefixIn "ab-download-manager" optAllPkgNames) "ab-download-manager must be installed";
+    assert lib.assertMsg (hasPkgPrefixIn "altersend" optAllPkgNames) "altersend must be installed";
     assert lib.assertMsg (hasPkgPrefixIn "t3code" optAllPkgNames) "t3code must be installed";
     assert lib.assertMsg (hasPkgPrefixIn "google-antigravity" optAllPkgNames) "google-antigravity must be installed";
     assert lib.assertMsg (hasPkgPrefixIn "claude-code" optAllPkgNames) "llm-agents claude-code must be installed";

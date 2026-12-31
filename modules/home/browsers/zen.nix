@@ -9,7 +9,7 @@
     @import url("file://${zenColors}");
   '';
 in {
-  imports = [inputs.zen-browser.homeModules.beta];
+  imports = [inputs.custom-packages.homeModules.zen-browser];
 
   programs.zen-browser = {
     enable = true;

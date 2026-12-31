@@ -128,7 +128,11 @@
 
       obsStudio.enable = lib.mkEnableOption "OBS Studio";
 
-      t3code.enable = lib.mkEnableOption "T3 Code desktop app and bundled CLI via t3-flake";
+      abDownloadManager.enable = lib.mkEnableOption "AB Download Manager via custom-packages";
+
+      altersend.enable = lib.mkEnableOption "AlterSend cross-platform file transfer app via custom-packages";
+
+      t3code.enable = lib.mkEnableOption "T3 Code desktop app and bundled CLI via custom-packages";
 
       vscode.enable = lib.mkEnableOption "Visual Studio Code (keeps own editor theme)";
 

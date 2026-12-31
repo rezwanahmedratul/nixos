@@ -50,6 +50,31 @@
         "type": "github"
       }
     },
+    "custom-packages": {
+      "inputs": {
+        "flake-parts": "flake-parts",
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "treefmt-nix": "treefmt-nix"
+      },
+      "locked": {
+        "lastModified": 1798713384,
+        "narHash": "sha256-p926wO9p3AVYy0W+uOhSPUi9FTcXB+uD8Eb+63qio+A=",
+        "owner": "rezwanahmedratul",
+        "repo": "custom-package-flake",
+        "rev": "ce2a6b69dafc4373f6330ef37364b21e9c65e9ae",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rezwanahmedratul",
+        "repo": "custom-package-flake",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -85,7 +110,7 @@
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
-          "llm-agents",
+          "custom-packages",
           "nixpkgs"
         ]
       },
@@ -106,7 +131,7 @@
     "flake-parts_2": {
       "inputs": {
         "nixpkgs-lib": [
-          "nixvim",
+          "llm-agents",
           "nixpkgs"
         ]
       },
@@ -127,7 +152,7 @@
     "flake-parts_3": {
       "inputs": {
         "nixpkgs-lib": [
-          "t3-flake",
+          "nixvim",
           "nixpkgs"
         ]
       },
@@ -245,7 +270,7 @@
     "llm-agents": {
       "inputs": {
         "bun2nix": "bun2nix",
-        "flake-parts": "flake-parts",
+        "flake-parts": "flake-parts_2",
         "nixpkgs": "nixpkgs",
         "systems": "systems_2"
       },
@@ -345,7 +370,7 @@
     },
     "nixvim": {
       "inputs": {
-        "flake-parts": "flake-parts_2",
+        "flake-parts": "flake-parts_3",
         "nixpkgs": [
           "nixpkgs"
         ],
@@ -412,6 +437,7 @@
     "root": {
       "inputs": {
         "antigravity-nix": "antigravity-nix",
+        "custom-packages": "custom-packages",
         "fprint-tui": "fprint-tui",
         "ghee": "ghee",
         "home-manager": "home-manager",
@@ -421,10 +447,8 @@
         "nixvim": "nixvim",
         "qylock": "qylock",
         "sops-nix": "sops-nix",
-        "t3-flake": "t3-flake",
         "vicinae": "vicinae",
-        "vicinae-extensions": "vicinae-extensions",
-        "zen-browser": "zen-browser"
+        "vicinae-extensions": "vicinae-extensions"
       }
     },
     "sops-nix": {
@@ -561,41 +585,19 @@
         "type": "github"
       }
     },
-    "t3-flake": {
-      "inputs": {
-        "flake-parts": "flake-parts_3",
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "treefmt-nix": "treefmt-nix"
-      },
-      "locked": {
-        "lastModified": 1798609845,
-        "narHash": "sha256-7c+w0R9z9yBoVq/DH3QAmtbfOluX/FqznSdBeI8n5hc=",
-        "owner": "rezwanahmedratul",
-        "repo": "t3-flake",
-        "rev": "9cc651e71921aaab2a128d73747e8a0dbd2ba310",
-        "type": "github"
-      },
-      "original": {
-        "owner": "rezwanahmedratul",
-        "repo": "t3-flake",
-        "type": "github"
-      }
-    },
     "treefmt-nix": {
       "inputs": {
         "nixpkgs": [
-          "t3-flake",
+          "custom-packages",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1796678579,
-        "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
+        "lastModified": 1798583734,
+        "narHash": "sha256-/fq1kkwCDiBaVTppsQ7Ql3ksjweIrF8PG2Phs+OlS7c=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
+        "rev": "92832c14a6cf82a569141f2b3399acf114c16d33",
         "type": "github"
       },
       "original": {
@@ -670,30 +672,6 @@
       "original": {
         "owner": "vicinaehq",
         "repo": "vicinae",
-        "type": "github"
-      }
-    },
-    "zen-browser": {
-      "inputs": {
-        "home-manager": [
-          "home-manager"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1798224762,
-        "narHash": "sha256-Lwo1QngGoScfLQkmcUl9FvT8jxcRMZJuJV9/oeZAXzY=",
-        "owner": "0xc000022070",
-        "repo": "zen-browser-flake",
-        "rev": "381367fc438b09f7b01c13d70a459e46ccdf4de5",
-        "type": "github"
-      },
-      "original": {
-        "owner": "0xc000022070",
-        "ref": "beta",
-        "repo": "zen-browser-flake",
         "type": "github"
       }
     }

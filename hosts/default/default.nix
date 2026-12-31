@@ -88,6 +88,8 @@ in {
       telegram.enable = vars.telegramEnable;
       localsend.enable = vars.localsendEnable;
       obsStudio.enable = vars.obsStudioEnable;
+      abDownloadManager.enable = vars.abDownloadManagerEnable;
+      altersend.enable = vars.altersendEnable;
       t3code.enable = vars.t3codeEnable;
       ai = {
         claudeCode.enable = vars.claudeCodeEnable;

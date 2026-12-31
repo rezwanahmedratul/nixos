@@ -25,13 +25,18 @@ in {
       qimgv
       slurp
       tesseract
-      typst
     ])
     ++ lib.optionals kdeconnectEnabled [pkgs.kdePackages.kdeconnect-kde]
     ++ lib.optionals appsCfg.libreoffice.enable [pkgs.libreoffice]
     ++ lib.optionals appsCfg.telegram.enable [pkgs.telegram-desktop]
     ++ lib.optionals appsCfg.obsStudio.enable [pkgs.obs-studio]
+    ++ lib.optionals appsCfg.abDownloadManager.enable [
+      inputs.custom-packages.packages.${pkgs.stdenv.hostPlatform.system}.ab-download-manager
+    ]
+    ++ lib.optionals appsCfg.altersend.enable [
+      inputs.custom-packages.packages.${pkgs.stdenv.hostPlatform.system}.altersend
+    ]
     ++ lib.optionals appsCfg.t3code.enable [
-      inputs.t3-flake.packages.${pkgs.stdenv.hostPlatform.system}.t3code
+      inputs.custom-packages.packages.${pkgs.stdenv.hostPlatform.system}.t3code
     ];
 }

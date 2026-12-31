@@ -52,6 +52,11 @@ in {
     assert lib.assertMsg (hasZbookHmPkg "google-antigravity") "zbook must install google-antigravity-ide";
     assert lib.assertMsg zbookCfg.nixos.apps.t3code.enable "zbook must enable nixos.apps.t3code";
     assert lib.assertMsg (hasZbookHmPkg "t3code") "zbook must install t3code";
+    assert lib.assertMsg zbookCfg.nixos.apps.abDownloadManager.enable "zbook must enable nixos.apps.abDownloadManager";
+    assert lib.assertMsg (hasZbookHmPkg "ab-download-manager") "zbook must install ab-download-manager";
+    assert lib.assertMsg zbookCfg.nixos.apps.altersend.enable "zbook must enable nixos.apps.altersend";
+    assert lib.assertMsg (hasZbookHmPkg "altersend") "zbook must install altersend";
+    assert lib.assertMsg (!(builtins.elem "com.abdownloadmanager.abdownloadmanager" zbookCfg.services.flatpak.packages)) "zbook must not install ab-download-manager via flatpak";
     assert lib.assertMsg (!zbookCfg.nixos.apps.ai.geminiCli.enable) "zbook must disable nixos.apps.ai.geminiCli";
     assert lib.assertMsg (!(hasZbookHmPkg "gemini-cli")) "zbook must not install gemini-cli";
     assert lib.assertMsg (zbookCfg.nixos.login.enable && zbookCfg.nixos.login.theme == "sword") "zbook qylock settings mismatch";
