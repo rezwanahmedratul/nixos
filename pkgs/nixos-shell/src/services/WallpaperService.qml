@@ -57,10 +57,10 @@ QtObject {
       + "fi; "
       + "printf '__META__\\t%s\\t%s\\t%s\\n' \"$dir\" \"$writable\" \"$wh_writable\"; "
       + "if [ -n \"$dir\" ]; then "
-      + "  find \"$dir\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.avif' \\) -print; "
+      + "  find \"$dir\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.avif' \\) -printf '%s\\t%p\\n'; "
       + "fi; "
       + "if [ -n \"$wallhaven\" ] && [ -d \"$wallhaven\" ] && [ \"$wallhaven\" != \"$dir\" ]; then "
-      + "  find \"$wallhaven\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.avif' \\) -print; "
+      + "  find \"$wallhaven\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.avif' \\) -printf '%s\\t%p\\n'; "
       + "fi",
       "sh",
       configuredWallpaperDir,
@@ -226,16 +226,19 @@ QtObject {
         const items = []
         const seen = {}
         for (let i = 0; i < lines.length; i++) {
-          const p = lines[i].trim()
-          if (!p) continue
-          if (p.indexOf("__META__\t") === 0) {
-            const parts = p.split("\t")
+          const line = lines[i].trim()
+          if (!line) continue
+          if (line.indexOf("__META__\t") === 0) {
+            const parts = line.split("\t")
             root.wallpaperDir = parts[1] || ""
             root.isWritable = parts[2] === "1"
             root.wallhavenWritable = parts[3] === "1"
             continue
           }
-          if (seen[p]) continue
+          const tabIdx = line.indexOf("\t")
+          const fileSize = tabIdx >= 0 ? (parseInt(line.slice(0, tabIdx), 10) || 0) : 0
+          const p = tabIdx >= 0 ? line.slice(tabIdx + 1).trim() : line
+          if (!p || seen[p]) continue
           seen[p] = true
           const slash = p.lastIndexOf("/")
           const name = slash >= 0 ? p.slice(slash + 1) : p
@@ -247,7 +250,8 @@ QtObject {
             path: p,
             name: name,
             source: fromWallhaven ? "wallhaven" : "local",
-            deletable: deletable
+            deletable: deletable,
+            fileSize: fileSize
           })
         }
         items.sort(function(a, b) {

@@ -69,7 +69,7 @@ QtObject {
   readonly property bool launcherOpen: activePopup === "launcher"
   readonly property bool overviewOpen: activePopup === "overview"
   readonly property bool wallpaperOpen: activePopup === "wallpaper"
-  readonly property bool wallhavenOpen: activePopup === "wallhaven"
+  property bool wallhavenOpen: false
   readonly property bool keybindsOpen: activePopup === "keybinds"
   readonly property bool sessionOpen: activePopup === "session"
   readonly property bool mediaControlsOpen: activePopup === "media"
@@ -108,14 +108,33 @@ QtObject {
     popupAnchorX = -1
   }
 
+  function openWallhaven() {
+    wallhavenOpen = true
+    return true
+  }
+
+  function closeWallhaven() {
+    wallhavenOpen = false
+    return false
+  }
+
+  function toggleWallhaven() {
+    wallhavenOpen = !wallhavenOpen
+    return wallhavenOpen
+  }
+
   function openPopup(name) {
-    activePopup = String(name || "")
+    const target = String(name || "")
+    if (target === "wallhaven") return openWallhaven()
+    activePopup = target
     popupAnchorX = -1
     return activePopup !== ""
   }
 
   function closePopup(name) {
-    if (!name || activePopup === name) {
+    const target = String(name || "")
+    if (target === "wallhaven") return closeWallhaven()
+    if (!target || activePopup === target) {
       activePopup = ""
       popupAnchorX = -1
     }
@@ -124,6 +143,7 @@ QtObject {
 
   function togglePopup(name) {
     const target = String(name || "")
+    if (target === "wallhaven") return toggleWallhaven()
     const next = activePopup !== target
     activePopup = next ? target : ""
     popupAnchorX = -1
@@ -142,7 +162,6 @@ QtObject {
   function toggleNotifications() { return togglePopup("notifications") }
   function toggleOverview() { return togglePopup("overview") }
   function toggleWallpaper() { return togglePopup("wallpaper") }
-  function toggleWallhaven() { return togglePopup("wallhaven") }
   function toggleKeybinds() { return togglePopup("keybinds") }
   function toggleSession() { return togglePopup("session") }
   function toggleMediaControls() { return togglePopup("media") }
@@ -342,9 +361,9 @@ QtObject {
 
   readonly property IpcHandler _wallhavenIpc: IpcHandler {
     target: "wallhaven"
-    function toggle(): bool { return root.togglePopup("wallhaven") }
-    function open(): bool { return root.openPopup("wallhaven") }
-    function close(): bool { return root.closePopup("wallhaven") }
+    function toggle(): bool { return root.toggleWallhaven() }
+    function open(): bool { return root.openWallhaven() }
+    function close(): bool { return root.closeWallhaven() }
   }
 
   readonly property IpcHandler _idleIpc: IpcHandler {

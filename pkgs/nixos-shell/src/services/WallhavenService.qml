@@ -20,17 +20,31 @@ QtObject {
   property bool purityNsfw: false
   property string sorting: "date_added"
   property bool sortingOverridden: false
+  property string sortOrder: "desc"
   property string topRange: "1M"
   property string ratio: "landscape"
   property string minResolution: ""
+  property string colorFilter: ""
+  property bool hideAiArt: false
+
+  readonly property var paletteColors: [
+    "660000", "990000", "cc0000", "cc3333", "ea4c88", "993399",
+    "663399", "333399", "0066cc", "0099cc", "66cccc", "77cc33",
+    "669900", "336600", "666600", "999900", "cccc33", "ffff00",
+    "ffcc33", "ff9900", "ff6600", "cc6633", "996633", "663300",
+    "000000", "999999", "cccccc", "ffffff", "424153"
+  ]
 
   readonly property bool hasCustomFilters:
     !catGeneral || !catAnime || !catPeople
     || !puritySfw || puritySketchy || purityNsfw
     || sortingOverridden
+    || sortOrder !== "desc"
     || topRange !== "1M"
     || ratio !== "landscape"
     || minResolution !== ""
+    || colorFilter !== ""
+    || hideAiArt
 
   property int currentPage: 1
   property int lastPage: 1
@@ -43,6 +57,7 @@ QtObject {
 
   property bool loading: false
   property bool hasSearched: false
+  property int _searchGen: 0
   property string downloadingId: ""
   property string errorMessage: ""
   property string statusMessage: ""
@@ -62,10 +77,14 @@ QtObject {
     return q ? "relevance" : "date_added"
   }
 
+  function _encodeQuery(q) {
+    return encodeURIComponent(q).replace(/%3A/gi, ":")
+  }
+
   function _buildSearchUrl(page, overrideSorting) {
     const params = []
     const q = String(query || "").trim()
-    if (q) params.push("q=" + encodeURIComponent(q))
+    if (q) params.push("q=" + _encodeQuery(q))
     params.push("categories=" + _categoriesParam())
     params.push("purity=" + _purityParam())
     const activeSort = _effectiveSorting(q, overrideSorting)
@@ -73,9 +92,11 @@ QtObject {
     if (activeSort === "toplist" && topRange) {
       params.push("topRange=" + encodeURIComponent(topRange))
     }
-    params.push("order=desc")
+    params.push("order=" + (sortOrder === "asc" ? "asc" : "desc"))
     if (ratio) params.push("ratios=" + encodeURIComponent(ratio))
     if (minResolution) params.push("atleast=" + encodeURIComponent(minResolution))
+    if (colorFilter) params.push("colors=" + encodeURIComponent(colorFilter))
+    if (hideAiArt) params.push("ai_art_filter=1")
     params.push("page=" + Math.max(1, Number(page) || 1))
     return "https://wallhaven.cc/api/v1/search?" + params.join("&")
   }
@@ -160,6 +181,88 @@ QtObject {
     if (hasSearched) search(1)
   }
 
+  function formatFileSize(bytes) {
+    const n = Number(bytes || 0)
+    if (!isFinite(n) || n <= 0) return ""
+    if (n < 1024) return Math.round(n) + " B"
+    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " KB"
+    if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB"
+    return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB"
+  }
+
+  function nearestWallhavenColor(colorObj) {
+    if (!colorObj) return ""
+    const r = Math.round(Math.max(0, Math.min(1, colorObj.r)) * 255)
+    const g = Math.round(Math.max(0, Math.min(1, colorObj.g)) * 255)
+    const b = Math.round(Math.max(0, Math.min(1, colorObj.b)) * 255)
+    let bestHex = paletteColors[0]
+    let bestDist = Infinity
+    for (let i = 0; i < paletteColors.length; i++) {
+      const hex = paletteColors[i]
+      const pr = parseInt(hex.slice(0, 2), 16)
+      const pg = parseInt(hex.slice(2, 4), 16)
+      const pb = parseInt(hex.slice(4, 6), 16)
+      const d = (r - pr) * (r - pr) + (g - pg) * (g - pg) + (b - pb) * (b - pb)
+      if (d < bestDist) {
+        bestDist = d
+        bestHex = hex
+      }
+    }
+    return bestHex
+  }
+
+  function toggleSortOrder() {
+    sortOrder = sortOrder === "asc" ? "desc" : "asc"
+    if (hasSearched) search(1)
+  }
+
+  function setSortOrder(value) {
+    const next = value === "asc" ? "asc" : "desc"
+    if (sortOrder === next) return
+    sortOrder = next
+    if (hasSearched) search(1)
+  }
+
+  function setColorFilter(hex) {
+    const clean = String(hex || "").toLowerCase().replace(/^#/, "")
+    if (clean !== "" && paletteColors.indexOf(clean) < 0) return
+    colorFilter = (colorFilter === clean && clean !== "") ? "" : clean
+    if (hasSearched) search(1)
+  }
+
+  function toggleAiArtFilter() {
+    hideAiArt = !hideAiArt
+    if (hasSearched) search(1)
+  }
+
+  function searchSimilar(id) {
+    const cleanId = String(id || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "")
+    if (!cleanId) return false
+    if (searchProc.running) {
+      searchProc.running = false
+    }
+    query = "like:" + cleanId
+    sortingOverridden = false
+    sorting = "relevance"
+    colorFilter = ""
+    ratio = ""
+    minResolution = ""
+    const started = search(1)
+    if (started) {
+      statusMessage = "Finding wallpapers similar to " + cleanId + "..."
+    }
+    return started
+  }
+
+  function cancelDownload() {
+    if (!downloadProc.running) return false
+    downloadProc.running = false
+    downloadingId = ""
+    statusMessage = "Download cancelled"
+    errorMessage = ""
+    return true
+  }
+
   function resetFilters() {
     catGeneral = true
     catAnime = true
@@ -168,9 +271,12 @@ QtObject {
     puritySketchy = false
     purityNsfw = false
     sortingOverridden = false
+    sortOrder = "desc"
     topRange = "1M"
     ratio = "landscape"
     minResolution = ""
+    colorFilter = ""
+    hideAiArt = false
     const q = String(query || "").trim()
     sorting = q ? "relevance" : "date_added"
     if (hasSearched) search(1)
@@ -195,9 +301,12 @@ QtObject {
   }
 
   function search(page, append) {
-    if (searchProc.running) return false
     const targetPage = Math.max(1, Number(page) || 1)
     const shouldAppend = append === true && targetPage > 1
+    if (searchProc.running) {
+      if (shouldAppend) return false
+      searchProc.running = false
+    }
     const q = String(query || "").trim()
     if (!sortingOverridden) {
       sorting = q ? "relevance" : "date_added"
@@ -207,6 +316,8 @@ QtObject {
     errorMessage = ""
     statusMessage = ""
     const url = _buildSearchUrl(targetPage, "")
+    _searchGen += 1
+    searchProc.gen = _searchGen
     searchProc.requestedPage = targetPage
     searchProc.append = shouldAppend
     searchProc.command = _buildSearchCommand(url)
@@ -221,6 +332,8 @@ QtObject {
     errorMessage = ""
     statusMessage = "Finding a random wallpaper..."
     const url = _buildSearchUrl(1, "random")
+    _searchGen += 1
+    searchProc.gen = _searchGen
     searchProc.requestedPage = 1
     searchProc.append = false
     searchProc.command = _buildSearchCommand(url)
@@ -274,11 +387,13 @@ QtObject {
 
   readonly property Process _searchProc: Process {
     id: searchProc
+    property int gen: 0
     property int requestedPage: 1
     property bool append: false
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
+        if (searchProc.gen !== root._searchGen) return
         const raw = String(text || "")
         const markerIdx = raw.lastIndexOf("\n__HTTP__")
         let body = raw
@@ -371,6 +486,7 @@ QtObject {
       }
     }
     onExited: function(exitCode) {
+      if (searchProc.gen !== root._searchGen) return
       root.loading = false
       if (exitCode !== 0 && root.errorMessage === "") {
         root.errorMessage = "Could not reach Wallhaven. Check your internet connection."
@@ -398,11 +514,11 @@ QtObject {
     }
     onExited: function(exitCode) {
       const failedId = downloadProc.targetId
-      root.downloadingId = ""
-      if (exitCode !== 0) {
+      if (exitCode !== 0 && root.downloadingId !== "") {
         root.errorMessage = "Failed to download " + (failedId || "wallpaper") + "."
         root.statusMessage = ""
       }
+      root.downloadingId = ""
     }
   }
 }
